@@ -1,7 +1,7 @@
 # Menedżer aplikacji Paker
 
 Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
-**Paker by Paker**, **PDF Reader by Paker**, **Print to PDF by Paker** – i każdego nowego programu z rodziny.
+**Paker by Paker**, **PDF Reader by Paker**, **PDF Editor by Paker**, **Print to PDF by Paker** – i każdego nowego programu z rodziny.
 
 - pokazuje, które programy masz, w jakiej wersji, i czy jest nowsza,
 - instaluje brakujące jednym kliknięciem (pojedynczo albo wszystkie naraz),
@@ -18,7 +18,7 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 - Najnowsza wersja programu to wydanie „latest” w jego repozytorium na GitHubie; zainstalowana wersja – wpis
   w Panelu sterowania (klucz `…\CurrentVersion\Uninstall\<uninstallKey>`, wartość `DisplayVersion`).
 - Instalatory uruchamiane są po cichu (`/S`). Programy instalowane dla wszystkich użytkowników (PDF Reader,
-  Print to PDF) poproszą o zgodę administratora.
+  PDF Editor, Print to PDF) poproszą o zgodę administratora.
 
 ## Wydanie nowej wersji
 
