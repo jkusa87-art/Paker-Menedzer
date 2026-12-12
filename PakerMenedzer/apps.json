@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "apps": [
+    {
+      "id": "paker",
+      "name": "Paker by Paker",
+      "tagline": { "pl": "spakuje wszystko", "en": "packs everything" },
+      "description": { "pl": "Archiwizator ZIP, RAR, 7z – darmowy zamiennik WinRAR-a i WinZipa.", "en": "ZIP, RAR, 7z archiver – a free alternative to WinRAR and WinZip." },
+      "repo": "jkusa87-art/Paker",
+      "asset": "Paker-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "Paker",
+      "exe": "Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/paker.png",
+      "page": "https://jkusa87-art.github.io/"
+    },
+    {
+      "id": "pdf-reader",
+      "name": "PDF Reader by Paker",
+      "tagline": { "pl": "czyta każdy PDF", "en": "reads any PDF" },
+      "description": { "pl": "Czytnik PDF bez reklam: wyszukiwanie, druk, formularze, zakreślanie i podpis.", "en": "Ad-free PDF reader: search, print, forms, highlighting and signatures." },
+      "repo": "jkusa87-art/PDF-Reader-by-Paker",
+      "asset": "PDFReader-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerReader",
+      "exe": "PakerReader.exe",
+      "icon": "https://jkusa87-art.github.io/img/pdf-reader.png",
+      "page": "https://jkusa87-art.github.io/"
+    },
+    {
+      "id": "print-to-pdf",
+      "name": "Print to PDF by Paker",
+      "tagline": { "pl": "drukuje do PDF z każdego programu", "en": "prints to PDF from any program" },
+      "description": { "pl": "Wirtualna drukarka PDF – łączy wydruki, pliki PDF i zdjęcia w jeden dokument.", "en": "Virtual PDF printer – merges printouts, PDF files and images into one document." },
+      "repo": "jkusa87-art/Print-to-PDF-by-Paker",
+      "asset": "PakerPDF-Setup-{version}.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerPDF",
+      "exe": "PakerPDF.exe",
+      "icon": "https://jkusa87-art.github.io/img/print-to-pdf.png",
+      "page": "https://jkusa87-art.github.io/"
+    }
+  ]
+}
