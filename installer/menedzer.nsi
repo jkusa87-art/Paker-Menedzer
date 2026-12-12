@@ -1,4 +1,4 @@
-; Instalator Menedżera aplikacji Paker – NSIS 3, kodowanie UTF-8
+﻿; Instalator Menedżera aplikacji Paker – NSIS 3, kodowanie UTF-8
 ; Instaluje dla bieżącego użytkownika (bez uprawnień administratora).
 ; /S – instalacja po cichu; /RUN – po instalacji uruchom Menedżera (używane przy jego samoaktualizacji).
 Unicode true
