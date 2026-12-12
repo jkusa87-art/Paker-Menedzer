@@ -1,0 +1,250 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
+
+namespace PakerMenedzer;
+
+/// <summary>Program z katalogu rodziny Paker (apps.json na stronie jkusa87-art.github.io).</summary>
+public sealed class AppEntry
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
+    [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
+    [JsonPropertyName("repo")] public string Repo { get; set; } = "";
+    /// <summary>Nazwa pliku instalatora w wydaniu; {version} zastępowane numerem wersji (bez „v”).</summary>
+    [JsonPropertyName("asset")] public string Asset { get; set; } = "";
+    [JsonPropertyName("silentArgs")] public string SilentArgs { get; set; } = "/S";
+    /// <summary>Nazwa klucza w …\CurrentVersion\Uninstall (HKCU lub HKLM).</summary>
+    [JsonPropertyName("uninstallKey")] public string UninstallKey { get; set; } = "";
+    [JsonPropertyName("exe")] public string Exe { get; set; } = "";
+    [JsonPropertyName("icon")] public string? Icon { get; set; }
+    [JsonPropertyName("page")] public string? Page { get; set; }
+
+    public string Text(Dictionary<string, string> d) =>
+        d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
+}
+
+public sealed class Catalog
+{
+    [JsonPropertyName("format")] public int Format { get; set; }
+    [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
+}
+
+/// <summary>Stan programu na tym komputerze.</summary>
+public sealed record Installed(Version? Version, string? ExePath, string? UninstallCmd);
+
+public static class Net
+{
+    public static readonly HttpClient Http = Create(true);
+    private static readonly HttpClient NoRedirect = Create(false);
+
+    private static HttpClient Create(bool redirects)
+    {
+        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = redirects }) { Timeout = TimeSpan.FromMinutes(10) };
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerMenedzer", App.Version.ToString()));
+        return c;
+    }
+
+    public static Version? ParseVersion(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        s = s.Trim().TrimStart('v', 'V').Split('+', '-', ' ')[0];
+        if (!Version.TryParse(s, out var v)) return null;
+        return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+    }
+
+    /// <summary>Najnowsza wersja z github.com/{repo}/releases/latest (przekierowanie na …/tag/vX.Y.Z) – bez API i bez limitów.</summary>
+    public static async Task<(Version? version, string? tag)> LatestAsync(string repo, CancellationToken ct = default)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
+            using var resp = await NoRedirect.SendAsync(req, ct);
+            var loc = resp.Headers.Location?.ToString() ?? "";
+            var i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
+            if (i < 0) return (null, null);
+            var tag = Uri.UnescapeDataString(loc[(i + 5)..]);
+            return (ParseVersion(tag), tag);
+        }
+        catch { return (null, null); }
+    }
+
+    public static string AssetUrl(AppEntry a, string tag)
+    {
+        var ver = tag.TrimStart('v', 'V');
+        var name = a.Asset.Replace("{version}", ver);
+        return a.Asset.Contains("{version}")
+            ? $"https://github.com/{a.Repo}/releases/download/{tag}/{name}"
+            : $"https://github.com/{a.Repo}/releases/latest/download/{name}";
+    }
+
+    /// <summary>Pobiera plik do folderu tymczasowego, z postępem 0–1.</summary>
+    public static async Task<string> DownloadAsync(string url, string fileName, IProgress<double>? progress, CancellationToken ct = default)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "PakerMenedzer");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, fileName);
+        using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+        var total = resp.Content.Headers.ContentLength ?? 0;
+        await using (var src = await resp.Content.ReadAsStreamAsync(ct))
+        await using (var dst = File.Create(path))
+        {
+            var buf = new byte[81920];
+            long done = 0; int n;
+            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            {
+                await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                done += n;
+                if (total > 0) progress?.Report((double)done / total);
+            }
+        }
+        return path;
+    }
+}
+
+public static class CatalogStore
+{
+    public const string Url = "https://jkusa87-art.github.io/apps.json";
+    private static string CacheFile => Path.Combine(App.DataDir, "apps.json");
+
+    /// <summary>Katalog ze strony; bez sieci – ostatnio pobrany; w ostateczności wbudowany w program.</summary>
+    public static async Task<Catalog> LoadAsync()
+    {
+        try
+        {
+            var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks);
+            var c = Parse(json);
+            if (c is { Apps.Count: > 0 })
+            {
+                try { File.WriteAllText(CacheFile, json); } catch { }
+                return c;
+            }
+        }
+        catch { }
+        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } c) return c; } catch { }
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("apps.json")!;
+        return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
+    }
+
+    private static Catalog? Parse(string json) => JsonSerializer.Deserialize<Catalog>(json);
+}
+
+public static class Registry2
+{
+    private const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
+
+    public static Installed? Find(string key)
+    {
+        foreach (var (hive, view) in new[] {
+            (RegistryHive.CurrentUser, RegistryView.Default),
+            (RegistryHive.LocalMachine, RegistryView.Registry64),
+            (RegistryHive.LocalMachine, RegistryView.Registry32) })
+        {
+            try
+            {
+                using var root = RegistryKey.OpenBaseKey(hive, view);
+                using var k = root.OpenSubKey(Uninstall + key);
+                if (k == null) continue;
+                var ver = Net.ParseVersion(k.GetValue("DisplayVersion") as string);
+                var loc = k.GetValue("InstallLocation") as string;
+                var icon = (k.GetValue("DisplayIcon") as string)?.Split(',')[0].Trim('"');
+                var exe = icon != null && icon.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? icon : null;
+                return new Installed(ver, exe ?? loc, k.GetValue("QuietUninstallString") as string ?? k.GetValue("UninstallString") as string);
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    private const string SettingsKey = @"Software\Paker\Menedzer";
+    public static bool AutoUpdate
+    {
+        get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("AutoUpdate") is not int v || v != 0;
+        set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("AutoUpdate", value ? 1 : 0, RegistryValueKind.DWord); }
+    }
+    /// <summary>Programy, które użytkownik już widział – nowe dostają etykietę „Nowość”.</summary>
+    public static HashSet<string> Seen
+    {
+        get => new((Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("Seen") as string ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries));
+        set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("Seen", string.Join(";", value)); }
+    }
+}
+
+public static class Setup
+{
+    /// <summary>Uruchamia instalator po cichu i czeka. Instalatory wymagające administratora same poproszą o zgodę (UAC).</summary>
+    public static async Task<int> RunAsync(string path, string args)
+    {
+        var psi = new ProcessStartInfo(path, args) { UseShellExecute = true };
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Process.Start");
+        await p.WaitForExitAsync();
+        return p.ExitCode;
+    }
+}
+
+public static class App
+{
+    public static Version Version { get; } = Net.ParseVersion(
+        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion) ?? new Version(1, 0, 0);
+    public const string Repo = "jkusa87-art/Paker-Menedzer";
+    public const string SelfAsset = "Paker-Menedzer-Windows.exe";
+    public static string DataDir
+    {
+        get
+        {
+            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Paker", "Menedzer");
+            Directory.CreateDirectory(d);
+            return d;
+        }
+    }
+}
+
+/// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>
+public static class L
+{
+    public static string Lang { get; } = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl" ? "pl" : "en";
+    private static readonly Dictionary<string, (string pl, string en)> T = new()
+    {
+        ["title"] = ("Menedżer aplikacji Paker", "Paker App Manager"),
+        ["subtitle"] = ("instaluje i aktualizuje programy z rodziny Paker", "installs and updates the Paker family of programs"),
+        ["install"] = ("Zainstaluj", "Install"),
+        ["update"] = ("Aktualizuj", "Update"),
+        ["open"] = ("Uruchom", "Open"),
+        ["uninstall"] = ("Odinstaluj", "Uninstall"),
+        ["installAll"] = ("Zainstaluj brakujące", "Install missing"),
+        ["updateAll"] = ("Aktualizuj wszystko", "Update all"),
+        ["refresh"] = ("Odśwież", "Refresh"),
+        ["auto"] = ("Przy uruchomieniu aktualizuj programy automatycznie", "Update programs automatically at start"),
+        ["checking"] = ("Sprawdzanie…", "Checking…"),
+        ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
+        ["notInstalledNoNet"] = ("Nie zainstalowano", "Not installed"),
+        ["upToDate"] = ("Zainstalowano {0} · aktualna", "Installed {0} · up to date"),
+        ["updateAvail"] = ("Zainstalowano {0} · dostępna {1}", "Installed {0} · {1} available"),
+        ["installedOnly"] = ("Zainstalowano {0}", "Installed {0}"),
+        ["new"] = ("Nowość", "New"),
+        ["downloading"] = ("Pobieranie {0}… {1}%", "Downloading {0}… {1}%"),
+        ["installing"] = ("Instalowanie {0}…", "Installing {0}…"),
+        ["done"] = ("Gotowe.", "Done."),
+        ["allUpToDate"] = ("Wszystkie programy są aktualne.", "All programs are up to date."),
+        ["failed"] = ("Nie udało się: {0} – {1}", "Failed: {0} – {1}"),
+        ["cancelledUac"] = ("anulowano zgodę administratora", "administrator permission was cancelled"),
+        ["offline"] = ("Brak połączenia z GitHubem – nie można sprawdzić nowych wersji.", "No connection to GitHub – cannot check for new versions."),
+        ["selfUpdate"] = ("Aktualizowanie Menedżera do wersji {0}…", "Updating the Manager to version {0}…"),
+        ["confirmUninstall"] = ("Odinstalować {0}?", "Uninstall {0}?"),
+        ["website"] = ("Strona programów", "Programs website"),
+        ["version"] = ("wersja {0}", "version {0}"),
+        ["busy"] = ("Poczekaj, aż skończy się bieżąca instalacja.", "Please wait until the current installation finishes."),
+    };
+    public static string S(string key, params object[] a)
+    {
+        var (pl, en) = T.TryGetValue(key, out var v) ? v : (key, key);
+        var s = Lang == "pl" ? pl : en;
+        return a.Length == 0 ? s : string.Format(s, a);
+    }
+}

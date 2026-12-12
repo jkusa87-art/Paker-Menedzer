@@ -1,0 +1,49 @@
+# Po opublikowaniu wydania (Releases → Draft a new release, znacznik v*, np. v1.0.0)
+# buduje instalator i dołącza go do wydania – także pod stałą nazwą Paker-Menedzer-Windows.exe,
+# z której korzysta samoaktualizacja Menedżera i przycisk „Pobierz” na stronie.
+name: Wydanie
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Znacznik istniejącego wydania (np. v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Znacznik
+        shell: bash
+        run: |
+          T="${{ github.event.release.tag_name }}"
+          if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
+          echo "TAG=$T" >> "$GITHUB_ENV"
+          echo "VERSION=${T#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Budowanie programu
+        run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish -p:Version=${{ env.VERSION }}
+      - name: Instalator (NSIS)
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\menedzer.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item "installer\PakerMenedzer-Setup-${{ env.VERSION }}.exe" "Paker-Menedzer-Windows.exe"
+      - name: Wydanie na GitHubie
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: |
+            installer/PakerMenedzer-Setup-${{ env.VERSION }}.exe
+            Paker-Menedzer-Windows.exe
