@@ -24,14 +24,24 @@ public sealed class AppEntry
     [JsonPropertyName("exe")] public string Exe { get; set; } = "";
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }
+    /// <summary>Id kategorii (zakładki) – np. „biuro”, „siec”.</summary>
+    [JsonPropertyName("category")] public string? Category { get; set; }
 
     public string Text(Dictionary<string, string> d) =>
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
 }
 
+public sealed class Category
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("name")] public Dictionary<string, string> Name { get; set; } = new();
+}
+
 public sealed class Catalog
 {
     [JsonPropertyName("format")] public int Format { get; set; }
+    /// <summary>Zakładki u góry okna, w tej kolejności. Nowa kategoria = nowa zakładka, bez nowej wersji Menedżera.</summary>
+    [JsonPropertyName("categories")] public List<Category> Categories { get; set; } = new();
     [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
 }
 
@@ -240,6 +250,8 @@ public static class L
         ["website"] = ("Strona programów", "Programs website"),
         ["version"] = ("wersja {0}", "version {0}"),
         ["busy"] = ("Poczekaj, aż skończy się bieżąca instalacja.", "Please wait until the current installation finishes."),
+        ["catAll"] = ("Wszystkie", "All"),
+        ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
     };
     public static string S(string key, params object[] a)
     {

@@ -3,20 +3,28 @@ using System.Reflection;
 
 namespace PakerMenedzer;
 
-/// <summary>Główne okno: lista programów z rodziny Paker z przyciskami Zainstaluj / Aktualizuj / Uruchom.</summary>
+/// <summary>
+/// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi programy obok siebie w jednej linii,
+/// każdy z przyciskami Zainstaluj / Aktualizuj / Uruchom / Odinstaluj.
+/// </summary>
 public sealed class MainForm : Form
 {
     private static readonly Color Accent = Color.FromArgb(240, 138, 36);
     private static readonly Color Bg = Color.FromArgb(247, 245, 242);
     private static readonly Color Line = Color.FromArgb(230, 226, 220);
     private static readonly Color Muted = Color.FromArgb(93, 93, 99);
+    private static readonly Color Ink = Color.FromArgb(29, 29, 31);
+    private static readonly Color Disabled = Color.FromArgb(214, 210, 204);
 
-    private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(16, 8, 16, 8), BackColor = Bg };
+    private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
+    private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true, BackColor = Bg };
     private readonly Label status = new() { AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
-    private readonly ProgressBar progress = new() { Width = 220, Height = 14, Visible = false, Margin = new Padding(12, 8, 0, 0) };
+    private readonly ProgressBar progress = new() { Visible = false };
     private readonly Button btnAll = new(), btnRefresh = new();
     private readonly CheckBox chkAuto = new() { AutoSize = true, Text = L.S("auto"), Checked = Registry2.AutoUpdate, Margin = new Padding(0, 6, 0, 0) };
 
+    private Catalog catalog = new();
+    private string? currentCat;
     private readonly List<Row> rows = new();
     private bool busy;
     private readonly bool startedByUpdate;
@@ -30,8 +38,11 @@ public sealed class MainForm : Form
         public Label Status = null!, Badge = null!;
         public Button Main = null!, Second = null!;
         public PictureBox Icon = null!;
+        public Image? IconImage;
         public bool NeedsUpdate => Inst?.Version != null && Latest != null && Latest > Inst.Version;
     }
+
+    private int Px(int v) => (int)Math.Round(v * DeviceDpi / 96f);
 
     public MainForm(bool afterSelfUpdate)
     {
@@ -41,8 +52,8 @@ public sealed class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         Font = new Font("Segoe UI", 10F);
         BackColor = Bg;
-        MinimumSize = new Size(640, 480);
-        Size = new Size(820, 640);
+        MinimumSize = new Size(560, 460);
+        Size = new Size(980, 660);
         StartPosition = FormStartPosition.CenterScreen;
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("menedzer.ico")) if (s != null) Icon = new Icon(s);
 
@@ -52,7 +63,7 @@ public sealed class MainForm : Form
         head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         var logo = new PictureBox { Size = new Size(56, 56), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 12, 0) };
-        if (Icon != null) logo.Image = new Icon(Icon, 64, 64).ToBitmap();
+        if (Icon != null) logo.Image = new Icon(Icon, 256, 256).ToBitmap();
         var titles = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Left };
         titles.Controls.Add(new Label { Text = L.S("title"), AutoSize = true, Font = new Font("Segoe UI Semibold", 16F) });
         titles.Controls.Add(new Label { Text = L.S("subtitle") + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
@@ -60,38 +71,46 @@ public sealed class MainForm : Form
         site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
         head.Controls.Add(logo, 0, 0); head.Controls.Add(titles, 1, 0); head.Controls.Add(site, 2, 0);
 
-        // pasek akcji
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(16, 10, 16, 4), BackColor = Bg, WrapContents = true };
-        Style(btnAll, primary: true); btnAll.Text = L.S("updateAll"); btnAll.Click += async (_, _) => await InstallAllAsync();
+        // pasek: zakładki kategorii po lewej, akcje po prawej
+        var bar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(16, 12, 16, 8), BackColor = Bg };
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var acts = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        Style(btnAll, primary: true); btnAll.Text = L.S("installAll"); btnAll.Click += async (_, _) => await InstallAllAsync();
         Style(btnRefresh, primary: false); btnRefresh.Text = L.S("refresh"); btnRefresh.Click += async (_, _) => await RefreshAsync();
-        bar.Controls.Add(btnAll); bar.Controls.Add(btnRefresh);
+        btnRefresh.Margin = Padding.Empty;
+        acts.Controls.Add(btnAll); acts.Controls.Add(btnRefresh);
+        bar.Controls.Add(tabs, 0, 0); bar.Controls.Add(acts, 1, 0);
 
         // stopka
-        var foot = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(16, 6, 16, 10), BackColor = Bg };
+        var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, Padding = new Padding(16, 6, 16, 10), BackColor = Bg };
+        foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        foot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
         chkAuto.CheckedChanged += (_, _) => Registry2.AutoUpdate = chkAuto.Checked;
-        foot.Controls.Add(chkAuto);
-        foot.SetFlowBreak(chkAuto, true);
-        foot.Controls.Add(status); foot.Controls.Add(progress);
+        progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, 9, 0, 0);
+        foot.Controls.Add(chkAuto, 0, 0); foot.SetColumnSpan(chkAuto, 2);
+        foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
 
+        list.Padding = new Padding(16, 4, 16, 8);
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
-        list.Resize += (_, _) => FitCards();
         Shown += async (_, _) => await StartAsync();
     }
 
     private static void Style(Button b, bool primary)
     {
-        b.AutoSize = true; b.FlatStyle = FlatStyle.Flat; b.Cursor = Cursors.Hand;
+        b.AutoSize = true; b.FlatStyle = FlatStyle.Flat; b.Cursor = Cursors.Hand; b.UseVisualStyleBackColor = false;
         b.Padding = new Padding(10, 4, 10, 4); b.Margin = new Padding(0, 0, 8, 0);
-        b.FlatAppearance.BorderColor = primary ? Accent : Line;
-        b.BackColor = primary ? Accent : Color.White;
-        b.ForeColor = primary ? Color.White : Color.FromArgb(29, 29, 31);
         b.Font = new Font("Segoe UI Semibold", 10F);
-    }
-
-    private void FitCards()
-    {
-        var w = list.ClientSize.Width - list.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth;
-        foreach (Control c in list.Controls) c.Width = Math.Max(300, w);
+        void paint()
+        {
+            var on = b.Enabled;
+            b.BackColor = !on ? Disabled : primary ? Accent : Color.White;
+            b.ForeColor = !on ? Muted : primary ? Color.White : Ink;
+            b.FlatAppearance.BorderColor = !on ? Disabled : primary ? Accent : Line;
+            b.Cursor = on ? Cursors.Hand : Cursors.Default;
+        }
+        b.EnabledChanged += (_, _) => paint();
+        paint();
     }
 
     private void SetStatus(string s, double? p = null)
@@ -106,7 +125,7 @@ public sealed class MainForm : Form
     {
         if (!startedByUpdate && await SelfUpdateAsync()) return;
         await RefreshAsync();
-        if (chkAuto.Checked && rows.Any(r => r.NeedsUpdate)) await InstallAllAsync(onlyUpdates: true);
+        if (chkAuto.Checked && rows.Any(r => r.NeedsUpdate)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate).ToList());
     }
 
     private async Task<bool> SelfUpdateAsync()
@@ -129,80 +148,131 @@ public sealed class MainForm : Form
     private async Task RefreshAsync()
     {
         if (busy) return;
-        busy = true; btnAll.Enabled = btnRefresh.Enabled = false;
+        SetBusy(true);
         SetStatus(L.S("checking"));
         try
         {
-            var cat = await CatalogStore.LoadAsync();
+            catalog = await CatalogStore.LoadAsync();
+            if (catalog.Categories.Count == 0) catalog.Categories.Add(new Category { Id = "", Name = new() { ["pl"] = L.S("catAll"), ["en"] = L.S("catAll") } });
+            foreach (var a in catalog.Apps)
+                if (!catalog.Categories.Any(c => c.Id == a.Category)) a.Category = catalog.Categories[0].Id;
+            if (currentCat == null || !catalog.Categories.Any(c => c.Id == currentCat)) currentCat = catalog.Categories[0].Id;
+
             var seen = Registry2.Seen;
             bool firstRun = seen.Count == 0;
-            list.SuspendLayout();
-            list.Controls.Clear(); rows.Clear();
-            foreach (var a in cat.Apps)
-            {
-                var r = new Row { App = a, Inst = Registry2.Find(a.UninstallKey), IsNew = !firstRun && !seen.Contains(a.Id) };
-                rows.Add(r);
-                list.Controls.Add(Card(r));
-            }
-            list.ResumeLayout();
-            FitCards();
-            Registry2.Seen = new HashSet<string>(seen.Concat(cat.Apps.Select(a => a.Id)));
+            rows.Clear();
+            foreach (var a in catalog.Apps)
+                rows.Add(new Row { App = a, Inst = Registry2.Find(a.UninstallKey), IsNew = !firstRun && !seen.Contains(a.Id) });
+            Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));
+            BuildTabs();
+            BuildTiles();
 
             var results = await Task.WhenAll(rows.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
-            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; RefreshRow(r); }
+            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
             _ = Task.WhenAll(rows.Select(LoadIconAsync));
             var offline = rows.All(r => r.Latest == null);
-            UpdateAllButton();
             SetStatus(offline ? L.S("offline") : rows.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }
-        finally { busy = false; btnRefresh.Enabled = true; UpdateAllButton(); }
+        finally { SetBusy(false); }
     }
+
+    /// <summary>Blokuje lub odblokowuje przyciski i odświeża stan wszystkich kart.</summary>
+    private void SetBusy(bool on)
+    {
+        busy = on;
+        btnRefresh.Enabled = !on;
+        foreach (var r in rows) RefreshRow(r);
+        UpdateAllButton();
+    }
+
+    private IEnumerable<Row> VisibleRows => rows.Where(r => r.App.Category == currentCat);
 
     private void UpdateAllButton()
     {
         var upd = rows.Any(r => r.NeedsUpdate);
-        var miss = rows.Any(r => r.Inst == null && r.Latest != null);
+        var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
         btnAll.Enabled = !busy && (upd || miss);
     }
 
-    // ───────── karta programu ─────────
-    private Control Card(Row r)
+    // ───────── zakładki kategorii ─────────
+    private void BuildTabs()
     {
-        var card = new TableLayoutPanel { ColumnCount = 3, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Color.White, Padding = new Padding(14), Margin = new Padding(0, 0, 0, 10) };
-        card.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        card.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        card.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, card.Width - 1, card.Height - 1); };
+        tabs.SuspendLayout();
+        tabs.Controls.Clear();
+        foreach (var c in catalog.Categories)
+        {
+            var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
+                Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
+            var sel = c.Id == currentCat;
+            b.BackColor = sel ? Ink : Color.White;
+            b.ForeColor = sel ? Color.White : Ink;
+            b.FlatAppearance.BorderColor = sel ? Ink : Line;
+            b.Click += (_, _) => { currentCat = (string)b.Tag!; BuildTabs(); BuildTiles(); UpdateAllButton(); };
+            tabs.Controls.Add(b);
+        }
+        tabs.ResumeLayout();
+    }
 
-        r.Icon = new PictureBox { Size = new Size(64, 64), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 14, 0) };
-        var text = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Dock = DockStyle.Fill };
+    private static string TextOf(Dictionary<string, string> d) =>
+        d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
+
+    // ───────── kafelki programów (obok siebie) ─────────
+    private void BuildTiles()
+    {
+        list.SuspendLayout();
+        foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
+        list.Controls.Clear();
+        var tiles = VisibleRows.Select(Tile).ToList();
+        // jednakowa wysokość kafelków w rzędzie
+        var h = tiles.Count == 0 ? 0 : tiles.Max(t => t.Tag is Func<int> f ? f() : t.Height);
+        foreach (var t in tiles) { t.Height = h; list.Controls.Add(t); }
+        list.ResumeLayout();
+    }
+
+    private Control Tile(Row r)
+    {
+        int W = Px(270);
+        var tile = new Panel { Width = W, BackColor = Color.White, Margin = new Padding(0, 0, Px(12), Px(12)), Padding = new Padding(Px(16)) };
+        tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
+
+        var inner = W - tile.Padding.Horizontal;
+        var content = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Dock = DockStyle.Fill, AutoSize = false };
+        r.Icon = new PictureBox { Size = new Size(Px(72), Px(72)), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 0, Px(8)), Image = r.IconImage };
+        content.Controls.Add(r.Icon);
         var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        nameRow.Controls.Add(new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 12.5F), Margin = new Padding(0, 0, 8, 0) });
-        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(6, 1, 6, 1), Margin = new Padding(0, 4, 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
+        nameRow.Controls.Add(new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 12.5F), Margin = new Padding(0, 0, Px(6), 0), MaximumSize = new Size(inner - Px(60), 0) });
+        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(5), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
         nameRow.Controls.Add(r.Badge);
-        text.Controls.Add(nameRow);
-        text.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = true, ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9.5F) });
-        var desc = new Label { Text = r.App.Text(r.App.Description), AutoSize = true, ForeColor = Muted, MaximumSize = new Size(420, 0) };
-        text.Controls.Add(desc);
-        r.Status = new Label { Text = L.S("checking"), AutoSize = true, Margin = new Padding(3, 6, 3, 0) };
-        text.Controls.Add(r.Status);
-        text.Resize += (_, _) => desc.MaximumSize = new Size(Math.Max(200, text.Width - 10), 0);
+        content.Controls.Add(nameRow);
+        content.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = true, ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9.5F), MaximumSize = new Size(inner, 0) });
+        content.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoSize = true, ForeColor = Muted, MaximumSize = new Size(inner, 0), Margin = new Padding(3, Px(4), 3, 0) });
+        r.Status = new Label { AutoSize = true, MaximumSize = new Size(inner, 0), Margin = new Padding(3, Px(8), 3, 0) };
+        content.Controls.Add(r.Status);
 
-        var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right };
-        r.Main = new Button(); Style(r.Main, true); r.Main.Margin = new Padding(0, 0, 0, 6);
+        var btns = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, WrapContents = true, Margin = Padding.Empty, Padding = new Padding(0, Px(10), 0, 0) };
+        r.Main = new Button(); Style(r.Main, true);
         r.Second = new Button(); Style(r.Second, false); r.Second.Margin = Padding.Empty;
         r.Main.Click += async (_, _) => await MainActionAsync(r);
         r.Second.Click += async (_, _) => await SecondActionAsync(r);
         btns.Controls.Add(r.Main); btns.Controls.Add(r.Second);
 
-        card.Controls.Add(r.Icon, 0, 0); card.Controls.Add(text, 1, 0); card.Controls.Add(btns, 2, 0);
+        tile.Controls.Add(content);
+        tile.Controls.Add(btns);
         RefreshRow(r);
-        return card;
+        // wysokość potrzebna na treść + przyciski (do wyrównania kafelków)
+        tile.Tag = (Func<int>)(() =>
+        {
+            int hContent = 0;
+            foreach (Control c in content.Controls) hContent += c.GetPreferredSize(new Size(inner, 0)).Height + c.Margin.Vertical;
+            return hContent + Px(30) + btns.GetPreferredSize(new Size(inner, 0)).Height + tile.Padding.Vertical + Px(10);
+        });
+        return tile;
     }
 
     private void RefreshRow(Row r)
     {
+        if (r.Main == null || r.Main.IsDisposed) return;
         var inst = r.Inst;
         if (inst == null)
         {
@@ -227,15 +297,12 @@ public sealed class MainForm : Form
         try
         {
             var file = Path.Combine(App.DataDir, "ikona-" + r.App.Id + ".png");
-            try
-            {
-                var bytes = await Net.Http.GetByteArrayAsync(r.App.Icon);
-                await File.WriteAllBytesAsync(file, bytes);
-            }
+            try { await File.WriteAllBytesAsync(file, await Net.Http.GetByteArrayAsync(r.App.Icon)); }
             catch { if (!File.Exists(file)) return; }
             using var ms = new MemoryStream(await File.ReadAllBytesAsync(file));
-            var img = Image.FromStream(ms);
-            r.Icon.Image = new Bitmap(img);
+            using var img = Image.FromStream(ms);
+            r.IconImage = new Bitmap(img);
+            if (r.Icon is { IsDisposed: false }) r.Icon.Image = r.IconImage;
         }
         catch { }
     }
@@ -252,29 +319,30 @@ public sealed class MainForm : Form
         if (r.NeedsUpdate) { Launch(r); return; }
         if (r.Inst?.UninstallCmd is not { Length: > 0 } cmd) return;
         if (MessageBox.Show(this, L.S("confirmUninstall", r.App.Name), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        SetBusy(true);
         try
         {
             var (exe, args) = SplitCommand(cmd);
             await Setup.RunAsync(exe, args);
+            SetStatus(L.S("done"));
         }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
         r.Inst = Registry2.Find(r.App.UninstallKey);
-        RefreshRow(r); UpdateAllButton();
+        SetBusy(false);
     }
 
-    private async Task InstallAllAsync(bool onlyUpdates = false)
+    private async Task InstallAllAsync()
     {
-        // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów
+        // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
         var todo = rows.Where(r => r.NeedsUpdate).ToList();
-        if (todo.Count == 0 && !onlyUpdates) todo = rows.Where(r => r.Inst == null && r.Latest != null).ToList();
+        if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null).ToList();
         await RunInstallsAsync(todo);
     }
 
     private async Task RunInstallsAsync(IEnumerable<Row> todo)
     {
         if (busy) { SetStatus(L.S("busy")); return; }
-        busy = true; btnAll.Enabled = btnRefresh.Enabled = false;
-        foreach (var x in rows) RefreshRow(x);
+        SetBusy(true);
         var errors = new List<string>();
         try
         {
@@ -292,14 +360,12 @@ public sealed class MainForm : Form
                 }
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
                 r.Inst = Registry2.Find(r.App.UninstallKey);
-                r.Badge.Visible = false;
+                if (r.Badge is { IsDisposed: false }) r.Badge.Visible = false;
             }
         }
         finally
         {
-            busy = false; btnRefresh.Enabled = true;
-            foreach (var x in rows) RefreshRow(x);
-            UpdateAllButton();
+            SetBusy(false);
             SetStatus(errors.Count > 0 ? string.Join("  ", errors) : rows.Any(r => r.NeedsUpdate) ? "" : L.S("done"));
         }
     }
@@ -323,8 +389,9 @@ public sealed class MainForm : Form
     {
         var p = r.Inst?.ExePath;
         if (p != null && Directory.Exists(p)) p = Path.Combine(p, r.App.Exe);
-        if (p == null || !File.Exists(p)) return;
-        try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); } catch { }
+        if (p == null || !File.Exists(p)) { SetStatus(L.S("cannotOpen", r.App.Name)); return; }
+        try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! }); }
+        catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
     }
 
     private static void OpenUrl(string url)
