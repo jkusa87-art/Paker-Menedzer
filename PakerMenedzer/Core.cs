@@ -123,23 +123,36 @@ public static class CatalogStore
     public const string Url = "https://jkusa87-art.github.io/apps.json";
     private static string CacheFile => Path.Combine(App.DataDir, "apps.json");
 
-    /// <summary>Katalog ze strony; bez sieci – ostatnio pobrany; w ostateczności wbudowany w program.</summary>
+    /// <summary>Czy ostatnia lista pochodzi prosto ze strony (false = kopia zapisana lub wbudowana).</summary>
+    public static bool FromWeb { get; private set; }
+
+    /// <summary>Katalog ze strony; bez sieci – ostatnio pobrany; w ostateczności wbudowany w program.
+    /// Programy i zakładki, których brak w pobranej/zapisanej liście, są dopełniane z listy wbudowanej.</summary>
     public static async Task<Catalog> LoadAsync()
     {
+        Catalog? c = null;
+        FromWeb = false;
         try
         {
             var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks);
-            var c = Parse(json);
-            if (c is { Apps.Count: > 0 })
+            var w = Parse(json);
+            if (w is { Apps.Count: > 0 })
             {
                 try { File.WriteAllText(CacheFile, json); } catch { }
-                return c;
+                FromWeb = true;
+                return w;
             }
         }
         catch { }
-        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } c) return c; } catch { }
+        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } k) c = k; } catch { }
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("apps.json")!;
-        return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
+        var embedded = Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
+        if (c == null) return embedded;
+        foreach (var cat in embedded.Categories)
+            if (!c.Categories.Any(x => x.Id == cat.Id)) c.Categories.Add(cat);
+        foreach (var a in embedded.Apps)
+            if (!c.Apps.Any(x => x.Id == a.Id)) c.Apps.Add(a);
+        return c;
     }
 
     private static Catalog? Parse(string json) => JsonSerializer.Deserialize<Catalog>(json);
@@ -242,6 +255,7 @@ public static class L
         ["downloading"] = ("Pobieranie {0}… {1}%", "Downloading {0}… {1}%"),
         ["installing"] = ("Instalowanie {0}…", "Installing {0}…"),
         ["done"] = ("Gotowe.", "Done."),
+        ["catalogOffline"] = ("Nie udało się pobrać listy programów ze strony – pokazuję zapisaną kopię. Sprawdź połączenie z jkusa87-art.github.io.", "Could not download the program list – showing a saved copy. Check your connection to jkusa87-art.github.io."),
         ["allUpToDate"] = ("Wszystkie programy są aktualne.", "All programs are up to date."),
         ["failed"] = ("Nie udało się: {0} – {1}", "Failed: {0} – {1}"),
         ["cancelledUac"] = ("anulowano zgodę administratora", "administrator permission was cancelled"),

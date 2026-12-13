@@ -173,7 +173,7 @@ public sealed class MainForm : Form
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
             _ = Task.WhenAll(rows.Select(LoadIconAsync));
             var offline = rows.All(r => r.Latest == null);
-            SetStatus(offline ? L.S("offline") : rows.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
+            SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : rows.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }
         finally { SetBusy(false); }
     }
