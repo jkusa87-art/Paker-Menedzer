@@ -96,6 +96,26 @@
       "icon": "https://jkusa87-art.github.io/img/print-to-pdf.png",
       "page": "https://jkusa87-art.github.io/",
       "category": "biuro"
+    },
+    {
+      "id": "ip-scanner",
+      "name": "IP Scanner by Paker",
+      "tagline": {
+        "pl": "znajdzie wszystko w sieci",
+        "en": "finds everything on your network"
+      },
+      "description": {
+        "pl": "Skaner sieci lokalnej: urządzenia, nazwy, adresy MAC, porty, wykrywanie nowych urządzeń i Wake-on-LAN.",
+        "en": "Local network scanner: devices, names, MAC addresses, ports, new-device alerts and Wake-on-LAN."
+      },
+      "repo": "jkusa87-art/IP-Scanner-by-Paker",
+      "asset": "IPScanner-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerIPScanner",
+      "exe": "PakerIPScanner.exe",
+      "icon": "https://jkusa87-art.github.io/img/ip-scanner.png",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia"
     }
   ]
 }
