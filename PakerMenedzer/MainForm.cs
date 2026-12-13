@@ -36,7 +36,7 @@ public sealed class MainForm : Form
         public Version? Latest; public string? Tag;
         public bool IsNew;
         public Label Status = null!, Badge = null!;
-        public Button BtnInstall = null!, BtnUninstall = null!, BtnUpdate = null!;
+        public Button BtnOpen = null!, BtnWeb = null!, BtnInstall = null!, BtnUninstall = null!, BtnUpdate = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
         public Control Panel = null!;
@@ -53,9 +53,10 @@ public sealed class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         Font = new Font("Segoe UI", 10F);
         BackColor = Bg;
-        MinimumSize = new Size(760, 460);
-        Size = new Size(1000, 660);
+        MinimumSize = new Size(1000, 460);
+        Size = new Size(1100, 660);
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Maximized;
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("menedzer.ico")) if (s != null) Icon = new Icon(s);
 
         // nagłówek
@@ -272,6 +273,16 @@ public sealed class MainForm : Form
         r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
 
         var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        r.BtnOpen = RowButton(L.S("open"), false);
+        r.BtnOpen.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
+        btns.Controls.Add(r.BtnOpen);
+        if (!string.IsNullOrWhiteSpace(r.App.Web))
+        {
+            r.BtnWeb = RowButton(L.S("openOnline"), false);
+            r.BtnWeb.Width = Px(128);
+            r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
+            btns.Controls.Add(r.BtnWeb);
+        }
         r.BtnInstall = RowButton(L.S("install"), true);
         r.BtnUninstall = RowButton(L.S("uninstall"), false);
         r.BtnUpdate = RowButton(L.S("update"), true);
@@ -300,6 +311,7 @@ public sealed class MainForm : Form
     {
         if (r.BtnInstall == null || r.BtnInstall.IsDisposed) return;
         var inst = r.Inst;
+        r.BtnOpen.Enabled = inst != null && !busy;
         r.BtnInstall.Enabled = inst == null && r.Latest != null && !busy;
         r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
         r.BtnUpdate.Enabled = r.NeedsUpdate && !busy;
