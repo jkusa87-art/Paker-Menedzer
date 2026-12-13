@@ -7,6 +7,13 @@
         "pl": "Biurowe",
         "en": "Office"
       }
+    },
+    {
+      "id": "narzedzia",
+      "name": {
+        "pl": "Narzędzia",
+        "en": "Tools"
+      }
     }
   ],
   "apps": [
@@ -53,15 +60,22 @@
     {
       "id": "pdf-editor",
       "name": "PDF Editor by Paker",
-      "tagline": { "pl": "przerobi każdy PDF", "en": "reworks every PDF" },
-      "description": { "pl": "Edytor PDF bez reklam: obracanie, usuwanie i przestawianie stron, łączenie, dzielenie, numery stron, znak wodny, hasło.", "en": "Ad-free PDF editor: rotate, delete and reorder pages, merge, split, page numbers, watermark, password." },
+      "tagline": {
+        "pl": "przerobi każdy PDF",
+        "en": "reworks every PDF"
+      },
+      "description": {
+        "pl": "Edytor PDF bez reklam: obracanie, usuwanie i przestawianie stron, łączenie, dzielenie, numery stron, znak wodny, hasło.",
+        "en": "Ad-free PDF editor: rotate, delete and reorder pages, merge, split, page numbers, watermark, password."
+      },
       "repo": "jkusa87-art/PDF-Editor-by-Paker",
       "asset": "PDFEditor-Windows.exe",
       "silentArgs": "/S",
       "uninstallKey": "PakerEditor",
       "exe": "PakerEditor.exe",
       "icon": "https://jkusa87-art.github.io/img/pdf-editor.png",
-      "page": "https://jkusa87-art.github.io/"
+      "page": "https://jkusa87-art.github.io/",
+      "category": "biuro"
     },
     {
       "id": "print-to-pdf",

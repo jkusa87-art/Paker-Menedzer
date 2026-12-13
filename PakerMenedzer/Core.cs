@@ -223,6 +223,7 @@ public static class L
     {
         ["title"] = ("Menedżer aplikacji Paker", "Paker App Manager"),
         ["subtitle"] = ("instaluje i aktualizuje programy z rodziny Paker", "installs and updates the Paker family of programs"),
+        ["soon"] = ("Wkrótce – tu pojawią się kolejne programy (czyszczenie systemu, skaner Wi‑Fi, skaner IP…).", "Coming soon – more programs will appear here (system cleaner, Wi‑Fi scanner, IP scanner…)."),
         ["install"] = ("Zainstaluj", "Install"),
         ["update"] = ("Aktualizuj", "Update"),
         ["open"] = ("Uruchom", "Open"),

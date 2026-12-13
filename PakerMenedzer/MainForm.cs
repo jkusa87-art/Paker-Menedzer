@@ -224,7 +224,7 @@ public sealed class MainForm : Form
 
     private void FitRows()
     {
-        foreach (Control c in list.Controls) c.Width = RowWidth;
+        foreach (Control c in list.Controls) { if (c is TableLayoutPanel) c.Width = RowWidth; }
     }
 
     private void BuildTiles()
@@ -233,6 +233,8 @@ public sealed class MainForm : Form
         foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
         list.Controls.Clear();
         foreach (var r in VisibleRows) list.Controls.Add(RowPanel(r));
+        if (list.Controls.Count == 0)
+            list.Controls.Add(new Label { Text = L.S("soon"), AutoSize = true, ForeColor = Muted, Margin = new Padding(Px(4), Px(16), 0, 0), Font = new Font("Segoe UI", 11F) });
         FitRows();
         list.ResumeLayout();
     }
@@ -241,27 +243,31 @@ public sealed class MainForm : Form
     {
         var row = new TableLayoutPanel
         {
-            Width = RowWidth, Height = Px(84), ColumnCount = 4, RowCount = 1, BackColor = Color.White,
+            Width = RowWidth, Height = Px(92), ColumnCount = 4, RowCount = 1, BackColor = Color.White,
             Margin = new Padding(0, 0, 0, Px(8)), Padding = new Padding(Px(12), Px(8), Px(12), Px(8))
         };
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(64)));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(150)));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(170)));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         row.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, row.Width - 1, row.Height - 1); };
         r.Panel = row;
 
         r.Icon = new PictureBox { Size = new Size(Px(52), Px(52)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
 
-        var info = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var info = new TableLayoutPanel { ColumnCount = 1, RowCount = 3, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        info.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         var name = new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
         r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
         nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
-        info.Controls.Add(nameRow);
-        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = true, ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9F), Margin = new Padding(0) });
-        info.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoEllipsis = true, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = new Padding(0), Width = Px(420), Height = Px(18) });
-        row.Resize += (_, _) => { var d = (Label)info.Controls[2]; d.Width = Math.Max(Px(120), info.ClientSize.Width); };
+        info.Controls.Add(nameRow, 0, 0);
+        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9F), Margin = Padding.Empty }, 0, 1);
+        info.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = Padding.Empty }, 0, 2);
+        info.RowStyles[1] = new RowStyle(SizeType.Absolute, Px(20));
 
         r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
 
@@ -284,9 +290,9 @@ public sealed class MainForm : Form
 
     private Button RowButton(string text, bool primary)
     {
-        var b = new Button { Text = text, AutoSize = false, Size = new Size(Px(112), Px(34)), Margin = new Padding(0, 0, Px(8), 0) };
+        var b = new Button { Text = text, AutoSize = false, Size = new Size(Px(104), Px(34)), Margin = new Padding(0, 0, Px(8), 0) };
         Style(b, primary);
-        b.AutoSize = false; b.Size = new Size(Px(112), Px(34)); b.Padding = Padding.Empty;
+        b.AutoSize = false; b.Size = new Size(Px(104), Px(34)); b.Padding = Padding.Empty;
         return b;
     }
 
