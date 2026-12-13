@@ -4,8 +4,8 @@ using System.Reflection;
 namespace PakerMenedzer;
 
 /// <summary>
-/// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi programy obok siebie w jednej linii,
-/// każdy z przyciskami Zainstaluj / Aktualizuj / Uruchom / Odinstaluj.
+/// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi lista programów (jeden wiersz = jeden program),
+/// po prawej przyciski Zainstaluj / Odinstaluj / Aktualizuj (Aktualizuj wyróżniona, gdy jest nowa wersja).
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -17,7 +17,7 @@ public sealed class MainForm : Form
     private static readonly Color Disabled = Color.FromArgb(214, 210, 204);
 
     private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
-    private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true, BackColor = Bg };
+    private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
     private readonly Label status = new() { AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
     private readonly ProgressBar progress = new() { Visible = false };
     private readonly Button btnAll = new(), btnRefresh = new();
@@ -36,9 +36,10 @@ public sealed class MainForm : Form
         public Version? Latest; public string? Tag;
         public bool IsNew;
         public Label Status = null!, Badge = null!;
-        public Button Main = null!, Second = null!;
+        public Button BtnInstall = null!, BtnUninstall = null!, BtnUpdate = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
+        public Control Panel = null!;
         public bool NeedsUpdate => Inst?.Version != null && Latest != null && Latest > Inst.Version;
     }
 
@@ -52,8 +53,8 @@ public sealed class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         Font = new Font("Segoe UI", 10F);
         BackColor = Bg;
-        MinimumSize = new Size(560, 460);
-        Size = new Size(980, 660);
+        MinimumSize = new Size(760, 460);
+        Size = new Size(1000, 660);
         StartPosition = FormStartPosition.CenterScreen;
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("menedzer.ico")) if (s != null) Icon = new Icon(s);
 
@@ -92,6 +93,7 @@ public sealed class MainForm : Form
         foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
 
         list.Padding = new Padding(16, 4, 16, 8);
+        list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
         Shown += async (_, _) => await StartAsync();
     }
@@ -217,77 +219,94 @@ public sealed class MainForm : Form
     private static string TextOf(Dictionary<string, string> d) =>
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
 
-    // ───────── kafelki programów (obok siebie) ─────────
+    // ───────── lista programów (wiersze) ─────────
+    private int RowWidth => Math.Max(Px(300), list.ClientSize.Width - list.Padding.Horizontal - (list.VerticalScroll.Visible ? 0 : 0));
+
+    private void FitRows()
+    {
+        foreach (Control c in list.Controls) c.Width = RowWidth;
+    }
+
     private void BuildTiles()
     {
         list.SuspendLayout();
         foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
         list.Controls.Clear();
-        var tiles = VisibleRows.Select(Tile).ToList();
-        // jednakowa wysokość kafelków w rzędzie
-        var h = tiles.Count == 0 ? 0 : tiles.Max(t => t.Tag is Func<int> f ? f() : t.Height);
-        foreach (var t in tiles) { t.Height = h; list.Controls.Add(t); }
+        foreach (var r in VisibleRows) list.Controls.Add(RowPanel(r));
+        FitRows();
         list.ResumeLayout();
     }
 
-    private Control Tile(Row r)
+    private Control RowPanel(Row r)
     {
-        int W = Px(270);
-        var tile = new Panel { Width = W, BackColor = Color.White, Margin = new Padding(0, 0, Px(12), Px(12)), Padding = new Padding(Px(16)) };
-        tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
-
-        var inner = W - tile.Padding.Horizontal;
-        var content = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Dock = DockStyle.Fill, AutoSize = false };
-        r.Icon = new PictureBox { Size = new Size(Px(72), Px(72)), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 0, 0, Px(8)), Image = r.IconImage };
-        content.Controls.Add(r.Icon);
-        var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        nameRow.Controls.Add(new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 12.5F), Margin = new Padding(0, 0, Px(6), 0), MaximumSize = new Size(inner - Px(60), 0) });
-        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(5), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
-        nameRow.Controls.Add(r.Badge);
-        content.Controls.Add(nameRow);
-        content.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = true, ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9.5F), MaximumSize = new Size(inner, 0) });
-        content.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoSize = true, ForeColor = Muted, MaximumSize = new Size(inner, 0), Margin = new Padding(3, Px(4), 3, 0) });
-        r.Status = new Label { AutoSize = true, MaximumSize = new Size(inner, 0), Margin = new Padding(3, Px(8), 3, 0) };
-        content.Controls.Add(r.Status);
-
-        var btns = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, WrapContents = true, Margin = Padding.Empty, Padding = new Padding(0, Px(10), 0, 0) };
-        r.Main = new Button(); Style(r.Main, true);
-        r.Second = new Button(); Style(r.Second, false); r.Second.Margin = Padding.Empty;
-        r.Main.Click += async (_, _) => await MainActionAsync(r);
-        r.Second.Click += async (_, _) => await SecondActionAsync(r);
-        btns.Controls.Add(r.Main); btns.Controls.Add(r.Second);
-
-        tile.Controls.Add(content);
-        tile.Controls.Add(btns);
-        RefreshRow(r);
-        // wysokość potrzebna na treść + przyciski (do wyrównania kafelków)
-        tile.Tag = (Func<int>)(() =>
+        var row = new TableLayoutPanel
         {
-            int hContent = 0;
-            foreach (Control c in content.Controls) hContent += c.GetPreferredSize(new Size(inner, 0)).Height + c.Margin.Vertical;
-            return hContent + Px(30) + btns.GetPreferredSize(new Size(inner, 0)).Height + tile.Padding.Vertical + Px(10);
-        });
-        return tile;
+            Width = RowWidth, Height = Px(84), ColumnCount = 4, RowCount = 1, BackColor = Color.White,
+            Margin = new Padding(0, 0, 0, Px(8)), Padding = new Padding(Px(12), Px(8), Px(12), Px(8))
+        };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(64)));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(150)));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, row.Width - 1, row.Height - 1); };
+        r.Panel = row;
+
+        r.Icon = new PictureBox { Size = new Size(Px(52), Px(52)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
+
+        var info = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        var name = new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
+        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
+        nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
+        info.Controls.Add(nameRow);
+        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = true, ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9F), Margin = new Padding(0) });
+        info.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoEllipsis = true, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = new Padding(0), Width = Px(420), Height = Px(18) });
+        row.Resize += (_, _) => { var d = (Label)info.Controls[2]; d.Width = Math.Max(Px(120), info.ClientSize.Width); };
+
+        r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
+
+        var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        r.BtnInstall = RowButton(L.S("install"), true);
+        r.BtnUninstall = RowButton(L.S("uninstall"), false);
+        r.BtnUpdate = RowButton(L.S("update"), true);
+        r.BtnUpdate.Margin = Padding.Empty;
+        r.BtnInstall.Click += async (_, _) => await RunInstallsAsync(new[] { r });
+        r.BtnUpdate.Click += async (_, _) => await RunInstallsAsync(new[] { r });
+        r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
+        // kliknięcie nazwy lub ikony uruchamia zainstalowany program
+        foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
+        btns.Controls.Add(r.BtnInstall); btns.Controls.Add(r.BtnUninstall); btns.Controls.Add(r.BtnUpdate);
+
+        row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
+        RefreshRow(r);
+        return row;
+    }
+
+    private Button RowButton(string text, bool primary)
+    {
+        var b = new Button { Text = text, AutoSize = false, Size = new Size(Px(112), Px(34)), Margin = new Padding(0, 0, Px(8), 0) };
+        Style(b, primary);
+        b.AutoSize = false; b.Size = new Size(Px(112), Px(34)); b.Padding = Padding.Empty;
+        return b;
     }
 
     private void RefreshRow(Row r)
     {
-        if (r.Main == null || r.Main.IsDisposed) return;
+        if (r.BtnInstall == null || r.BtnInstall.IsDisposed) return;
         var inst = r.Inst;
+        r.BtnInstall.Enabled = inst == null && r.Latest != null && !busy;
+        r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
+        r.BtnUpdate.Enabled = r.NeedsUpdate && !busy;
         if (inst == null)
         {
+            r.Status.ForeColor = Muted;
             r.Status.Text = r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
-            r.Main.Text = L.S("install"); r.Main.Enabled = r.Latest != null && !busy;
-            r.Second.Visible = false;
         }
         else
         {
             var v = inst.Version?.ToString() ?? "?";
+            r.Status.ForeColor = r.NeedsUpdate ? Accent : Muted;
             r.Status.Text = r.Latest == null ? L.S("installedOnly", v) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
-            r.Main.Text = r.NeedsUpdate ? L.S("update") : L.S("open");
-            r.Main.Enabled = !busy;
-            r.Second.Text = r.NeedsUpdate ? L.S("open") : L.S("uninstall");
-            r.Second.Visible = true; r.Second.Enabled = !busy;
         }
     }
 
@@ -308,15 +327,8 @@ public sealed class MainForm : Form
     }
 
     // ───────── akcje ─────────
-    private async Task MainActionAsync(Row r)
+    private async Task UninstallAsync(Row r)
     {
-        if (r.Inst != null && !r.NeedsUpdate) { Launch(r); return; }
-        await RunInstallsAsync(new[] { r });
-    }
-
-    private async Task SecondActionAsync(Row r)
-    {
-        if (r.NeedsUpdate) { Launch(r); return; }
         if (r.Inst?.UninstallCmd is not { Length: > 0 } cmd) return;
         if (MessageBox.Show(this, L.S("confirmUninstall", r.App.Name), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         SetBusy(true);
