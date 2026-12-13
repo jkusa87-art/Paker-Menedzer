@@ -35,6 +35,7 @@
       "exe": "Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/paker.png",
       "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/Paker/",
       "category": "biuro"
     },
     {
@@ -55,6 +56,7 @@
       "exe": "PakerReader.exe",
       "icon": "https://jkusa87-art.github.io/img/pdf-reader.png",
       "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/pdf-reader/",
       "category": "biuro"
     },
     {
@@ -75,6 +77,7 @@
       "exe": "PakerEditor.exe",
       "icon": "https://jkusa87-art.github.io/img/pdf-editor.png",
       "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/pdf-editor/",
       "category": "biuro"
     },
     {
@@ -95,6 +98,7 @@
       "exe": "PakerPDF.exe",
       "icon": "https://jkusa87-art.github.io/img/print-to-pdf.png",
       "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/print-to-pdf/",
       "category": "biuro"
     },
     {
@@ -155,6 +159,7 @@
       "exe": "WiFi Scanner by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/wifi-scanner.png",
       "page": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
+      "web": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "category": "narzedzia"
     },
     {
@@ -175,6 +180,7 @@
       "exe": "QR by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/qr.png",
       "page": "https://jkusa87-art.github.io/QR-by-Paker/",
+      "web": "https://jkusa87-art.github.io/QR-by-Paker/",
       "category": "narzedzia"
     },
     {

@@ -24,6 +24,8 @@ public sealed class AppEntry
     [JsonPropertyName("exe")] public string Exe { get; set; } = "";
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }
+    /// <summary>Adres wersji w przeglądarce (jeśli program ją ma) – przycisk „Otwórz online”.</summary>
+    [JsonPropertyName("web")] public string? Web { get; set; }
     /// <summary>Id kategorii (zakładki) – np. „biuro”, „siec”.</summary>
     [JsonPropertyName("category")] public string? Category { get; set; }
 
@@ -240,6 +242,7 @@ public static class L
         ["install"] = ("Zainstaluj", "Install"),
         ["update"] = ("Aktualizuj", "Update"),
         ["open"] = ("Uruchom", "Open"),
+        ["openOnline"] = ("Otwórz online", "Open online"),
         ["uninstall"] = ("Odinstaluj", "Uninstall"),
         ["installAll"] = ("Zainstaluj brakujące", "Install missing"),
         ["updateAll"] = ("Aktualizuj wszystko", "Update all"),
