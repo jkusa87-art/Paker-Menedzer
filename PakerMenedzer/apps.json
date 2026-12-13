@@ -98,6 +98,26 @@
       "category": "biuro"
     },
     {
+      "id": "cleaner-pro",
+      "name": "Cleaner Pro by Paker",
+      "tagline": {
+        "pl": "czyści i przyspiesza Windows",
+        "en": "cleans and speeds up Windows"
+      },
+      "description": {
+        "pl": "Czyszczenie śmieci i rejestru, autostart, odinstalowywanie programów, dodatki przeglądarek, blokada reklam, powiadomienia i debloat Windows.",
+        "en": "Junk and registry cleaner, startup manager, uninstaller, browser extensions, ad blocking, notifications and Windows debloat."
+      },
+      "repo": "jkusa87-art/Cleaner-Pro-by-Paker",
+      "asset": "CleanerPro-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerCleaner",
+      "exe": "Cleaner Pro by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/cleaner-pro.png",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia"
+    },
+    {
       "id": "ip-scanner",
       "name": "IP Scanner by Paker",
       "tagline": {
@@ -115,6 +135,26 @@
       "exe": "PakerIPScanner.exe",
       "icon": "https://jkusa87-art.github.io/img/ip-scanner.png",
       "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia"
+    },
+    {
+      "id": "wifi-scanner",
+      "name": "WiFi Scanner by Paker",
+      "tagline": {
+        "pl": "znajdzie każdą sieć",
+        "en": "finds every network"
+      },
+      "description": {
+        "pl": "Skaner sieci Wi-Fi: sygnał, kanały, zabezpieczenia, rekomendacja kanału i szukanie routera. Działa też na Androidzie i w przeglądarce.",
+        "en": "Wi-Fi scanner: signal, channels, security, channel recommendation and router finder. Also on Android and in the browser."
+      },
+      "repo": "jkusa87-art/WiFi-Scanner-by-Paker",
+      "asset": "WiFiScanner-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerWiFiScanner",
+      "exe": "WiFi Scanner by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/wifi-scanner.png",
+      "page": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "category": "narzedzia"
     }
   ]
