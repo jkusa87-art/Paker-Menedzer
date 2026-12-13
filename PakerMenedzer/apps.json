@@ -156,6 +156,26 @@
       "icon": "https://jkusa87-art.github.io/img/wifi-scanner.png",
       "page": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "category": "narzedzia"
+    },
+    {
+      "id": "battery-info",
+      "name": "Battery Info by Paker",
+      "tagline": {
+        "pl": "zbada każdą baterię",
+        "en": "checks every battery"
+      },
+      "description": {
+        "pl": "Prąd ładowania i poboru, moc, napięcie, zdrowie, cykle i pojemność baterii laptopa. Działa też na Androidzie.",
+        "en": "Charge and discharge current, power, voltage, health, cycles and capacity of your laptop battery. Also on Android."
+      },
+      "repo": "jkusa87-art/Battery-Info-by-Paker",
+      "asset": "BatteryInfo-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerBatteryInfo",
+      "exe": "Battery Info by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/battery-info.png",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia"
     }
   ]
 }
