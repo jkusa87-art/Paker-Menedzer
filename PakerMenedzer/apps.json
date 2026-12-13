@@ -158,6 +158,26 @@
       "category": "narzedzia"
     },
     {
+      "id": "qr",
+      "name": "QR by Paker",
+      "tagline": {
+        "pl": "zeskanuje i zrobi każdy kod",
+        "en": "scans and makes every code"
+      },
+      "description": {
+        "pl": "Skaner i generator kodów QR: odczyt kamerą, ze zdjęcia i z ekranu oraz tworzenie kodów (link, Wi-Fi, kontakt, SMS…) z własnymi kolorami i logo. Działa też na Androidzie i w przeglądarce.",
+        "en": "QR code scanner and generator: scan with the camera, from a picture or from the screen, and create codes (link, Wi-Fi, contact, SMS…) with your own colors and logo. Also on Android and in the browser."
+      },
+      "repo": "jkusa87-art/QR-by-Paker",
+      "asset": "QR-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerQR",
+      "exe": "QR by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/qr.png",
+      "page": "https://jkusa87-art.github.io/QR-by-Paker/",
+      "category": "narzedzia"
+    },
+    {
       "id": "battery-info",
       "name": "Battery Info by Paker",
       "tagline": {
