@@ -335,6 +335,74 @@
       "web": "https://jkusa87-art.github.io/gry/#kierki",
       "icon": "https://jkusa87-art.github.io/gry/img/kierki.png",
       "category": "rozrywka"
+    },
+    {
+      "id": "piramida",
+      "name": "Piramida",
+      "nameEn": "Pyramid",
+      "tagline": {
+        "pl": "zbieraj pary do 13",
+        "en": "pair up to 13"
+      },
+      "description": {
+        "pl": "Zdejmij całą piramidę, łącząc karty, które razem dają 13.",
+        "en": "Clear the pyramid by pairing cards that add up to 13."
+      },
+      "game": "piramida",
+      "web": "https://jkusa87-art.github.io/gry/#piramida",
+      "icon": "https://jkusa87-art.github.io/gry/img/piramida.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "tripeaks",
+      "name": "TriPeaks",
+      "nameEn": "TriPeaks",
+      "tagline": {
+        "pl": "trzy szczyty, długie serie",
+        "en": "three peaks, long streaks"
+      },
+      "description": {
+        "pl": "Zbieraj karty o jeden wyższe lub niższe – im dłuższa seria, tym więcej punktów.",
+        "en": "Collect cards one higher or lower – longer streaks score more."
+      },
+      "game": "tripeaks",
+      "web": "https://jkusa87-art.github.io/gry/#tripeaks",
+      "icon": "https://jkusa87-art.github.io/gry/img/tripeaks.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "sudoku",
+      "name": "Sudoku",
+      "nameEn": "Sudoku",
+      "tagline": {
+        "pl": "cyfry od 1 do 9",
+        "en": "digits 1 to 9"
+      },
+      "description": {
+        "pl": "Trzy poziomy, notatki, każda plansza ma jedno rozwiązanie.",
+        "en": "Three levels, notes, every puzzle has a single solution."
+      },
+      "game": "sudoku",
+      "web": "https://jkusa87-art.github.io/gry/#sudoku",
+      "icon": "https://jkusa87-art.github.io/gry/img/sudoku.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "mahjong",
+      "name": "Mahjong",
+      "nameEn": "Mahjong",
+      "tagline": {
+        "pl": "znajdź pary kostek",
+        "en": "find matching tiles"
+      },
+      "description": {
+        "pl": "Klasyczny Żółw i mały układ na telefon, podpowiedzi i tasowanie.",
+        "en": "Classic Turtle and a small layout for phones, hints and shuffle."
+      },
+      "game": "mahjong",
+      "web": "https://jkusa87-art.github.io/gry/#mahjong",
+      "icon": "https://jkusa87-art.github.io/gry/img/mahjong.png",
+      "category": "rozrywka"
     }
   ]
 }
