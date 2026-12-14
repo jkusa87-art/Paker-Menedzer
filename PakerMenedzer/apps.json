@@ -202,6 +202,27 @@
       "icon": "https://jkusa87-art.github.io/img/battery-info.png",
       "page": "https://jkusa87-art.github.io/",
       "category": "narzedzia"
+    },
+    {
+      "id": "office",
+      "name": "Office by Paker",
+      "tagline": {
+        "pl": "napisze, policzy i pokaże",
+        "en": "writes, calculates and presents"
+      },
+      "description": {
+        "pl": "Pakiet biurowy: Dokumenty, Tabele i Prezentacje. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP – bez reklam, pliki przetwarzane lokalnie.",
+        "en": "Office suite: Documents, Spreadsheets and Presentations. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP – no ads, files are processed locally."
+      },
+      "repo": "jkusa87-art/Office-by-Paker",
+      "asset": "Office-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerOffice",
+      "exe": "Office by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/Office-by-Paker/icons/office_suite_256.png",
+      "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/Office-by-Paker/",
+      "category": "biuro"
     }
   ]
 }
