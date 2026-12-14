@@ -4,7 +4,11 @@ const GAMES = [
   { id: 'pajak', icon: '🕷️', name: tr('Pająk', 'Spider'), sub: tr('1, 2 lub 4 kolory', '1, 2 or 4 suits'), run: () => solitaire('spider') },
   { id: 'freecell', icon: '🃏', name: 'FreeCell', sub: tr('wszystkie karty odkryte', 'all cards visible'), run: () => solitaire('freecell') },
   { id: 'saper', icon: '💣', name: tr('Saper', 'Minesweeper'), sub: tr('trzy poziomy', 'three levels'), run: minesweeper },
-  { id: 'kierki', icon: '♥️', name: tr('Kierki', 'Hearts'), sub: tr('z trzema graczami komputerowymi', 'against three computer players'), run: hearts }
+  { id: 'kierki', icon: '♥️', name: tr('Kierki', 'Hearts'), sub: tr('z trzema graczami komputerowymi', 'against three computer players'), run: hearts },
+  { id: 'piramida', icon: '🔺', name: tr('Piramida', 'Pyramid'), sub: tr('zbieraj pary do 13', 'pair up to 13'), run: () => peaks('piramida') },
+  { id: 'tripeaks', icon: '⛰️', name: 'TriPeaks', sub: tr('trzy szczyty, długie serie', 'three peaks, long streaks'), run: () => peaks('tripeaks') },
+  { id: 'sudoku', icon: '🔢', name: 'Sudoku', sub: tr('trzy poziomy', 'three levels'), run: sudoku },
+  { id: 'mahjong', icon: '🀄', name: 'Mahjong', sub: tr('parowanie kostek', 'match the tiles'), run: mahjong }
 ];
 let current = null;
 

@@ -12,7 +12,7 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 
 ## Rozrywka
 
-Zakładka „Rozrywka” to klasyczne gry do zabicia czasu: Pasjans, Pająk, FreeCell, Saper i Kierki. Są wbudowane
+Zakładka „Rozrywka” to klasyczne gry do zabicia czasu: Pasjans, Pająk, FreeCell, Saper, Kierki, Piramida, TriPeaks, Sudoku i Mahjong. Są wbudowane
 w program (działają bez internetu), a ich źródła leżą w folderze [`gry/`](gry) – to zwykła strona WWW, która
 działa też na telefonie.
 
