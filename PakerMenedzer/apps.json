@@ -236,7 +236,7 @@
         "en": "SMART, speed and file-size tests, SLC cache, surface scan and a real-capacity test for USB sticks and cards (detects fakes)."
       },
       "repo": "jkusa87-art/Disk-Tools-by-Paker",
-      "asset": "DiskTools-Setup-{version}.exe",
+      "asset": "DiskTools-Windows.exe",
       "silentArgs": "/S",
       "uninstallKey": "PakerDiskTools",
       "exe": "Disk Tools by Paker.exe",
