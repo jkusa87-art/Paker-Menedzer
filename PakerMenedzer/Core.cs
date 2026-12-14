@@ -251,10 +251,29 @@ public static class App
     }
 }
 
-/// <summary>Gry wbudowane w program: rozpakowywane do folderu danych i otwierane w przeglądarce (działają bez internetu).</summary>
+/// <summary>Gry otwierane w przeglądarce ze strony; gdy strona jest niedostępna – z kopii wbudowanej w program.</summary>
 public static class Games
 {
-    public static void Start(string id)
+    private const string Site = "https://jkusa87-art.github.io/gry/";
+
+    public static async Task StartAsync(string id)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            using var req = new HttpRequestMessage(HttpMethod.Head, Site);
+            using var resp = await Net.Http.SendAsync(req, cts.Token);
+            if (resp.IsSuccessStatusCode)
+            {
+                Process.Start(new ProcessStartInfo(Site + "#" + id) { UseShellExecute = true });
+                return;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { }
+        StartLocal(id);
+    }
+
+    private static void StartLocal(string id)
     {
         var dir = Path.Combine(App.DataDir, "gry");
         Directory.CreateDirectory(dir);
@@ -320,7 +339,7 @@ public static class L
         ["busy"] = ("Poczekaj, aż skończy się bieżąca instalacja.", "Please wait until the current installation finishes."),
         ["catAll"] = ("Wszystkie", "All"),
         ["play"] = ("Graj", "Play"),
-        ["gameStatus"] = ("Bez instalacji · działa bez internetu", "No installation · works offline"),
+        ["gameStatus"] = ("Gra w przeglądarce · bez instalacji", "Plays in the browser · no installation"),
         ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
     };
     public static string S(string key, params object[] a)

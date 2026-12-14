@@ -20,6 +20,7 @@ select.btn{appearance:auto}
 .tile .ic{font-size:44px;line-height:1.1}
 .tile b{font-size:17px}
 .tile small{color:#5d5d63;text-align:center}
+.home{display:block;max-width:880px;margin:0 auto;padding:16px 14px 0;color:#fff;font-weight:600;text-decoration:none}
 .foot{text-align:center;color:#cfe3d8;font-size:12px;padding:0 14px 18px}
 
 /* karty */
