@@ -10,7 +10,7 @@
     <AssemblyName>PakerMenedzer</AssemblyName>
     <ApplicationIcon>menedzer.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.0.7</Version>
+    <Version>1.1.0</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Company>Paker</Company>
     <Description>Menedżer aplikacji Paker – instaluje i aktualizuje programy z rodziny Paker</Description>
@@ -26,5 +26,7 @@
   <ItemGroup>
     <EmbeddedResource Include="menedzer.ico" LogicalName="menedzer.ico" />
     <EmbeddedResource Include="apps.json" LogicalName="apps.json" />
+    <EmbeddedResource Include="..\gry\*.*" LogicalName="gry/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\gry\img\*.png" LogicalName="ikona-gry/%(Filename)" />
   </ItemGroup>
 </Project>

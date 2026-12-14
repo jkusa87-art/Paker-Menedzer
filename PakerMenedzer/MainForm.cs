@@ -165,16 +165,17 @@ public sealed class MainForm : Form
             bool firstRun = seen.Count == 0;
             rows.Clear();
             foreach (var a in catalog.Apps)
-                rows.Add(new Row { App = a, Inst = Registry2.Find(a.UninstallKey), IsNew = !firstRun && !seen.Contains(a.Id) });
+                rows.Add(new Row { App = a, Inst = a.Game != null ? null : Registry2.Find(a.UninstallKey), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
             Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));
             BuildTabs();
             BuildTiles();
 
-            var results = await Task.WhenAll(rows.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
+            var programs = rows.Where(r => r.App.Game == null).ToList();
+            var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
-            _ = Task.WhenAll(rows.Select(LoadIconAsync));
-            var offline = rows.All(r => r.Latest == null);
-            SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : rows.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
+            _ = Task.WhenAll(programs.Select(LoadIconAsync));
+            var offline = programs.All(r => r.Latest == null);
+            SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : programs.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }
         finally { SetBusy(false); }
     }
@@ -262,7 +263,7 @@ public sealed class MainForm : Form
         info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         info.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        var name = new Label { Text = r.App.Name, AutoSize = true, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
+        var name = new Label { Text = r.App.Title, AutoSize = true, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
         r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
         nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
         info.Controls.Add(nameRow, 0, 0);
@@ -273,6 +274,22 @@ public sealed class MainForm : Form
         r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
 
         var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        if (r.App.Game is { } game)
+        {
+            // gra: jeden przycisk „Graj”, bez instalowania i aktualizowania
+            var play = RowButton(L.S("play"), true);
+            play.Width = Px(128); play.Margin = Padding.Empty;
+            void start()
+            {
+                try { Games.Start(game); }
+                catch (Exception e) { SetStatus(L.S("failed", r.App.Title, Friendly(e))); }
+            }
+            foreach (Control c in new Control[] { play, r.Icon, name }) c.Click += (_, _) => start();
+            r.Status.ForeColor = Muted; r.Status.Text = L.S("gameStatus");
+            btns.Controls.Add(play);
+            row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
+            return row;
+        }
         r.BtnOpen = RowButton(L.S("open"), false);
         r.BtnOpen.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
         btns.Controls.Add(r.BtnOpen);

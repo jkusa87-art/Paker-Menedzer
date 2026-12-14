@@ -1,0 +1,33 @@
+'use strict';
+const GAMES = [
+  { id: 'pasjans', icon: '🂡', name: tr('Pasjans', 'Solitaire'), sub: tr('klasyczny Klondike', 'classic Klondike'), run: () => solitaire('klondike') },
+  { id: 'pajak', icon: '🕷️', name: tr('Pająk', 'Spider'), sub: tr('1, 2 lub 4 kolory', '1, 2 or 4 suits'), run: () => solitaire('spider') },
+  { id: 'freecell', icon: '🃏', name: 'FreeCell', sub: tr('wszystkie karty odkryte', 'all cards visible'), run: () => solitaire('freecell') },
+  { id: 'saper', icon: '💣', name: tr('Saper', 'Minesweeper'), sub: tr('trzy poziomy', 'three levels'), run: minesweeper },
+  { id: 'kierki', icon: '♥️', name: tr('Kierki', 'Hearts'), sub: tr('z trzema graczami komputerowymi', 'against three computer players'), run: hearts }
+];
+let current = null;
+
+function route() {
+  current?.stop?.(); current = null;
+  $('#modal').hidden = true; $('#actions').textContent = ''; $('#info').textContent = ''; main.textContent = ''; main.scrollTo(0, 0);
+  const game = GAMES.find(g => g.id === location.hash.slice(1));
+  $('#back').hidden = !game;
+  $('#title').textContent = game ? game.name : tr('Gry by Paker', 'Games by Paker');
+  document.title = game ? game.name + ' – Gry by Paker' : 'Gry by Paker';
+  if (game) { current = game.run(); return; }
+  const menu = el('div', 'menu');
+  for (const g of GAMES) {
+    const t = el('button', 'tile');
+    t.append(el('span', 'ic', g.icon), el('b', null, g.name), el('small', null, g.sub));
+    t.onclick = () => location.hash = g.id;
+    menu.append(t);
+  }
+  main.append(menu, el('p', 'foot', tr('Bez reklam i bez internetu. Na telefonie: menu przeglądarki → „Dodaj do ekranu głównego”.', 'No ads, works offline. On a phone: browser menu → “Add to Home screen”.')));
+}
+
+$('#back').onclick = () => location.hash = '';
+addEventListener('hashchange', route);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => current?.resize?.(), 120); });
+route();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
