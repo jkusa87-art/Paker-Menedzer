@@ -279,9 +279,9 @@ public sealed class MainForm : Form
             // gra: jeden przycisk „Graj”, bez instalowania i aktualizowania
             var play = RowButton(L.S("play"), true);
             play.Width = Px(128); play.Margin = Padding.Empty;
-            void start()
+            async void start()
             {
-                try { Games.Start(game); }
+                try { await Games.StartAsync(game); }
                 catch (Exception e) { SetStatus(L.S("failed", r.App.Title, Friendly(e))); }
             }
             foreach (Control c in new Control[] { play, r.Icon, name }) c.Click += (_, _) => start();
