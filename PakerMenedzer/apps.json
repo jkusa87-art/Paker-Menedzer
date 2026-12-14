@@ -14,6 +14,13 @@
         "pl": "Narzędzia",
         "en": "Tools"
       }
+    },
+    {
+      "id": "rozrywka",
+      "name": {
+        "pl": "Rozrywka",
+        "en": "Entertainment"
+      }
     }
   ],
   "apps": [
@@ -243,6 +250,91 @@
       "icon": "https://jkusa87-art.github.io/img/disk-tools.png",
       "page": "https://jkusa87-art.github.io/",
       "category": "narzedzia"
+    },
+    {
+      "id": "pasjans",
+      "name": "Pasjans",
+      "nameEn": "Solitaire",
+      "tagline": {
+        "pl": "klasyczny Klondike",
+        "en": "classic Klondike"
+      },
+      "description": {
+        "pl": "Układaj karty od asa do króla. Dobieranie po 1 lub po 3, cofanie ruchów.",
+        "en": "Build from ace to king. Draw 1 or 3, unlimited undo."
+      },
+      "game": "pasjans",
+      "web": "https://jkusa87-art.github.io/gry/#pasjans",
+      "icon": "https://jkusa87-art.github.io/gry/img/pasjans.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "pajak",
+      "name": "Pająk",
+      "nameEn": "Spider",
+      "tagline": {
+        "pl": "układaj ciągi od króla do asa",
+        "en": "build king-to-ace runs"
+      },
+      "description": {
+        "pl": "Pasjans pająk w trzech poziomach: 1, 2 lub 4 kolory.",
+        "en": "Spider solitaire with 1, 2 or 4 suits."
+      },
+      "game": "pajak",
+      "web": "https://jkusa87-art.github.io/gry/#pajak",
+      "icon": "https://jkusa87-art.github.io/gry/img/pajak.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "freecell",
+      "name": "FreeCell",
+      "nameEn": "FreeCell",
+      "tagline": {
+        "pl": "wszystkie karty odkryte",
+        "en": "all cards visible"
+      },
+      "description": {
+        "pl": "Pasjans dla myślących – cztery wolne pola i żadnych zakrytych kart.",
+        "en": "The thinking player's solitaire – four free cells, no hidden cards."
+      },
+      "game": "freecell",
+      "web": "https://jkusa87-art.github.io/gry/#freecell",
+      "icon": "https://jkusa87-art.github.io/gry/img/freecell.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "saper",
+      "name": "Saper",
+      "nameEn": "Minesweeper",
+      "tagline": {
+        "pl": "nie wejdź na minę",
+        "en": "don't step on a mine"
+      },
+      "description": {
+        "pl": "Trzy poziomy trudności, pierwsze kliknięcie zawsze bezpieczne.",
+        "en": "Three levels, the first click is always safe."
+      },
+      "game": "saper",
+      "web": "https://jkusa87-art.github.io/gry/#saper",
+      "icon": "https://jkusa87-art.github.io/gry/img/saper.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "kierki",
+      "name": "Kierki",
+      "nameEn": "Hearts",
+      "tagline": {
+        "pl": "unikaj kierów i damy pik",
+        "en": "avoid hearts and the queen of spades"
+      },
+      "description": {
+        "pl": "Gra karciana dla czterech osób – trzech rywali to komputer.",
+        "en": "Four-player card game against three computer opponents."
+      },
+      "game": "kierki",
+      "web": "https://jkusa87-art.github.io/gry/#kierki",
+      "icon": "https://jkusa87-art.github.io/gry/img/kierki.png",
+      "category": "rozrywka"
     }
   ]
 }

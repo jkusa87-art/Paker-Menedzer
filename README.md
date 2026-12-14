@@ -10,6 +10,12 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 
 **Pobierz:** [Paker-Menedzer-Windows.exe](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) · strona: https://jkusa87-art.github.io/
 
+## Rozrywka
+
+Zakładka „Rozrywka” to klasyczne gry do zabicia czasu: Pasjans, Pająk, FreeCell, Saper i Kierki. Są wbudowane
+w program (działają bez internetu), a ich źródła leżą w folderze [`gry/`](gry) – to zwykła strona WWW, która
+działa też na telefonie.
+
 ## Jak to działa
 
 - Lista programów to plik [`apps.json`](https://jkusa87-art.github.io/apps.json) na stronie. Dopisanie tam programu

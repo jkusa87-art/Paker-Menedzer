@@ -13,6 +13,10 @@ public sealed class AppEntry
 {
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("nameEn")] public string? NameEn { get; set; }
+    /// <summary>Id gry wbudowanej w Menedżera (zakładka „Rozrywka”) – bez instalacji i bez repozytorium.</summary>
+    [JsonPropertyName("game")] public string? Game { get; set; }
+    [JsonIgnore] public string Title => L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
@@ -142,18 +146,35 @@ public static class CatalogStore
             {
                 try { File.WriteAllText(CacheFile, json); } catch { }
                 FromWeb = true;
-                return w;
+                return AddGames(w, Embedded());
             }
         }
         catch { }
         try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } k) c = k; } catch { }
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("apps.json")!;
-        var embedded = Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
+        var embedded = Embedded();
         if (c == null) return embedded;
         foreach (var cat in embedded.Categories)
             if (!c.Categories.Any(x => x.Id == cat.Id)) c.Categories.Add(cat);
         foreach (var a in embedded.Apps)
             if (!c.Apps.Any(x => x.Id == a.Id)) c.Apps.Add(a);
+        return c;
+    }
+
+    private static Catalog Embedded()
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("apps.json")!;
+        return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
+    }
+
+    /// <summary>Gry są częścią programu, więc pokazują się także wtedy, gdy lista ze strony ich nie zawiera.</summary>
+    private static Catalog AddGames(Catalog c, Catalog embedded)
+    {
+        foreach (var a in embedded.Apps.Where(a => a.Game != null && !c.Apps.Any(x => x.Id == a.Id)))
+        {
+            if (!c.Categories.Any(x => x.Id == a.Category))
+                c.Categories.AddRange(embedded.Categories.Where(x => x.Id == a.Category));
+            c.Apps.Add(a);
+        }
         return c;
     }
 
@@ -230,6 +251,35 @@ public static class App
     }
 }
 
+/// <summary>Gry wbudowane w program: rozpakowywane do folderu danych i otwierane w przeglądarce (działają bez internetu).</summary>
+public static class Games
+{
+    public static void Start(string id)
+    {
+        var dir = Path.Combine(App.DataDir, "gry");
+        Directory.CreateDirectory(dir);
+        var asm = Assembly.GetExecutingAssembly();
+        foreach (var res in asm.GetManifestResourceNames().Where(n => n.StartsWith("gry/")))
+        {
+            using var src = asm.GetManifestResourceStream(res)!;
+            using var dst = File.Create(Path.Combine(dir, res[4..]));
+            src.CopyTo(dst);
+        }
+        // przeglądarka otwierana z pliku gubi „#gra” w adresie, stąd mała strona przekierowująca
+        var start = Path.Combine(dir, "start-" + id + ".html");
+        File.WriteAllText(start, $"<!DOCTYPE html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=index.html#{id}\">");
+        Process.Start(new ProcessStartInfo(start) { UseShellExecute = true });
+    }
+
+    public static Image? Icon(string id)
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("ikona-gry/" + id);
+        if (s == null) return null;
+        using var img = Image.FromStream(s);
+        return new Bitmap(img);
+    }
+}
+
 /// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>
 public static class L
 {
@@ -269,6 +319,8 @@ public static class L
         ["version"] = ("wersja {0}", "version {0}"),
         ["busy"] = ("Poczekaj, aż skończy się bieżąca instalacja.", "Please wait until the current installation finishes."),
         ["catAll"] = ("Wszystkie", "All"),
+        ["play"] = ("Graj", "Play"),
+        ["gameStatus"] = ("Bez instalacji · działa bez internetu", "No installation · works offline"),
         ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
     };
     public static string S(string key, params object[] a)
