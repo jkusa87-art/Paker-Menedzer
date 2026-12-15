@@ -87,7 +87,7 @@ public static class CatalogStore
         {
             try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { Apps.Count: > 0 } k) c = k; } catch { }
         }
-        if (c == null) return Filter(embedded);
+        if (c == null) return Filter(Known(embedded));
 
         foreach (var cat in embedded.Categories)
             if (!c.Categories.Any(x => x.Id == cat.Id)) c.Categories.Add(cat);
@@ -98,7 +98,24 @@ public static class CatalogStore
             have.Android ??= e.Android;
             if (string.IsNullOrEmpty(have.Web)) have.Web = e.Web;
         }
-        return Filter(c);
+        return Filter(Known(c));
+    }
+
+    /// <summary>Pakiety aplikacji na Androida – zapasowo w kodzie, żeby lista (apps.json) po edycji nie zgubiła przycisku „Zainstaluj”.</summary>
+    private static readonly Dictionary<string, string> KnownPackages = new()
+    {
+        ["paker"] = "io.github.jkusa87art.paker",
+        ["pdf-reader"] = "io.github.jkusa87art.pakerreader",
+        ["wifi-scanner"] = "io.github.jkusa87art.wifiscanner",
+        ["qr"] = "io.github.jkusa87art.qr",
+        ["battery-info"] = "pl.paker.batteryinfo",
+    };
+
+    private static Catalog Known(Catalog c)
+    {
+        foreach (var a in c.Apps)
+            if (a.Android == null && KnownPackages.TryGetValue(a.Id, out var p)) a.Android = new AndroidInfo { Package = p };
+        return c;
     }
 
     private static Catalog Filter(Catalog c)

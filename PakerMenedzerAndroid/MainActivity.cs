@@ -26,11 +26,11 @@ public class MainActivity : Activity
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy;
-    private readonly HashSet<string> _collapsed = new() { "rozrywka" };
+    private string _tab = "";
     private string _note = "";
     private TaskCompletionSource? _resume;
 
-    private LinearLayout _list = null!;
+    private LinearLayout _tabs = null!, _list = null!;
     private TextView _noteView = null!;
     private LinearLayout _actions = null!;
 
@@ -73,6 +73,11 @@ public class MainActivity : Activity
         _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
         root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+        // zakładki obok siebie: Biurowe | Narzędzia | Rozrywka
+        _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
+        root.AddView(_tabs, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
@@ -129,6 +134,7 @@ public class MainActivity : Activity
         SetNote(L.S("checking"));
         _cat = await CatalogStore.LoadAsync(this);
         RefreshInstalled();
+        BuildTabs();
         Render();
 
         var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
@@ -166,24 +172,36 @@ public class MainActivity : Activity
     }
 
     // ───────── zakładki i lista ─────────
+    private List<Category> Tabs() => _cat.Categories.Where(c => _cat.Apps.Any(a => a.Category == c.Id)).ToList();
+
+    private void BuildTabs()
+    {
+        var tabs = Tabs();
+        if (tabs.Count > 0 && !tabs.Any(c => c.Id == _tab)) _tab = tabs[0].Id;
+        RunOnUiThread(() =>
+        {
+            _tabs.RemoveAllViews();
+            foreach (var c in tabs)
+            {
+                var id = c.Id;
+                var on = _tab == id;
+                var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
+                var t = Ui.Label(this, name, 15, on ? Color.White : Ui.Ink, on);
+                t.Gravity = GravityFlags.Center;
+                t.SetPadding(Ui.Dp(this, 8), Ui.Dp(this, 10), Ui.Dp(this, 8), Ui.Dp(this, 10));
+                t.Background = Ui.Round(this, on ? Ui.Accent : Color.White, 18, on ? null : Ui.Line);
+                t.Click += (_, _) => { _tab = id; BuildTabs(); Render(); };
+                _tabs.AddView(t, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 2, 0, this));
+            }
+        });
+    }
+
     private void Render()
     {
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
-            foreach (var c in _cat.Categories)
-            {
-                var apps = _cat.Apps.Where(a => a.Category == c.Id).ToList();
-                if (apps.Count == 0) continue;
-                var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
-                var open = !_collapsed.Contains(c.Id);
-                var head = Ui.Label(this, $"{(open ? "▾" : "▸")}  {name}  ({apps.Count})", 16, Ui.Ink, true);
-                head.SetPadding(Ui.Dp(this, 8), Ui.Dp(this, 14), Ui.Dp(this, 8), Ui.Dp(this, 6));
-                var id = c.Id;
-                head.Click += (_, _) => { if (!_collapsed.Remove(id)) _collapsed.Add(id); Render(); };
-                _list.AddView(head);
-                if (open) foreach (var a in apps) _list.AddView(Row(a));
-            }
+            foreach (var a in _cat.Apps.Where(a => a.Category == _tab)) _list.AddView(Row(a));
         });
     }
 

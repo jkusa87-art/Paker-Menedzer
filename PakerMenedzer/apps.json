@@ -43,7 +43,10 @@
       "icon": "https://jkusa87-art.github.io/img/paker.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/Paker/",
-      "category": "biuro"
+      "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.paker"
+      }
     },
     {
       "id": "pdf-reader",
@@ -64,7 +67,10 @@
       "icon": "https://jkusa87-art.github.io/img/pdf-reader.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/pdf-reader/",
-      "category": "biuro"
+      "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.pakerreader"
+      }
     },
     {
       "id": "pdf-editor",
@@ -167,7 +173,10 @@
       "icon": "https://jkusa87-art.github.io/img/wifi-scanner.png",
       "page": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "web": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
-      "category": "narzedzia"
+      "category": "narzedzia",
+      "android": {
+        "package": "io.github.jkusa87art.wifiscanner"
+      }
     },
     {
       "id": "qr",
@@ -188,7 +197,10 @@
       "icon": "https://jkusa87-art.github.io/img/qr.png",
       "page": "https://jkusa87-art.github.io/QR-by-Paker/",
       "web": "https://jkusa87-art.github.io/QR-by-Paker/",
-      "category": "narzedzia"
+      "category": "narzedzia",
+      "android": {
+        "package": "io.github.jkusa87art.qr"
+      }
     },
     {
       "id": "battery-info",
@@ -208,7 +220,10 @@
       "exe": "Battery Info by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/battery-info.png",
       "page": "https://jkusa87-art.github.io/",
-      "category": "narzedzia"
+      "category": "narzedzia",
+      "android": {
+        "package": "pl.paker.batteryinfo"
+      }
     },
     {
       "id": "office",
