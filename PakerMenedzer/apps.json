@@ -287,8 +287,8 @@
         "en": "your drives at a glance"
       },
       "description": {
-        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker i podpowiedź, co blokuje powiększenie partycji. Wersja 0.1 tylko odczytuje – niczego nie zmienia.",
-        "en": "A map of drives and partitions with usage, type, BitLocker and a hint about what blocks extending one. Version 0.1 is read-only – it changes nothing."
+        "pl": "Mapa dysków i partycji oraz tworzenie, usuwanie, formatowanie, litery i zmiana rozmiaru. Zmiany czekają w kolejce, aż je zatwierdzisz.",
+        "en": "A map of drives and partitions, plus create, delete, format, drive letters and resize. Changes wait in a queue until you apply them."
       },
       "repo": "jkusa87-art/Partition-Tools-by-Paker",
       "asset": "PartitionTools-Windows.exe",
@@ -299,8 +299,8 @@
       "page": "https://github.com/jkusa87-art/Partition-Tools-by-Paker",
       "category": "narzedzia",
       "about": {
-        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker, podpowiedź, co blokuje powiększenie partycji, i raport tekstowy. Wersja 0.1 tylko odczytuje dyski – niczego na nich nie zmienia.",
-        "en": "A map of drives and partitions with usage, type, BitLocker, a hint about what blocks extending a partition, and a text report. Version 0.1 only reads your drives – it changes nothing. Polish interface."
+        "pl": "Mapa dysków i partycji (zajętość, typ, BitLocker) oraz tworzenie, usuwanie i formatowanie partycji, litery dysków i zmiana rozmiaru. Zmiany trafiają najpierw do kolejki z podglądem. Przed zmianami zrób kopię ważnych danych.",
+        "en": "A map of drives and partitions (usage, type, BitLocker), plus creating, deleting and formatting partitions, drive letters and resizing. Changes go to a queue with a preview first. Back up important data before changing anything. Polish interface."
       },
       "platforms": {
         "pl": "Windows",
