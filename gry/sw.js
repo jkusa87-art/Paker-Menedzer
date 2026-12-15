@@ -1,5 +1,5 @@
 // gra bez internetu: najpierw sieć (świeża wersja), a gdy jej brak – kopia
-const CACHE = 'gry-8';
+const CACHE = 'gry-9';
 const FILES = ['./', 'index.html', 'style.css', 'common.js', 'cards.js', 'minesweeper.js', 'hearts.js', 'peaks.js', 'sudoku.js', 'mahjong.js', 'list.js', 'g-cards.js', 'g-board.js', 'g-logic.js', 'g-word.js', 'g-arcade.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

@@ -113,15 +113,13 @@ public class MainActivity : Activity
         var menu = m.Menu!;
         menu.Add(0, 1, 0, L.S("feedback"));
         menu.Add(0, 2, 1, L.S("website"));
-        menu.Add(0, 3, 2, L.S("checkSelf"));
-        menu.Add(0, 4, 3, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
+        menu.Add(0, 4, 2, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
         m.MenuItemClick += (_, e) =>
         {
             switch (e.Item!.ItemId)
             {
                 case 1: Feedback(); break;
                 case 2: OpenUrl("https://jkusa87-art.github.io/"); break;
-                case 3: _ = CheckSelfAsync(manual: true); break;
             }
         };
         m.Show();
