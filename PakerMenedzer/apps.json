@@ -313,6 +313,26 @@
       "category": "narzedzia"
     },
     {
+      "id": "phone-backup",
+      "name": "Phone Backup by Paker",
+      "tagline": {
+        "pl": "kopia SMS-ów, połączeń, kontaktów i WhatsAppa",
+        "en": "backs up SMS, calls, contacts and WhatsApp"
+      },
+      "description": {
+        "pl": "Kopia i przywracanie SMS-ów, historii połączeń, kontaktów i czatów WhatsApp (format zgodny z SMS Backup & Restore) oraz zdjęć i plików. Aplikacja na Androida i narzędzie w przeglądarce przez USB.",
+        "en": "Back up and restore SMS, call log, contacts and WhatsApp chats (SMS Backup & Restore compatible format), plus photos and files. Android app and a browser tool over USB."
+      },
+      "repo": "jkusa87-art/phone-backup",
+      "web": "https://jkusa87-art.github.io/phone-backup/",
+      "icon": "https://jkusa87-art.github.io/img/phone-backup.png",
+      "category": "narzedzia",
+      "android": {
+        "package": "pl.paker.phonebackup",
+        "asset": "PhoneBackup-Android.apk"
+      }
+    },
+    {
       "id": "gamepad-calibration",
       "name": "Gamepad Calibration by Paker",
       "tagline": {
