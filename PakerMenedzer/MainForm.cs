@@ -20,7 +20,7 @@ public sealed class MainForm : Form
     private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
     private readonly Label status = new() { AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
     private readonly ProgressBar progress = new() { Visible = false };
-    private readonly Button btnAll = new(), btnRefresh = new();
+    private readonly Button btnAll = new(), btnRefresh = new(), btnFb = new();
     private readonly CheckBox chkAuto = new() { AutoSize = true, Text = L.S("auto"), Checked = Registry2.AutoUpdate, Margin = new Padding(0, 6, 0, 0) };
 
     private Catalog catalog = new();
@@ -82,7 +82,8 @@ public sealed class MainForm : Form
         Style(btnAll, primary: true); btnAll.Text = L.S("installAll"); btnAll.Click += async (_, _) => await InstallAllAsync();
         Style(btnRefresh, primary: false); btnRefresh.Text = L.S("refresh"); btnRefresh.Click += async (_, _) => await RefreshAsync();
         btnRefresh.Margin = Padding.Empty;
-        acts.Controls.Add(btnAll); acts.Controls.Add(btnRefresh);
+        Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
+        acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
         bar.Controls.Add(tabs, 0, 0); bar.Controls.Add(acts, 1, 0);
 
         // stopka
@@ -443,6 +444,28 @@ public sealed class MainForm : Form
         if (p == null || !File.Exists(p)) { SetStatus(L.S("cannotOpen", r.App.Name)); return; }
         try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! }); }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
+    }
+
+    // ───────── Prześlij uwagi: zrzut okna + dane techniczne, wysyłka przez Gmail lub GitHub ─────────
+    private void OpenFeedback()
+    {
+        Bitmap? shot = null;
+        try { shot = new Bitmap(Width, Height); using var g = Graphics.FromImage(shot); g.CopyFromScreen(Location, Point.Empty, Size); }
+        catch { shot?.Dispose(); shot = null; }
+        var targets = new List<(string Name, string Repo)> { (L.S("title"), "jkusa87-art/Paker-Menedzer") };
+        foreach (var r in rows) targets.Add((r.App.Title, r.App.Repo));
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("- Menedżer: wersja " + App.Version);
+        sb.AppendLine("- System: " + System.Runtime.InteropServices.RuntimeInformation.OSDescription + " (" + (Environment.Is64BitOperatingSystem ? "x64" : "x86") + ")");
+        sb.AppendLine("- Język interfejsu: " + L.Lang);
+        sb.AppendLine("- Programy:");
+        foreach (var r in rows)
+        {
+            var st = r.App.WebOnly ? "tylko online" : r.App.Game != null ? "gra online" : r.Inst == null ? "nie zainstalowano" : "zainstalowano " + (r.Inst.Version?.ToString() ?? "?");
+            sb.AppendLine("  - " + r.App.Title + ": " + st + (r.Latest != null && !r.App.NoInstall ? ", najnowsza " + r.Latest : ""));
+        }
+        using var f = new FeedbackForm(targets, sb.ToString().TrimEnd(), status.Text, shot);
+        f.ShowDialog(this);
     }
 
     private static void OpenUrl(string url)
