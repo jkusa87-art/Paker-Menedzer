@@ -5,7 +5,7 @@ namespace PakerMenedzer;
 
 /// <summary>
 /// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi lista programów (jeden wiersz = jeden program),
-/// po prawej jeden przycisk: Aktualizuj / Uruchom / Zainstaluj (zależnie od stanu programu); obok niego Odinstaluj.
+/// po prawej przyciski: Otwórz online, Uruchom, Odinstaluj oraz Aktualizuj / Zainstaluj (zależnie od stanu programu).
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -36,7 +36,7 @@ public sealed class MainForm : Form
         public Version? Latest; public string? Tag;
         public bool IsNew;
         public Label Status = null!, Badge = null!;
-        public Button BtnMain = null!, BtnWeb = null!, BtnUninstall = null!;
+        public Button BtnMain = null!, BtnWeb = null!, BtnOpen = null!, BtnUninstall = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
         public Control Panel = null!;
@@ -291,14 +291,12 @@ public sealed class MainForm : Form
             return row;
         }
         // jeden przycisk głównego działania: Aktualizuj (gdy jest nowsza wersja) → Uruchom (gdy zainstalowany i aktualny) → Zainstaluj (gdy brak)
+        // kolejność: Otwórz online · Uruchom · Odinstaluj · Aktualizuj / Zainstaluj (ten ostatni szary, gdy program jest aktualny)
         r.BtnMain = RowButton(L.S("install"), true);
         r.BtnMain.Margin = Padding.Empty;
-        r.BtnMain.Click += async (_, _) =>
-        {
-            if (busy) return;
-            if (r.NeedsUpdate || r.Inst == null) await RunInstallsAsync(new[] { r });
-            else Launch(r);
-        };
+        r.BtnMain.Click += async (_, _) => { if (!busy && (r.NeedsUpdate || r.Inst == null)) await RunInstallsAsync(new[] { r }); };
+        r.BtnOpen = RowButton(L.S("open"), false);
+        r.BtnOpen.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
         if (!string.IsNullOrWhiteSpace(r.App.Web))
         {
             r.BtnWeb = RowButton(L.S("openOnline"), false);
@@ -306,6 +304,7 @@ public sealed class MainForm : Form
             r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
             btns.Controls.Add(r.BtnWeb);
         }
+        btns.Controls.Add(r.BtnOpen);
         r.BtnUninstall = RowButton(L.S("uninstall"), false);
         r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
         btns.Controls.Add(r.BtnUninstall);
@@ -329,9 +328,10 @@ public sealed class MainForm : Form
     {
         if (r.BtnMain == null || r.BtnMain.IsDisposed) return;
         var inst = r.Inst;
-        r.BtnMain.Text = r.NeedsUpdate ? L.S("update") : inst != null ? L.S("open") : L.S("install");
+        r.BtnOpen.Enabled = inst != null && !busy;
+        r.BtnMain.Text = inst == null ? L.S("install") : L.S("update");
         r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
-        r.BtnMain.Enabled = !busy && (r.NeedsUpdate || inst != null || r.Latest != null);
+        r.BtnMain.Enabled = !busy && (r.NeedsUpdate || (inst == null && r.Latest != null));
         if (inst == null)
         {
             r.Status.ForeColor = Muted;
