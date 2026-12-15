@@ -291,7 +291,10 @@
       "icon": "https://jkusa87-art.github.io/img/hardcheck.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/hardcheck/",
-      "category": "narzedzia"
+      "category": "narzedzia",
+      "android": {
+        "package": "io.github.jkusa87art.hardcheck"
+      }
     },
     {
       "id": "debloat-pro",
