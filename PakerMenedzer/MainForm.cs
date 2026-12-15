@@ -317,13 +317,12 @@ public sealed class MainForm : Form
             if (r.NeedsUpdate || r.Inst == null) await RunInstallsAsync(new[] { r });
             else Launch(r);
         };
-        if (!string.IsNullOrWhiteSpace(r.App.Web))
-        {
-            r.BtnWeb = RowButton(L.S("openOnline"), false);
-            r.BtnWeb.Width = Px(128);
-            r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
-            btns.Controls.Add(r.BtnWeb);
-        }
+        // „Otwórz online” jest zawsze (żeby przyciski były w tym samym miejscu we wszystkich wierszach); bez wersji online – wyszarzony
+        r.BtnWeb = RowButton(L.S("openOnline"), false);
+        r.BtnWeb.Width = Px(128);
+        r.BtnWeb.Enabled = !string.IsNullOrWhiteSpace(r.App.Web);
+        r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
+        btns.Controls.Add(r.BtnWeb);
         btns.Controls.Add(r.BtnMain);
         r.BtnUninstall = RowButton(L.S("uninstall"), false);
         r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
