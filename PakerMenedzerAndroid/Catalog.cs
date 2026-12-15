@@ -144,7 +144,7 @@ public static class L
         ["website"] = ("Strona programów", "Programs website"),
         ["checkSelf"] = ("Sprawdź aktualizację Menedżera", "Check for Manager update"),
         ["about"] = ("Wersja {0}", "Version {0}"),
-        ["catAll"] = ("Wszystkie", "All"),
+        ["checkSelfShort"] = ("Aktualizacja", "Update"),
         ["checking"] = ("Sprawdzanie…", "Checking…"),
         ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
         ["notInstalledNoNet"] = ("Nie zainstalowano", "Not installed"),
