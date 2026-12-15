@@ -1,15 +1,17 @@
 'use strict';
-const GAMES = [
-  { id: 'pasjans', icon: '🂡', name: tr('Pasjans', 'Solitaire'), sub: tr('klasyczny Klondike', 'classic Klondike'), run: () => solitaire('klondike') },
-  { id: 'pajak', icon: '🕷️', name: tr('Pająk', 'Spider'), sub: tr('1, 2 lub 4 kolory', '1, 2 or 4 suits'), run: () => solitaire('spider') },
-  { id: 'freecell', icon: '🃏', name: 'FreeCell', sub: tr('wszystkie karty odkryte', 'all cards visible'), run: () => solitaire('freecell') },
-  { id: 'saper', icon: '💣', name: tr('Saper', 'Minesweeper'), sub: tr('trzy poziomy', 'three levels'), run: minesweeper },
-  { id: 'kierki', icon: '♥️', name: tr('Kierki', 'Hearts'), sub: tr('z trzema graczami komputerowymi', 'against three computer players'), run: hearts },
-  { id: 'piramida', icon: '🔺', name: tr('Piramida', 'Pyramid'), sub: tr('zbieraj pary do 13', 'pair up to 13'), run: () => peaks('piramida') },
-  { id: 'tripeaks', icon: '⛰️', name: 'TriPeaks', sub: tr('trzy szczyty, długie serie', 'three peaks, long streaks'), run: () => peaks('tripeaks') },
-  { id: 'sudoku', icon: '🔢', name: 'Sudoku', sub: tr('trzy poziomy', 'three levels'), run: sudoku },
-  { id: 'mahjong', icon: '🀄', name: 'Mahjong', sub: tr('parowanie kostek', 'match the tiles'), run: mahjong }
-];
+const RUN = {
+  pasjans: () => solitaire('klondike'), pajak: () => solitaire('spider'), freecell: () => solitaire('freecell'),
+  saper: () => minesweeper(), kierki: () => hearts(), piramida: () => peaks('piramida'), tripeaks: () => peaks('tripeaks'),
+  sudoku: () => sudoku(), mahjong: () => mahjong(),
+  oko: () => blackjack(), wojna: () => war(), kolko: () => tictactoe(), czworki: () => connect4(), statki: () => battleship(),
+  warcaby: () => checkers(), szachy: () => chess(),
+  '2048': () => g2048(), hanoi: () => hanoi(), lights: () => lightsout(), nonogram: () => nonogram(), kakuro: () => kakuro(),
+  memory: () => memory(), flow: () => flow(), mastermind: () => mastermind(),
+  wisielec: () => hangman(), wordle: () => wordle(), krzyzowka: () => crossword(), wyszukiwanie: () => wordsearch(),
+  waz: () => snake(), tetris: () => tetris(), breakout: () => breakout(), pong: () => pong(), invaders: () => invaders(),
+  flappy: () => flappy(), doodle: () => doodle()
+};
+const GAMES = LIST.map(g => ({ id: g.id, cat: g.cat, anim: g.anim, name: tr(g.pl, g.en), sub: tr(g.spl, g.sen), run: RUN[g.id] }));
 let current = null;
 
 function route() {
@@ -21,9 +23,12 @@ function route() {
   document.title = game ? game.name + ' – Gry by Paker' : 'Gry by Paker';
   if (game) { current = game.run(); return; }
   const menu = el('div', 'menu');
+  let curCat = null;
   for (const g of GAMES) {
+    if (g.cat !== curCat) { curCat = g.cat; menu.append(el('h2', 'catt', tr(CATS[curCat].pl, CATS[curCat].en))); }
     const t = el('button', 'tile');
-    const im = el('img', 'ic'); im.src = 'img/' + g.id + '.png'; im.alt = ''; im.width = im.height = 96; im.onmouseenter = () => im.src = 'img/' + g.id + '-anim.webp?t=' + Date.now(); im.onmouseleave = () => im.src = 'img/' + g.id + '.png';
+    const im = el('img', 'ic'); im.src = 'img/' + g.id + '.png'; im.alt = ''; im.width = im.height = 96; im.loading = 'lazy';
+    if (g.anim) { im.onmouseenter = () => im.src = 'img/' + g.id + '-anim.webp?t=' + Date.now(); im.onmouseleave = () => im.src = 'img/' + g.id + '.png'; }
     t.append(im, el('b', null, g.name), el('small', null, g.sub));
     t.onclick = () => location.hash = g.id;
     menu.append(t);
