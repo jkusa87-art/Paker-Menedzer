@@ -23,7 +23,8 @@ function route() {
   const menu = el('div', 'menu');
   for (const g of GAMES) {
     const t = el('button', 'tile');
-    t.append(el('span', 'ic', g.icon), el('b', null, g.name), el('small', null, g.sub));
+    const im = el('img', 'ic'); im.src = 'img/' + g.id + '.png'; im.alt = ''; im.width = im.height = 96; im.onmouseenter = () => im.src = 'img/' + g.id + '-anim.webp?t=' + Date.now(); im.onmouseleave = () => im.src = 'img/' + g.id + '.png';
+    t.append(im, el('b', null, g.name), el('small', null, g.sub));
     t.onclick = () => location.hash = g.id;
     menu.append(t);
   }
