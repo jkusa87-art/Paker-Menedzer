@@ -5,7 +5,7 @@ namespace PakerMenedzer;
 
 /// <summary>
 /// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi lista programów (jeden wiersz = jeden program),
-/// po prawej jeden przycisk: Aktualizuj / Uruchom / Zainstaluj (zależnie od stanu programu); Odinstaluj w menu prawego przycisku myszy.
+/// po prawej jeden przycisk: Aktualizuj / Uruchom / Zainstaluj (zależnie od stanu programu); obok niego Odinstaluj.
 /// </summary>
 public sealed class MainForm : Form
 {
@@ -36,7 +36,7 @@ public sealed class MainForm : Form
         public Version? Latest; public string? Tag;
         public bool IsNew;
         public Label Status = null!, Badge = null!;
-        public Button BtnMain = null!, BtnWeb = null!;
+        public Button BtnMain = null!, BtnWeb = null!, BtnUninstall = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
         public Control Panel = null!;
@@ -306,16 +306,12 @@ public sealed class MainForm : Form
             r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
             btns.Controls.Add(r.BtnWeb);
         }
+        r.BtnUninstall = RowButton(L.S("uninstall"), false);
+        r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
+        btns.Controls.Add(r.BtnUninstall);
         btns.Controls.Add(r.BtnMain);
         // kliknięcie nazwy lub ikony uruchamia zainstalowany program
         foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
-        // odinstalowanie: prawy przycisk myszy na wierszu
-        var menu = new ContextMenuStrip();
-        var miUninstall = menu.Items.Add(L.S("uninstall"));
-        miUninstall.Click += async (_, _) => await UninstallAsync(r);
-        menu.Opening += (_, e) => { if (busy || r.Inst?.UninstallCmd is not { Length: > 0 }) e.Cancel = true; };
-        foreach (Control c in new Control[] { row, r.Icon, name, r.Status, info }) c.ContextMenuStrip = menu;
-
         row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
         RefreshRow(r);
         return row;
@@ -334,6 +330,7 @@ public sealed class MainForm : Form
         if (r.BtnMain == null || r.BtnMain.IsDisposed) return;
         var inst = r.Inst;
         r.BtnMain.Text = r.NeedsUpdate ? L.S("update") : inst != null ? L.S("open") : L.S("install");
+        r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
         r.BtnMain.Enabled = !busy && (r.NeedsUpdate || inst != null || r.Latest != null);
         if (inst == null)
         {
