@@ -166,12 +166,14 @@ public sealed class MainForm : Form
             bool firstRun = seen.Count == 0;
             rows.Clear();
             foreach (var a in catalog.Apps)
-                rows.Add(new Row { App = a, Inst = a.Game != null ? null : Registry2.Find(a.UninstallKey), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
+                rows.Add(new Row { App = a, Inst = a.NoInstall ? null : Registry2.Find(a.UninstallKey), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
             Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));
             BuildTabs();
             BuildTiles();
 
-            var programs = rows.Where(r => r.App.Game == null).ToList();
+            var webOnly = rows.Where(r => r.App.WebOnly).ToList();
+            _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
+            var programs = rows.Where(r => !r.App.NoInstall).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
@@ -290,6 +292,19 @@ public sealed class MainForm : Form
             foreach (Control c in new Control[] { play, r.Icon, name }) c.Click += (_, _) => start();
             r.Status.ForeColor = Muted; r.Status.Text = L.S("gameStatus");
             btns.Controls.Add(play);
+            row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
+            return row;
+        }
+        if (r.App.WebOnly)
+        {
+            // program tylko online: jeden przycisk „Otwórz online”, bez instalowania
+            var open = RowButton(L.S("openOnline"), true);
+            open.Width = Px(128); open.Margin = Padding.Empty;
+            void go() { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } }
+            open.Click += (_, _) => go();
+            foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => go();
+            r.Status.ForeColor = Muted; r.Status.Text = L.S("webOnlyStatus");
+            btns.Controls.Add(open);
             row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
             return row;
         }

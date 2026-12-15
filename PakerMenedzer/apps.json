@@ -252,6 +252,22 @@
       "category": "narzedzia"
     },
     {
+      "id": "debloat-pro",
+      "name": "Debloat Pro for Android by Paker",
+      "tagline": {
+        "pl": "odchudza Androida przez USB",
+        "en": "debloats Android over USB"
+      },
+      "description": {
+        "pl": "Narzędzie w przeglądarce: skanuje telefon przez debugowanie USB i usuwa zbędne aplikacje, reklamy i śledzenie.",
+        "en": "Browser tool: scans a phone over USB debugging and removes bloatware, ads and trackers."
+      },
+      "webOnly": true,
+      "web": "https://jkusa87-art.github.io/debloat-pro/",
+      "icon": "https://jkusa87-art.github.io/img/debloat-pro.png",
+      "category": "narzedzia"
+    },
+    {
       "id": "pasjans",
       "name": "Pasjans",
       "nameEn": "Solitaire",
