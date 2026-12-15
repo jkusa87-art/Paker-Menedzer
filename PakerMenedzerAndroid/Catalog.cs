@@ -106,6 +106,8 @@ public static class CatalogStore
     {
         ["paker"] = "io.github.jkusa87art.paker",
         ["pdf-reader"] = "io.github.jkusa87art.pakerreader",
+        ["pdf-editor"] = "io.github.jkusa87art.pakereditor",
+        ["office"] = "io.github.jkusa87art.office",
         ["wifi-scanner"] = "io.github.jkusa87art.wifiscanner",
         ["qr"] = "io.github.jkusa87art.qr",
         ["battery-info"] = "pl.paker.batteryinfo",
