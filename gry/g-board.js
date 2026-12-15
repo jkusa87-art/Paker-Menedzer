@@ -62,7 +62,7 @@ function tictactoe() {
     const size = boardSize(n, 120, 1400), cell = Math.floor(size / n), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const g = el('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(${n},${cell}px);gap:${n === 3 ? 6 : 2}px;padding:8px;background:#222226;border-radius:14px;border:2px solid #f08a24;box-shadow:0 0 18px var(--glow)`;
     b.forEach((v, i) => {
-      const c = el('button', 'gsq' + (win && win.includes(i) ? ' lit' : ''), v === 1 ? 'X' : v === -1 ? 'O' : '');
+      const c = el('button', 'gsq' + (win && win.includes(i) ? ' lit' : ''), v === 1 ? 'X' : v === -1 ? 'O' : ''); if (v) c.style.color = v === 1 ? '#ffb25c' : '#5fd7ff';
       c.style.cssText = `width:${cell}px;height:${cell}px;font-size:${cell * (n === 3 ? .65 : .6)}px;${v === 1 ? 'color:#f39a3f;' : v === -1 ? 'color:#fff;' : ''}`; if (win && win.includes(i)) c.style.color = '#17171a';
       c.onclick = () => click(i); g.append(c);
     });

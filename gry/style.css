@@ -130,3 +130,12 @@ select.btn{appearance:auto}
 .tile{background:linear-gradient(160deg,#34343d,#1f1f24);border-color:#ffffff1c}
 .tile:hover,.tile:focus-visible{box-shadow:0 10px 28px #000a,0 0 26px #f08a2488}
 @media(min-width:900px){.kb{max-width:900px}.kb button{max-width:72px;min-height:58px;font-size:22px}.gtext{font-size:20px}.gtext.sm{font-size:16px}.btn.pad{min-width:76px;min-height:56px}}
+
+/* motyw gry: ikona gry jako tło */
+#main.themed{background-color:#17171a;background-size:auto,auto,min(70vmin,620px);background-position:center,center,50% 45%;background-repeat:no-repeat;background-attachment:fixed}
+#main.themed .gwrap{position:relative}
+/* saper w stylu ikon */
+.cell{background:linear-gradient(#3a3a44,#24242a);box-shadow:inset 0 0 0 1px #f08a2455,inset 0 1px 0 #ffffff22;color:#ffb25c}
+.cell:hover:not(.open){box-shadow:inset 0 0 0 1px #f08a24,0 0 10px #f08a2466}
+.cell.open{background:#15151a;box-shadow:inset 0 0 0 1px #3c3c44}
+.cell.n1{color:#5fd7ff}.cell.n2{color:#ffb25c}.cell.n3{color:#ff7a5c}
