@@ -46,3 +46,17 @@ addEventListener('hashchange', route);
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => current?.resize?.(), 120); });
 route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+
+// Zabezpieczenie: plansza zawsze mieści się w oknie i jest wyśrodkowana (ramka nie wychodzi poza ekran, także na wąskim telefonie)
+(function () {
+  function fit() {
+    const avail = main.clientWidth - 16;
+    main.querySelectorAll('.gwrap > *').forEach(e => {
+      e.style.zoom = '';
+      const w = e.getBoundingClientRect().width;
+      if (w > avail && avail > 100) e.style.zoom = String(avail / w);
+    });
+  }
+  let raf = 0;
+  new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); }).observe(main, { childList: true });
+})();
