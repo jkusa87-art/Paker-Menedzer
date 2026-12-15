@@ -201,8 +201,48 @@ public class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
-            foreach (var a in _cat.Apps.Where(a => a.Category == _tab)) _list.AddView(Row(a));
+            var apps = _cat.Apps.Where(a => a.Category == _tab).ToList();
+            if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
+            foreach (var a in apps) _list.AddView(Row(a));
         });
+    }
+
+    /// <summary>Gry: siatka kafelków (ikona, nazwa, „Graj”) – bez długiej listy do przewijania.</summary>
+    private void BuildGameGrid(List<AppEntry> games)
+    {
+        var cols = Resources!.DisplayMetrics!.WidthPixels / Resources.DisplayMetrics.Density >= 600 ? 4 : 3;
+        for (int i = 0; i < games.Count; i += cols)
+        {
+            var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            for (int k = 0; k < cols; k++)
+            {
+                if (i + k < games.Count) row.AddView(GameTile(games[i + k]), Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 4, 4, 4, 4, this));
+                else row.AddView(new View(this), Ui.Lp(0, 1, 1f, 4, 4, 4, 4, this));
+            }
+            _list.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        }
+    }
+
+    private View GameTile(AppEntry a)
+    {
+        var tile = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        tile.SetGravity(GravityFlags.CenterHorizontal);
+        tile.SetPadding(Ui.Dp(this, 6), Ui.Dp(this, 10), Ui.Dp(this, 6), Ui.Dp(this, 8));
+        tile.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
+        var icon = new ImageView(this);
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
+        tile.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 56), Ui.Dp(this, 56)));
+        _ = LoadIcon(icon, a);
+        var name = Ui.Label(this, a.Title, 13, Ui.Ink, true);
+        name.Gravity = GravityFlags.Center;
+        name.SetLines(2);
+        name.SetPadding(0, Ui.Dp(this, 6), 0, Ui.Dp(this, 6));
+        tile.AddView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        tile.AddView(Ui.Btn(this, L.S("play"), true, () => PlayGame(a.Game!)),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Ui.Dp(this, 36)));
+        tile.Click += (_, _) => PlayGame(a.Game!);
+        tile.LongClick += (_, _) => _ = Pin(a);
+        return tile;
     }
 
     private View Row(AppEntry a)

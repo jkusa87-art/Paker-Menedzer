@@ -18,7 +18,7 @@ function route() {
   current?.stop?.(); current = null;
   $('#modal').hidden = true; $('#actions').textContent = ''; $('#info').textContent = ''; main.textContent = ''; main.scrollTo(0, 0);
   const game = GAMES.find(g => g.id === location.hash.slice(1));
-  $('#back').hidden = !game;
+  $('#back').hidden = !game; $('#back').textContent = tr('‹ Menu gier', '‹ Games menu');
   $('#title').textContent = game ? game.name : tr('Gry by Paker', 'Games by Paker');
   document.title = game ? game.name + ' – Gry by Paker' : 'Gry by Paker';
   main.style.backgroundImage = game ? `radial-gradient(ellipse at 50% 40%, #1d1d2300 0%, #121216e6 85%), linear-gradient(#17171a99, #17171a99), url(img/${game.id}.png)` : '';
@@ -31,7 +31,7 @@ function route() {
     const t = el('button', 'tile');
     const im = el('img', 'ic'); im.src = 'img/' + g.id + '.png'; im.alt = ''; im.width = im.height = 96; im.loading = 'lazy';
     if (g.anim) { im.onmouseenter = () => im.src = 'img/' + g.id + '-anim.webp?t=' + Date.now(); im.onmouseleave = () => im.src = 'img/' + g.id + '.png'; }
-    t.append(im, el('b', null, g.name), el('small', null, g.sub));
+    t.title = g.sub; t.append(im, el('b', null, g.name), el('span', 'play', tr('Graj', 'Play')));
     t.onclick = () => location.hash = g.id;
     menu.append(t);
   }
