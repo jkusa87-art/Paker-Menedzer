@@ -55,7 +55,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !insertmacro MUI_PAGE_WELCOME
 Page custom LangPageShow LangPageLeave
 
-; ───── animowany ekran powitalny (6 klatek w pętli) ─────
+; ───── animowany ekran powitalny (36 klatek – karuzela ikon) ─────
 Var AnimIdx
 Var AnimImg
 Function WelcomeAnimShow
@@ -66,14 +66,44 @@ Function WelcomeAnimShow
   File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
   File "/oname=$PLUGINSDIR\wa5.bmp" "welcome-5.bmp"
   File "/oname=$PLUGINSDIR\wa6.bmp" "welcome-6.bmp"
+  File "/oname=$PLUGINSDIR\wa7.bmp" "welcome-7.bmp"
+  File "/oname=$PLUGINSDIR\wa8.bmp" "welcome-8.bmp"
+  File "/oname=$PLUGINSDIR\wa9.bmp" "welcome-9.bmp"
+  File "/oname=$PLUGINSDIR\wa10.bmp" "welcome-10.bmp"
+  File "/oname=$PLUGINSDIR\wa11.bmp" "welcome-11.bmp"
+  File "/oname=$PLUGINSDIR\wa12.bmp" "welcome-12.bmp"
+  File "/oname=$PLUGINSDIR\wa13.bmp" "welcome-13.bmp"
+  File "/oname=$PLUGINSDIR\wa14.bmp" "welcome-14.bmp"
+  File "/oname=$PLUGINSDIR\wa15.bmp" "welcome-15.bmp"
+  File "/oname=$PLUGINSDIR\wa16.bmp" "welcome-16.bmp"
+  File "/oname=$PLUGINSDIR\wa17.bmp" "welcome-17.bmp"
+  File "/oname=$PLUGINSDIR\wa18.bmp" "welcome-18.bmp"
+  File "/oname=$PLUGINSDIR\wa19.bmp" "welcome-19.bmp"
+  File "/oname=$PLUGINSDIR\wa20.bmp" "welcome-20.bmp"
+  File "/oname=$PLUGINSDIR\wa21.bmp" "welcome-21.bmp"
+  File "/oname=$PLUGINSDIR\wa22.bmp" "welcome-22.bmp"
+  File "/oname=$PLUGINSDIR\wa23.bmp" "welcome-23.bmp"
+  File "/oname=$PLUGINSDIR\wa24.bmp" "welcome-24.bmp"
+  File "/oname=$PLUGINSDIR\wa25.bmp" "welcome-25.bmp"
+  File "/oname=$PLUGINSDIR\wa26.bmp" "welcome-26.bmp"
+  File "/oname=$PLUGINSDIR\wa27.bmp" "welcome-27.bmp"
+  File "/oname=$PLUGINSDIR\wa28.bmp" "welcome-28.bmp"
+  File "/oname=$PLUGINSDIR\wa29.bmp" "welcome-29.bmp"
+  File "/oname=$PLUGINSDIR\wa30.bmp" "welcome-30.bmp"
+  File "/oname=$PLUGINSDIR\wa31.bmp" "welcome-31.bmp"
+  File "/oname=$PLUGINSDIR\wa32.bmp" "welcome-32.bmp"
+  File "/oname=$PLUGINSDIR\wa33.bmp" "welcome-33.bmp"
+  File "/oname=$PLUGINSDIR\wa34.bmp" "welcome-34.bmp"
+  File "/oname=$PLUGINSDIR\wa35.bmp" "welcome-35.bmp"
+  File "/oname=$PLUGINSDIR\wa36.bmp" "welcome-36.bmp"
   StrCpy $AnimIdx 0
   StrCpy $AnimImg ""
-  ${NSD_CreateTimer} WelcomeAnimTick 150
+  ${NSD_CreateTimer} WelcomeAnimTick 100
 FunctionEnd
 Function WelcomeAnimTick
   Push $0
   IntOp $AnimIdx $AnimIdx + 1
-  ${If} $AnimIdx >= 6
+  ${If} $AnimIdx >= 36
     StrCpy $AnimIdx 0
   ${EndIf}
   IntOp $0 $AnimIdx + 1
