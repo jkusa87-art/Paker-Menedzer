@@ -16,6 +16,10 @@ public sealed class AppEntry
     [JsonPropertyName("nameEn")] public string? NameEn { get; set; }
     /// <summary>Id gry wbudowanej w Menedżera (zakładka „Rozrywka”) – bez instalacji i bez repozytorium.</summary>
     [JsonPropertyName("game")] public string? Game { get; set; }
+    /// <summary>Program tylko w przeglądarce (bez instalatora i repozytorium) – w wierszu jest wyłącznie „Otwórz online”.</summary>
+    [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
+    /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana albo program tylko online).</summary>
+    [JsonIgnore] public bool NoInstall => Game != null || WebOnly;
     [JsonIgnore] public string Title => L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
@@ -181,7 +185,7 @@ public static class CatalogStore
     /// <summary>Gry są częścią programu, więc pokazują się także wtedy, gdy lista ze strony ich nie zawiera.</summary>
     private static Catalog AddGames(Catalog c, Catalog embedded)
     {
-        foreach (var a in embedded.Apps.Where(a => a.Game != null && !c.Apps.Any(x => x.Id == a.Id)))
+        foreach (var a in embedded.Apps.Where(a => a.NoInstall && !c.Apps.Any(x => x.Id == a.Id)))
         {
             if (!c.Categories.Any(x => x.Id == a.Category))
                 c.Categories.AddRange(embedded.Categories.Where(x => x.Id == a.Category));
@@ -352,6 +356,7 @@ public static class L
         ["busy"] = ("Poczekaj, aż skończy się bieżąca instalacja.", "Please wait until the current installation finishes."),
         ["catAll"] = ("Wszystkie", "All"),
         ["play"] = ("Graj", "Play"),
+        ["webOnlyStatus"] = ("Działa w przeglądarce · bez instalacji", "Runs in the browser · no installation"),
         ["gameStatus"] = ("Gra w przeglądarce · bez instalacji", "Plays in the browser · no installation"),
         ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
     };
