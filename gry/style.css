@@ -17,7 +17,7 @@ select.btn{appearance:auto}
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:880px;margin:0 auto;padding:22px 14px}
 .tile{background:#fff;color:var(--ink);border:0;border-radius:14px;padding:18px 12px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 4px 14px #0004;transition:transform .12s}
 .tile:hover{transform:translateY(-3px)}
-.tile .ic{font-size:44px;line-height:1.1}
+.tile .ic{width:96px;height:96px;object-fit:contain}
 .tile b{font-size:17px}
 .tile small{color:#5d5d63;text-align:center}
 .home{display:block;max-width:880px;margin:0 auto;padding:16px 14px 0;color:#fff;font-weight:600;text-decoration:none}
