@@ -61,7 +61,7 @@ function sudoku() {
   }
   function render() {
     const wrap = el('div', 'sud'), grid = el('div', 'sgrid'), pad = el('div', 'spad');
-    const size = Math.max(270, Math.min(main.clientWidth - 16, main.clientHeight - 124, 540));
+    const size = Math.max(270, Math.min(main.clientWidth - 16, main.clientHeight - 150, 760));
     wrap.style.width = size + 'px'; wrap.style.setProperty('--s', size / 9 + 'px');
     const sv = sel != null ? g.val[sel] : 0;
     g.val.forEach((v, i) => {

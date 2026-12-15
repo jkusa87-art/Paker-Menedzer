@@ -46,7 +46,7 @@ function minesweeper() {
   }
   function resize() {
     const fit = Math.floor((main.clientWidth - 16) / W) - 2, fitH = Math.floor((main.clientHeight - 16) / H) - 2;
-    document.documentElement.style.setProperty('--cell', Math.max(24, Math.min(40, fit, fitH)) + 'px');
+    document.documentElement.style.setProperty('--cell', Math.max(28, Math.min(64, fit, fitH)) + 'px');
   }
   function paint(i, boom) {
     const c = cells[i], b = c.el;
