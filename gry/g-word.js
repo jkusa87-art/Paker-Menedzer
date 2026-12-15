@@ -68,7 +68,7 @@ function wordle() {
   }
   function render() {
     $('#info').textContent = tr('Próba ', 'Try ') + Math.min(rows.length + 1, 6) + '/6';
-    const cell = Math.max(34, Math.min(58, Math.floor((main.clientHeight - 230) / 6) - 6, Math.floor((main.clientWidth - 40) / 5) - 6)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const cell = Math.max(34, Math.min(110, Math.floor((main.clientHeight - (main.clientWidth >= 900 ? 350 : 230)) / 6) - 6, Math.floor((main.clientWidth - 40) / 5) - 6)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const g = el('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(5,${cell}px);gap:6px`; const col = { ok: '#3f9d56', mid: '#c08a1c', no: '#4a4a53' };
     for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
       const row = rows[r], t = el('div'); let ch = '', bg = '#2c2c33', bd = '#555';
@@ -124,7 +124,7 @@ function crossword() {
   function win() { if (grid.every((row, r) => row.every((v, c) => !v || user[r][c] === v))) { done = true; render(); modal(tr('Brawo!', 'Well done!'), tr('Krzyżówka rozwiązana.', 'Crossword solved.'), [[tr('Nowa krzyżówka', 'New crossword'), fresh], [tr('Zamknij', 'Close')]]); } }
   function render() {
     if (!grid) { main.textContent = tr('Nie udało się wygenerować krzyżówki.', 'Could not generate a crossword.'); return; }
-    const wide = main.clientWidth > 820, cell = Math.max(24, Math.floor(Math.min(wide ? (main.clientWidth * .55) / size : (main.clientWidth - 16) / size, (main.clientHeight - (wide ? 40 : 330)) / size, 52)));
+    const wide = main.clientWidth > 820, cell = Math.max(24, Math.floor(Math.min(wide ? (main.clientWidth * .55) / size : (main.clientWidth - 16) / size, (main.clientHeight - (wide ? 110 : 330)) / size, 96)));
     const w = el('div', 'gwrap'); w.style.flexDirection = wide ? 'row' : 'column'; w.style.alignItems = wide ? 'flex-start' : 'center'; main.textContent = ''; main.append(w);
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${size},${cell}px);gap:2px;padding:6px;background:#222226;border-radius:12px;border:2px solid #f08a24`;
     const cur = sel && entries.find(e => e.d === dir && (dir === 'p' ? e.r === sel[0] && sel[1] >= e.c && sel[1] < e.c + e.w.length : e.c === sel[1] && sel[0] >= e.r && sel[0] < e.r + e.w.length));
@@ -138,11 +138,11 @@ function crossword() {
       }
       bd.append(b);
     }
-    const clues = el('div'); clues.style.cssText = `display:flex;gap:18px;font-size:${wide ? 15 : 13}px;max-height:${wide ? main.clientHeight - 30 : 150}px;overflow:auto;max-width:${wide ? 420 : 560}px;text-align:left`;
+    const clues = el('div'); clues.style.cssText = `display:flex;gap:18px;font-size:${wide ? Math.max(15, Math.min(24, main.clientWidth / 85)) : 13}px;max-height:${wide ? main.clientHeight - 30 : 150}px;overflow:auto;max-width:${wide ? Math.max(420, main.clientWidth * .3) : 560}px;text-align:left`;
     [['p', tr('Poziomo', 'Across')], ['d', tr('Pionowo', 'Down')]].forEach(([k, t]) => { const col = el('div'); col.append(Object.assign(el('b', null, t), { style: 'color:#f08a24' })); entries.filter(e => e.d === k).forEach(e => { const li = el('div', null, e.n + '. ' + e.clue + ' (' + e.w.length + ')'); li.style.cssText = `padding:2px 0;cursor:pointer;${cur === e ? 'color:#ffd2a3;font-weight:700' : ''}`; li.onclick = () => { sel = [e.r, e.c]; dir = k; render(); }; col.append(li); }); clues.append(col); });
     const left = el('div', 'gwrap'); left.append(bd);
     const kb = keyboard(type, () => '', false); const act = el('div', 'cpad'); act.append(button('⌫', back), button(tr('Podpowiedź', 'Hint'), () => { if (sel && !done) { user[sel[0]][sel[1]] = grid[sel[0]][sel[1]]; render(); win(); } }));
-    if (wide) { left.append(kb, act); w.append(left, clues); } else { w.append(bd, clues, kb, act); }
+    if (wide) { const right = el('div'); right.style.cssText = 'display:flex;flex-direction:column;gap:16px;align-items:center'; right.append(clues, kb, act); w.append(bd, right); } else { w.append(bd, clues, kb, act); }
   }
   keep = onKeys(e => { if (e.key === 'Backspace') back(); else if (e.key.startsWith('Arrow') && sel) { const m = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key], r = sel[0] + m[0], c = sel[1] + m[1]; if (r >= 0 && r < size && c >= 0 && c < size && grid[r][c]) { sel = [r, c]; render(); } } else if (e.key === ' ') { dir = dir === 'p' ? 'd' : 'p'; render(); } else { const l = e.key.toUpperCase(); if (e.key.length === 1 && PLET.includes(l)) type(l); else return false; } });
   $('#actions').append(button(tr('Nowa gra', 'New game'), fresh, 'primary'), button('?', () => modal(tr('Krzyżówka', 'Crossword'), tr('Dotknij pola i wpisz litery. Ponowne dotknięcie zmienia kierunek (poziomo/pionowo). Hasła są po polsku.', 'Tap a cell and type letters. Tap again to switch direction. Clues and answers are in Polish.'), [['OK']])));
@@ -179,7 +179,7 @@ function wordsearch() {
   function render() {
     for (const k in pos) delete pos[k];
     $('#info').textContent = tr('Znalezione ', 'Found ') + found.size + '/' + words.length;
-    const wide = main.clientWidth > 820, cell = Math.floor(Math.min(wide ? (main.clientWidth * .6) / N : (main.clientWidth - 24) / N, (main.clientHeight - (wide ? 30 : 200)) / N, 54)), w = el('div', 'gwrap'); w.style.flexDirection = wide ? 'row' : 'column'; main.textContent = ''; main.append(w);
+    const wide = main.clientWidth > 820, cell = Math.floor(Math.min(wide ? (main.clientWidth * .6) / N : (main.clientWidth - 24) / N, (main.clientHeight - (wide ? 100 : 200)) / N, 100)), w = el('div', 'gwrap'); w.style.flexDirection = wide ? 'row' : 'column'; main.textContent = ''; main.append(w);
     const fc = foundCells(), bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${N},${cell}px);gap:2px;padding:6px;background:#222226;border-radius:12px;border:2px solid #f08a24;touch-action:none;user-select:none`;
     const selSet = new Set(sel.map(([r, c]) => r + ',' + c));
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const d = el('div', null, g[r][c]); d.dataset.r = r; d.dataset.c = c; const k = r + ',' + c; d.style.cssText = `width:${cell}px;height:${cell}px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${cell * .5}px;border-radius:6px;background:${selSet.has(k) ? '#f08a24' : fc.has(k) ? '#3f9d56' : '#2c2c33'};color:${selSet.has(k) ? '#17171a' : '#f2f2f4'}`; bd.append(d); }
@@ -188,7 +188,7 @@ function wordsearch() {
     bd.onpointermove = e => { if (!drag) return; const p = cellOf(e); if (!p) return; const l = line(drag, p); if (l) { sel = l; render2(); } };
     bd.onpointerup = bd.onpointercancel = () => { if (!drag) return; drag = null; finish(); };
     function render2() { const s = new Set(sel.map(([r, c]) => r + ',' + c)); [...bd.children].forEach(d => { const k = d.dataset.r + ',' + d.dataset.c; d.style.background = s.has(k) ? '#f08a24' : fc.has(k) ? '#3f9d56' : '#2c2c33'; d.style.color = s.has(k) ? '#17171a' : '#f2f2f4'; }); }
-    const list = el('div'); list.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;max-width:' + (wide ? '280px' : '560px') + ';font-weight:700'; words.slice().sort().forEach(wd => list.append(Object.assign(el('span', null, wd), { style: found.has(wd) ? 'text-decoration:line-through;color:#5fd07a' : 'color:#ffd2a3' })));
+    const list = el('div'); list.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:' + (wide ? Math.max(16, Math.min(26, main.clientWidth / 75)) : 14) + 'px;max-width:' + (wide ? Math.max(280, main.clientWidth * .25) + 'px' : '560px') + ';font-weight:700'; words.slice().sort().forEach(wd => list.append(Object.assign(el('span', null, wd), { style: found.has(wd) ? 'text-decoration:line-through;color:#5fd07a' : 'color:#ffd2a3' })));
     w.append(bd, list);
   }
   $('#actions').append(button(tr('Nowa gra', 'New game'), fresh, 'primary'), button(tr('Podpowiedź', 'Hint'), () => { const w = words.find(x => !found.has(x)); if (w && !done) { const [r, c] = findCells(w)[0]; sel = [[r, c]]; render(); setTimeout(() => { sel = []; render(); }, 1200); } }), button('?', () => modal(tr('Wyszukiwanie słów', 'Word search'), tr('Znajdź ukryte słowa z listy. Słowa biegną w ośmiu kierunkach – także od tyłu i po skosie. Przeciągnij palcem od pierwszej do ostatniej litery.', 'Find the hidden words from the list. They run in eight directions, backwards and diagonally too. Drag from the first to the last letter. Words are Polish.'), [['OK']])));

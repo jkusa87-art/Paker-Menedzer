@@ -1,6 +1,6 @@
 'use strict';
 // ── pomocnik: plansza z kwadratów ──
-function boardSize(n, reserveH = 130, max = 640) { return Math.max(180, Math.min(main.clientWidth - 20, main.clientHeight - reserveH, max)); }
+function boardSize(n, reserveH = 130, max = 1400) { return Math.max(180, Math.min(main.clientWidth - 20, main.clientHeight - reserveH, max)); }
 function levelSelect(key, cur, fn) { return select([['e', tr('Łatwy', 'Easy')], ['m', tr('Średni', 'Medium')], ['h', tr('Trudny', 'Hard')]], cur, v => { store.set(key, v); fn(v); }); }
 
 // ───────── Kółko i krzyżyk ─────────
@@ -59,7 +59,7 @@ function tictactoe() {
     return pick;
   }
   function render() {
-    const size = boardSize(n, 120, 640), cell = Math.floor(size / n), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const size = boardSize(n, 120, 1400), cell = Math.floor(size / n), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const g = el('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(${n},${cell}px);gap:${n === 3 ? 6 : 2}px;padding:8px;background:#222226;border-radius:14px;border:2px solid #f08a24;box-shadow:0 0 18px var(--glow)`;
     b.forEach((v, i) => {
       const c = el('button', 'gsq' + (win && win.includes(i) ? ' lit' : ''), v === 1 ? 'X' : v === -1 ? 'O' : '');
@@ -124,7 +124,7 @@ function connect4() {
   }
   function click(c) { if (done || busy || turn !== 1) return; if (!play(c)) return; if (!done) { busy = true; timer = setTimeout(() => { const m = aiMove(); busy = false; play(m); }, 300); } }
   function render() {
-    const cell = Math.floor(Math.min((main.clientWidth - 70) / C - 6, (main.clientHeight - 130) / R - 6, 90)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const cell = Math.floor(Math.min((main.clientWidth - 70) / C - 6, (main.clientHeight - 130) / R - 6, 170)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const board = el('div'); board.style.cssText = `display:grid;grid-template-columns:repeat(${C},${cell}px);gap:6px;padding:10px;background:#33333b;border-radius:16px;border:2px solid #f08a24;box-shadow:0 0 18px var(--glow)`;
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
       const v = g[r][c], d = el('button'); d.style.cssText = `width:${cell}px;height:${cell}px;border:0;border-radius:50%;padding:0;cursor:pointer;background:${v === 1 ? 'radial-gradient(circle at 35% 30%,#ffb25c,#f08a24)' : v === -1 ? 'radial-gradient(circle at 35% 30%,#fff,#c9c9d0)' : '#17171a'};box-shadow:inset 0 3px 6px #0008`;
@@ -196,8 +196,8 @@ function battleship() {
   }
   function render() {
     const w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
-    const avail = Math.min(main.clientWidth - 20, 560), cellBig = Math.floor(Math.min((avail - 24) / N - 2, (main.clientHeight - 270) / N - 2, 48));
-    const cellSm = Math.max(14, Math.floor(Math.min(cellBig * .6, 26)));
+    const avail = Math.min(main.clientWidth - 20, 1100), cellBig = Math.floor(Math.min((avail - 24) / N - 2, (main.clientHeight - 270) / N - 2, 90));
+    const cellSm = Math.max(14, Math.floor(Math.min(cellBig * .6, 46)));
     const left = Object.values(theirs.hp).filter(v => v > 0).length;
     $('#info').textContent = tr('Wrogie statki: ', 'Enemy ships: ') + left + ' · ' + tr('Twoje: ', 'Yours: ') + Object.values(mine.hp).filter(v => v > 0).length;
     w.append(el('div', 'gtext', msg));
@@ -274,7 +274,7 @@ function checkers() {
     sel = ms.some(m => m.from === i) ? i : null; render();
   }
   function render() {
-    const size = boardSize(8, 100, 640), cell = Math.floor(size / 8), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const size = boardSize(8, 100, 1400), cell = Math.floor(size / 8), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const ms = turn === 1 && !done ? moves(b, 1) : [], dest = sel != null ? ms.filter(m => m.from === sel).map(m => m.path[m.path.length - 1]) : [], movable = new Set(ms.map(m => m.from));
     const g = el('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(8,${cell}px);border:3px solid #f08a24;border-radius:8px;overflow:hidden;box-shadow:0 0 18px var(--glow)`;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
@@ -406,7 +406,7 @@ function chess() {
     sel = st.b[i] > 0 && ms.some(m => m.f === i) ? i : null; render();
   }
   function render() {
-    const size = boardSize(8, 100, 660), cell = Math.floor(size / 8), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const size = boardSize(8, 100, 1400), cell = Math.floor(size / 8), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const ms = st.turn === 1 && !over ? legal(st) : [], dest = sel != null ? ms.filter(m => m.f === sel).map(m => m.t) : [], inCheck = attacked(st.b, kingSq(st.b, st.turn), -st.turn), ks = kingSq(st.b, st.turn);
     const g = el('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(8,${cell}px);border:3px solid #f08a24;border-radius:8px;overflow:hidden;box-shadow:0 0 18px var(--glow)`;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
