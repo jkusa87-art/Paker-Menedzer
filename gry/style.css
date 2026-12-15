@@ -108,3 +108,25 @@ select.btn{appearance:auto}
 .hand{display:flex;gap:6px;min-height:calc(var(--ch) + 6px);align-items:center;justify-content:center;flex-wrap:wrap}
 .hand .card{position:relative;flex:none}
 @media(max-width:560px){.btn.pad{min-width:52px;font-size:22px}.kb button{min-height:42px;font-size:16px}}
+
+/* ── styl z ikon Paker: ciemne szkło, neonowy pomarańcz i lodowy błękit ── */
+:root{--neon:#ff9a3c;--ice:#8fdcff;--glass1:#3a3a44;--glass2:#1b1b20}
+.menu{max-width:1500px}
+@media(min-width:1000px){.menu{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.tile{padding:28px 16px}}
+.gwrap>div[style*="border:2px solid"],.gwrap>div[style*="border:3px solid"]{background-image:linear-gradient(150deg,var(--glass1),var(--glass2))!important;border-color:var(--neon)!important;box-shadow:inset 0 0 0 1px #ffd2a344,inset 0 0 40px #f08a2414,0 0 28px #f08a2466,0 16px 34px #0009!important}
+.cbox canvas{box-shadow:inset 0 0 0 1px #ffd2a344,0 0 28px #f08a2477,0 16px 34px #0009;border-color:var(--neon)}
+.gsq{background:linear-gradient(160deg,#454550,#26262c);border:1px solid #ffffff14;text-shadow:0 0 10px currentColor;box-shadow:inset 0 1px 0 #ffffff33,inset 0 0 14px #f08a2414,0 3px 5px #0007;transition:transform .12s,box-shadow .18s,background .25s}
+.gsq:hover:not(:disabled){transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff44,0 0 16px #f08a2488,0 6px 10px #0008}
+.gsq.lit{background:linear-gradient(160deg,#ffc27a,#ee7f14);border-color:#ffd9a8;box-shadow:inset 0 1px 0 #fff8,0 0 20px #ff9a3caa,0 0 40px #f08a2455;animation:glowlit 1.8s ease-in-out infinite}
+@keyframes glowlit{50%{box-shadow:inset 0 1px 0 #fff8,0 0 28px #ffb25ccc,0 0 54px #f08a2477}}
+.card:not(.down){background:linear-gradient(150deg,#3b3b46,#1c1c22 70%);color:var(--ice);border:1.5px solid #8fdcff88;box-shadow:0 0 12px #8fdcff30,0 3px 6px #000a,inset 0 1px 0 #ffffff26;text-shadow:0 0 8px currentColor}
+.card.red:not(.down){color:#ff8a4d;border-color:#ff8a4daa;box-shadow:0 0 12px #ff6a2f44,0 3px 6px #000a,inset 0 1px 0 #ffffff26}
+.card.sel{outline:3px solid #ffd2a3;box-shadow:0 0 22px var(--neon)}
+.card.drag{box-shadow:0 14px 28px #000a,0 0 22px #f08a2488}
+.slot{border-color:#ffb25caa;background:linear-gradient(150deg,#ffffff1c,#ffffff08);box-shadow:inset 0 0 16px #f08a2433}
+.btn.primary{box-shadow:0 0 16px var(--glow),inset 0 1px 0 #ffffff55}
+.kb button{background:linear-gradient(160deg,#4a4a55,#2d2d34);border:1px solid #ffffff18;box-shadow:inset 0 1px 0 #ffffff33,0 2px 4px #0007}
+.kb button.ok{background:linear-gradient(160deg,#7be08f,#3f9d56)}.kb button.mid{background:linear-gradient(160deg,#ffb25c,#d9761a)}.kb button.no{background:#26262b}
+.tile{background:linear-gradient(160deg,#34343d,#1f1f24);border-color:#ffffff1c}
+.tile:hover,.tile:focus-visible{box-shadow:0 10px 28px #000a,0 0 26px #f08a2488}
+@media(min-width:900px){.kb{max-width:900px}.kb button{max-width:72px;min-height:58px;font-size:22px}.gtext{font-size:20px}.gtext.sm{font-size:16px}.btn.pad{min-width:76px;min-height:56px}}
