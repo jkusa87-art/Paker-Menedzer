@@ -45,3 +45,40 @@ function cardSize(cols, rowsHigh) {
   document.documentElement.style.setProperty('--ch', ch + 'px');
   return { cw, ch, gap };
 }
+
+// ── wspólne dla nowych gier ──
+function loop(fn) {
+  let id, last = performance.now(), stopped = false;
+  const f = t => { if (stopped) return; const dt = Math.min(.05, (t - last) / 1000); last = t; if (!document.hidden) fn(dt); id = requestAnimationFrame(f); };
+  id = requestAnimationFrame(f);
+  return () => { stopped = true; cancelAnimationFrame(id); };
+}
+function onKeys(fn) {
+  const h = e => { if (!$('#modal').hidden || e.ctrlKey || e.metaKey || e.altKey) return; const r = fn(e); if (r !== false && (e.key.startsWith('Arrow') || e.key === ' ')) e.preventDefault(); };
+  addEventListener('keydown', h); return () => removeEventListener('keydown', h);
+}
+// płótno dopasowane do okna; „pad” to rząd przycisków pod planszą (sterowanie dotykiem)
+function canvasBox(W, H, padButtons) {
+  const box = el('div', 'cbox'), c = el('canvas'); c.width = W; c.height = H; box.append(c);
+  const pad = el('div', 'cpad'); if (padButtons) padButtons.forEach(b => pad.append(b));
+  if (padButtons) box.append(pad);
+  main.textContent = ''; main.append(box);
+  const fit = () => {
+    const k = Math.min((main.clientWidth - 16) / W, (main.clientHeight - 24 - (padButtons ? pad.offsetHeight + 8 : 0)) / H);
+    c.style.width = Math.floor(W * k) + 'px'; c.style.height = Math.floor(H * k) + 'px';
+  };
+  fit();
+  const pos = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  return { box, c, ctx: c.getContext('2d'), fit, pos, W, H };
+}
+// przycisk, który powtarza akcję przy przytrzymaniu
+function holdButton(label, fn, rep = 110) {
+  const b = el('button', 'btn pad', label); let t;
+  const stop = () => { clearInterval(t); t = null; };
+  b.onpointerdown = e => { e.preventDefault(); fn(); stop(); if (rep) t = setInterval(fn, rep); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  b.oncontextmenu = e => e.preventDefault();
+  return b;
+}
+function best(key, val) { const b = store.get('best.' + key, 0); if (val > b) { store.set('best.' + key, val); return val; } return b; }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }

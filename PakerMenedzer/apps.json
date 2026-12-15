@@ -289,8 +289,8 @@
       "name": "Pająk",
       "nameEn": "Spider",
       "tagline": {
-        "pl": "układaj ciągi od króla do asa",
-        "en": "build king-to-ace runs"
+        "pl": "1, 2 lub 4 kolory",
+        "en": "1, 2 or 4 suits"
       },
       "description": {
         "pl": "Pasjans pająk w trzech poziomach: 1, 2 lub 4 kolory.",
@@ -311,7 +311,7 @@
       },
       "description": {
         "pl": "Pasjans dla myślących – cztery wolne pola i żadnych zakrytych kart.",
-        "en": "The thinking player's solitaire – four free cells, no hidden cards."
+        "en": "Solitaire for thinkers – four free cells and no hidden cards."
       },
       "game": "freecell",
       "web": "https://jkusa87-art.github.io/gry/#freecell",
@@ -319,33 +319,16 @@
       "category": "rozrywka"
     },
     {
-      "id": "saper",
-      "name": "Saper",
-      "nameEn": "Minesweeper",
-      "tagline": {
-        "pl": "nie wejdź na minę",
-        "en": "don't step on a mine"
-      },
-      "description": {
-        "pl": "Trzy poziomy trudności, pierwsze kliknięcie zawsze bezpieczne.",
-        "en": "Three levels, the first click is always safe."
-      },
-      "game": "saper",
-      "web": "https://jkusa87-art.github.io/gry/#saper",
-      "icon": "https://jkusa87-art.github.io/gry/img/saper.png",
-      "category": "rozrywka"
-    },
-    {
       "id": "kierki",
       "name": "Kierki",
       "nameEn": "Hearts",
       "tagline": {
-        "pl": "unikaj kierów i damy pik",
-        "en": "avoid hearts and the queen of spades"
+        "pl": "z trzema graczami komputerowymi",
+        "en": "against three computer players"
       },
       "description": {
         "pl": "Gra karciana dla czterech osób – trzech rywali to komputer.",
-        "en": "Four-player card game against three computer opponents."
+        "en": "A four-player trick game – three rivals are computer players."
       },
       "game": "kierki",
       "web": "https://jkusa87-art.github.io/gry/#kierki",
@@ -379,11 +362,147 @@
       },
       "description": {
         "pl": "Zbieraj karty o jeden wyższe lub niższe – im dłuższa seria, tym więcej punktów.",
-        "en": "Collect cards one higher or lower – longer streaks score more."
+        "en": "Play cards one higher or lower – the longer the streak, the more points."
       },
       "game": "tripeaks",
       "web": "https://jkusa87-art.github.io/gry/#tripeaks",
       "icon": "https://jkusa87-art.github.io/gry/img/tripeaks.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "oko",
+      "name": "Oko",
+      "nameEn": "Blackjack",
+      "tagline": {
+        "pl": "kto bliżej 21",
+        "en": "closest to 21"
+      },
+      "description": {
+        "pl": "Blackjack przeciwko krupierowi: dobieraj, pasuj albo podwajaj stawkę.",
+        "en": "Blackjack against the dealer: hit, stand or double down."
+      },
+      "game": "oko",
+      "web": "https://jkusa87-art.github.io/gry/#oko",
+      "icon": "https://jkusa87-art.github.io/gry/img/oko.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "wojna",
+      "name": "Wojna",
+      "nameEn": "War",
+      "tagline": {
+        "pl": "wyższa karta wygrywa",
+        "en": "higher card wins"
+      },
+      "description": {
+        "pl": "Prosta gra karciana dla relaksu – odkrywaj karty i zbieraj cały stos.",
+        "en": "A relaxing card game – flip cards and collect the whole pile."
+      },
+      "game": "wojna",
+      "web": "https://jkusa87-art.github.io/gry/#wojna",
+      "icon": "https://jkusa87-art.github.io/gry/img/wojna.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "kolko",
+      "name": "Kółko i krzyżyk",
+      "nameEn": "Tic-tac-toe",
+      "tagline": {
+        "pl": "3×3 i 5 w rzędzie",
+        "en": "3×3 and five in a row"
+      },
+      "description": {
+        "pl": "Klasyczna gra z komputerem, także duża plansza na pięć w rzędzie.",
+        "en": "The classic against the computer, plus a big board for five in a row."
+      },
+      "game": "kolko",
+      "web": "https://jkusa87-art.github.io/gry/#kolko",
+      "icon": "https://jkusa87-art.github.io/gry/img/kolko.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "czworki",
+      "name": "Czwórki",
+      "nameEn": "Connect 4",
+      "tagline": {
+        "pl": "cztery w jednej linii",
+        "en": "four in a line"
+      },
+      "description": {
+        "pl": "Wrzucaj krążki i połącz cztery w poziomie, pionie lub po skosie.",
+        "en": "Drop discs and connect four in any direction."
+      },
+      "game": "czworki",
+      "web": "https://jkusa87-art.github.io/gry/#czworki",
+      "icon": "https://jkusa87-art.github.io/gry/img/czworki.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "statki",
+      "name": "Statki",
+      "nameEn": "Battleship",
+      "tagline": {
+        "pl": "zatop flotę komputera",
+        "en": "sink the computer fleet"
+      },
+      "description": {
+        "pl": "Ustaw flotę i zgadnij, gdzie ukrył się przeciwnik.",
+        "en": "Place your fleet and guess where the enemy hides."
+      },
+      "game": "statki",
+      "web": "https://jkusa87-art.github.io/gry/#statki",
+      "icon": "https://jkusa87-art.github.io/gry/img/statki.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "warcaby",
+      "name": "Warcaby",
+      "nameEn": "Checkers",
+      "tagline": {
+        "pl": "bicie obowiązkowe",
+        "en": "captures are mandatory"
+      },
+      "description": {
+        "pl": "Warcaby z komputerem na trzech poziomach trudności.",
+        "en": "Checkers against the computer on three levels."
+      },
+      "game": "warcaby",
+      "web": "https://jkusa87-art.github.io/gry/#warcaby",
+      "icon": "https://jkusa87-art.github.io/gry/img/warcaby.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "szachy",
+      "name": "Szachy",
+      "nameEn": "Chess",
+      "tagline": {
+        "pl": "pełne zasady, z komputerem",
+        "en": "full rules, vs the computer"
+      },
+      "description": {
+        "pl": "Szachy z roszadą, biciem w przelocie i promocją. Trzy poziomy komputera.",
+        "en": "Chess with castling, en passant and promotion. Three computer levels."
+      },
+      "game": "szachy",
+      "web": "https://jkusa87-art.github.io/gry/#szachy",
+      "icon": "https://jkusa87-art.github.io/gry/img/szachy.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "saper",
+      "name": "Saper",
+      "nameEn": "Minesweeper",
+      "tagline": {
+        "pl": "trzy poziomy",
+        "en": "three levels"
+      },
+      "description": {
+        "pl": "Trzy poziomy trudności, pierwsze kliknięcie zawsze bezpieczne.",
+        "en": "Three levels, the first click is always safe."
+      },
+      "game": "saper",
+      "web": "https://jkusa87-art.github.io/gry/#saper",
+      "icon": "https://jkusa87-art.github.io/gry/img/saper.png",
       "category": "rozrywka"
     },
     {
@@ -396,7 +515,7 @@
       },
       "description": {
         "pl": "Trzy poziomy, notatki, każda plansza ma jedno rozwiązanie.",
-        "en": "Three levels, notes, every puzzle has a single solution."
+        "en": "Three levels, notes, every puzzle has one solution."
       },
       "game": "sudoku",
       "web": "https://jkusa87-art.github.io/gry/#sudoku",
@@ -418,6 +537,329 @@
       "game": "mahjong",
       "web": "https://jkusa87-art.github.io/gry/#mahjong",
       "icon": "https://jkusa87-art.github.io/gry/img/mahjong.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "2048",
+      "name": "2048",
+      "nameEn": "2048",
+      "tagline": {
+        "pl": "łącz te same liczby",
+        "en": "merge equal numbers"
+      },
+      "description": {
+        "pl": "Przesuwaj kafelki i łącz je, aż powstanie 2048.",
+        "en": "Slide tiles and merge them until you reach 2048."
+      },
+      "game": "2048",
+      "web": "https://jkusa87-art.github.io/gry/#2048",
+      "icon": "https://jkusa87-art.github.io/gry/img/2048.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "hanoi",
+      "name": "Wieże Hanoi",
+      "nameEn": "Tower of Hanoi",
+      "tagline": {
+        "pl": "przenieś wszystkie krążki",
+        "en": "move every disc"
+      },
+      "description": {
+        "pl": "Przenieś wieżę na inny słupek, nigdy nie kładąc większego na mniejszym.",
+        "en": "Move the tower to another peg, never putting a larger disc on a smaller one."
+      },
+      "game": "hanoi",
+      "web": "https://jkusa87-art.github.io/gry/#hanoi",
+      "icon": "https://jkusa87-art.github.io/gry/img/hanoi.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "lights",
+      "name": "Lights Out",
+      "nameEn": "Lights Out",
+      "tagline": {
+        "pl": "zgaś wszystkie światła",
+        "en": "switch all lights off"
+      },
+      "description": {
+        "pl": "Kliknięcie zmienia pole i jego sąsiadów. Zgaś całą planszę.",
+        "en": "A click toggles a cell and its neighbours. Turn the whole board off."
+      },
+      "game": "lights",
+      "web": "https://jkusa87-art.github.io/gry/#lights",
+      "icon": "https://jkusa87-art.github.io/gry/img/lights.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "nonogram",
+      "name": "Nonogram",
+      "nameEn": "Nonogram",
+      "tagline": {
+        "pl": "obrazek z liczb",
+        "en": "a picture from numbers"
+      },
+      "description": {
+        "pl": "Zamalowuj pola według liczb przy wierszach i kolumnach.",
+        "en": "Fill cells according to the numbers beside each row and column."
+      },
+      "game": "nonogram",
+      "web": "https://jkusa87-art.github.io/gry/#nonogram",
+      "icon": "https://jkusa87-art.github.io/gry/img/nonogram.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "kakuro",
+      "name": "Kakuro",
+      "nameEn": "Kakuro",
+      "tagline": {
+        "pl": "krzyżówka z sum",
+        "en": "a crossword of sums"
+      },
+      "description": {
+        "pl": "Wpisz cyfry 1–9 tak, by dawały podane sumy i się nie powtarzały.",
+        "en": "Enter digits 1–9 that make the given sums without repeating."
+      },
+      "game": "kakuro",
+      "web": "https://jkusa87-art.github.io/gry/#kakuro",
+      "icon": "https://jkusa87-art.github.io/gry/img/kakuro.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "memory",
+      "name": "Memory",
+      "nameEn": "Memory",
+      "tagline": {
+        "pl": "znajdź pary obrazków",
+        "en": "find matching pairs"
+      },
+      "description": {
+        "pl": "Odkrywaj karty i szukaj par. Trzy rozmiary planszy.",
+        "en": "Flip cards and find pairs. Three board sizes."
+      },
+      "game": "memory",
+      "web": "https://jkusa87-art.github.io/gry/#memory",
+      "icon": "https://jkusa87-art.github.io/gry/img/memory.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "flow",
+      "name": "Pętla",
+      "nameEn": "Flow",
+      "tagline": {
+        "pl": "połącz pary kolorów",
+        "en": "connect the colours"
+      },
+      "description": {
+        "pl": "Połącz pary kropek ścieżkami, które się nie przecinają.",
+        "en": "Connect matching dots with paths that never cross."
+      },
+      "game": "flow",
+      "web": "https://jkusa87-art.github.io/gry/#flow",
+      "icon": "https://jkusa87-art.github.io/gry/img/flow.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "mastermind",
+      "name": "Mastermind",
+      "nameEn": "Mastermind",
+      "tagline": {
+        "pl": "odgadnij kod",
+        "en": "crack the code"
+      },
+      "description": {
+        "pl": "Odgadnij ukryty kod z kolorów na podstawie podpowiedzi.",
+        "en": "Crack the hidden colour code using the feedback pegs."
+      },
+      "game": "mastermind",
+      "web": "https://jkusa87-art.github.io/gry/#mastermind",
+      "icon": "https://jkusa87-art.github.io/gry/img/mastermind.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "wisielec",
+      "name": "Wisielec",
+      "nameEn": "Hangman",
+      "tagline": {
+        "pl": "zgadnij słowo",
+        "en": "guess the word"
+      },
+      "description": {
+        "pl": "Odgaduj litery, zanim skończą się szanse.",
+        "en": "Guess letters before you run out of tries."
+      },
+      "game": "wisielec",
+      "web": "https://jkusa87-art.github.io/gry/#wisielec",
+      "icon": "https://jkusa87-art.github.io/gry/img/wisielec.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "wordle",
+      "name": "Wordle po polsku",
+      "nameEn": "Polish Wordle",
+      "tagline": {
+        "pl": "pięć liter, sześć prób",
+        "en": "five letters, six tries"
+      },
+      "description": {
+        "pl": "Odgadnij polskie słowo – kolory podpowiadają, które litery pasują.",
+        "en": "Guess the Polish word – colours show which letters fit."
+      },
+      "game": "wordle",
+      "web": "https://jkusa87-art.github.io/gry/#wordle",
+      "icon": "https://jkusa87-art.github.io/gry/img/wordle.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "krzyzowka",
+      "name": "Krzyżówka",
+      "nameEn": "Crossword",
+      "tagline": {
+        "pl": "hasła i krzyżujące się słowa",
+        "en": "clues and crossing words"
+      },
+      "description": {
+        "pl": "Rozwiąż małą krzyżówkę z podpowiedziami po polsku.",
+        "en": "Solve a small crossword with Polish clues."
+      },
+      "game": "krzyzowka",
+      "web": "https://jkusa87-art.github.io/gry/#krzyzowka",
+      "icon": "https://jkusa87-art.github.io/gry/img/krzyzowka.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "wyszukiwanie",
+      "name": "Wyszukiwanie słów",
+      "nameEn": "Word search",
+      "tagline": {
+        "pl": "znajdź ukryte słowa",
+        "en": "find hidden words"
+      },
+      "description": {
+        "pl": "Znajdź na planszy wszystkie słowa z listy.",
+        "en": "Find every word from the list on the grid."
+      },
+      "game": "wyszukiwanie",
+      "web": "https://jkusa87-art.github.io/gry/#wyszukiwanie",
+      "icon": "https://jkusa87-art.github.io/gry/img/wyszukiwanie.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "waz",
+      "name": "Wąż",
+      "nameEn": "Snake",
+      "tagline": {
+        "pl": "zjadaj i rośnij",
+        "en": "eat and grow"
+      },
+      "description": {
+        "pl": "Steruj wężem, zbieraj jedzenie i nie uderz w ścianę ani w siebie.",
+        "en": "Steer the snake, eat food and avoid walls and yourself."
+      },
+      "game": "waz",
+      "web": "https://jkusa87-art.github.io/gry/#waz",
+      "icon": "https://jkusa87-art.github.io/gry/img/waz.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "tetris",
+      "name": "Tetris",
+      "nameEn": "Tetris",
+      "tagline": {
+        "pl": "układaj klocki",
+        "en": "stack the blocks"
+      },
+      "description": {
+        "pl": "Układaj spadające klocki w pełne linie.",
+        "en": "Stack falling blocks into complete lines."
+      },
+      "game": "tetris",
+      "web": "https://jkusa87-art.github.io/gry/#tetris",
+      "icon": "https://jkusa87-art.github.io/gry/img/tetris.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "breakout",
+      "name": "Arkanoid",
+      "nameEn": "Breakout",
+      "tagline": {
+        "pl": "rozbij wszystkie cegły",
+        "en": "smash all the bricks"
+      },
+      "description": {
+        "pl": "Odbijaj piłkę paletką i rozbijaj cegły.",
+        "en": "Bounce the ball with the paddle and smash the bricks."
+      },
+      "game": "breakout",
+      "web": "https://jkusa87-art.github.io/gry/#breakout",
+      "icon": "https://jkusa87-art.github.io/gry/img/breakout.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "pong",
+      "name": "Pong",
+      "nameEn": "Pong",
+      "tagline": {
+        "pl": "pojedynek z komputerem",
+        "en": "duel the computer"
+      },
+      "description": {
+        "pl": "Klasyczny pojedynek paletek do siedmiu punktów.",
+        "en": "The classic paddle duel to seven points."
+      },
+      "game": "pong",
+      "web": "https://jkusa87-art.github.io/gry/#pong",
+      "icon": "https://jkusa87-art.github.io/gry/img/pong.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "invaders",
+      "name": "Kosmiczni najeźdźcy",
+      "nameEn": "Space Invaders",
+      "tagline": {
+        "pl": "obroń Ziemię",
+        "en": "defend the Earth"
+      },
+      "description": {
+        "pl": "Zestrzeliwuj fale kosmitów, zanim dotrą na dół.",
+        "en": "Shoot down waves of aliens before they reach the bottom."
+      },
+      "game": "invaders",
+      "web": "https://jkusa87-art.github.io/gry/#invaders",
+      "icon": "https://jkusa87-art.github.io/gry/img/invaders.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "flappy",
+      "name": "Latający ptak",
+      "nameEn": "Flappy bird",
+      "tagline": {
+        "pl": "omijaj rury",
+        "en": "dodge the pipes"
+      },
+      "description": {
+        "pl": "Dotykaj, by ptak trzepotał skrzydłami i przeleciał między rurami.",
+        "en": "Tap to flap and fly between the pipes."
+      },
+      "game": "flappy",
+      "web": "https://jkusa87-art.github.io/gry/#flappy",
+      "icon": "https://jkusa87-art.github.io/gry/img/flappy.png",
+      "category": "rozrywka"
+    },
+    {
+      "id": "doodle",
+      "name": "Skoczek",
+      "nameEn": "Doodle jump",
+      "tagline": {
+        "pl": "skacz coraz wyżej",
+        "en": "jump ever higher"
+      },
+      "description": {
+        "pl": "Skacz po platformach jak najwyżej i nie spadnij.",
+        "en": "Jump up the platforms and do not fall."
+      },
+      "game": "doodle",
+      "web": "https://jkusa87-art.github.io/gry/#doodle",
+      "icon": "https://jkusa87-art.github.io/gry/img/doodle.png",
       "category": "rozrywka"
     }
   ]
