@@ -17,7 +17,6 @@ namespace PakerMenedzer.Droid;
                            ConfigChanges.UiMode | ConfigChanges.Density)]
 public class MainActivity : Activity
 {
-    private const string AllTab = "*";
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
 
@@ -27,11 +26,11 @@ public class MainActivity : Activity
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy;
-    private string _tab = AllTab;
+    private readonly HashSet<string> _collapsed = new() { "rozrywka" };
     private string _note = "";
     private TaskCompletionSource? _resume;
 
-    private LinearLayout _tabs = null!, _list = null!;
+    private LinearLayout _list = null!;
     private TextView _noteView = null!;
     private LinearLayout _actions = null!;
 
@@ -58,21 +57,22 @@ public class MainActivity : Activity
         root.SetBackgroundColor(Ui.Bg);
         root.SetOnApplyWindowInsetsListener(new InsetsListener());
 
-        var header = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        header.SetPadding(Ui.Dp(this, 18), Ui.Dp(this, 14), Ui.Dp(this, 18), Ui.Dp(this, 6));
-        header.AddView(Ui.Label(this, L.S("title"), 21, Ui.Ink, true));
-        header.AddView(Ui.Label(this, L.S("subtitle"), 13, Ui.Muted));
-        root.AddView(header);
+        // zawsze na górze: sam Menedżer Paker (wersja + sprawdzanie aktualizacji)
+        var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        header.SetGravity(GravityFlags.CenterVertical);
+        header.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
+        header.Background = Ui.Round(this, Ui.Card, 16, Ui.Accent);
+        var htxt = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        htxt.AddView(Ui.Label(this, L.S("title"), 20, Ui.Ink, true));
+        htxt.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 13, Ui.Muted));
+        header.AddView(htxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        header.AddView(Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true)),
+            Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, 40), 0, 8, 0, 0, 0, this));
+        root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
 
         _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
         root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-
-        var tabScroll = new HorizontalScrollView(this) { HorizontalScrollBarEnabled = false };
-        _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
-        tabScroll.AddView(_tabs);
-        root.AddView(tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
@@ -128,9 +128,7 @@ public class MainActivity : Activity
         _checked = false;
         SetNote(L.S("checking"));
         _cat = await CatalogStore.LoadAsync(this);
-        if (_tab != AllTab && !_cat.Categories.Any(c => c.Id == _tab)) _tab = AllTab;
         RefreshInstalled();
-        BuildTabs();
         Render();
 
         var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
@@ -168,34 +166,24 @@ public class MainActivity : Activity
     }
 
     // ───────── zakładki i lista ─────────
-    private void BuildTabs()
-    {
-        _tabs.RemoveAllViews();
-        AddTab(AllTab, L.S("catAll"));
-        foreach (var c in _cat.Categories)
-        {
-            if (!_cat.Apps.Any(a => a.Category == c.Id)) continue;
-            var name = c.Name.TryGetValue(L.Lang, out var s) ? s : c.Name.Values.FirstOrDefault() ?? c.Id;
-            AddTab(c.Id, name);
-        }
-    }
-
-    private void AddTab(string id, string name)
-    {
-        var on = _tab == id;
-        var t = Ui.Label(this, name, 14, on ? Color.White : Ui.Ink, on);
-        t.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 8), Ui.Dp(this, 14), Ui.Dp(this, 8));
-        t.Background = Ui.Round(this, on ? Ui.Accent : Color.White, 18, on ? null : Ui.Line);
-        t.Click += (_, _) => { _tab = id; BuildTabs(); Render(); };
-        _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 4, 0, this));
-    }
-
     private void Render()
     {
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
-            foreach (var a in _cat.Apps.Where(a => _tab == AllTab || a.Category == _tab)) _list.AddView(Row(a));
+            foreach (var c in _cat.Categories)
+            {
+                var apps = _cat.Apps.Where(a => a.Category == c.Id).ToList();
+                if (apps.Count == 0) continue;
+                var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
+                var open = !_collapsed.Contains(c.Id);
+                var head = Ui.Label(this, $"{(open ? "▾" : "▸")}  {name}  ({apps.Count})", 16, Ui.Ink, true);
+                head.SetPadding(Ui.Dp(this, 8), Ui.Dp(this, 14), Ui.Dp(this, 8), Ui.Dp(this, 6));
+                var id = c.Id;
+                head.Click += (_, _) => { if (!_collapsed.Remove(id)) _collapsed.Add(id); Render(); };
+                _list.AddView(head);
+                if (open) foreach (var a in apps) _list.AddView(Row(a));
+            }
         });
     }
 
