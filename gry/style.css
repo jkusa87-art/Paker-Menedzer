@@ -139,3 +139,13 @@ select.btn{appearance:auto}
 .cell:hover:not(.open){box-shadow:inset 0 0 0 1px #f08a24,0 0 10px #f08a2466}
 .cell.open{background:#15151a;box-shadow:inset 0 0 0 1px #3c3c44}
 .cell.n1{color:#5fd7ff}.cell.n2{color:#ffb25c}.cell.n3{color:#ff7a5c}
+
+/* zwarte kafelki: ikona, nazwa i „Graj” – całe menu widać bez długiego przewijania */
+.menu,.menu{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;max-width:1500px;padding:16px 14px}
+.tile{padding:12px 8px;gap:6px;border-radius:14px}
+.tile .ic{width:72px;height:72px}
+.tile b{font-size:16px;text-align:center;line-height:1.15}
+.tile .play{margin-top:2px;background:var(--accent);color:#fff;border-radius:999px;padding:4px 18px;font:600 13px "Segoe UI",system-ui,sans-serif;box-shadow:0 0 10px var(--glow)}
+.catt{font-size:17px;margin:8px 2px 0;padding-bottom:4px}
+@media(max-width:600px){.menu{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 8px}.tile{padding:10px 4px}.tile .ic{width:58px;height:58px}.tile b{font-size:13px}.tile .play{font-size:12px;padding:3px 12px}}
+@media(min-width:1000px){.menu{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.tile{padding:14px 8px}}

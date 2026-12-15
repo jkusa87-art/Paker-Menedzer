@@ -232,7 +232,11 @@ public sealed class MainForm : Form
 
     private void FitRows()
     {
-        foreach (Control c in list.Controls) { if (c is TableLayoutPanel) c.Width = RowWidth; }
+        foreach (Control c in list.Controls)
+        {
+            if (c is TableLayoutPanel) c.Width = RowWidth;
+            else if (c is FlowLayoutPanel { Tag: "grid" }) c.MaximumSize = new Size(RowWidth, 0);
+        }
     }
 
     private void BuildTiles()
@@ -240,11 +244,40 @@ public sealed class MainForm : Form
         list.SuspendLayout();
         foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
         list.Controls.Clear();
-        foreach (var r in VisibleRows) list.Controls.Add(RowPanel(r));
+        var visible = VisibleRows.ToList();
+        if (visible.Count > 0 && visible.All(r => r.App.Game != null))
+        {
+            // gry: siatka kafelków (ikona, nazwa, „Graj”) zamiast długiej listy
+            var grid = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, FlowDirection = FlowDirection.LeftToRight, Margin = Padding.Empty, Tag = "grid", BackColor = Bg };
+            foreach (var r in visible) grid.Controls.Add(GameTile(r));
+            list.Controls.Add(grid);
+        }
+        else foreach (var r in visible) list.Controls.Add(RowPanel(r));
         if (list.Controls.Count == 0)
             list.Controls.Add(new Label { Text = L.S("soon"), AutoSize = true, ForeColor = Muted, Margin = new Padding(Px(4), Px(16), 0, 0), Font = new Font("Segoe UI", 11F) });
         FitRows();
         list.ResumeLayout();
+    }
+
+    private Control GameTile(Row r)
+    {
+        var game = r.App.Game!;
+        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Color.White, Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
+        tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
+        var icon = new PictureBox { Size = new Size(Px(64), Px(64)), SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Location = new Point((tile.Width - Px(64)) / 2, Px(12)), Cursor = Cursors.Hand };
+        var name = new Label { Text = r.App.Title, AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F),
+            Location = new Point(Px(6), Px(82)), Size = new Size(tile.Width - Px(12), Px(34)), Cursor = Cursors.Hand };
+        var play = RowButton(L.S("play"), true);
+        play.Size = new Size(tile.Width - Px(28), Px(34)); play.Location = new Point(Px(14), Px(126)); play.Margin = Padding.Empty;
+        async void start()
+        {
+            try { await Games.StartAsync(game); }
+            catch (Exception e) { SetStatus(L.S("failed", r.App.Title, Friendly(e))); }
+        }
+        foreach (Control c in new Control[] { play, icon, name, tile }) c.Click += (_, _) => start();
+        tile.Controls.AddRange(new Control[] { icon, name, play });
+        r.Panel = tile; r.Icon = icon;
+        return tile;
     }
 
     private Control RowPanel(Row r)
