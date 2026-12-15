@@ -43,10 +43,7 @@
       "icon": "https://jkusa87-art.github.io/img/paker.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/Paker/",
-      "category": "biuro",
-      "android": {
-        "package": "io.github.jkusa87art.paker"
-      }
+      "category": "biuro"
     },
     {
       "id": "pdf-reader",
@@ -67,10 +64,7 @@
       "icon": "https://jkusa87-art.github.io/img/pdf-reader.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/pdf-reader/",
-      "category": "biuro",
-      "android": {
-        "package": "io.github.jkusa87art.pakerreader"
-      }
+      "category": "biuro"
     },
     {
       "id": "pdf-editor",
@@ -173,10 +167,7 @@
       "icon": "https://jkusa87-art.github.io/img/wifi-scanner.png",
       "page": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "web": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
-      "category": "narzedzia",
-      "android": {
-        "package": "io.github.jkusa87art.wifiscanner"
-      }
+      "category": "narzedzia"
     },
     {
       "id": "qr",
@@ -197,10 +188,7 @@
       "icon": "https://jkusa87-art.github.io/img/qr.png",
       "page": "https://jkusa87-art.github.io/QR-by-Paker/",
       "web": "https://jkusa87-art.github.io/QR-by-Paker/",
-      "category": "narzedzia",
-      "android": {
-        "package": "io.github.jkusa87art.qr"
-      }
+      "category": "narzedzia"
     },
     {
       "id": "battery-info",
@@ -220,10 +208,7 @@
       "exe": "Battery Info by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/battery-info.png",
       "page": "https://jkusa87-art.github.io/",
-      "category": "narzedzia",
-      "android": {
-        "package": "pl.paker.batteryinfo"
-      }
+      "category": "narzedzia"
     },
     {
       "id": "office",
@@ -263,7 +248,28 @@
       "uninstallKey": "PakerDiskTools",
       "exe": "Disk Tools by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/disk-tools.png",
+      "page": "https://github.com/jkusa87-art/Disk-Tools-by-Paker",
+      "category": "narzedzia"
+    },
+    {
+      "id": "hardcheck",
+      "name": "HardCheck by Paker",
+      "tagline": {
+        "pl": "sprawdzi sprzęt przed zakupem",
+        "en": "checks hardware before you buy"
+      },
+      "description": {
+        "pl": "Test sprzętu przed zakupem: pełna specyfikacja, zdrowie dysków i SMART, bateria, porty USB i monitory, test RAM i procesora.",
+        "en": "Hardware check before buying: full specification, disk health and SMART, battery, USB ports and monitors, RAM and CPU tests."
+      },
+      "repo": "jkusa87-art/HardCheck-by-Paker",
+      "asset": "HardCheck-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerHardCheck",
+      "exe": "HardCheck.exe",
+      "icon": "https://jkusa87-art.github.io/img/hardcheck.png",
       "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/hardcheck/",
       "category": "narzedzia"
     },
     {
@@ -281,6 +287,26 @@
       "web": "https://jkusa87-art.github.io/debloat-pro/",
       "icon": "https://jkusa87-art.github.io/img/debloat-pro.png",
       "category": "narzedzia"
+    },
+    {
+      "id": "gamepad-calibration",
+      "name": "Gamepad Calibration by Paker",
+      "tagline": {
+        "pl": "skalibruje każdy pad",
+        "en": "calibrates any gamepad"
+      },
+      "description": {
+        "pl": "Narzędzie w przeglądarce: test i kalibracja padów Xbox, PS3, PS4, PS5 i Switch – drift, martwa strefa, zakres drążków, triggery, wibracje.",
+        "en": "Browser tool: test and calibrate Xbox, PS3, PS4, PS5 and Switch gamepads – drift, deadzone, stick range, triggers, rumble."
+      },
+      "web": "https://jkusa87-art.github.io/Gamepad-Calibration-by-Paker/",
+      "icon": "https://jkusa87-art.github.io/img/gamepad-calibration.png",
+      "category": "narzedzia",
+      "repo": "jkusa87-art/Gamepad-Calibration-by-Paker",
+      "asset": "GamepadCalibration-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerGamepad",
+      "exe": "Gamepad Calibration by Paker.exe"
     },
     {
       "id": "pasjans",
