@@ -31,6 +31,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 !insertmacro GetParameters
 !insertmacro GetOptions
 !insertmacro GetSize
@@ -43,24 +44,80 @@ VIAddVersionKey "CompanyName" "Paker"
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "header.bmp"
 !define MUI_ABORTWARNING
+!define MUI_LANGDLL_REGISTRY_ROOT "HKCU"
+!define MUI_LANGDLL_REGISTRY_KEY "Software\Paker\Menedzer"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
 !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
+Page custom LangPageShow LangPageLeave
+
+; ───── animowany ekran powitalny (6 klatek w pętli) ─────
+Var AnimIdx
+Var AnimImg
+Function WelcomeAnimShow
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\wa1.bmp" "welcome-1.bmp"
+  File "/oname=$PLUGINSDIR\wa2.bmp" "welcome-2.bmp"
+  File "/oname=$PLUGINSDIR\wa3.bmp" "welcome-3.bmp"
+  File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
+  File "/oname=$PLUGINSDIR\wa5.bmp" "welcome-5.bmp"
+  File "/oname=$PLUGINSDIR\wa6.bmp" "welcome-6.bmp"
+  StrCpy $AnimIdx 0
+  StrCpy $AnimImg ""
+  ${NSD_CreateTimer} WelcomeAnimTick 150
+FunctionEnd
+Function WelcomeAnimTick
+  Push $0
+  IntOp $AnimIdx $AnimIdx + 1
+  ${If} $AnimIdx >= 6
+    StrCpy $AnimIdx 0
+  ${EndIf}
+  IntOp $0 $AnimIdx + 1
+  ${If} $AnimImg != ""
+    ${NSD_FreeImage} $AnimImg
+  ${EndIf}
+  ${NSD_SetStretchedImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
+  Pop $0
+FunctionEnd
+Function WelcomeAnimLeave
+  ${NSD_KillTimer} WelcomeAnimTick
+FunctionEnd
+
+!insertmacro MUI_PAGE_LICENSE "license.txt"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+
+!define MUI_FINISHPAGE_TITLE "$(T_FINISH)"
+!define MUI_FINISHPAGE_TEXT "$(T_FINISH_TEXT)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
+!define MUI_FINISHPAGE_RUN_TEXT "$(T_RUN)"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishImgShow
 !insertmacro MUI_PAGE_FINISH
+
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "Polish"
 !insertmacro MUI_LANGUAGE "English"
+!include "langpage.nsh"
+!insertmacro MUI_RESERVEFILE_LANGDLL
 
-LangString T_WELCOME      ${LANG_POLISH}  "Menedżer aplikacji Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH}  "Menedżer instaluje programy z rodziny Paker, których jeszcze nie masz, i sam aktualizuje je z GitHuba przy każdym uruchomieniu.$\r$\n$\r$\nNowe programy z rodziny pojawią się w nim automatycznie."
-LangString T_WELCOME      ${LANG_ENGLISH} "Paker App Manager"
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "The Manager installs the Paker family programs you don't have yet and updates them from GitHub every time it starts.$\r$\n$\r$\nNew programs from the family appear in it automatically."
+LangString T_WELCOME ${LANG_POLISH} "Menedżer aplikacji Paker"
+LangString T_WELCOME ${LANG_ENGLISH} "Paker App Manager"
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy menedżer programów z rodziny Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nInstaluje programy, których jeszcze nie masz, i sam aktualizuje je z GitHuba przy każdym uruchomieniu. Nowe programy z rodziny pojawią się w nim automatycznie.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free app manager for the Paker family – no ads, no account and no tracking.$\r$\n$\r$\nIt installs the programs you don't have yet and updates them from GitHub every time it starts. New programs from the family appear in it automatically.$\r$\n$\r$\nClick Next to continue."
+LangString T_FINISH ${LANG_POLISH} "Gotowe"
+LangString T_FINISH ${LANG_ENGLISH} "Done"
+LangString T_FINISH_TEXT ${LANG_POLISH} "Menedżer aplikacji Paker jest zainstalowany.$\r$\n$\r$\nSkróty znajdziesz na pulpicie i w menu Start."
+LangString T_FINISH_TEXT ${LANG_ENGLISH} "Paker App Manager is installed.$\r$\n$\r$\nYou will find shortcuts on the desktop and in the Start menu."
+LangString T_RUN ${LANG_POLISH} "Uruchom Menedżera aplikacji Paker"
+LangString T_RUN ${LANG_ENGLISH} "Run Paker App Manager"
+LangString M_SHORTCUT ${LANG_POLISH} "Instaluje i aktualizuje rodzinę Paker"
+LangString M_SHORTCUT ${LANG_ENGLISH} "Installs and updates the Paker family"
 LangString T_ARPNAME      ${LANG_POLISH}  "Menedżer aplikacji Paker"
 LangString T_ARPNAME      ${LANG_ENGLISH} "Paker App Manager"
 
@@ -71,9 +128,16 @@ Section "Menedżer" SEC_MAIN
   SetOutPath "$INSTDIR"
   File "${SRCDIR}\${EXE}"
   File "menedzer.ico"
+  File "license.txt"
+  WriteRegStr HKCU "Software\Paker\Menedzer" "InstallerLanguage" $LANGUAGE
+  ; po zmianie języka nie zostawiamy drugiego skrótu pod starą nazwą
+  Delete "$DESKTOP\Menedżer aplikacji Paker.lnk"
+  Delete "$DESKTOP\Paker App Manager.lnk"
+  Delete "$SMPROGRAMS\Menedżer aplikacji Paker.lnk"
+  Delete "$SMPROGRAMS\Paker App Manager.lnk"
   WriteUninstaller "$INSTDIR\Odinstaluj.exe"
-  CreateShortCut "$DESKTOP\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
-  CreateShortCut "$SMPROGRAMS\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortCut "$DESKTOP\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
+  CreateShortCut "$SMPROGRAMS\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "$(T_ARPNAME)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
@@ -87,6 +151,28 @@ Section "Menedżer" SEC_MAIN
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" $0
 SectionEnd
+
+Var FinImg
+Function FinishImgShow
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\fin.bmp" "welcome.bmp"
+  ${NSD_SetStretchedImage} $mui.FinishPage.Image "$PLUGINSDIR\fin.bmp" $FinImg
+FunctionEnd
+
+Function .onInit
+  Call LangParse
+  ; aktualizacja: zachowaj wcześniej wybrany język (także przy cichej /S)
+  ${If} $LpId == ""
+    ReadRegStr $0 HKCU "Software\Paker\Menedzer" "InstallerLanguage"
+    ${If} $0 != ""
+      StrCpy $LANGUAGE $0
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function un.onInit
+  !insertmacro MUI_UNGETLANGUAGE
+FunctionEnd
 
 Function .onInstSuccess
   ${GetParameters} $R0
@@ -103,6 +189,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\$(T_ARPNAME).lnk"
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\menedzer.ico"
+  Delete "$INSTDIR\license.txt"
   Delete "$INSTDIR\Odinstaluj.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
