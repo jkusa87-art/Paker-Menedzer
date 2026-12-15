@@ -336,12 +336,12 @@
       "id": "phone-backup",
       "name": "Phone Backup by Paker",
       "tagline": {
-        "pl": "kopia SMS-ów, połączeń, kontaktów i WhatsAppa",
-        "en": "backs up SMS, calls, contacts and WhatsApp"
+        "pl": "kopia SMS-ów, połączeń, kontaktów i WhatsAppa – także na konto Google",
+        "en": "backs up SMS, calls, contacts and WhatsApp – also to your Google account"
       },
       "description": {
-        "pl": "Kopia i przywracanie SMS-ów, historii połączeń, kontaktów i czatów WhatsApp (format zgodny z SMS Backup & Restore) oraz zdjęć i plików. Aplikacja na Androida i narzędzie w przeglądarce przez USB.",
-        "en": "Back up and restore SMS, call log, contacts and WhatsApp chats (SMS Backup & Restore compatible format), plus photos and files. Android app and a browser tool over USB."
+        "pl": "Kopia i przywracanie SMS-ów, historii połączeń, kontaktów i czatów WhatsApp (format zgodny z SMS Backup & Restore). Kopię zapiszesz na telefonie, w wybranym folderze albo na koncie Google (Dysk) i wczytasz na innym telefonie. Aplikacja na Androida i narzędzie w przeglądarce przez USB.",
+        "en": "Back up and restore SMS, call log, contacts and WhatsApp chats (SMS Backup & Restore compatible format). Save the backup on the phone, in a chosen folder or in your Google account (Drive) and load it on another phone. Android app and a browser tool over USB."
       },
       "repo": "jkusa87-art/phone-backup",
       "web": "https://jkusa87-art.github.io/phone-backup/",
