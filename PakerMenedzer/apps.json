@@ -91,7 +91,10 @@
       "icon": "https://jkusa87-art.github.io/img/pdf-editor.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/pdf-editor/",
-      "category": "biuro"
+      "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.pakereditor"
+      }
     },
     {
       "id": "print-to-pdf",
@@ -244,7 +247,10 @@
       "icon": "https://jkusa87-art.github.io/img/office.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/Office-by-Paker/",
-      "category": "biuro"
+      "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.office"
+      }
     },
     {
       "id": "disk-tools",
