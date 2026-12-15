@@ -295,20 +295,6 @@ public sealed class MainForm : Form
             row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
             return row;
         }
-        if (r.App.WebOnly)
-        {
-            // program tylko online: jeden przycisk „Otwórz online”, bez instalowania
-            var open = RowButton(L.S("openOnline"), true);
-            open.Width = Px(128); open.Margin = Padding.Empty;
-            void go() { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } }
-            open.Click += (_, _) => go();
-            foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => go();
-            r.Status.ForeColor = Muted; r.Status.Text = L.S("webOnlyStatus");
-            btns.Controls.Add(open);
-            row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
-            return row;
-        }
-        // jeden przycisk głównego działania: Aktualizuj (gdy jest nowsza wersja) → Uruchom (gdy zainstalowany i aktualny) → Zainstaluj (gdy brak)
         // kolejność: Otwórz online · [Aktualizuj / Uruchom / Zainstaluj] · Odinstaluj
         r.BtnMain = RowButton(L.S("install"), true);
         r.BtnMain.Click += async (_, _) =>
@@ -353,7 +339,7 @@ public sealed class MainForm : Form
         if (inst == null)
         {
             r.Status.ForeColor = Muted;
-            r.Status.Text = r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
+            r.Status.Text = r.App.WebOnly ? L.S("webOnlyStatus") : r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
         }
         else
         {
