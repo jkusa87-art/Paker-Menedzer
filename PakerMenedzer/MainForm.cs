@@ -177,7 +177,7 @@ public sealed class MainForm : Form
             BuildTabs();
             BuildTiles();
 
-            var webOnly = rows.Where(r => r.App.WebOnly).ToList();
+            var webOnly = rows.Where(r => r.App.NoInstall && r.App.Game == null).ToList();
             _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
@@ -378,7 +378,7 @@ public sealed class MainForm : Form
         if (inst == null)
         {
             r.Status.ForeColor = Muted;
-            r.Status.Text = r.App.WebOnly ? L.S("webOnlyStatus") : r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
+            r.Status.Text = r.App.NoInstall ? L.S("webOnlyStatus") : r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
         }
         else
         {
@@ -507,7 +507,7 @@ public sealed class MainForm : Form
         sb.AppendLine("- Programy:");
         foreach (var r in rows)
         {
-            var st = r.App.WebOnly ? "tylko online" : r.App.Game != null ? "gra online" : r.Inst == null ? "nie zainstalowano" : "zainstalowano " + (r.Inst.Version?.ToString() ?? "?");
+            var st = r.App.Game != null ? "gra online" : r.App.NoInstall ? "tylko online" : r.Inst == null ? "nie zainstalowano" : "zainstalowano " + (r.Inst.Version?.ToString() ?? "?");
             sb.AppendLine("  - " + r.App.Title + ": " + st + (r.Latest != null && !r.App.NoInstall ? ", najnowsza " + r.Latest : ""));
         }
         using var f = new FeedbackForm(targets, sb.ToString().TrimEnd(), status.Text, shot);

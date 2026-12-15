@@ -62,43 +62,26 @@ public static class CatalogStore
     /// <summary>Czy lista pochodzi prosto ze strony (false = zapisana kopia albo wbudowana).</summary>
     public static bool FromWeb { get; private set; }
 
-    /// <summary>Lista ze strony; bez sieci – ostatnio pobrana; w ostateczności wbudowana. Dane o wersjach na Androida
-    /// („android”) oraz gry brakujące na stronie są dopełniane z listy wbudowanej, więc działają bez zmiany strony.</summary>
+    /// <summary>Lista ze strony; bez sieci – ostatnio pobrana; w ostateczności wbudowana. Lista ze strony jest jedynym
+    /// źródłem – to samo widzi strona i Menedżer na Windows.</summary>
     public static async Task<Catalog> LoadAsync(Context ctx)
     {
-        var embedded = Embedded(ctx);
-        Catalog? c = null;
         var cache = Path.Combine(ctx.FilesDir!.AbsolutePath, "apps.json");
         FromWeb = false;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks, cts.Token);
-            c = Parse(json);
-            if (c is { Apps.Count: > 0 })
+            if (Parse(json) is { Apps.Count: > 0 } w)
             {
                 FromWeb = true;
                 try { File.WriteAllText(cache, json); } catch { }
+                return Filter(Known(w));
             }
-            else c = null;
         }
         catch { }
-        if (c == null)
-        {
-            try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { Apps.Count: > 0 } k) c = k; } catch { }
-        }
-        if (c == null) return Filter(Known(embedded));
-
-        foreach (var cat in embedded.Categories)
-            if (!c.Categories.Any(x => x.Id == cat.Id)) c.Categories.Add(cat);
-        foreach (var e in embedded.Apps)
-        {
-            var have = c.Apps.FirstOrDefault(x => x.Id == e.Id);
-            if (have == null) { c.Apps.Add(e); continue; }
-            have.Android ??= e.Android;
-            if (string.IsNullOrEmpty(have.Web)) have.Web = e.Web;
-        }
-        return Filter(Known(c));
+        try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { Apps.Count: > 0 } k) return Filter(Known(k)); } catch { }
+        return Filter(Known(Embedded(ctx)));
     }
 
     /// <summary>Pakiety aplikacji na Androida – zapasowo w kodzie, żeby lista (apps.json) po edycji nie zgubiła przycisku „Zainstaluj”.</summary>

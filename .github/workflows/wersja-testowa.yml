@@ -12,6 +12,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
+        shell: bash
+        run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
       - name: Numer wersji
         shell: bash
         run: |
@@ -38,6 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
+        shell: bash
+        run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
       - name: Numer wersji
         shell: bash
         run: |

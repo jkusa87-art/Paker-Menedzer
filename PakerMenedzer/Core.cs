@@ -18,8 +18,10 @@ public sealed class AppEntry
     [JsonPropertyName("game")] public string? Game { get; set; }
     /// <summary>Program tylko w przeglądarce (bez instalatora i repozytorium) – w wierszu jest wyłącznie „Otwórz online”.</summary>
     [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
-    /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana albo program tylko online).</summary>
-    [JsonIgnore] public bool NoInstall => Game != null || WebOnly;
+    /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana, program tylko online albo bez instalatora na Windows).</summary>
+    [JsonIgnore] public bool NoInstall => Game != null || WebOnly || Asset.Length == 0;
+    /// <summary>Pozycja widoczna na Windows: gra, program w przeglądarce albo instalator na Windows (bez samych aplikacji na Androida).</summary>
+    [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || !string.IsNullOrWhiteSpace(Web);
     [JsonIgnore] public string Title => L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
@@ -149,30 +151,28 @@ public static class CatalogStore
     public static bool FromWeb { get; private set; }
 
     /// <summary>Katalog ze strony; bez sieci – ostatnio pobrany; w ostateczności wbudowany w program.
-    /// Programy i zakładki, których brak w pobranej/zapisanej liście, są dopełniane z listy wbudowanej.</summary>
+    /// Lista ze strony jest jedynym źródłem – to samo widzi strona i Menedżer na Androida.</summary>
     public static async Task<Catalog> LoadAsync()
     {
-        Catalog? c = null;
         FromWeb = false;
         try
         {
             var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks);
-            var w = Parse(json);
-            if (w is { Apps.Count: > 0 })
+            if (Parse(json) is { Apps.Count: > 0 } w)
             {
                 try { File.WriteAllText(CacheFile, json); } catch { }
                 FromWeb = true;
-                return AddGames(w, Embedded());
+                return Filter(w);
             }
         }
         catch { }
-        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } k) c = k; } catch { }
-        var embedded = Embedded();
-        if (c == null) return embedded;
-        foreach (var cat in embedded.Categories)
-            if (!c.Categories.Any(x => x.Id == cat.Id)) c.Categories.Add(cat);
-        foreach (var a in embedded.Apps)
-            if (!c.Apps.Any(x => x.Id == a.Id)) c.Apps.Add(a);
+        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } k) return Filter(k); } catch { }
+        return Filter(Embedded());
+    }
+
+    private static Catalog Filter(Catalog c)
+    {
+        c.Apps = c.Apps.Where(a => a.Visible).ToList();
         return c;
     }
 
@@ -180,18 +180,6 @@ public static class CatalogStore
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("apps.json")!;
         return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
-    }
-
-    /// <summary>Gry są częścią programu, więc pokazują się także wtedy, gdy lista ze strony ich nie zawiera.</summary>
-    private static Catalog AddGames(Catalog c, Catalog embedded)
-    {
-        foreach (var a in embedded.Apps.Where(a => a.NoInstall && !c.Apps.Any(x => x.Id == a.Id)))
-        {
-            if (!c.Categories.Any(x => x.Id == a.Category))
-                c.Categories.AddRange(embedded.Categories.Where(x => x.Id == a.Category));
-            c.Apps.Add(a);
-        }
-        return c;
     }
 
     private static Catalog? Parse(string json) => JsonSerializer.Deserialize<Catalog>(json);

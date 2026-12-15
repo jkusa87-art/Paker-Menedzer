@@ -33,9 +33,12 @@ Plik `Paker-Menedzer-Android.apk` dołącza do wydania ten sam przepis „Wydani
 
 ## Jak to działa
 
-- Lista programów to plik [`apps.json`](https://jkusa87-art.github.io/apps.json) na stronie. Dopisanie tam programu
-  wystarczy, żeby pojawił się u wszystkich użytkowników Menedżera – bez wydawania nowej wersji. Kopia listy jest też
-  wbudowana w program (gdy nie ma internetu).
+- Jedna lista programów dla wszystkich: plik [`apps.json`](https://jkusa87-art.github.io/apps.json) w repozytorium
+  strony. Z niego powstają karty na stronie oraz listy w Menedżerze na Windows i na Androida – dopisanie (albo usunięcie)
+  wpisu zmienia wszystkie trzy, bez wydawania nowej wersji. Pliki `PakerMenedzer/apps.json` nie trzeba edytować:
+  to kopia na czas bez internetu, pobierana ze strony przy każdym budowaniu.
+- Każdy system pokazuje to, co na nim działa: programy w przeglądarce i gry wszędzie, aplikacje na Androida (blok
+  `android`) instaluje tylko telefon, instalatory Windows (`asset`) tylko komputer.
 - Najnowsza wersja programu to wydanie „latest” w jego repozytorium na GitHubie; zainstalowana wersja – wpis
   w Panelu sterowania (klucz `…\CurrentVersion\Uninstall\<uninstallKey>`, wartość `DisplayVersion`).
 - Instalatory uruchamiane są po cichu (`/S`). Programy instalowane dla wszystkich użytkowników (PDF Reader,
