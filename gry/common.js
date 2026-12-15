@@ -38,7 +38,8 @@ const place = (e, x, y) => e.style.transform = `translate(${Math.round(x)}px,${M
 // rozmiar karty tak, by „cols” kolumn zmieściło się w oknie
 function cardSize(cols, rowsHigh) {
   const gap = main.clientWidth < 600 ? 3 : 10;
-  let cw = Math.floor((main.clientWidth - gap * (cols + 1)) / cols);
+  const sb = Math.max(main.offsetWidth - main.clientWidth, 15);
+  let cw = Math.floor((main.clientWidth - sb - gap * (cols + 1)) / cols);
   cw = Math.min(cw, 140, Math.max(30, Math.floor((main.clientHeight - 20) / rowsHigh / 1.4)));
   const ch = Math.round(cw * 1.4);
   document.documentElement.style.setProperty('--cw', cw + 'px');

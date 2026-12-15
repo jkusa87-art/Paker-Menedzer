@@ -12,7 +12,7 @@ body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--felt2);color:#
 .btn.on,.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 12px var(--glow)}
 .btn:disabled{opacity:.4;cursor:default}
 select.btn{appearance:auto}
-#main{flex:1;position:relative;overflow:auto;background:radial-gradient(ellipse at 50% 0,var(--felt),var(--felt2) 80%)}
+#main{flex:1;position:relative;overflow:auto;overflow-x:hidden;scrollbar-gutter:stable;background:radial-gradient(ellipse at 50% 0,var(--felt),var(--felt2) 80%)}
 
 /* menu */
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;max-width:1100px;margin:0 auto;padding:28px 18px}
