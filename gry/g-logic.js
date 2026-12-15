@@ -20,7 +20,7 @@ function g2048() {
   }
   function canMove() { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if (!g[i][j]) return true; if (i < 3 && g[i][j] === g[i + 1][j]) return true; if (j < 3 && g[i][j] === g[i][j + 1]) return true; } return false; }
   function render() {
-    const size = boardSize(4, 150, 520), cell = Math.floor((size - 30) / 4), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const size = boardSize(4, 150, 1100), cell = Math.floor((size - 30) / 4), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     $('#info').textContent = tr('Wynik ', 'Score ') + score + ' · ' + tr('rekord ', 'best ') + best('2048', score);
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(4,${cell}px);gap:8px;padding:8px;background:#222226;border-radius:14px;border:2px solid #f08a24;box-shadow:0 0 18px var(--glow);touch-action:none`;
     g.forEach(r => r.forEach(v => { const c = el('div', null, v || ''); c.style.cssText = `width:${cell}px;height:${cell}px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${cell * (v > 999 ? .3 : v > 99 ? .38 : .46)}px;background:${v ? TC(v) : '#2c2c33'};color:${v > 4 ? '#17171a' : '#f2f2f4'}`; bd.append(c); }));
@@ -48,7 +48,7 @@ function hanoi() {
   }
   function render() {
     $('#info').textContent = tr('Ruchy ', 'Moves ') + moves + ' · min ' + (Math.pow(2, n) - 1);
-    const W = Math.min(main.clientWidth - 20, 760), pw = Math.floor(W / 3) - 8, H = Math.min(main.clientHeight - 140, 420), dh = Math.max(16, Math.min(34, Math.floor((H - 30) / (n + 1))));
+    const W = Math.min(main.clientWidth - 20, 1500), pw = Math.floor(W / 3) - 8, H = Math.min(main.clientHeight - 140, 820), dh = Math.max(16, Math.min(70, Math.floor((H - 30) / (n + 1))));
     const w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const row = el('div'); row.style.cssText = 'display:flex;gap:10px';
     pegs.forEach((p, i) => {
@@ -72,7 +72,7 @@ function lightsout() {
   function click(i) { if (done) return; toggle(i); moves++; render(); if (g.every(v => !v)) { done = true; modal(tr('Brawo!', 'Well done!'), tr('Ruchów: ', 'Moves: ') + moves, [[tr('Nowa plansza', 'New board'), fresh], [tr('Zamknij', 'Close')]]); } }
   function render() {
     $('#info').textContent = tr('Ruchy ', 'Moves ') + moves + ' · ' + tr('zapalone: ', 'on: ') + g.filter(v => v).length;
-    const cell = Math.floor(boardSize(n, 130, 560) / n) - 6, w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const cell = Math.floor(boardSize(n, 130, 1100) / n) - 6, w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${n},${cell}px);gap:6px;padding:10px;background:#222226;border-radius:14px;border:2px solid #f08a24`;
     g.forEach((v, i) => { const b = el('button', 'gsq' + (v ? ' lit' : '')); b.style.cssText = `width:${cell}px;height:${cell}px;border-radius:12px`; b.onclick = () => click(i); bd.append(b); });
     w.append(bd, el('div', 'gtext sm', tr('Dotknięcie przełącza pole i jego sąsiadów – zgaś wszystkie', 'A tap toggles a cell and its neighbours – turn them all off')));
@@ -96,7 +96,7 @@ function nonogram() {
   function paint(i, j) { const c = cells[i][j], v = g[i][j]; c.style.background = v === 1 ? 'linear-gradient(#ffb25c,#f08a24)' : '#2c2c33'; c.textContent = v === 2 ? '×' : ''; }
   function render() {
     const maxC = Math.max(...colC.map(c => c.length)), maxR = Math.max(...rowC.map(r => r.length));
-    const avail = Math.min(main.clientWidth - 20, 720), cell = Math.max(14, Math.min(40, Math.floor(Math.min(avail / (n + maxR * .55), (main.clientHeight - 150) / (n + maxC * .8)))));
+    const avail = Math.min(main.clientWidth - 20, 1500), cell = Math.max(14, Math.min(90, Math.floor(Math.min(avail / (n + maxR * .55), (main.clientHeight - 150) / (n + maxC * .8)))));
     const w = el('div', 'gwrap'); main.textContent = ''; main.append(w); cells = Array.from({ length: n }, () => []);
     const t = el('div'); t.style.cssText = `display:grid;grid-template-columns:auto repeat(${n},${cell}px);gap:2px;padding:8px;background:#222226;border-radius:12px;border:2px solid #f08a24;touch-action:none;user-select:none`;
     t.append(el('div')); const fs = Math.max(10, cell * .42);
@@ -164,7 +164,7 @@ function kakuro() {
   function setVal(v) { if (done || !sel) return; const k = cells[sel[0]][sel[1]]; k.v = v; render(); const [ok] = check(); if (ok) { done = true; modal(tr('Brawo!', 'Well done!'), tr('Kakuro rozwiązane.', 'Kakuro solved.'), [[tr('Nowa plansza', 'New board'), fresh], [tr('Zamknij', 'Close')]]); } }
   function render() {
     if (!cells) { main.textContent = ''; main.append(el('div', 'gtext', 'Nie udało się wygenerować planszy')); return; }
-    const cell = Math.floor(Math.min((main.clientWidth - 24) / N, (main.clientHeight - 190) / N, 70)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const cell = Math.floor(Math.min((main.clientWidth - 24) / N, (main.clientHeight - 190) / N, 130)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const [, bad] = check();
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${N},${cell}px);gap:2px;padding:6px;background:#222226;border-radius:12px;border:2px solid #f08a24`;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -178,7 +178,7 @@ function kakuro() {
       }
       bd.append(d);
     }
-    const pad = el('div', 'spad'); pad.style.cssText = `display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:${Math.min(cell * N, 420)}px`;
+    const pad = el('div', 'spad'); pad.style.cssText = `display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:${Math.min(cell * N, 720)}px`;
     for (let v = 1; v <= 9; v++) pad.append(button(String(v), () => setVal(v)));
     pad.append(button('⌫', () => setVal(0)));
     w.append(bd, pad);
@@ -210,7 +210,7 @@ function memory() {
     info();
   }
   function render() {
-    const [c, r] = size.split('x').map(Number), cell = Math.floor(Math.min((main.clientWidth - 24) / c - 8, (main.clientHeight - 60) / r - 8, 130)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const [c, r] = size.split('x').map(Number), cell = Math.floor(Math.min((main.clientWidth - 24) / c - 8, (main.clientHeight - 60) / r - 8, 260)), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${c},${cell}px);gap:8px`;
     cards.forEach((k, i) => {
       const b = el('button'); b.style.cssText = `width:${cell}px;height:${cell}px;border-radius:12px;padding:0;cursor:pointer;border:2px solid ${k.ok ? '#5fd07a' : '#f08a24'};background:${k.up || k.ok ? '#2c2c33' : 'repeating-linear-gradient(45deg,#3a3a42 0 6px,#2c2c32 6px 12px)'};display:flex;align-items:center;justify-content:center;touch-action:manipulation;${k.ok ? 'opacity:.75' : ''}`;
@@ -264,7 +264,7 @@ function flow() {
   }
   function check() { if (!done && paths.every((_, c) => complete(c))) { done = true; const filled = paths.reduce((a, p) => a + p.length, 0) === n * n; modal(tr('Brawo!', 'Well done!'), filled ? tr('Połączone wszystkie pary i wypełniona cała plansza!', 'All pairs connected and the whole board filled!') : tr('Połączone wszystkie pary. Spróbuj też wypełnić całą planszę!', 'All pairs connected. Try filling the whole board too!'), [[tr('Nowa plansza', 'New board'), fresh], [tr('Zamknij', 'Close')]]); } }
   function render() {
-    const cell = Math.floor(boardSize(n, 120, 560) / n) - 2, w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const cell = Math.floor(boardSize(n, 120, 1100) / n) - 2, w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     $('#info').textContent = tr('Połączone: ', 'Connected: ') + paths.filter((_, c) => complete(c)).length + '/' + paths.length;
     const bd = el('div'); bd.style.cssText = `display:grid;grid-template-columns:repeat(${n},${cell}px);gap:2px;padding:6px;background:#222226;border-radius:12px;border:2px solid #f08a24;touch-action:none`;
     for (let i = 0; i < n * n; i++) {
@@ -297,7 +297,7 @@ function mastermind() {
     else render();
   }
   function render() {
-    const c = CFG[level], peg = Math.max(26, Math.min(46, Math.floor(Math.min((main.clientWidth - 40) / (c.len + 3), (main.clientHeight - 200) / (c.rows + 1) - 6)))), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
+    const c = CFG[level], peg = Math.max(26, Math.min(86, Math.floor(Math.min((main.clientWidth - 40) / (c.len + 3), (main.clientHeight - 200) / (c.rows + 1) - 6)))), w = el('div', 'gwrap'); main.textContent = ''; main.append(w);
     $('#info').textContent = tr('Próba ', 'Try ') + Math.min(rows.length + 1, c.rows) + '/' + c.rows;
     const mk = (v, s) => { const d = el('div'); d.style.cssText = `width:${s}px;height:${s}px;border-radius:50%;background:${v >= 0 ? PAL[v] : '#17171a'};box-shadow:inset 0 2px 4px #0008${v >= 0 ? ',0 0 6px ' + PAL[v] + '66' : ''}`; return d; };
     const board = el('div'); board.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:10px;background:#222226;border-radius:14px;border:2px solid #f08a24';
