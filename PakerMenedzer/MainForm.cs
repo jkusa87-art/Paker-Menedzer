@@ -35,12 +35,13 @@ public sealed class MainForm : Form
         public Installed? Inst;
         public Version? Latest; public string? Tag;
         public bool IsNew;
+        public bool Building;   // wydanie jest już na GitHubie, ale instalator jeszcze nie został dołączony
         public Label Status = null!, Badge = null!;
         public Button BtnMain = null!, BtnWeb = null!, BtnOpen = null!, BtnUninstall = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
         public Control Panel = null!;
-        public bool NeedsUpdate => Inst?.Version != null && Latest != null && Latest > Inst.Version;
+        public bool NeedsUpdate => !Building && Inst?.Version != null && Latest != null && Latest > Inst.Version;
     }
 
     private int Px(int v) => (int)Math.Round(v * DeviceDpi / 96f);
@@ -173,6 +174,8 @@ public sealed class MainForm : Form
             var programs = rows.Where(r => r.App.Game == null).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
+            await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
+                .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));
             var offline = programs.All(r => r.Latest == null);
             SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : programs.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
@@ -194,7 +197,7 @@ public sealed class MainForm : Form
     private void UpdateAllButton()
     {
         var upd = rows.Any(r => r.NeedsUpdate);
-        var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null);
+        var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null && !r.Building);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
         btnAll.Enabled = !busy && (upd || miss);
     }
@@ -331,17 +334,17 @@ public sealed class MainForm : Form
         r.BtnOpen.Enabled = inst != null && !busy;
         r.BtnMain.Text = inst == null ? L.S("install") : L.S("update");
         r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
-        r.BtnMain.Enabled = !busy && (r.NeedsUpdate || (inst == null && r.Latest != null));
+        r.BtnMain.Enabled = !busy && (r.NeedsUpdate || (inst == null && r.Latest != null && !r.Building));
         if (inst == null)
         {
             r.Status.ForeColor = Muted;
-            r.Status.Text = r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
+            r.Status.Text = r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
         }
         else
         {
             var v = inst.Version?.ToString() ?? "?";
             r.Status.ForeColor = r.NeedsUpdate ? Accent : Muted;
-            r.Status.Text = r.Latest == null ? L.S("installedOnly", v) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
+            r.Status.Text = r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
         }
     }
 
@@ -382,7 +385,7 @@ public sealed class MainForm : Form
     {
         // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
         var todo = rows.Where(r => r.NeedsUpdate).ToList();
-        if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null).ToList();
+        if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null && !r.Building).ToList();
         await RunInstallsAsync(todo);
     }
 

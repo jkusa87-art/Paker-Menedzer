@@ -99,6 +99,18 @@ public static class Net
             : $"https://github.com/{a.Repo}/releases/latest/download/{name}";
     }
 
+    /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci zwraca true.</summary>
+    public static async Task<bool> AssetReadyAsync(AppEntry a, string tag, CancellationToken ct = default)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Head, AssetUrl(a, tag));
+            using var resp = await NoRedirect.SendAsync(req, ct);
+            return (int)resp.StatusCode is >= 200 and < 400;
+        }
+        catch { return true; }
+    }
+
     /// <summary>Pobiera plik do folderu tymczasowego, z postępem 0–1.</summary>
     public static async Task<string> DownloadAsync(string url, string fileName, IProgress<double>? progress, CancellationToken ct = default)
     {
@@ -320,6 +332,7 @@ public static class L
         ["checking"] = ("Sprawdzanie…", "Checking…"),
         ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
         ["notInstalledNoNet"] = ("Nie zainstalowano", "Not installed"),
+        ["building"] = ("Wydanie {0} jest w trakcie budowania – spróbuj za kilka minut", "Release {0} is still being built – try again in a few minutes"),
         ["upToDate"] = ("Zainstalowano {0} · aktualna", "Installed {0} · up to date"),
         ["updateAvail"] = ("Zainstalowano {0} · dostępna {1}", "Installed {0} · {1} available"),
         ["installedOnly"] = ("Zainstalowano {0}", "Installed {0}"),
