@@ -230,6 +230,13 @@ public static class Registry2
         get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("AutoUpdate") is not int v || v != 0;
         set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("AutoUpdate", value ? 1 : 0, RegistryValueKind.DWord); }
     }
+    /// <summary>Wydanie, którego instalator nie podniósł numeru wersji – nie instalujemy go w kółko. null = brak.</summary>
+    public static string? BadTag(string id) => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("Bad_" + id) as string;
+    public static void SetBadTag(string id, string? tag)
+    {
+        using var k = Registry.CurrentUser.CreateSubKey(SettingsKey);
+        if (tag == null) k.DeleteValue("Bad_" + id, false); else k.SetValue("Bad_" + id, tag);
+    }
     /// <summary>Programy, które użytkownik już widział – nowe dostają etykietę „Nowość”.</summary>
     public static HashSet<string> Seen
     {
@@ -342,6 +349,8 @@ public static class L
         ["updateAvail"] = ("Zainstalowano {0} · dostępna {1}", "Installed {0} · {1} available"),
         ["installedOnly"] = ("Zainstalowano {0}", "Installed {0}"),
         ["new"] = ("Nowość", "New"),
+        ["badVersion"] = ("Zainstalowano {0} · instalator {1} nie zmienił wersji", "Installed {0} · the {1} installer did not change the version"),
+        ["badRelease"] = ("{0}: po instalacji wydania {1} nadal jest wersja {2}. Nie będę go pobierać ponownie (Odśwież = spróbuj jeszcze raz).", "{0}: still version {2} after installing release {1}. It will not be downloaded again (Refresh = try again)."),
         ["downloading"] = ("Pobieranie {0}… {1}%", "Downloading {0}… {1}%"),
         ["installing"] = ("Instalowanie {0}…", "Installing {0}…"),
         ["done"] = ("Gotowe.", "Done."),

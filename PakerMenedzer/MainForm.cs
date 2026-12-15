@@ -35,13 +35,14 @@ public sealed class MainForm : Form
         public Installed? Inst;
         public Version? Latest; public string? Tag;
         public bool IsNew;
+        public bool BadRelease; // instalator tego wydania nie podniósł numeru wersji
         public bool Building;   // wydanie jest już na GitHubie, ale instalator jeszcze nie został dołączony
         public Label Status = null!, Badge = null!;
         public Button BtnMain = null!, BtnWeb = null!, BtnUninstall = null!;
         public PictureBox Icon = null!;
         public Image? IconImage;
         public Control Panel = null!;
-        public bool NeedsUpdate => !Building && Inst?.Version != null && Latest != null && Latest > Inst.Version;
+        public bool NeedsUpdate => !Building && !BadRelease && Inst?.Version != null && Latest != null && Latest > Inst.Version;
     }
 
     private int Px(int v) => (int)Math.Round(v * DeviceDpi / 96f);
@@ -80,7 +81,11 @@ public sealed class MainForm : Form
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         var acts = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         Style(btnAll, primary: true); btnAll.Text = L.S("installAll"); btnAll.Click += async (_, _) => await InstallAllAsync();
-        Style(btnRefresh, primary: false); btnRefresh.Text = L.S("refresh"); btnRefresh.Click += async (_, _) => await RefreshAsync();
+        Style(btnRefresh, primary: false); btnRefresh.Text = L.S("refresh"); btnRefresh.Click += async (_, _) =>
+        {
+            if (!busy) foreach (var r in rows) Registry2.SetBadTag(r.App.Id, null); // ręczne odświeżenie = spróbuj jeszcze raz
+            await RefreshAsync();
+        };
         btnRefresh.Margin = Padding.Empty;
         Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
         acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
@@ -176,7 +181,7 @@ public sealed class MainForm : Form
             _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
-            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; }
+            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag; }
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));
@@ -378,8 +383,8 @@ public sealed class MainForm : Form
         else
         {
             var v = inst.Version?.ToString() ?? "?";
-            r.Status.ForeColor = r.NeedsUpdate ? Accent : Muted;
-            r.Status.Text = r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
+            r.Status.ForeColor = r.NeedsUpdate || r.BadRelease ? Accent : Muted;
+            r.Status.Text = r.BadRelease ? L.S("badVersion", v, r.Latest!) : r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
         }
     }
 
@@ -434,17 +439,25 @@ public sealed class MainForm : Form
             foreach (var r in todo)
             {
                 if (r.Tag == null) continue;
+                int? exit = null;
                 try
                 {
                     var url = Net.AssetUrl(r.App, r.Tag);
                     var name = r.App.Asset.Replace("{version}", r.Tag.TrimStart('v', 'V'));
                     var file = await Net.DownloadAsync(url, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)));
                     SetStatus(L.S("installing", r.App.Name));
-                    await Setup.RunAsync(file, r.App.SilentArgs);
+                    exit = await Setup.RunAsync(file, r.App.SilentArgs);
                     try { File.Delete(file); } catch { }
                 }
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
                 r.Inst = Registry2.Find(r.App.UninstallKey);
+                // instalator skończył bez błędu, a wersja nadal starsza niż w wydaniu → nie proponuj go w kółko
+                r.BadRelease = exit == 0 && r.Inst?.Version != null && r.Latest != null && r.Latest > r.Inst.Version;
+                if (r.BadRelease)
+                {
+                    Registry2.SetBadTag(r.App.Id, r.Tag);
+                    errors.Add(L.S("badRelease", r.App.Name, r.Latest!, r.Inst!.Version!));
+                }
                 if (r.Badge is { IsDisposed: false }) r.Badge.Visible = false;
             }
         }
