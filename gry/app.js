@@ -21,6 +21,8 @@ function route() {
   $('#back').hidden = !game;
   $('#title').textContent = game ? game.name : tr('Gry by Paker', 'Games by Paker');
   document.title = game ? game.name + ' – Gry by Paker' : 'Gry by Paker';
+  main.style.backgroundImage = game ? `radial-gradient(ellipse at 50% 40%, #1d1d2300 0%, #121216e6 85%), linear-gradient(#17171a99, #17171a99), url(img/${game.id}.png)` : '';
+  main.classList.toggle('themed', !!game);
   if (game) { current = game.run(); return; }
   const menu = el('div', 'menu');
   let curCat = null;
