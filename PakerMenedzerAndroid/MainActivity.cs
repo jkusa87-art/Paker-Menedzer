@@ -1,0 +1,502 @@
+using System.Text;
+using Android.App;
+using Android.Content;
+using Android.Content.PM;
+using Android.Graphics;
+using Android.Graphics.Drawables;
+using Android.Widget;
+using Android.OS;
+using Android.Views;
+using Uri = Android.Net.Uri;
+
+namespace PakerMenedzer.Droid;
+
+[Activity(Label = "Menedżer Paker", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask, Theme = "@style/PakerTheme",
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
+                           ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
+                           ConfigChanges.UiMode | ConfigChanges.Density)]
+public class MainActivity : Activity
+{
+    private const string AllTab = "*";
+    private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
+    private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
+
+    private Catalog _cat = new();
+    private readonly Dictionary<string, Version?> _installed = new();
+    private readonly Dictionary<string, (Version? v, string? tag)> _latest = new();
+    private readonly Dictionary<string, Bitmap?> _icons = new();
+    private readonly HashSet<string> _expanded = new();
+    private bool _checked, _busy;
+    private string _tab = AllTab;
+    private string _note = "";
+    private TaskCompletionSource? _resume;
+
+    private LinearLayout _tabs = null!, _list = null!;
+    private TextView _noteView = null!;
+    private LinearLayout _actions = null!;
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
+        BuildShell();
+        _ = LoadAsync(autoSelfCheck: true);
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        _resume?.TrySetResult();
+        _resume = null;
+        if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
+    }
+
+    // ───────── szkielet ekranu ─────────
+    private void BuildShell()
+    {
+        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        root.SetBackgroundColor(Ui.Bg);
+        root.SetOnApplyWindowInsetsListener(new InsetsListener());
+
+        var header = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        header.SetPadding(Ui.Dp(this, 18), Ui.Dp(this, 14), Ui.Dp(this, 18), Ui.Dp(this, 6));
+        header.AddView(Ui.Label(this, L.S("title"), 21, Ui.Ink, true));
+        header.AddView(Ui.Label(this, L.S("subtitle"), 13, Ui.Muted));
+        root.AddView(header);
+
+        _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
+        root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+        var tabScroll = new HorizontalScrollView(this) { HorizontalScrollBarEnabled = false };
+        _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
+        tabScroll.AddView(_tabs);
+        root.AddView(tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+        _noteView = Ui.Label(this, "", 12, Ui.Muted);
+        _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
+        _noteView.Visibility = ViewStates.Gone;
+        root.AddView(_noteView);
+
+        var scroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
+        _list = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        _list.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 16));
+        scroll.AddView(_list);
+        root.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+
+        SetContentView(root);
+        BuildActions();
+    }
+
+    private void BuildActions()
+    {
+        _actions.RemoveAllViews();
+        var n = UpdatableApps().Count;
+        var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy);
+        _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
+        var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy) _ = LoadAsync(false); });
+        _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
+        var more = Ui.Btn(this, "⋮", false, () => { });
+        more.Click += (_, _) => ShowMenu(more);
+        _actions.AddView(more, Ui.Lp(Ui.Dp(this, 44), Ui.Dp(this, 40), 0, 2, 0, 2, 0, this));
+    }
+
+    private void ShowMenu(View anchor)
+    {
+        var m = new PopupMenu(this, anchor);
+        var menu = m.Menu!;
+        menu.Add(0, 1, 0, L.S("feedback"));
+        menu.Add(0, 2, 1, L.S("website"));
+        menu.Add(0, 3, 2, L.S("checkSelf"));
+        menu.Add(0, 4, 3, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
+        m.MenuItemClick += (_, e) =>
+        {
+            switch (e.Item!.ItemId)
+            {
+                case 1: Feedback(); break;
+                case 2: OpenUrl("https://jkusa87-art.github.io/"); break;
+                case 3: _ = CheckSelfAsync(manual: true); break;
+            }
+        };
+        m.Show();
+    }
+
+    // ───────── dane ─────────
+    private async Task LoadAsync(bool autoSelfCheck)
+    {
+        _checked = false;
+        SetNote(L.S("checking"));
+        _cat = await CatalogStore.LoadAsync(this);
+        if (_tab != AllTab && !_cat.Categories.Any(c => c.Id == _tab)) _tab = AllTab;
+        RefreshInstalled();
+        BuildTabs();
+        Render();
+
+        var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
+        await Task.WhenAll(apps.Select(async a => { _latest[a.Id] = await Net.LatestAsync(a.ReleaseRepo); }));
+        _checked = true;
+        var anyOk = apps.Any(a => _latest.TryGetValue(a.Id, out var l) && l.v != null);
+        SetNote(!CatalogStore.FromWeb ? L.S("offlineList") : apps.Count > 0 && !anyOk ? L.S("noNet") : "");
+        BuildActions();
+        Render();
+        if (autoSelfCheck) await CheckSelfAsync(manual: false);
+    }
+
+    private void RefreshInstalled()
+    {
+        _installed.Clear();
+        foreach (var a in _cat.Apps.Where(a => a.Android != null))
+            _installed[a.Id] = Installer.InstalledVersion(this, a.Android!.Package);
+    }
+
+    private List<AppEntry> UpdatableApps() =>
+        _cat.Apps.Where(a => a.Android != null && IsUpdatable(a)).ToList();
+
+    private bool IsUpdatable(AppEntry a) =>
+        _installed.TryGetValue(a.Id, out var inst) && inst != null &&
+        _latest.TryGetValue(a.Id, out var l) && l.v != null && l.v > inst;
+
+    private void SetNote(string text)
+    {
+        _note = text;
+        RunOnUiThread(() =>
+        {
+            _noteView.Text = text;
+            _noteView.Visibility = text.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
+        });
+    }
+
+    // ───────── zakładki i lista ─────────
+    private void BuildTabs()
+    {
+        _tabs.RemoveAllViews();
+        AddTab(AllTab, L.S("catAll"));
+        foreach (var c in _cat.Categories)
+        {
+            if (!_cat.Apps.Any(a => a.Category == c.Id)) continue;
+            var name = c.Name.TryGetValue(L.Lang, out var s) ? s : c.Name.Values.FirstOrDefault() ?? c.Id;
+            AddTab(c.Id, name);
+        }
+    }
+
+    private void AddTab(string id, string name)
+    {
+        var on = _tab == id;
+        var t = Ui.Label(this, name, 14, on ? Color.White : Ui.Ink, on);
+        t.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 8), Ui.Dp(this, 14), Ui.Dp(this, 8));
+        t.Background = Ui.Round(this, on ? Ui.Accent : Color.White, 18, on ? null : Ui.Line);
+        t.Click += (_, _) => { _tab = id; BuildTabs(); Render(); };
+        _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 4, 0, this));
+    }
+
+    private void Render()
+    {
+        RunOnUiThread(() =>
+        {
+            _list.RemoveAllViews();
+            foreach (var a in _cat.Apps.Where(a => _tab == AllTab || a.Category == _tab)) _list.AddView(Row(a));
+        });
+    }
+
+    private View Row(AppEntry a)
+    {
+        var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
+        card.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
+
+        var top = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        top.SetGravity(GravityFlags.CenterVertical);
+        var icon = new ImageView(this);
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
+        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
+        _ = LoadIcon(icon, a);
+
+        var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
+        col.AddView(Ui.Label(this, a.Title, 16, Ui.Ink, true));
+        col.AddView(Ui.Label(this, a.Text(a.Tagline), 13, Ui.Muted));
+        var (status, color) = Status(a);
+        col.AddView(Ui.Label(this, status, 12, color));
+        top.AddView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        card.AddView(top);
+
+        if (_expanded.Contains(a.Id))
+        {
+            var d = Ui.Label(this, a.Text(a.Description), 13, Ui.Ink);
+            d.SetPadding(0, Ui.Dp(this, 10), 0, 0);
+            card.AddView(d);
+        }
+
+        var btns = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        btns.SetPadding(0, Ui.Dp(this, 10), 0, 0);
+        AddButtons(btns, a);
+        card.AddView(btns);
+
+        card.Click += (_, _) =>
+        {
+            if (!_expanded.Add(a.Id)) _expanded.Remove(a.Id);
+            Render();
+        };
+
+        var wrap = new FrameLayout(this);
+        wrap.AddView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        wrap.LayoutParameters = Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 5, 0, 5, this);
+        return wrap;
+    }
+
+    private (string text, Color color) Status(AppEntry a)
+    {
+        if (a.Game != null) return (L.S("game"), Ui.Muted);
+        if (a.Android == null) return (L.S("webOnly"), Ui.Muted);
+        _installed.TryGetValue(a.Id, out var inst);
+        _latest.TryGetValue(a.Id, out var l);
+        if (inst != null)
+        {
+            if (l.v == null) return (L.S("installedOnly", inst.ToString(3)), Ui.Muted);
+            return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Accent) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
+        }
+        if (!_checked) return (L.S("checking"), Ui.Muted);
+        return l.v != null ? (L.S("notInstalled", l.v.ToString(3)), Ui.Muted) : (L.S("notInstalledNoNet"), Ui.Muted);
+    }
+
+    private void AddButtons(LinearLayout row, AppEntry a)
+    {
+        void Add(Button b) => row.AddView(b, Ui.Lp(0, Ui.Dp(this, 38), 1f, 0, 0, 6, 0, this));
+
+        if (a.Game != null)
+        {
+            Add(Ui.Btn(this, L.S("play"), true, () => PlayGame(a.Game!)));
+            Add(Ui.Btn(this, L.S("pin"), false, () => _ = Pin(a)));
+            return;
+        }
+        if (a.Android != null)
+        {
+            _installed.TryGetValue(a.Id, out var inst);
+            if (inst == null) Add(Ui.Btn(this, L.S("install"), true, () => _ = InstallOneAsync(a), !_busy));
+            else if (IsUpdatable(a))
+            {
+                Add(Ui.Btn(this, L.S("update"), true, () => _ = InstallOneAsync(a), !_busy));
+                Add(Ui.Btn(this, L.S("open"), false, () => Installer.Launch(this, a.Android!.Package)));
+            }
+            else Add(Ui.Btn(this, L.S("open"), true, () => Installer.Launch(this, a.Android!.Package)));
+            if (!string.IsNullOrEmpty(a.Web)) Add(Ui.Btn(this, L.S("online"), false, () => OpenUrl(a.Web!)));
+            if (inst != null) Add(Ui.Btn(this, L.S("uninstall"), false, () => ConfirmUninstall(a)));
+            return;
+        }
+        if (!string.IsNullOrEmpty(a.Web))
+        {
+            Add(Ui.Btn(this, L.S("online"), true, () => OpenUrl(a.Web!)));
+            Add(Ui.Btn(this, L.S("pin"), false, () => _ = Pin(a)));
+        }
+    }
+
+    // ───────── ikony ─────────
+    private async Task LoadIcon(ImageView iv, AppEntry a)
+    {
+        if (!_icons.TryGetValue(a.Id, out var bmp))
+        {
+            bmp = await Task.Run(() => FetchIcon(a));
+            _icons[a.Id] = bmp;
+        }
+        if (bmp != null) iv.SetImageBitmap(bmp);
+    }
+
+    private async Task<Bitmap?> FetchIcon(AppEntry a)
+    {
+        try
+        {
+            if (a.Game != null)
+            {
+                using var s = Assets!.Open($"gry/img/{a.Game}.png");
+                return BitmapFactory.DecodeStream(s);
+            }
+            if (string.IsNullOrEmpty(a.Icon)) return null;
+            var dir = new Java.IO.File(CacheDir, "icons"); dir.Mkdirs();
+            var f = System.IO.Path.Combine(dir.AbsolutePath, a.Id + ".png");
+            if (File.Exists(f)) return BitmapFactory.DecodeFile(f);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var bytes = await Net.Http.GetByteArrayAsync(a.Icon, cts.Token);
+            try { File.WriteAllBytes(f, bytes); } catch { }
+            return BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
+        }
+        catch { return null; }
+    }
+
+    // ───────── działania ─────────
+    private void OpenUrl(string url)
+    {
+        try { StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
+    }
+
+    private void PlayGame(string game)
+    {
+        var i = new Intent(this, typeof(GameActivity));
+        i.PutExtra("game", game);
+        StartActivity(i);
+    }
+
+    private async Task Pin(AppEntry a)
+    {
+        var sm = (ShortcutManager?)GetSystemService(ShortcutService);
+        if (sm == null || !sm.IsRequestPinShortcutSupported) { Toast.MakeText(this, L.S("pinUnsupported"), ToastLength.Long)?.Show(); return; }
+        Intent i;
+        if (a.Game != null)
+        {
+            i = new Intent(this, typeof(GameActivity));
+            i.SetAction(Intent.ActionView);
+            i.PutExtra("game", a.Game);
+        }
+        else i = new Intent(Intent.ActionView, Uri.Parse(a.Web!));
+        if (!_icons.TryGetValue(a.Id, out var bmp)) { bmp = await Task.Run(() => FetchIcon(a)); _icons[a.Id] = bmp; }
+        var b = new ShortcutInfo.Builder(this, "pin-" + a.Id).SetShortLabel(a.Title)!.SetIntent(i)!;
+        if (bmp != null) b.SetIcon(Icon.CreateWithBitmap(bmp));
+        sm.RequestPinShortcut(b.Build()!, null);
+        Toast.MakeText(this, L.S("pinned"), ToastLength.Short)?.Show();
+    }
+
+    private void ConfirmUninstall(AppEntry a) =>
+        new AlertDialog.Builder(this)!
+            .SetMessage(L.S("confirmUninstall", a.Title))!
+            .SetPositiveButton(L.S("uninstall"), (_, _) => Installer.Uninstall(this, a.Android!.Package))!
+            .SetNegativeButton(L.S("cancel"), (_, _) => { })!
+            .Show();
+
+    private Task WaitForResume()
+    {
+        _resume = new TaskCompletionSource();
+        return _resume.Task;
+    }
+
+    private void Info(string title, string text) =>
+        RunOnUiThread(() => new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!.Show());
+
+    /// <summary>Pobiera .apk z wydania i otwiera instalator systemu; czeka na powrót do Menedżera. false = nie udało się.</summary>
+    private async Task<bool> InstallFromAsync(string repo, string? asset, string title)
+    {
+        if (!Installer.CanInstall(this))
+        {
+            Info(L.S("permTitle"), L.S("permText"));
+            Installer.OpenInstallPermission(this);
+            return false;
+        }
+        var cts = new CancellationTokenSource();
+        var bar = new ProgressBar(this, null, Android.Resource.Attribute.ProgressBarStyleHorizontal) { Max = 100, Indeterminate = true };
+        var pad = Ui.Dp(this, 20);
+        var box = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        box.SetPadding(pad, pad, pad, pad);
+        box.AddView(bar);
+        var dlg = new AlertDialog.Builder(this)!
+            .SetTitle(L.S("downloading", title))!
+            .SetView(box)!
+            .SetCancelable(false)!
+            .SetNegativeButton(L.S("cancel"), (_, _) => cts.Cancel())!
+            .Create()!;
+        dlg.Show();
+        try
+        {
+            var ok = await Installer.DownloadAndInstallAsync(this, repo, asset, title, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token);
+            dlg.Dismiss();
+            if (!ok)
+            {
+                new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(L.S("noApk"))!
+                    .SetPositiveButton(L.S("ok"), (_, _) => { })!
+                    .SetNeutralButton("GitHub", (_, _) => OpenUrl($"https://github.com/{repo}/releases/latest"))!.Show();
+                return false;
+            }
+            await WaitForResume();
+            return true;
+        }
+        catch (System.OperationCanceledException) { dlg.Dismiss(); return false; }
+        catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e.Message)); return false; }
+    }
+
+    private async Task InstallOneAsync(AppEntry a)
+    {
+        if (_busy) return;
+        _busy = true; BuildActions(); Render();
+        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title); }
+        finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
+    }
+
+    private async Task UpdateAllAsync()
+    {
+        if (_busy) return;
+        var todo = UpdatableApps();
+        if (todo.Count == 0) { Toast.MakeText(this, L.S("allUpToDate"), ToastLength.Short)?.Show(); return; }
+        _busy = true; BuildActions(); Render();
+        try
+        {
+            foreach (var a in todo)
+                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title)) break;
+        }
+        finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
+    }
+
+    // ───────── aktualizacja samego Menedżera ─────────
+    private async Task CheckSelfAsync(bool manual)
+    {
+        try
+        {
+            var prefs = GetSharedPreferences("update", FileCreationMode.Private)!;
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (!manual && now - prefs.GetLong("last", 0) < 20 * 3600) return;
+            var (v, _) = await Net.LatestAsync(OwnRepo);
+            prefs.Edit()!.PutLong("last", now)!.Apply();
+            var cur = Net.ParseVersion(Installer.OwnVersionString) ?? new Version(0, 0, 0);
+            if (v == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
+            if (v <= cur) { if (manual) Info(L.S("checkSelf"), L.S("selfLatest", cur.ToString(3))); return; }
+            // wydanie bywa widoczne, zanim budowanie doda plik .apk – wtedy cicho czekamy na następny raz
+            var apk = await Net.FindApkAsync(OwnRepo, null);
+            if (apk == null) { if (manual) Info(L.S("checkSelf"), L.S("noApk")); return; }
+            RunOnUiThread(() => new AlertDialog.Builder(this)!
+                .SetTitle(L.S("selfTitle", v.ToString(3)))!
+                .SetMessage(L.S("selfText", cur.ToString(3)))!
+                .SetPositiveButton(L.S("update"), (_, _) => _ = SelfUpdate())!
+                .SetNegativeButton(L.S("later"), (_, _) => { })!
+                .Show());
+        }
+        catch { if (manual) Info(L.S("checkSelf"), L.S("noNet")); }
+    }
+
+    private async Task SelfUpdate()
+    {
+        if (_busy) return;
+        _busy = true;
+        try { await InstallFromAsync(OwnRepo, null, L.S("title")); }
+        finally { _busy = false; }
+    }
+
+    // ───────── uwagi ─────────
+    private void Feedback()
+    {
+        var diag = new StringBuilder()
+            .AppendLine("---")
+            .AppendLine($"- Menedżer Paker (Android) {Installer.OwnVersionString}")
+            .AppendLine($"- Android {Build.VERSION.Release} (API {(int)Build.VERSION.SdkInt}), {Build.Manufacturer} {Build.Model}")
+            .AppendLine($"- Język: {L.Lang}")
+            .ToString();
+        var body = L.S("fbBody") + "\n\n\n" + diag;
+        var subject = L.S("fbKind");
+        new AlertDialog.Builder(this)!
+            .SetTitle(L.S("fbTitle"))!
+            .SetItems(new[] { L.S("fbMail"), L.S("fbGitHub") }, (_, e) =>
+            {
+                try
+                {
+                    if (e.Which == 0)
+                    {
+                        var i = new Intent(Intent.ActionSendto, Uri.Parse("mailto:"));
+                        i.PutExtra(Intent.ExtraEmail, new[] { "j.kusa87@gmail.com" });
+                        i.PutExtra(Intent.ExtraSubject, subject);
+                        i.PutExtra(Intent.ExtraText, body);
+                        StartActivity(i);
+                    }
+                    else OpenUrl($"https://github.com/{OwnRepo}/issues/new?title={Uri.Encode(subject)}&body={Uri.Encode(body)}");
+                }
+                catch { Info(L.S("fbTitle"), L.S("fbNoApp")); }
+            })!
+            .SetNegativeButton(L.S("cancel"), (_, _) => { })!
+            .Show();
+    }
+}

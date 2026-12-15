@@ -16,6 +16,21 @@ Zakładka „Rozrywka” to klasyczne gry do zabicia czasu: Pasjans, Pająk, Fre
 ze strony https://jkusa87-art.github.io/gry/ (bez internetu – z kopii wbudowanej w program), a ich źródła leżą w folderze [`gry/`](gry) – to zwykła strona WWW, która
 działa też na telefonie.
 
+## Android
+
+Menedżer jest też na telefon i tablet (`PakerMenedzerAndroid`, Android 8+). Ma te same zakładki co wersja na Windows i tę samą listę
+programów (`apps.json`), ale pokazuje tylko to, co działa na Androidzie:
+
+- **aplikacje na Androida** (Paker, PDF Reader, WiFi Scanner, QR, Battery Info…) – sprawdza zainstalowaną wersję, instaluje i aktualizuje
+  z wydań na GitHubie (plik `.apk`), uruchamia i usuwa; „Aktualizuj wszystko” instaluje kolejno wszystkie nowsze wersje,
+- **programy w przeglądarce** (np. Debloat Pro, Paker Web, Office by Paker) – „Otwórz online” oraz skrót na ekran główny,
+- **gry** z zakładki Rozrywka – działają w aplikacji, bez internetu; też ze skrótem na ekran główny,
+- „Prześlij uwagi” (e-mail lub GitHub, z danymi o wersji i telefonie) oraz aktualizacja samego Menedżera.
+
+Aplikacja dopisuje się do listy sama: w `apps.json` wystarczy dopisać w pozycji blok `"android": { "package": "…", "repo": "…", "asset": "…" }`
+(`repo` i `asset` są opcjonalne – domyślnie repozytorium programu i pierwszy plik `.apk` z najnowszego wydania).
+Plik `Paker-Menedzer-Android.apk` dołącza do wydania ten sam przepis „Wydanie” (potrzebuje sekretów `ANDROID_KEYSTORE_BASE64` i `ANDROID_KEYSTORE_PASSWORD`).
+
 ## Jak to działa
 
 - Lista programów to plik [`apps.json`](https://jkusa87-art.github.io/apps.json) na stronie. Dopisanie tam programu
