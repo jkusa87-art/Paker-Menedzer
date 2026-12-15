@@ -135,7 +135,7 @@ public sealed class FeedbackForm : Form
             sb.AppendLine().AppendLine("---").AppendLine(diag);
             if (!string.IsNullOrWhiteSpace(status)) sb.AppendLine("- Ostatni komunikat: " + status);
         }
-        if (chkShot.Checked) sb.AppendLine().AppendLine(T("(Zrzut okna Menedżera wklejony ze schowka poniżej.)", "(Screenshot of the Manager window pasted from the clipboard below.)"));
+        if (chkShot.Checked) sb.AppendLine().AppendLine(T("(Tu wklej zrzut okna Menedżera: kliknij w tym miejscu i naciśnij Ctrl+V.)", "(Paste the Manager window screenshot here: click here and press Ctrl+V.)"));
         return (title, Clean(sb.ToString().TrimEnd()));
     }
 
@@ -158,9 +158,9 @@ public sealed class FeedbackForm : Form
             ? $"https://mail.google.com/mail/?view=cm&fs=1&to={Uri.EscapeDataString(Mail)}&su={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(body)}"
             : $"https://github.com/{Repo()}/issues/new?title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(body)}";
 
+        string? file = null;
         if (chkShot.Checked && shot != null)
         {
-            string? file = null;
             try { file = Path.Combine(Path.GetTempPath(), "Paker-Menedzer-zrzut.png"); shot.Save(file, ImageFormat.Png); } catch { file = null; }
             var inClip = false;
             try { Clipboard.SetImage(shot); inClip = true; } catch { }
@@ -169,6 +169,8 @@ public sealed class FeedbackForm : Form
             else if (file != null)
                 MessageBox.Show(this, T("Nie udało się skopiować zrzutu do schowka. Dołącz go ręcznie z pliku:", "Could not copy the screenshot to the clipboard. Attach it manually from:") + "\n" + file, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+        // folder z zapisanym zrzutem (plik zaznaczony) – do przeciągnięcia myszką; przeglądarka otwiera się na końcu, żeby miała fokus
+        if (file != null && File.Exists(file)) { try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + file + "\"") { UseShellExecute = true }); } catch { } }
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
         Close();
     }
