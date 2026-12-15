@@ -45,8 +45,25 @@
       "web": "https://jkusa87-art.github.io/Paker/",
       "category": "biuro",
       "android": {
-        "package": "io.github.jkusa87art.paker"
-      }
+        "package": "io.github.jkusa87art.paker",
+        "asset": "Paker-Android.apk"
+      },
+      "about": {
+        "pl": "Darmowy zamiennik WinRAR-a i WinZipa. Rozpakowuje ZIP, RAR i 7z, pakuje do ZIP (z hasłem AES-256) i 7z, przesyła pliki między urządzeniami w sieci domowej.",
+        "en": "A free alternative to WinRAR and WinZip. Extracts ZIP, RAR and 7z, creates ZIP (with AES-256 password) and 7z, and sends files between devices on your home network."
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · SteamOS · przeglądarka",
+        "en": "Windows · Android · Linux · SteamOS · web"
+      },
+      "store": "https://apps.microsoft.com/detail/9nngtrhjcnmq",
+      "privacy": "https://github.com/jkusa87-art/Paker/blob/main/PRIVACY.md",
+      "downloads": {
+        "linux": "Paker-Linux.AppImage",
+        "mac-arm": "Paker-macOS-AppleSilicon.dmg",
+        "mac-x86": "Paker-macOS-Intel.dmg"
+      },
+      "anim": "https://jkusa87-art.github.io/img/paker-anim.webp"
     },
     {
       "id": "pdf-reader",
@@ -69,7 +86,58 @@
       "web": "https://jkusa87-art.github.io/pdf-reader/",
       "category": "biuro",
       "android": {
-        "package": "io.github.jkusa87art.pakerreader"
+        "package": "io.github.jkusa87art.pakerreader",
+        "asset": "PDFReader-Android.apk"
+      },
+      "about": {
+        "pl": "Czytanie, wyszukiwanie, druk, wypełnianie formularzy, zakreślanie i podpis odręczny. Bez reklam i bez płatnych subskrypcji.",
+        "en": "Read, search, print, fill in forms, highlight and sign by hand. No ads and no paid subscriptions."
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web"
+      },
+      "store": "https://apps.microsoft.com/detail/9P5SSN0FFCNV",
+      "privacy": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/blob/main/PRIVACY.md",
+      "downloads": {
+        "linux": "PDFReader-Linux.AppImage"
+      },
+      "anim": "https://jkusa87-art.github.io/img/pdf-reader-anim.webp"
+    },
+    {
+      "id": "office",
+      "name": "Office by Paker",
+      "tagline": {
+        "pl": "napisze, policzy i pokaże",
+        "en": "writes, calculates and presents"
+      },
+      "description": {
+        "pl": "Pakiet biurowy: Dokumenty, Tabele i Prezentacje. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP – eksport do PDF, pliki z hasłem, opcjonalny asystent AI z własnym kluczem – bez reklam, pliki przetwarzane lokalnie.",
+        "en": "Office suite: Documents, Spreadsheets and Presentations. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP – PDF export, password-protected files, optional AI assistant with your own key – no ads, files are processed locally."
+      },
+      "repo": "jkusa87-art/Office-by-Paker",
+      "asset": "Office-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerOffice",
+      "exe": "Office by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/office.png",
+      "page": "https://jkusa87-art.github.io/",
+      "web": "https://jkusa87-art.github.io/Office-by-Paker/",
+      "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.office",
+        "asset": "Office-Android.apk"
+      },
+      "about": {
+        "pl": "Napisze, policzy i pokaże: Dokumenty, Tabele i Prezentacje w jednej aplikacji. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP bez rozjeżdżania się formatowania, zapisuje do PDF i otwiera pliki z hasłem. Ma opcjonalnego asystenta AI z własnym kluczem. Pliki są przetwarzane lokalnie.",
+        "en": "Writes, calculates and presents: Documents, Spreadsheets and Presentations in one app. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP without breaking the layout, exports to PDF and opens password-protected files. Has an optional AI assistant with your own key. Files are processed locally."
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web"
+      },
+      "downloads": {
+        "linux": "Office-Linux.AppImage"
       }
     },
     {
@@ -93,7 +161,22 @@
       "web": "https://jkusa87-art.github.io/pdf-editor/",
       "category": "biuro",
       "android": {
-        "package": "io.github.jkusa87art.pakereditor"
+        "package": "io.github.jkusa87art.pakereditor",
+        "asset": "PDFEditor-Android.apk"
+      },
+      "about": {
+        "pl": "Obracanie, usuwanie i przestawianie stron, łączenie i dzielenie plików, zdjęcia na PDF i PDF na obrazy, numery stron, znak wodny, hasło i zmniejszanie rozmiaru. Wszystko na Twoim urządzeniu.",
+        "en": "Rotate, delete and reorder pages, merge and split files, turn pictures into PDFs and PDFs into pictures, add page numbers, watermarks and passwords, and reduce file size. Everything stays on your device."
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Linux · przeglądarka",
+        "en": "Windows · macOS · Android · Linux · web"
+      },
+      "privacy": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/blob/main/PRIVACY.md",
+      "downloads": {
+        "linux": "PDFEditor-Linux.AppImage",
+        "mac-arm": "PDFEditor-macOS-AppleSilicon.dmg",
+        "mac-x86": "PDFEditor-macOS-Intel.dmg"
       }
     },
     {
@@ -115,47 +198,18 @@
       "icon": "https://jkusa87-art.github.io/img/print-to-pdf.png",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/print-to-pdf/",
-      "category": "biuro"
-    },
-    {
-      "id": "cleaner-pro",
-      "name": "Cleaner Pro by Paker",
-      "tagline": {
-        "pl": "czyści i przyspiesza Windows",
-        "en": "cleans and speeds up Windows"
+      "category": "biuro",
+      "about": {
+        "pl": "Drukuj do PDF z każdego programu i łącz wydruki, pliki PDF oraz zdjęcia w jeden dokument. Darmowy zamiennik PDFCreatora.",
+        "en": "Print to PDF from any program and merge printouts, PDF files and images into one document. A free alternative to PDFCreator."
       },
-      "description": {
-        "pl": "Czyszczenie śmieci i rejestru, autostart, odinstalowywanie programów, dodatki przeglądarek, blokada reklam, powiadomienia i debloat Windows.",
-        "en": "Junk and registry cleaner, startup manager, uninstaller, browser extensions, ad blocking, notifications and Windows debloat."
+      "platforms": {
+        "pl": "Windows 10 / 11 · przeglądarka",
+        "en": "Windows 10 / 11 · web"
       },
-      "repo": "jkusa87-art/Cleaner-Pro-by-Paker",
-      "asset": "CleanerPro-Windows.exe",
-      "silentArgs": "/S",
-      "uninstallKey": "PakerCleaner",
-      "exe": "Cleaner Pro by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/cleaner-pro.png",
-      "page": "https://jkusa87-art.github.io/",
-      "category": "narzedzia"
-    },
-    {
-      "id": "ip-scanner",
-      "name": "IP Scanner by Paker",
-      "tagline": {
-        "pl": "znajdzie wszystko w sieci",
-        "en": "finds everything on your network"
-      },
-      "description": {
-        "pl": "Skaner sieci lokalnej: urządzenia, nazwy, adresy MAC, porty, wykrywanie nowych urządzeń i Wake-on-LAN.",
-        "en": "Local network scanner: devices, names, MAC addresses, ports, new-device alerts and Wake-on-LAN."
-      },
-      "repo": "jkusa87-art/IP-Scanner-by-Paker",
-      "asset": "IPScanner-Windows.exe",
-      "silentArgs": "/S",
-      "uninstallKey": "PakerIPScanner",
-      "exe": "PakerIPScanner.exe",
-      "icon": "https://jkusa87-art.github.io/img/ip-scanner.png",
-      "page": "https://jkusa87-art.github.io/",
-      "category": "narzedzia"
+      "store": "https://apps.microsoft.com/detail/9NG607LMFVL6",
+      "privacy": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/blob/main/PRIVACY.md",
+      "anim": "https://jkusa87-art.github.io/img/print-to-pdf-anim.webp"
     },
     {
       "id": "wifi-scanner",
@@ -178,7 +232,79 @@
       "web": "https://jkusa87-art.github.io/WiFi-Scanner-by-Paker/",
       "category": "narzedzia",
       "android": {
-        "package": "io.github.jkusa87art.wifiscanner"
+        "package": "io.github.jkusa87art.wifiscanner",
+        "asset": "WiFiScanner-Android.apk"
+      },
+      "about": {
+        "pl": "Znajdzie każdą sieć: sygnał, kanały, zabezpieczenia i rekomendacja najlepszego kanału. Tryb „Szukaj routera” z licznikiem i dźwiękiem. Nic nie jest wysyłane z Twojego urządzenia.",
+        "en": "Finds every network: signal, channels, security and a best-channel recommendation. \"Find router\" mode with a live meter and sound. Nothing leaves your device."
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web"
+      },
+      "downloads": {
+        "linux": "WiFiScanner-Linux.AppImage"
+      },
+      "anim": "https://jkusa87-art.github.io/img/wifi-scanner-anim.webp"
+    },
+    {
+      "id": "disk-tools",
+      "name": "Disk Tools by Paker",
+      "tagline": {
+        "pl": "sprawdzi każdy dysk",
+        "en": "checks every drive"
+      },
+      "description": {
+        "pl": "SMART, prędkość i pliki różnej wielkości, bufor SLC, skan powierzchni oraz test prawdziwej pojemności pendrive'ów i kart (wykrywa podróbki).",
+        "en": "SMART, speed and file-size tests, SLC cache, surface scan and a real-capacity test for USB sticks and cards (detects fakes)."
+      },
+      "repo": "jkusa87-art/Disk-Tools-by-Paker",
+      "asset": "DiskTools-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerDiskTools",
+      "exe": "Disk Tools by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/disk-tools.png",
+      "page": "https://github.com/jkusa87-art/Disk-Tools-by-Paker",
+      "category": "narzedzia",
+      "about": {
+        "pl": "SMART, prędkość i pliki różnej wielkości, bufor SLC, skan powierzchni oraz test prawdziwej pojemności pendrive'ów i kart, który wykrywa podróbki. Nic nie jest wysyłane z Twojego komputera.",
+        "en": "SMART, speed and file-size tests, SLC cache, surface scan and a real-capacity test for USB sticks and cards that detects fakes. Nothing leaves your computer."
+      },
+      "platforms": {
+        "pl": "Windows · Linux",
+        "en": "Windows · Linux"
+      },
+      "downloads": {
+        "linux": "DiskTools-Linux.AppImage"
+      }
+    },
+    {
+      "id": "partition-tools",
+      "name": "Partition Tools by Paker",
+      "tagline": {
+        "pl": "Twoje dyski jak na dłoni",
+        "en": "your drives at a glance"
+      },
+      "description": {
+        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker i podpowiedź, co blokuje powiększenie partycji. Wersja 0.1 tylko odczytuje – niczego nie zmienia.",
+        "en": "A map of drives and partitions with usage, type, BitLocker and a hint about what blocks extending one. Version 0.1 is read-only – it changes nothing."
+      },
+      "repo": "jkusa87-art/Partition-Tools-by-Paker",
+      "asset": "PartitionTools-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerPartitionTools",
+      "exe": "Partition Tools by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/partition-tools.png",
+      "page": "https://github.com/jkusa87-art/Partition-Tools-by-Paker",
+      "category": "narzedzia",
+      "about": {
+        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker, podpowiedź, co blokuje powiększenie partycji, i raport tekstowy. Wersja 0.1 tylko odczytuje dyski – niczego na nich nie zmienia.",
+        "en": "A map of drives and partitions with usage, type, BitLocker, a hint about what blocks extending a partition, and a text report. Version 0.1 only reads your drives – it changes nothing. Polish interface."
+      },
+      "platforms": {
+        "pl": "Windows",
+        "en": "Windows"
       }
     },
     {
@@ -202,8 +328,79 @@
       "web": "https://jkusa87-art.github.io/QR-by-Paker/",
       "category": "narzedzia",
       "android": {
-        "package": "io.github.jkusa87art.qr"
-      }
+        "package": "io.github.jkusa87art.qr",
+        "asset": "QR-Android.apk"
+      },
+      "about": {
+        "pl": "Zeskanuje i zrobi każdy kod: odczyt kamerą, ze zdjęcia i z ekranu oraz tworzenie kodów (link, Wi-Fi, kontakt, SMS…) z własnymi kolorami i logo. Nic nie jest wysyłane z Twojego urządzenia.",
+        "en": "Scans and makes every code: scan with the camera, from a picture or from the screen, and create codes (link, Wi-Fi, contact, SMS…) with your own colors and logo. Nothing leaves your device."
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web"
+      },
+      "downloads": {
+        "linux": "QR-Linux.AppImage"
+      },
+      "anim": "https://jkusa87-art.github.io/img/qr-anim.webp"
+    },
+    {
+      "id": "ip-scanner",
+      "name": "IP Scanner by Paker",
+      "tagline": {
+        "pl": "znajdzie wszystko w sieci",
+        "en": "finds everything on your network"
+      },
+      "description": {
+        "pl": "Skaner sieci lokalnej: urządzenia, nazwy, adresy MAC, porty, wykrywanie nowych urządzeń i Wake-on-LAN.",
+        "en": "Local network scanner: devices, names, MAC addresses, ports, new-device alerts and Wake-on-LAN."
+      },
+      "repo": "jkusa87-art/IP-Scanner-by-Paker",
+      "asset": "IPScanner-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerIPScanner",
+      "exe": "PakerIPScanner.exe",
+      "icon": "https://jkusa87-art.github.io/img/ip-scanner.png",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia",
+      "about": {
+        "pl": "Znajduje urządzenia w sieci: adresy IP i MAC, nazwy, producentów i otwarte porty. Wykrywa nowe urządzenia, budzi komputery przez sieć (Wake-on-LAN) i eksportuje wyniki do Excela. Skanuj tylko własne sieci.",
+        "en": "Finds the devices on your network: IP and MAC addresses, names, vendors and open ports. Spots new devices, wakes computers over the network (Wake-on-LAN) and exports results to Excel. Only scan your own networks."
+      },
+      "platforms": {
+        "pl": "Windows 10 / 11",
+        "en": "Windows 10 / 11"
+      },
+      "anim": "https://jkusa87-art.github.io/img/ip-scanner-anim.webp"
+    },
+    {
+      "id": "cleaner-pro",
+      "name": "Cleaner Pro by Paker",
+      "tagline": {
+        "pl": "czyści i przyspiesza Windows",
+        "en": "cleans and speeds up Windows"
+      },
+      "description": {
+        "pl": "Czyszczenie śmieci i rejestru, autostart, odinstalowywanie programów, dodatki przeglądarek, blokada reklam, powiadomienia i debloat Windows.",
+        "en": "Junk and registry cleaner, startup manager, uninstaller, browser extensions, ad blocking, notifications and Windows debloat."
+      },
+      "repo": "jkusa87-art/Cleaner-Pro-by-Paker",
+      "asset": "CleanerPro-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerCleaner",
+      "exe": "Cleaner Pro by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/cleaner-pro.png",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia",
+      "about": {
+        "pl": "Darmowy zamiennik CCleanera: czyści pliki tymczasowe i rejestr (z kopią zapasową), zarządza autostartem i programami, usuwa dodatki z przeglądarek, blokuje reklamy, wyłącza telemetrię i powiadomienia oraz usuwa zbędne aplikacje Windows. Bez reklam i bez konta.",
+        "en": "A free CCleaner alternative: cleans temp files and the registry (with a backup), manages startup items and programs, removes browser extensions, blocks ads, turns off telemetry and notifications, and removes bloatware apps. No ads, no account."
+      },
+      "platforms": {
+        "pl": "Windows 10 / 11",
+        "en": "Windows 10 / 11"
+      },
+      "anim": "https://jkusa87-art.github.io/img/cleaner-pro-anim.webp"
     },
     {
       "id": "battery-info",
@@ -225,72 +422,18 @@
       "page": "https://jkusa87-art.github.io/",
       "category": "narzedzia",
       "android": {
-        "package": "pl.paker.batteryinfo"
-      }
-    },
-    {
-      "id": "office",
-      "name": "Office by Paker",
-      "tagline": {
-        "pl": "napisze, policzy i pokaże",
-        "en": "writes, calculates and presents"
+        "package": "pl.paker.batteryinfo",
+        "asset": "BatteryInfo-Android.apk"
       },
-      "description": {
-        "pl": "Pakiet biurowy: Dokumenty, Tabele i Prezentacje. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP – eksport do PDF, pliki z hasłem, opcjonalny asystent AI z własnym kluczem – bez reklam, pliki przetwarzane lokalnie.",
-        "en": "Office suite: Documents, Spreadsheets and Presentations. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP – PDF export, password-protected files, optional AI assistant with your own key – no ads, files are processed locally."
+      "about": {
+        "pl": "Darmowy zamiennik BatteryInfo i Ampere: prąd ładowania i poboru w mA, moc w W, napięcie, poziom, zdrowie i zużycie baterii, liczba cykli, pojemność, temperatura oraz wykres na żywo. Działa na laptopie z Windows i na telefonie z Androidem. Nic nie jest wysyłane z Twojego urządzenia.",
+        "en": "A free alternative to BatteryInfo and Ampere: charge and discharge current in mA, power in W, voltage, level, battery health and wear, cycle count, capacity, temperature and a live graph. Works on Windows laptops and Android phones. Nothing leaves your device."
       },
-      "repo": "jkusa87-art/Office-by-Paker",
-      "asset": "Office-Windows.exe",
-      "silentArgs": "/S",
-      "uninstallKey": "PakerOffice",
-      "exe": "Office by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/office.png",
-      "page": "https://jkusa87-art.github.io/",
-      "web": "https://jkusa87-art.github.io/Office-by-Paker/",
-      "category": "biuro",
-      "android": {
-        "package": "io.github.jkusa87art.office"
-      }
-    },
-    {
-      "id": "disk-tools",
-      "name": "Disk Tools by Paker",
-      "tagline": {
-        "pl": "sprawdzi każdy dysk",
-        "en": "checks every drive"
+      "platforms": {
+        "pl": "Windows 10 / 11 · Android · Linux",
+        "en": "Windows 10 / 11 · Android · Linux"
       },
-      "description": {
-        "pl": "SMART, prędkość i pliki różnej wielkości, bufor SLC, skan powierzchni oraz test prawdziwej pojemności pendrive'ów i kart (wykrywa podróbki).",
-        "en": "SMART, speed and file-size tests, SLC cache, surface scan and a real-capacity test for USB sticks and cards (detects fakes)."
-      },
-      "repo": "jkusa87-art/Disk-Tools-by-Paker",
-      "asset": "DiskTools-Windows.exe",
-      "silentArgs": "/S",
-      "uninstallKey": "PakerDiskTools",
-      "exe": "Disk Tools by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/disk-tools.png",
-      "page": "https://github.com/jkusa87-art/Disk-Tools-by-Paker",
-      "category": "narzedzia"
-    },
-    {
-      "id": "partition-tools",
-      "name": "Partition Tools by Paker",
-      "tagline": {
-        "pl": "Twoje dyski jak na dłoni",
-        "en": "your drives at a glance"
-      },
-      "description": {
-        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker i podpowiedź, co blokuje powiększenie partycji. Wersja 0.1 tylko odczytuje – niczego nie zmienia.",
-        "en": "A map of drives and partitions with usage, type, BitLocker and a hint about what blocks extending one. Version 0.1 is read-only – it changes nothing."
-      },
-      "repo": "jkusa87-art/Partition-Tools-by-Paker",
-      "asset": "PartitionTools-Windows.exe",
-      "silentArgs": "/S",
-      "uninstallKey": "PakerPartitionTools",
-      "exe": "Partition Tools by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/partition-tools.png",
-      "page": "https://github.com/jkusa87-art/Partition-Tools-by-Paker",
-      "category": "narzedzia"
+      "anim": "https://jkusa87-art.github.io/img/battery-info-anim.webp"
     },
     {
       "id": "hardcheck",
@@ -313,7 +456,16 @@
       "web": "https://jkusa87-art.github.io/hardcheck/",
       "category": "narzedzia",
       "android": {
-        "package": "io.github.jkusa87art.hardcheck"
+        "package": "io.github.jkusa87art.hardcheck",
+        "asset": "HardCheck-Android.apk"
+      },
+      "about": {
+        "pl": "Sprawdzi matrycę (martwe piksele, plamy), dotyk, klawiaturę, kamerę, mikrofon, głośniki, baterię, czujniki, procesor i kartę graficzną. Zrobi wszystkie testy naraz albo tylko wybrany, a na końcu da raport. Działa w przeglądarce na telefonie i komputerze, nic nie jest wysyłane z Twojego urządzenia.",
+        "en": "Checks the display (dead pixels, stains), touch, keyboard, camera, microphone, speakers, battery, sensors, CPU and GPU. Run every test at once or just one, then get a report. Works in the browser on phone and computer, nothing leaves your device."
+      },
+      "platforms": {
+        "pl": "Windows 10 / 11 · przeglądarka · Android · Linux · macOS",
+        "en": "Windows 10 / 11 · web · Android · Linux · macOS"
       }
     },
     {
@@ -330,7 +482,11 @@
       "webOnly": true,
       "web": "https://jkusa87-art.github.io/debloat-pro/",
       "icon": "https://jkusa87-art.github.io/img/debloat-pro.png",
-      "category": "narzedzia"
+      "category": "narzedzia",
+      "platforms": {
+        "pl": "przeglądarka (Chrome, Edge) na komputerze · telefon z Androidem przez USB",
+        "en": "browser (Chrome, Edge) on a computer · Android phone over USB"
+      }
     },
     {
       "id": "phone-backup",
@@ -350,6 +506,10 @@
       "android": {
         "package": "pl.paker.phonebackup",
         "asset": "PhoneBackup-Android.apk"
+      },
+      "platforms": {
+        "pl": "Android · przeglądarka",
+        "en": "Android · web"
       }
     },
     {
@@ -370,7 +530,11 @@
       "asset": "GamepadCalibration-Windows.exe",
       "silentArgs": "/S",
       "uninstallKey": "PakerGamepad",
-      "exe": "Gamepad Calibration by Paker.exe"
+      "exe": "Gamepad Calibration by Paker.exe",
+      "platforms": {
+        "pl": "Windows · przeglądarka",
+        "en": "Windows · web"
+      }
     },
     {
       "id": "pasjans",
@@ -387,7 +551,12 @@
       "game": "pasjans",
       "web": "https://jkusa87-art.github.io/gry/#pasjans",
       "icon": "https://jkusa87-art.github.io/gry/img/pasjans.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/pasjans-anim.webp"
     },
     {
       "id": "pajak",
@@ -404,7 +573,12 @@
       "game": "pajak",
       "web": "https://jkusa87-art.github.io/gry/#pajak",
       "icon": "https://jkusa87-art.github.io/gry/img/pajak.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/pajak-anim.webp"
     },
     {
       "id": "freecell",
@@ -421,7 +595,12 @@
       "game": "freecell",
       "web": "https://jkusa87-art.github.io/gry/#freecell",
       "icon": "https://jkusa87-art.github.io/gry/img/freecell.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/freecell-anim.webp"
     },
     {
       "id": "kierki",
@@ -438,7 +617,12 @@
       "game": "kierki",
       "web": "https://jkusa87-art.github.io/gry/#kierki",
       "icon": "https://jkusa87-art.github.io/gry/img/kierki.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/kierki-anim.webp"
     },
     {
       "id": "piramida",
@@ -455,7 +639,12 @@
       "game": "piramida",
       "web": "https://jkusa87-art.github.io/gry/#piramida",
       "icon": "https://jkusa87-art.github.io/gry/img/piramida.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/piramida-anim.webp"
     },
     {
       "id": "tripeaks",
@@ -472,7 +661,12 @@
       "game": "tripeaks",
       "web": "https://jkusa87-art.github.io/gry/#tripeaks",
       "icon": "https://jkusa87-art.github.io/gry/img/tripeaks.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/tripeaks-anim.webp"
     },
     {
       "id": "oko",
@@ -489,7 +683,11 @@
       "game": "oko",
       "web": "https://jkusa87-art.github.io/gry/#oko",
       "icon": "https://jkusa87-art.github.io/gry/img/oko.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      }
     },
     {
       "id": "wojna",
@@ -506,7 +704,11 @@
       "game": "wojna",
       "web": "https://jkusa87-art.github.io/gry/#wojna",
       "icon": "https://jkusa87-art.github.io/gry/img/wojna.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Karciane",
+        "en": "Card games"
+      }
     },
     {
       "id": "kolko",
@@ -523,7 +725,11 @@
       "game": "kolko",
       "web": "https://jkusa87-art.github.io/gry/#kolko",
       "icon": "https://jkusa87-art.github.io/gry/img/kolko.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Planszowe",
+        "en": "Board games"
+      }
     },
     {
       "id": "czworki",
@@ -540,7 +746,11 @@
       "game": "czworki",
       "web": "https://jkusa87-art.github.io/gry/#czworki",
       "icon": "https://jkusa87-art.github.io/gry/img/czworki.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Planszowe",
+        "en": "Board games"
+      }
     },
     {
       "id": "statki",
@@ -557,7 +767,11 @@
       "game": "statki",
       "web": "https://jkusa87-art.github.io/gry/#statki",
       "icon": "https://jkusa87-art.github.io/gry/img/statki.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Planszowe",
+        "en": "Board games"
+      }
     },
     {
       "id": "warcaby",
@@ -574,7 +788,11 @@
       "game": "warcaby",
       "web": "https://jkusa87-art.github.io/gry/#warcaby",
       "icon": "https://jkusa87-art.github.io/gry/img/warcaby.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Planszowe",
+        "en": "Board games"
+      }
     },
     {
       "id": "szachy",
@@ -591,7 +809,11 @@
       "game": "szachy",
       "web": "https://jkusa87-art.github.io/gry/#szachy",
       "icon": "https://jkusa87-art.github.io/gry/img/szachy.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Planszowe",
+        "en": "Board games"
+      }
     },
     {
       "id": "saper",
@@ -608,7 +830,12 @@
       "game": "saper",
       "web": "https://jkusa87-art.github.io/gry/#saper",
       "icon": "https://jkusa87-art.github.io/gry/img/saper.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/saper-anim.webp"
     },
     {
       "id": "sudoku",
@@ -625,7 +852,12 @@
       "game": "sudoku",
       "web": "https://jkusa87-art.github.io/gry/#sudoku",
       "icon": "https://jkusa87-art.github.io/gry/img/sudoku.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/sudoku-anim.webp"
     },
     {
       "id": "mahjong",
@@ -642,7 +874,12 @@
       "game": "mahjong",
       "web": "https://jkusa87-art.github.io/gry/#mahjong",
       "icon": "https://jkusa87-art.github.io/gry/img/mahjong.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      },
+      "anim": "https://jkusa87-art.github.io/gry/img/mahjong-anim.webp"
     },
     {
       "id": "2048",
@@ -659,7 +896,11 @@
       "game": "2048",
       "web": "https://jkusa87-art.github.io/gry/#2048",
       "icon": "https://jkusa87-art.github.io/gry/img/2048.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "hanoi",
@@ -676,7 +917,11 @@
       "game": "hanoi",
       "web": "https://jkusa87-art.github.io/gry/#hanoi",
       "icon": "https://jkusa87-art.github.io/gry/img/hanoi.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "lights",
@@ -693,7 +938,11 @@
       "game": "lights",
       "web": "https://jkusa87-art.github.io/gry/#lights",
       "icon": "https://jkusa87-art.github.io/gry/img/lights.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "nonogram",
@@ -710,7 +959,11 @@
       "game": "nonogram",
       "web": "https://jkusa87-art.github.io/gry/#nonogram",
       "icon": "https://jkusa87-art.github.io/gry/img/nonogram.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "kakuro",
@@ -727,7 +980,11 @@
       "game": "kakuro",
       "web": "https://jkusa87-art.github.io/gry/#kakuro",
       "icon": "https://jkusa87-art.github.io/gry/img/kakuro.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "memory",
@@ -744,7 +1001,11 @@
       "game": "memory",
       "web": "https://jkusa87-art.github.io/gry/#memory",
       "icon": "https://jkusa87-art.github.io/gry/img/memory.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "flow",
@@ -761,7 +1022,11 @@
       "game": "flow",
       "web": "https://jkusa87-art.github.io/gry/#flow",
       "icon": "https://jkusa87-art.github.io/gry/img/flow.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "mastermind",
@@ -778,7 +1043,11 @@
       "game": "mastermind",
       "web": "https://jkusa87-art.github.io/gry/#mastermind",
       "icon": "https://jkusa87-art.github.io/gry/img/mastermind.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Logiczne",
+        "en": "Logic & puzzles"
+      }
     },
     {
       "id": "wisielec",
@@ -795,7 +1064,11 @@
       "game": "wisielec",
       "web": "https://jkusa87-art.github.io/gry/#wisielec",
       "icon": "https://jkusa87-art.github.io/gry/img/wisielec.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Słowne",
+        "en": "Word games"
+      }
     },
     {
       "id": "wordle",
@@ -812,7 +1085,11 @@
       "game": "wordle",
       "web": "https://jkusa87-art.github.io/gry/#wordle",
       "icon": "https://jkusa87-art.github.io/gry/img/wordle.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Słowne",
+        "en": "Word games"
+      }
     },
     {
       "id": "krzyzowka",
@@ -829,7 +1106,11 @@
       "game": "krzyzowka",
       "web": "https://jkusa87-art.github.io/gry/#krzyzowka",
       "icon": "https://jkusa87-art.github.io/gry/img/krzyzowka.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Słowne",
+        "en": "Word games"
+      }
     },
     {
       "id": "wyszukiwanie",
@@ -846,7 +1127,11 @@
       "game": "wyszukiwanie",
       "web": "https://jkusa87-art.github.io/gry/#wyszukiwanie",
       "icon": "https://jkusa87-art.github.io/gry/img/wyszukiwanie.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Słowne",
+        "en": "Word games"
+      }
     },
     {
       "id": "waz",
@@ -863,7 +1148,11 @@
       "game": "waz",
       "web": "https://jkusa87-art.github.io/gry/#waz",
       "icon": "https://jkusa87-art.github.io/gry/img/waz.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "tetris",
@@ -880,7 +1169,11 @@
       "game": "tetris",
       "web": "https://jkusa87-art.github.io/gry/#tetris",
       "icon": "https://jkusa87-art.github.io/gry/img/tetris.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "breakout",
@@ -897,7 +1190,11 @@
       "game": "breakout",
       "web": "https://jkusa87-art.github.io/gry/#breakout",
       "icon": "https://jkusa87-art.github.io/gry/img/breakout.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "pong",
@@ -914,7 +1211,11 @@
       "game": "pong",
       "web": "https://jkusa87-art.github.io/gry/#pong",
       "icon": "https://jkusa87-art.github.io/gry/img/pong.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "invaders",
@@ -931,7 +1232,11 @@
       "game": "invaders",
       "web": "https://jkusa87-art.github.io/gry/#invaders",
       "icon": "https://jkusa87-art.github.io/gry/img/invaders.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "flappy",
@@ -948,7 +1253,11 @@
       "game": "flappy",
       "web": "https://jkusa87-art.github.io/gry/#flappy",
       "icon": "https://jkusa87-art.github.io/gry/img/flappy.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "doodle",
@@ -965,7 +1274,11 @@
       "game": "doodle",
       "web": "https://jkusa87-art.github.io/gry/#doodle",
       "icon": "https://jkusa87-art.github.io/gry/img/doodle.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     },
     {
       "id": "tanki",
@@ -982,7 +1295,11 @@
       "game": "tanki",
       "web": "https://jkusa87-art.github.io/gry/#tanki",
       "icon": "https://jkusa87-art.github.io/gry/img/tanki.png",
-      "category": "rozrywka"
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade"
+      }
     }
   ]
 }
