@@ -926,6 +926,23 @@
       "web": "https://jkusa87-art.github.io/gry/#doodle",
       "icon": "https://jkusa87-art.github.io/gry/img/doodle.png",
       "category": "rozrywka"
+    },
+    {
+      "id": "tanki",
+      "name": "Tanki",
+      "nameEn": "Tanks",
+      "tagline": {
+        "pl": "broń bazy przed czołgami",
+        "en": "defend your base from tanks"
+      },
+      "description": {
+        "pl": "Broń bazy i zniszcz 20 wrogich czołgów na każdym poziomie. Cegły się kruszą, stal nie.",
+        "en": "Defend your base and destroy 20 enemy tanks on every level. Bricks break, steel does not."
+      },
+      "game": "tanki",
+      "web": "https://jkusa87-art.github.io/gry/#tanki",
+      "icon": "https://jkusa87-art.github.io/gry/img/tanki.png",
+      "category": "rozrywka"
     }
   ]
 }
