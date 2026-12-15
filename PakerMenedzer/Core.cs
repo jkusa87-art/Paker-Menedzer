@@ -332,6 +332,7 @@ public static class L
         ["installAll"] = ("Zainstaluj brakujące", "Install missing"),
         ["updateAll"] = ("Aktualizuj wszystko", "Update all"),
         ["refresh"] = ("Odśwież", "Refresh"),
+        ["feedback"] = ("Prześlij uwagi", "Send feedback"),
         ["auto"] = ("Przy uruchomieniu aktualizuj programy automatycznie", "Update programs automatically at start"),
         ["checking"] = ("Sprawdzanie…", "Checking…"),
         ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
