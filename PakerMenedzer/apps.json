@@ -273,6 +273,26 @@
       "category": "narzedzia"
     },
     {
+      "id": "partition-tools",
+      "name": "Partition Tools by Paker",
+      "tagline": {
+        "pl": "Twoje dyski jak na dłoni",
+        "en": "your drives at a glance"
+      },
+      "description": {
+        "pl": "Mapa dysków i partycji, zajętość, typ, BitLocker i podpowiedź, co blokuje powiększenie partycji. Wersja 0.1 tylko odczytuje – niczego nie zmienia.",
+        "en": "A map of drives and partitions with usage, type, BitLocker and a hint about what blocks extending one. Version 0.1 is read-only – it changes nothing."
+      },
+      "repo": "jkusa87-art/Partition-Tools-by-Paker",
+      "asset": "PartitionTools-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerPartitionTools",
+      "exe": "Partition Tools by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/partition-tools.png",
+      "page": "https://github.com/jkusa87-art/Partition-Tools-by-Paker",
+      "category": "narzedzia"
+    },
+    {
       "id": "hardcheck",
       "name": "HardCheck by Paker",
       "tagline": {
