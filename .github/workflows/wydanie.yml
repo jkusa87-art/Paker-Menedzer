@@ -47,3 +47,62 @@ jobs:
           files: |
             installer/PakerMenedzer-Setup-${{ env.VERSION }}.exe
             Paker-Menedzer-Windows.exe
+
+  # Wersja na Androida – plik Paker-Menedzer-Android.apk dołączany do tego samego wydania
+  # (z niego korzysta samoaktualizacja Menedżera na telefonie). Wymaga sekretów ANDROID_KEYSTORE_BASE64 i ANDROID_KEYSTORE_PASSWORD.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Znacznik
+        shell: bash
+        run: |
+          T="${{ github.event.release.tag_name }}"
+          if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
+          echo "TAG=$T" >> "$GITHUB_ENV"
+          echo "VERSION=${T#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Czy jest klucz do podpisu?
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Brak sekretu ANDROID_KEYSTORE_BASE64 – pomijam wersję na Androida"; fi
+
+      - uses: actions/setup-dotnet@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v5
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Budowanie APK
+        if: steps.key.outputs.ok == 'true'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          dotnet workload install android
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
+          V="$VERSION"
+          IFS=. read -r MA MI PA <<< "$V"
+          CODE=$((MA*10000 + MI*100 + ${PA:-0}))
+          dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -o apk \
+            -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion="$CODE" -p:UpdateRepo=${{ github.repository }} \
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/paker.keystore" -p:AndroidSigningKeyAlias=paker \
+            -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS
+          cp apk/*-Signed.apk Paker-Menedzer-Android.apk
+          rm -f "$RUNNER_TEMP/paker.keystore"
+
+      - name: Dodanie APK do wydania
+        if: steps.key.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: Paker-Menedzer-Android.apk
