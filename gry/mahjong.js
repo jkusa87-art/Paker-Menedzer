@@ -89,7 +89,7 @@ function mahjong() {
   function render() {
     const all = LAYOUTS[size].pos();
     const maxX = Math.max(...all.map(p => p[0])) + 2, maxY = Math.max(...all.map(p => p[1])) + 2;
-    const tw = Math.max(20, Math.min(100, Math.floor(Math.min((main.clientWidth - 24) / (maxX / 2), (main.clientHeight - 30) / (maxY / 2) / 1.3))));
+    const tw = Math.max(20, Math.min(100, Math.floor(Math.min((main.clientWidth - 40) / (maxX / 2), (main.clientHeight - 30) / (maxY / 2) / 1.3))));
     const th = Math.round(tw * 1.3), lift = Math.max(4, Math.round(tw * .16));
     const board = el('div', 'board'); main.textContent = ''; main.append(board);
     board.style.width = maxX / 2 * tw + lift * 4 + 'px'; board.style.height = maxY / 2 * th + 30 + 'px';
