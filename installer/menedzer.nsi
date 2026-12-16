@@ -138,8 +138,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "Menedżer aplikacji Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "Paker App Manager"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy menedżer programów z rodziny Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nInstaluje programy, których jeszcze nie masz, i sam aktualizuje je z GitHuba przy każdym uruchomieniu. Nowe programy z rodziny pojawią się w nim automatycznie.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free app manager for the Paker family – no ads, no account and no tracking.$\r$\n$\r$\nIt installs the programs you don't have yet and updates them from GitHub every time it starts. New programs from the family appear in it automatically.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy menedżer programów z rodziny Paker – bez konta.$\r$\n$\r$\nInstaluje programy, których jeszcze nie masz, i sam aktualizuje je z GitHuba przy każdym uruchomieniu. Nowe programy z rodziny pojawią się w nim automatycznie.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free app manager for the Paker family – no account needed.$\r$\n$\r$\nIt installs the programs you don't have yet and updates them from GitHub every time it starts. New programs from the family appear in it automatically.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "Menedżer aplikacji Paker jest zainstalowany.$\r$\n$\r$\nSkróty znajdziesz na pulpicie i w menu Start."

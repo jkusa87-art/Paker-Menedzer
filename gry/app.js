@@ -38,7 +38,7 @@ function route() {
   if (location.hostname.endsWith('github.io')) {
     const a = el('a', 'home', tr('‹ Wszystkie programy Paker', '‹ All Paker apps')); a.href = '../#rozrywka'; main.append(a);
   }
-  main.append(menu, el('p', 'foot', tr('Bez reklam i bez internetu. Na telefonie: menu przeglądarki → „Dodaj do ekranu głównego”.', 'No ads, works offline. On a phone: browser menu → “Add to Home screen”.')));
+  main.append(menu, el('p', 'foot', tr('Darmowe, działają bez internetu. Na telefonie: menu przeglądarki → „Dodaj do ekranu głównego”.', 'Free, works offline. On a phone: browser menu → “Add to Home screen”.')));
 }
 
 $('#back').onclick = () => location.hash = '';
