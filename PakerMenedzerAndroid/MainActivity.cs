@@ -90,6 +90,7 @@ public class MainActivity : Activity
         scroll.AddView(_list);
         root.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
+        root.AddView(PakerAds.Create(this)); // baner z programami Paker, na samym dole
         SetContentView(root);
         BuildActions();
     }
