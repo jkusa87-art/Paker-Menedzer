@@ -85,6 +85,10 @@ public static class Installer
             }
         }
 
+        // Instalator sesyjny: Android nie traktuje takiej aplikacji jak pobranej z internetu, wiec nie blokuje jej SMS-ow i polaczen
+        // ("ustawienia z ograniczeniami"). Gdy sie nie uda, wracamy do zwyklego otwarcia pliku.
+        if (TrySessionInstall(a, file)) return true;
+
         var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);
         var install = new Intent(Intent.ActionView);
         install.SetDataAndType(uri, "application/vnd.android.package-archive");
@@ -93,9 +97,58 @@ public static class Installer
         return true;
     }
 
+    private static bool TrySessionInstall(Activity a, Java.IO.File file)
+    {
+        try
+        {
+            var pi = a.PackageManager!.PackageInstaller;
+            var prm = new PackageInstaller.SessionParams(PackageInstallMode.FullInstall);
+            var id = pi.CreateSession(prm);
+            using (var session = pi.OpenSession(id))
+            {
+                using (var input = File.OpenRead(file.AbsolutePath))
+                using (var output = session.OpenWrite("paker", 0, file.Length()))
+                {
+                    input.CopyTo(output);
+                    session.Fsync(output);
+                }
+                var cb = new Intent(a, typeof(InstallResultReceiver)).SetAction("io.github.jkusa87art.pakermenedzer.INSTALL_RESULT");
+                var flags = PendingIntentFlags.UpdateCurrent;
+                if (OperatingSystem.IsAndroidVersionAtLeast(31)) flags |= PendingIntentFlags.Mutable;
+                var pending = PendingIntent.GetBroadcast(a, id, cb, flags)!;
+                session.Commit(pending.IntentSender!);
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
     private static string Sanitize(string s)
     {
         var chars = s.Where(char.IsLetterOrDigit).ToArray();
         return chars.Length == 0 ? "app" : new string(chars);
+    }
+}
+
+/// <summary>Odbiera wynik instalacji sesyjnej: pokazuje systemowe potwierdzenie albo komunikat o bledzie.</summary>
+[BroadcastReceiver(Exported = false)]
+public class InstallResultReceiver : BroadcastReceiver
+{
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        if (context == null || intent == null) return;
+        var status = (PackageInstallStatus)intent.GetIntExtra(PackageInstaller.ExtraStatus, -1);
+        if (status == PackageInstallStatus.PendingUserAction)
+        {
+#pragma warning disable CA1422
+            var confirm = intent.GetParcelableExtra(Intent.ExtraIntent) as Intent;
+#pragma warning restore CA1422
+            if (confirm != null) { confirm.AddFlags(ActivityFlags.NewTask); context.StartActivity(confirm); }
+        }
+        else if (status != PackageInstallStatus.Success && status != PackageInstallStatus.FailureAborted)
+        {
+            var msg = intent.GetStringExtra(PackageInstaller.ExtraStatusMessage) ?? status.ToString();
+            Android.Widget.Toast.MakeText(context, "Instalacja nie powiodła się: " + msg, Android.Widget.ToastLength.Long)?.Show();
+        }
     }
 }
