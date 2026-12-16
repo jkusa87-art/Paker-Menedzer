@@ -539,8 +539,8 @@
     },
     {
       "id": "scan",
-      "name": "Scan by Paker",
-      "nameEn": "Scan by Paker",
+      "name": "Prosty Skan by Paker",
+      "nameEn": "Simple Scan by Paker",
       "tagline": {
         "pl": "zeskanuje dokument",
         "en": "scans your document"
@@ -553,7 +553,7 @@
       "asset": "Scan-Windows.exe",
       "silentArgs": "/S",
       "uninstallKey": "PakerScan",
-      "exe": "Scan by Paker.exe",
+      "exe": "Prosty Skan by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/scan.png",
       "page": "https://github.com/jkusa87-art/Scan-by-Paker",
       "category": "narzedzia",
