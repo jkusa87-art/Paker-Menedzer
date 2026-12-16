@@ -538,6 +538,35 @@
       }
     },
     {
+      "id": "scan",
+      "name": "Scan by Paker",
+      "nameEn": "Scan by Paker",
+      "tagline": {
+        "pl": "zeskanuje dokument",
+        "en": "scans your document"
+      },
+      "description": {
+        "pl": "Prosty skaner dokumentów: wybór skanera, podgląd z zaznaczaniem obszaru, ustawienia, stały folder zapisu oraz łączenie skanów i plików PDF w jeden PDF.",
+        "en": "A simple document scanner: scanner selection, preview with area selection, settings, a permanent save folder, and merging scans and PDF files into one PDF."
+      },
+      "repo": "jkusa87-art/Scan-by-Paker",
+      "asset": "Scan-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerScan",
+      "exe": "Scan by Paker.exe",
+      "icon": "https://raw.githubusercontent.com/jkusa87-art/Scan-by-Paker/main/build/icon.png",
+      "page": "https://github.com/jkusa87-art/Scan-by-Paker",
+      "category": "narzedzia",
+      "about": {
+        "pl": "Prosty program do skanowania: wybierasz skaner, robisz podgląd i zaznaczasz obszar, ustawiasz rozdzielczość i tryb koloru, a skany trafiają do wybranego na stałe folderu. Możesz łączyć kilka skanów oraz istniejące pliki PDF i obrazy w jeden PDF. Nic nie jest wysyłane z Twojego komputera.",
+        "en": "A simple scanning program: pick a scanner, preview and select an area, set resolution and color mode, and scans go to a permanently chosen folder. Merge several scans and existing PDF files or images into one PDF. Nothing leaves your computer."
+      },
+      "platforms": {
+        "pl": "Windows 10 / 11 · Linux",
+        "en": "Windows 10 / 11 · Linux"
+      }
+    },
+    {
       "id": "pasjans",
       "name": "Pasjans",
       "nameEn": "Solitaire",
