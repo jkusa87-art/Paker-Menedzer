@@ -1,10 +1,10 @@
 ﻿Menedżer aplikacji Paker – Copyright © 2026 jkusa87-art
 
 PL: Menedżer aplikacji Paker jest darmowym, wolnym oprogramowaniem na licencji GNU GPL v3 (pełny tekst poniżej).
-Możesz go używać bezpłatnie w domu, w firmie, w szkole i w urzędzie. Program nie wyświetla reklam i nie śledzi użytkownika.
+Możesz go używać bezpłatnie w domu, w firmie, w szkole i w urzędzie.
 Nazwa i logo „Paker” nie są objęte licencją GPL – przeróbki muszą używać własnej nazwy.
 EN: Paker App Manager is free software licensed under the GNU GPL v3 (full text below).
-You may use it free of charge at home, at work, at school and in public offices. It shows no ads and does not track you.
+You may use it free of charge at home, at work, at school and in public offices.
 The "Paker" name and logo are not covered by the GPL – modified versions must use their own name.
 
 ----------------------------------------------------------------------

@@ -73,8 +73,8 @@
         "en": "reads any PDF"
       },
       "description": {
-        "pl": "Czytnik PDF bez reklam: wyszukiwanie, druk, formularze, zakreślanie i podpis.",
-        "en": "Ad-free PDF reader: search, print, forms, highlighting and signatures."
+        "pl": "Darmowy Czytnik PDF: wyszukiwanie, druk, formularze, zakreślanie i podpis.",
+        "en": "Free PDF reader: search, print, forms, highlighting and signatures."
       },
       "repo": "jkusa87-art/PDF-Reader-by-Paker",
       "asset": "PDFReader-Windows.exe",
@@ -90,8 +90,8 @@
         "asset": "PDFReader-Android.apk"
       },
       "about": {
-        "pl": "Czytanie, wyszukiwanie, druk, wypełnianie formularzy, zakreślanie i podpis odręczny. Bez reklam i bez płatnych subskrypcji.",
-        "en": "Read, search, print, fill in forms, highlight and sign by hand. No ads and no paid subscriptions."
+        "pl": "Czytanie, wyszukiwanie, druk, wypełnianie formularzy, zakreślanie i podpis odręczny. Za darmo, bez płatnych subskrypcji.",
+        "en": "Read, search, print, fill in forms, highlight and sign by hand. Free, with no paid subscriptions."
       },
       "platforms": {
         "pl": "Windows · Android · Linux · przeglądarka",
@@ -112,8 +112,8 @@
         "en": "writes, calculates and presents"
       },
       "description": {
-        "pl": "Pakiet biurowy: Dokumenty, Tabele i Prezentacje. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP – eksport do PDF, pliki z hasłem, opcjonalny asystent AI z własnym kluczem – bez reklam, pliki przetwarzane lokalnie.",
-        "en": "Office suite: Documents, Spreadsheets and Presentations. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP – PDF export, password-protected files, optional AI assistant with your own key – no ads, files are processed locally."
+        "pl": "Pakiet biurowy: Dokumenty, Tabele i Prezentacje. Otwiera i zapisuje DOCX, XLSX, PPTX oraz ODT, ODS, ODP – eksport do PDF, pliki z hasłem, opcjonalny asystent AI z własnym kluczem – za darmo, pliki przetwarzane lokalnie.",
+        "en": "Office suite: Documents, Spreadsheets and Presentations. Opens and saves DOCX, XLSX, PPTX and ODT, ODS, ODP – PDF export, password-protected files, optional AI assistant with your own key – free, files are processed locally."
       },
       "repo": "jkusa87-art/Office-by-Paker",
       "asset": "Office-Windows.exe",
@@ -148,8 +148,8 @@
         "en": "reworks every PDF"
       },
       "description": {
-        "pl": "Edytor PDF bez reklam: obracanie, usuwanie i przestawianie stron, łączenie, dzielenie, numery stron, znak wodny, hasło.",
-        "en": "Ad-free PDF editor: rotate, delete and reorder pages, merge, split, page numbers, watermark, password."
+        "pl": "Darmowy Edytor PDF: obracanie, usuwanie i przestawianie stron, łączenie, dzielenie, numery stron, znak wodny, hasło.",
+        "en": "Free PDF editor: rotate, delete and reorder pages, merge, split, page numbers, watermark, password."
       },
       "repo": "jkusa87-art/PDF-Editor-by-Paker",
       "asset": "PDFEditor-Windows.exe",
@@ -393,8 +393,8 @@
       "page": "https://jkusa87-art.github.io/",
       "category": "narzedzia",
       "about": {
-        "pl": "Darmowy zamiennik CCleanera: czyści pliki tymczasowe i rejestr (z kopią zapasową), zarządza autostartem i programami, usuwa dodatki z przeglądarek, blokuje reklamy, wyłącza telemetrię i powiadomienia oraz usuwa zbędne aplikacje Windows. Bez reklam i bez konta.",
-        "en": "A free CCleaner alternative: cleans temp files and the registry (with a backup), manages startup items and programs, removes browser extensions, blocks ads, turns off telemetry and notifications, and removes bloatware apps. No ads, no account."
+        "pl": "Darmowy zamiennik CCleanera: czyści pliki tymczasowe i rejestr (z kopią zapasową), zarządza autostartem i programami, usuwa dodatki z przeglądarek, blokuje reklamy, wyłącza telemetrię i powiadomienia oraz usuwa zbędne aplikacje Windows. Bez konta.",
+        "en": "A free CCleaner alternative: cleans temp files and the registry (with a backup), manages startup items and programs, removes browser extensions, blocks ads, turns off telemetry and notifications, and removes bloatware apps. No account needed."
       },
       "platforms": {
         "pl": "Windows 10 / 11",
