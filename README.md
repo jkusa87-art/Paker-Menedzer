@@ -50,3 +50,7 @@ Releases → Draft a new release → znacznik `vX.Y.Z` → Publish. Przepis „W
 do wydania. Wersję testową buduje wypchnięcie gałęzi `test-X.Y.Z` (plik w „Artifacts” przebiegu).
 
 Licencja: GNU GPL v3.
+
+## Standard
+
+Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
