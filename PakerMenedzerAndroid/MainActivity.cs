@@ -379,7 +379,9 @@ public class MainActivity : Activity
             }
             if (string.IsNullOrEmpty(a.Icon)) return null;
             var dir = new Java.IO.File(CacheDir, "icons"); dir.Mkdirs();
-            var f = System.IO.Path.Combine(dir.AbsolutePath, a.Id + ".png");
+            // nazwa pliku zawiera wersję z adresu (?v=…), więc zmiana ikony na stronie odświeża ją także w pamięci podręcznej
+            var ver = a.Icon.Contains("?v=") ? "-" + new string(a.Icon[(a.Icon.IndexOf("?v=") + 3)..].Where(char.IsLetterOrDigit).ToArray()) : "";
+            var f = System.IO.Path.Combine(dir.AbsolutePath, a.Id + ver + ".png");
             if (File.Exists(f)) return BitmapFactory.DecodeFile(f);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             var bytes = await Net.Http.GetByteArrayAsync(a.Icon, cts.Token);
