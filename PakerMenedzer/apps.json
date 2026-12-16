@@ -539,11 +539,11 @@
     },
     {
       "id": "scan",
-      "name": "Prosty Skan by Paker",
-      "nameEn": "Simple Scan by Paker",
+      "name": "Prosty Skaner Dokumentów by Paker",
+      "nameEn": "Simple Document Scanner by Paker",
       "tagline": {
-        "pl": "zeskanuje dokument",
-        "en": "scans your document"
+        "pl": "zeskanuje i połączy w PDF",
+        "en": "scans and merges into PDF"
       },
       "description": {
         "pl": "Prosty skaner dokumentów: wybór skanera, podgląd z zaznaczaniem obszaru, ustawienia, stały folder zapisu oraz łączenie skanów i plików PDF w jeden PDF.",
@@ -553,7 +553,7 @@
       "asset": "Scan-Windows.exe",
       "silentArgs": "/S",
       "uninstallKey": "PakerScan",
-      "exe": "Prosty Skan by Paker.exe",
+      "exe": "Prosty Skaner Dokumentów by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/scan.png",
       "page": "https://github.com/jkusa87-art/Scan-by-Paker",
       "category": "narzedzia",
