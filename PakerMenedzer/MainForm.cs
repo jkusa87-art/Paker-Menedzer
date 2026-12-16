@@ -73,7 +73,27 @@ public sealed class MainForm : Form
         titles.Controls.Add(new Label { Text = L.S("subtitle") + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
         var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Accent };
         site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
-        head.Controls.Add(logo, 0, 0); head.Controls.Add(titles, 1, 0); head.Controls.Add(site, 2, 0);
+        // wybór języka: „Język systemu” albo jeden z 14; zmiana uruchamia Menedżera ponownie
+        var langBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right };
+        var langCodes = new List<string> { "auto" };
+        langBox.Items.Add(L.S("langAuto"));
+        foreach (var c in L.Codes) { langCodes.Add(c); langBox.Items.Add(L.Names[c]); }
+        langBox.SelectedIndex = Math.Max(0, langCodes.IndexOf(L.Setting));
+        langBox.AccessibleName = L.S("language");
+        langBox.SelectedIndexChanged += (_, _) =>
+        {
+            var code = langCodes[langBox.SelectedIndex];
+            if (code == L.Setting) return;
+            if (busy) { SetStatus(L.S("busy")); langBox.SelectedIndex = Math.Max(0, langCodes.IndexOf(L.Setting)); return; }
+            Registry2.Language = code;
+            if (L.Detect(code) == L.Lang) return;
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
+            Close();
+        };
+        var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        site.Anchor = AnchorStyles.Right;
+        side.Controls.Add(langBox); side.Controls.Add(site);
+        head.Controls.Add(logo, 0, 0); head.Controls.Add(titles, 1, 0); head.Controls.Add(side, 2, 0);
 
         // pasek: zakładki kategorii po lewej, akcje po prawej
         var bar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Padding = new Padding(16, 12, 16, 8), BackColor = Bg };

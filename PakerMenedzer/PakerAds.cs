@@ -21,6 +21,8 @@ internal static class PakerAds
         ("hardcheck", "HardCheck by Paker", "sprawdzi sprzęt przed zakupem", "checks hardware before you buy"),
     };
 
+    private static readonly Dictionary<string, string> See = new() { ["pl"] = "Zobacz", ["en"] = "Open", ["de"] = "Ansehen", ["fr"] = "Voir", ["es"] = "Ver", ["it"] = "Vedi", ["pt"] = "Ver", ["nl"] = "Bekijken", ["cs"] = "Zobrazit", ["sk"] = "Zobraziť", ["uk"] = "Переглянути", ["ru"] = "Открыть", ["tr"] = "Gör", ["zh"] = "查看" };
+
     // ikony wbudowane (PNG 64 px)
     private static readonly Dictionary<string, string> Icons = new()
     {
@@ -41,8 +43,8 @@ internal static class PakerAds
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "paker-banners");
         int turn = NextTurn();
-        bool pl = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl";
-        var bar = new Banner(pl ? "Zobacz" : "Open") { Dock = DockStyle.Bottom, Height = form.LogicalToDeviceUnits(Height) };
+        string lang = L.Lang;
+        var bar = new Banner(See.TryGetValue(lang, out var see) ? see : "Open") { Dock = DockStyle.Bottom, Height = form.LogicalToDeviceUnits(Height) };
         var url = Site;
         void Show()
         {
@@ -53,7 +55,7 @@ internal static class PakerAds
             var item = list[turn % list.Count];
             url = item.Url;
             bar.Set(LoadImage(PakerFeed.CachedFile(dir, item.Image), null), LoadImage(PakerFeed.CachedFile(dir, item.Icon), item.Id),
-                item.Title, pl ? item.Pl : item.En);
+                item.TitleFor(lang), item.TextFor(lang));
         }
         bar.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
         form.Controls.Add(bar);

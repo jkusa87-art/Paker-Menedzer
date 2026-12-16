@@ -22,7 +22,9 @@ public sealed class AppEntry
     [JsonIgnore] public bool NoInstall => Game != null || WebOnly || Asset.Length == 0;
     /// <summary>Pozycja widoczna na Windows: gra, program w przeglądarce albo instalator na Windows (bez samych aplikacji na Androida).</summary>
     [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || !string.IsNullOrWhiteSpace(Web);
-    [JsonIgnore] public string Title => L.Lang == "pl" || NameEn == null ? Name : NameEn;
+    /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
+    [JsonPropertyName("names")] public Dictionary<string, string>? Names { get; set; }
+    [JsonIgnore] public string Title => Names is { Count: > 0 } ? Text(Names) : L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
@@ -218,6 +220,12 @@ public static class Registry2
         get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("AutoUpdate") is not int v || v != 0;
         set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("AutoUpdate", value ? 1 : 0, RegistryValueKind.DWord); }
     }
+    /// <summary>Język interfejsu: kod (pl, en, de…) albo „auto” = język systemu.</summary>
+    public static string Language
+    {
+        get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("Language") as string ?? "auto";
+        set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("Language", value); }
+    }
     /// <summary>Wydanie, którego instalator nie podniósł numeru wersji – nie instalujemy go w kółko. null = brak.</summary>
     public static string? BadTag(string id) => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("Bad_" + id) as string;
     public static void SetBadTag(string id, string? tag)
@@ -310,10 +318,35 @@ public static class Games
     }
 }
 
-/// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>
+/// <summary>Teksty interfejsu w 14 językach: wybrany w programie, inaczej systemowy, a gdy go nie ma – angielski.</summary>
 public static class L
 {
-    public static string Lang { get; } = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl" ? "pl" : "en";
+    /// <summary>Kody języków w kolejności listy w programie.</summary>
+    public static readonly string[] Codes = { "pl", "en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh" };
+    public static readonly Dictionary<string, string> Names = new()
+    {
+        ["pl"] = "Polski", ["en"] = "English", ["de"] = "Deutsch", ["fr"] = "Français", ["es"] = "Español", ["it"] = "Italiano", ["pt"] = "Português",
+        ["nl"] = "Nederlands", ["cs"] = "Čeština", ["sk"] = "Slovenčina", ["uk"] = "Українська", ["ru"] = "Русский", ["tr"] = "Türkçe", ["zh"] = "中文",
+    };
+    /// <summary>Język wybrany ręcznie (kod) albo „auto”.</summary>
+    public static string Setting => Registry2.Language;
+    public static string Lang { get; } = Detect(Registry2.Language);
+
+    public static string Detect(string setting)
+    {
+        if (Array.IndexOf(Codes, setting) >= 0) return setting;
+        var sys = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return Array.IndexOf(Codes, sys) >= 0 ? sys : "en";
+    }
+
+    /// <summary>Tekst w bieżącym języku: polski, angielski albo tłumaczenie z <see cref="Teksty"/> (gdy brak – angielski).</summary>
+    public static string Pick(string pl, string en)
+    {
+        if (Lang == "pl") return pl;
+        if (Lang == "en") return en;
+        int i = Array.IndexOf(Teksty.Codes, Lang);
+        return i >= 0 && Teksty.More.TryGetValue(pl, out var t) ? t[i] : en;
+    }
     private static readonly Dictionary<string, (string pl, string en)> T = new()
     {
         ["title"] = ("Menedżer aplikacji Paker", "Paker App Manager"),
@@ -357,11 +390,13 @@ public static class L
         ["webOnlyStatus"] = ("Działa w przeglądarce · bez instalacji", "Runs in the browser · no installation"),
         ["gameStatus"] = ("Gra w przeglądarce · bez instalacji", "Plays in the browser · no installation"),
         ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
+        ["language"] = ("Język", "Language"),
+        ["langAuto"] = ("Język systemu", "System language"),
     };
     public static string S(string key, params object[] a)
     {
         var (pl, en) = T.TryGetValue(key, out var v) ? v : (key, key);
-        var s = Lang == "pl" ? pl : en;
+        var s = Pick(pl, en);
         return a.Length == 0 ? s : string.Format(s, a);
     }
 }

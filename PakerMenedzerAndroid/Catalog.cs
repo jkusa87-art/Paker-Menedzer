@@ -33,7 +33,9 @@ public sealed class AppEntry
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("android")] public AndroidInfo? Android { get; set; }
 
-    [JsonIgnore] public string Title => L.Lang == "pl" || NameEn == null ? Name : NameEn;
+    /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
+    [JsonPropertyName("names")] public Dictionary<string, string>? Names { get; set; }
+    [JsonIgnore] public string Title => Names is { Count: > 0 } ? Text(Names) : L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonIgnore] public string ReleaseRepo => Android?.Repo is { Length: > 0 } r ? r : Repo;
     /// <summary>Pozycja widoczna na Androidzie: gra, program w przeglądarce albo aplikacja na Androida.</summary>
     [JsonIgnore] public bool Visible => Game != null || WebOnly || Android != null || !string.IsNullOrEmpty(Web);
@@ -125,9 +127,39 @@ public static class CatalogStore
 }
 
 /// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>
+/// <summary>Teksty interfejsu w 14 językach: wybrany w programie, inaczej systemowy, a gdy go nie ma – angielski.</summary>
 public static class L
 {
-    public static string Lang { get; } = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl" ? "pl" : "en";
+    public static readonly string[] Codes = { "pl", "en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh" };
+    public static readonly Dictionary<string, string> Names = new()
+    {
+        ["pl"] = "Polski", ["en"] = "English", ["de"] = "Deutsch", ["fr"] = "Français", ["es"] = "Español", ["it"] = "Italiano", ["pt"] = "Português",
+        ["nl"] = "Nederlands", ["cs"] = "Čeština", ["sk"] = "Slovenčina", ["uk"] = "Українська", ["ru"] = "Русский", ["tr"] = "Türkçe", ["zh"] = "中文",
+    };
+    private static ISharedPreferences Prefs => Android.App.Application.Context.GetSharedPreferences("settings", FileCreationMode.Private)!;
+    /// <summary>Język wybrany ręcznie (kod) albo „auto”.</summary>
+    public static string Setting
+    {
+        get => Prefs.GetString("lang", "auto") ?? "auto";
+        set { Prefs.Edit()!.PutString("lang", value)!.Apply(); Lang = Detect(value); }
+    }
+    public static string Lang { get; private set; } = Detect(Setting);
+
+    public static string Detect(string setting)
+    {
+        if (Array.IndexOf(Codes, setting) >= 0) return setting;
+        var sys = Java.Util.Locale.Default.Language ?? "";
+        return Array.IndexOf(Codes, sys) >= 0 ? sys : "en";
+    }
+
+    /// <summary>Tekst w bieżącym języku: polski, angielski albo tłumaczenie z <see cref="Teksty"/> (gdy brak – angielski).</summary>
+    public static string Pick(string pl, string en)
+    {
+        if (Lang == "pl") return pl;
+        if (Lang == "en") return en;
+        int i = Array.IndexOf(Teksty.Codes, Lang);
+        return i >= 0 && Teksty.More.TryGetValue(pl, out var t) ? t[i] : en;
+    }
 
     private static readonly Dictionary<string, (string pl, string en)> T = new()
     {
@@ -181,12 +213,14 @@ public static class L
         ["fbGitHub"] = ("Zgłoś na GitHubie", "Report on GitHub"),
         ["fbNoApp"] = ("Brak aplikacji do wysłania wiadomości.", "No app to send the message."),
         ["noGame"] = ("Nie znaleziono gry.", "Game not found."),
+        ["language"] = ("Język", "Language"),
+        ["langAuto"] = ("Język systemu", "System language"),
     };
 
     public static string S(string key, params object[] a)
     {
         var (pl, en) = T.TryGetValue(key, out var v) ? v : (key, key);
-        var s = Lang == "pl" ? pl : en;
+        var s = Pick(pl, en);
         return a.Length == 0 ? s : string.Format(s, a);
     }
 }

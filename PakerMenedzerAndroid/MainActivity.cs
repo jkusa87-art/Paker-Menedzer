@@ -11,7 +11,7 @@ using Uri = Android.Net.Uri;
 
 namespace PakerMenedzer.Droid;
 
-[Activity(Label = "Menedżer Paker", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask, Theme = "@style/PakerTheme",
+[Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask, Theme = "@style/PakerTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
                            ConfigChanges.UiMode | ConfigChanges.Density)]
@@ -114,16 +114,37 @@ public class MainActivity : Activity
         var menu = m.Menu!;
         menu.Add(0, 1, 0, L.S("feedback"));
         menu.Add(0, 2, 1, L.S("website"));
-        menu.Add(0, 4, 2, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
+        menu.Add(0, 3, 2, L.S("language") + ": " + (L.Setting == "auto" ? L.S("langAuto") : L.Names[L.Lang]));
+        menu.Add(0, 4, 3, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
         m.MenuItemClick += (_, e) =>
         {
             switch (e.Item!.ItemId)
             {
                 case 1: Feedback(); break;
                 case 2: OpenUrl("https://jkusa87-art.github.io/"); break;
+                case 3: ChooseLanguage(); break;
             }
         };
         m.Show();
+    }
+
+    /// <summary>Wybór języka: „Język systemu” albo jeden z 14; po zmianie ekran buduje się od nowa.</summary>
+    private void ChooseLanguage()
+    {
+        var codes = new List<string> { "auto" };
+        codes.AddRange(L.Codes);
+        var labels = codes.Select(c => c == "auto" ? L.S("langAuto") : L.Names[c]).ToArray();
+        new AlertDialog.Builder(this)!
+            .SetTitle(L.S("language"))!
+            .SetSingleChoiceItems(labels, Math.Max(0, codes.IndexOf(L.Setting)), (d, e) =>
+            {
+                var old = L.Lang;
+                L.Setting = codes[e.Which];
+                (d as IDialogInterface)?.Dismiss();
+                if (L.Lang != old) Recreate();
+            })!
+            .SetNegativeButton(L.S("cancel"), (_, _) => { })!
+            .Show();
     }
 
     // ───────── dane ─────────
@@ -184,7 +205,7 @@ public class MainActivity : Activity
             {
                 var id = c.Id;
                 var on = _tab == id;
-                var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
+                var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.TryGetValue("en", out n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
                 var t = Ui.Label(this, name, 15, on ? Color.White : Ui.Ink, on);
                 t.Gravity = GravityFlags.Center;
                 t.SetPadding(Ui.Dp(this, 8), Ui.Dp(this, 10), Ui.Dp(this, 8), Ui.Dp(this, 10));

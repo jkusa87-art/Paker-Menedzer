@@ -23,6 +23,8 @@ internal static class PakerAds
         ("hardcheck", "HardCheck by Paker", "sprawdzi sprzęt przed zakupem", "checks hardware before you buy"),
     };
 
+    private static readonly Dictionary<string, string> See = new() { ["pl"] = "Zobacz", ["en"] = "Open", ["de"] = "Ansehen", ["fr"] = "Voir", ["es"] = "Ver", ["it"] = "Vedi", ["pt"] = "Ver", ["nl"] = "Bekijken", ["cs"] = "Zobrazit", ["sk"] = "Zobraziť", ["uk"] = "Переглянути", ["ru"] = "Открыть", ["tr"] = "Gör", ["zh"] = "查看" };
+
     /// <summary>Pasek na dół ekranu. W wydaniu ze Sklepu Play widać tylko pozycje z adresem w Sklepie.</summary>
     public static View Create(Activity a, string me)
     {
@@ -31,7 +33,7 @@ internal static class PakerAds
         prefs.Edit()!.PutInt("turn", (turn + 1) % 1000)!.Apply();
         var dir = System.IO.Path.Combine(a.FilesDir!.AbsolutePath, "paker-banners");
         int Dp(int v) => (int)(v * a.Resources!.DisplayMetrics!.Density);
-        bool pl = Java.Util.Locale.Default.Language == "pl";
+        string lang = L.Lang;
         var url = PakerFeed.Site;
 
         var bar = new LinearLayout(a) { Orientation = Orientation.Horizontal };
@@ -59,8 +61,8 @@ internal static class PakerAds
 #else
             url = item.Url;
 #endif
-            var text = pl ? item.Pl : item.En;
-            bar.ContentDescription = $"{item.Title} – {text}";
+            var text = item.TextFor(lang);
+            bar.ContentDescription = $"{item.TitleFor(lang)} – {text}";
             bar.RemoveAllViews();
 
             var picture = Decode(PakerFeed.CachedFile(dir, item.Image));
@@ -91,14 +93,14 @@ internal static class PakerAds
                 t.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
                 return t;
             }
-            var title = Label(item.Title);
+            var title = Label(item.TitleFor(lang));
             title.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
             bar.AddView(title);
             var tagline = Label(text);
             tagline.Alpha = 0.7f;
             tagline.SetPadding(Dp(8), 0, Dp(8), 0);
             bar.AddView(tagline, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-            var open = Label(pl ? "Zobacz" : "Open");
+            var open = Label(See.TryGetValue(lang, out var see) ? see : "Open");
             open.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
             open.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
             var round = new GradientDrawable();

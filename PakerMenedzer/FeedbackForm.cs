@@ -30,7 +30,7 @@ public sealed class FeedbackForm : Form
     private readonly TextBox txtPreview = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, Height = 150, BackColor = Color.FromArgb(250, 249, 247) };
     private readonly Button btnGmail = new(), btnGh = new(), btnCancel = new();
 
-    private static string T(string pl, string en) => L.Lang == "pl" ? pl : en;
+    private static string T(string pl, string en) => L.Pick(pl, en);
 
     public FeedbackForm(List<(string Name, string Repo)> targets, string diag, string status, Bitmap? shot)
     {

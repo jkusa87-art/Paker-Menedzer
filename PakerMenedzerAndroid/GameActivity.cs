@@ -10,7 +10,7 @@ using Uri = Android.Net.Uri;
 namespace PakerMenedzer.Droid;
 
 /// <summary>Gry z zakładki „Rozrywka” – ta sama strona co na jkusa87-art.github.io/gry, ale z kopii wbudowanej w aplikację (działa bez internetu).</summary>
-[Activity(Label = "Gry by Paker", Exported = true, Theme = "@style/GameTheme",
+[Activity(Label = "@string/games_name", Exported = true, Theme = "@style/GameTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
                            ConfigChanges.UiMode | ConfigChanges.Density)]
