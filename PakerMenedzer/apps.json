@@ -404,14 +404,14 @@
     },
     {
       "id": "battery-info",
-      "name": "Battery Info by Paker",
+      "name": "Battery & Power Info by Paker",
       "tagline": {
         "pl": "zbada każdą baterię",
         "en": "checks every battery"
       },
       "description": {
-        "pl": "Prąd ładowania i poboru, moc, napięcie, zdrowie, cykle i pojemność baterii laptopa. Działa też na Androidzie.",
-        "en": "Charge and discharge current, power, voltage, health, cycles and capacity of your laptop battery. Also on Android."
+        "pl": "Prąd ładowania i poboru, moc, napięcie, zdrowie, cykle i pojemność baterii laptopa, a bez baterii – pobór mocy, zużycie i koszt prądu. Działa też na Androidzie.",
+        "en": "Charge and discharge current, power, voltage, health, cycles and capacity of your laptop battery; on a PC without one – power draw, energy use and cost. Also on Android."
       },
       "repo": "jkusa87-art/Battery-Info-by-Paker",
       "asset": "BatteryInfo-Windows.exe",
@@ -426,8 +426,8 @@
         "asset": "BatteryInfo-Android.apk"
       },
       "about": {
-        "pl": "Darmowy zamiennik BatteryInfo i Ampere: prąd ładowania i poboru w mA, moc w W, napięcie, poziom, zdrowie i zużycie baterii, liczba cykli, pojemność, temperatura oraz wykres na żywo. Działa na laptopie z Windows i na telefonie z Androidem. Nic nie jest wysyłane z Twojego urządzenia.",
-        "en": "A free alternative to BatteryInfo and Ampere: charge and discharge current in mA, power in W, voltage, level, battery health and wear, cycle count, capacity, temperature and a live graph. Works on Windows laptops and Android phones. Nothing leaves your device."
+        "pl": "Darmowy zamiennik BatteryInfo i Ampere: prąd ładowania i poboru w mA, moc w W, napięcie, poziom, zdrowie i zużycie baterii, liczba cykli, pojemność, temperatura oraz wykres na żywo. Na komputerze bez baterii pokazuje pobór mocy, zużycie i koszt prądu. Działa na laptopie z Windows i na telefonie z Androidem. Nic nie jest wysyłane z Twojego urządzenia.",
+        "en": "A free alternative to BatteryInfo and Ampere: charge and discharge current in mA, power in W, voltage, level, battery health and wear, cycle count, capacity, temperature and a live graph. On a PC without a battery it shows power draw, energy use and cost. Works on Windows laptops and Android phones. Nothing leaves your device."
       },
       "platforms": {
         "pl": "Windows 10 / 11 · Android · Linux",
