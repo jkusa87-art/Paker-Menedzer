@@ -554,7 +554,7 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerScan",
       "exe": "Scan by Paker.exe",
-      "icon": "https://raw.githubusercontent.com/jkusa87-art/Scan-by-Paker/main/build/icon.png",
+      "icon": "https://jkusa87-art.github.io/img/scan.png",
       "page": "https://github.com/jkusa87-art/Scan-by-Paker",
       "category": "narzedzia",
       "about": {
@@ -564,7 +564,8 @@
       "platforms": {
         "pl": "Windows 10 / 11 · Linux",
         "en": "Windows 10 / 11 · Linux"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/scan-anim.webp"
     },
     {
       "id": "pasjans",
