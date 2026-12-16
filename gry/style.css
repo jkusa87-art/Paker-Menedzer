@@ -149,3 +149,6 @@ select.btn{appearance:auto}
 .catt{font-size:17px;margin:8px 2px 0;padding-bottom:4px}
 @media(max-width:600px){.menu{grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 8px}.tile{padding:10px 4px}.tile .ic{width:58px;height:58px}.tile b{font-size:13px}.tile .play{font-size:12px;padding:3px 12px}}
 @media(min-width:1000px){.menu{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.tile{padding:14px 8px}}
+/* baner tylko w menu gier – w trakcie gry nie zabiera miejsca */
+body:has(#back:not([hidden])) #paker-ad{display:none!important}
+html.paker-ad-on body:has(#back:not([hidden])){padding-bottom:0}
