@@ -6,7 +6,7 @@ ManifestDPIAware true
 !define APPNAME "Menedżer aplikacji Paker"
 !define EXE "PakerMenedzer.exe"
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "1.2.0"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\publish"
