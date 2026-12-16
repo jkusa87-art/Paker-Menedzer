@@ -17,6 +17,10 @@ internal static class PakerFeed
     public sealed class Item
     {
         public string Id = "", Title = "", Pl = "", En = "", Url = Site, Icon = "", Image = "", Play = "";
+        /// <summary>Nazwa i hasło w 14 językach (pl, en, de…), gdy lista je podaje.</summary>
+        public Dictionary<string, string> Titles = new(), Texts = new();
+        public string TitleFor(string lang) => Titles.TryGetValue(lang, out var s) && s.Length > 0 ? s : Titles.TryGetValue("en", out s) && s.Length > 0 ? s : Title;
+        public string TextFor(string lang) => Texts.TryGetValue(lang, out var s) && s.Length > 0 ? s : lang == "pl" ? Pl : En;
     }
 
     /// <summary>Pozycje z zapisanej listy; null = listy jeszcze nie ma, pusta = baner wyłączony.</summary>
@@ -74,8 +78,17 @@ internal static class PakerFeed
             if (b.TryGetProperty("platforms", out var p) && p.ValueKind == JsonValueKind.Array
                 && !p.EnumerateArray().Any(x => x.ValueKind == JsonValueKind.String && x.GetString() == platform)) continue;
             var item = new Item { Id = id, Title = S(b, "title"), Icon = Own(S(b, "icon")), Image = Own(S(b, "image")) };
+            Dictionary<string, string> All(JsonElement e)
+            {
+                var d = new Dictionary<string, string>();
+                if (e.ValueKind == JsonValueKind.Object)
+                    foreach (var x in e.EnumerateObject()) if (x.Value.ValueKind == JsonValueKind.String) d[x.Name] = x.Value.GetString()!;
+                return d;
+            }
+            if (b.TryGetProperty("titles", out var tt)) item.Titles = All(tt);
             if (b.TryGetProperty("text", out var t))
             {
+                item.Texts = All(t);
                 item.Pl = t.ValueKind == JsonValueKind.String ? t.GetString()! : S(t, "pl");
                 item.En = t.ValueKind == JsonValueKind.String ? item.Pl : S(t, "en");
             }

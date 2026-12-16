@@ -6,7 +6,11 @@ internal static class Program
     private static void Main(string[] args)
     {
         // jedna kopia programu naraz
-        using var mutex = new Mutex(true, @"Local\PakerMenedzer", out var first);
+        // po zmianie języka nowa kopia czeka, aż poprzednia się zamknie
+        using var mutex = new Mutex(false, @"Local\PakerMenedzer");
+        bool first;
+        try { first = mutex.WaitOne(args.Contains("--restart") ? 15000 : 0); }
+        catch (AbandonedMutexException) { first = true; }
         if (!first) return;
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm(afterSelfUpdate: args.Contains("--updated")));

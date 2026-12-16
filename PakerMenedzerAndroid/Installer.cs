@@ -81,7 +81,7 @@ public static class Installer
             if (!Convert.ToHexString(await SHA256.HashDataAsync(fs, ct)).Equals(apk.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 file.Delete();
-                throw new IOException("Suma kontrolna się nie zgadza – plik jest uszkodzony.");
+                throw new IOException(L.Pick("Suma kontrolna się nie zgadza – plik jest uszkodzony.", "Checksum mismatch – the file is damaged."));
             }
         }
 
@@ -148,7 +148,7 @@ public class InstallResultReceiver : BroadcastReceiver
         else if (status != PackageInstallStatus.Success && status != PackageInstallStatus.FailureAborted)
         {
             var msg = intent.GetStringExtra(PackageInstaller.ExtraStatusMessage) ?? status.ToString();
-            Android.Widget.Toast.MakeText(context, "Instalacja nie powiodła się: " + msg, Android.Widget.ToastLength.Long)?.Show();
+            Android.Widget.Toast.MakeText(context, L.Pick("Instalacja nie powiodła się: ", "Installation failed: ") + msg, Android.Widget.ToastLength.Long)?.Show();
         }
     }
 }
