@@ -103,6 +103,7 @@ public sealed class MainForm : Form
         list.Padding = new Padding(16, 4, 16, 8);
         list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
+        PakerAds.Attach(this, "menedzer"); // baner z programami Paker
         Shown += async (_, _) => await StartAsync();
     }
 
