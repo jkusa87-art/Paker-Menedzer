@@ -6,6 +6,8 @@ name: Wydanie
 on:
   release:
     types: [published]
+  push:
+    branches: ['wydaj-*']
   workflow_dispatch:
     inputs:
       tag:
@@ -24,11 +26,12 @@ jobs:
         run: |
           T="${{ github.event.release.tag_name }}"
           if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
+          if [ -z "$T" ]; then T="${GITHUB_REF_NAME#wydaj-}"; fi
           echo "TAG=$T" >> "$GITHUB_ENV"
           echo "VERSION=${T#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event_name == 'push' && github.sha || env.TAG }}
       - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
         shell: bash
         run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
@@ -61,11 +64,12 @@ jobs:
         run: |
           T="${{ github.event.release.tag_name }}"
           if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
+          if [ -z "$T" ]; then T="${GITHUB_REF_NAME#wydaj-}"; fi
           echo "TAG=$T" >> "$GITHUB_ENV"
           echo "VERSION=${T#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event_name == 'push' && github.sha || env.TAG }}
       - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
         shell: bash
         run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
