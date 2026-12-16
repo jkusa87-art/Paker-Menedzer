@@ -309,7 +309,8 @@
     },
     {
       "id": "qr",
-      "name": "QR by Paker",
+      "name": "QR Skaner i Generator by Paker",
+      "nameEn": "QR Scanner and Generator by Paker",
       "tagline": {
         "pl": "zeskanuje i zrobi każdy kod",
         "en": "scans and makes every code"
