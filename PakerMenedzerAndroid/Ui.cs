@@ -10,13 +10,24 @@ namespace PakerMenedzer.Droid;
 /// <summary>Kolory i drobne pomocniki do budowania interfejsu w kodzie (bez plików układu).</summary>
 internal static class Ui
 {
-    public static readonly Color Bg = Color.ParseColor("#F6F1E7");
-    public static readonly Color Card = Color.White;
-    public static readonly Color Ink = Color.ParseColor("#2B2B30");
-    public static readonly Color Muted = Color.ParseColor("#6B6B73");
-    public static readonly Color Accent = Color.ParseColor("#E8751A");
-    public static readonly Color Line = Color.ParseColor("#E3DCCD");
-    public static readonly Color Good = Color.ParseColor("#2E7D32");
+    public static Color Bg = Color.ParseColor("#F6F1E7");
+    public static Color Card = Color.White;
+    public static Color Ink = Color.ParseColor("#2B2B30");
+    public static Color Muted = Color.ParseColor("#6B6B73");
+    public static Color Accent = Color.ParseColor("#E8751A");
+    public static Color Line = Color.ParseColor("#E3DCCD");
+    public static Color Good = Color.ParseColor("#2E7D32");
+
+    /// <summary>Ustawia paletę jasną albo ciemną (przed zbudowaniem ekranu).</summary>
+    public static void Init(bool dark)
+    {
+        Bg = Color.ParseColor(dark ? "#17171A" : "#F6F1E7");
+        Card = Color.ParseColor(dark ? "#242428" : "#FFFFFF");
+        Ink = Color.ParseColor(dark ? "#ECECEF" : "#2B2B30");
+        Muted = Color.ParseColor(dark ? "#A5A5AD" : "#6B6B73");
+        Line = Color.ParseColor(dark ? "#3A3A40" : "#E3DCCD");
+        Good = Color.ParseColor(dark ? "#66BB6A" : "#2E7D32");
+    }
 
     public static int Dp(Context c, float v) => (int)TypedValue.ApplyDimension(ComplexUnitType.Dip, v, c.Resources!.DisplayMetrics);
 
