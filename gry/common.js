@@ -65,16 +65,15 @@ function canvasBox(W, H, padButtons) {
   const box = el('div', 'cbox'), c = el('canvas'); c.width = W; c.height = H;
   const left = el('div', 'cpad l'), right = el('div', 'cpad r');
   if (padButtons && padButtons.length) {
-    const dirs = padButtons.filter(b => PAD_DIRS[b.textContent]), acts = padButtons.filter(b => !PAD_DIRS[b.textContent]);
-    const lr = dirs.every(b => b.textContent === '◀' || b.textContent === '▶');
-    if (lr && !acts.length) dirs.forEach(b => (b.textContent === '◀' ? left : right).append(b)); // tylko lewo/prawo: po jednym na kciuk
-    else if (lr) { left.append(...dirs.sort((a, b) => (a.textContent === '▶') - (b.textContent === '▶'))); right.append(...acts); }
-    else {
-      left.classList.add('cross');
-      dirs.forEach(b => { const [x, y] = PAD_DIRS[b.textContent]; b.style.gridColumn = x; b.style.gridRow = y; left.append(b); });
-      right.append(...acts);
-    }
-    acts.forEach(b => b.classList.add('act'));
+    // ten sam układ w każdej grze: pełny krzyżak + 2 przyciski akcji; nieużywane są wyszarzone
+    const off = label => { const b = el('button', 'btn pad off', label); b.disabled = true; b.tabIndex = -1; return b; };
+    const byDir = {}; padButtons.forEach(b => { if (PAD_DIRS[b.textContent]) byDir[b.textContent] = b; });
+    const acts = padButtons.filter(b => !PAD_DIRS[b.textContent]);
+    left.classList.add('cross');
+    Object.entries(PAD_DIRS).forEach(([d, [x, y]]) => { const b = byDir[d] || off(d); b.style.gridColumn = x; b.style.gridRow = y; left.append(b); });
+    while (acts.length < 2) acts.push(off(''));
+    right.classList.add('acts');
+    acts.forEach((b, i) => { b.classList.add('act'); if (i < 2) { b.style.gridColumn = i ? 1 : 2; b.style.gridRow = i ? 1 : 2; } right.append(b); });
     box.classList.add('pads');
     box.append(left, c, right);
   } else box.append(c);
