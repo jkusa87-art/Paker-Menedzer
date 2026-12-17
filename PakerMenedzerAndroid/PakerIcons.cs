@@ -1,4 +1,5 @@
 using Android.Graphics;
+using Path = Android.Graphics.Path;
 
 namespace PakerMenedzer.Droid;
 
