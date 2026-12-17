@@ -113,8 +113,22 @@ public sealed class MainForm : Form
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
             Close();
         };
+        var gearBtn = new PakerRoundButton(36) { Margin = new Padding(8, 0, 0, 6), Picture = PakerFlags.GearIcon(64, Ink), AccessibleName = L.Pick("Ustawienia", "Settings") };
+        tips.SetToolTip(gearBtn, L.Pick("Ustawienia", "Settings"));
+        gearBtn.Click += (_, _) =>
+        {
+            var gmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink };
+            var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
+            gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
+            gmenu.Items.Add(gauto);
+            var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
+            gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://jkusa87-art.github.io/") { UseShellExecute = true }); } catch { } };
+            gmenu.Items.Add(gsite);
+            gmenu.Closed += (_, _) => BeginInvoke(new Action(gmenu.Dispose));
+            gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
+        };
         var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
-        btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn);
+        btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn); btns.Controls.Add(gearBtn);
         var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         site.Anchor = AnchorStyles.Right;
         side.Controls.Add(btns); side.Controls.Add(site);
