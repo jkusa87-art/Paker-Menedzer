@@ -220,6 +220,18 @@ public static class Registry2
         get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("AutoUpdate") is not int v || v != 0;
         set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("AutoUpdate", value ? 1 : 0, RegistryValueKind.DWord); }
     }
+    /// <summary>Motyw: „auto” (jak w systemie), „light” albo „dark”.</summary>
+    public static string Theme
+    {
+        get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("Theme") as string ?? "auto";
+        set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("Theme", value); }
+    }
+    /// <summary>Czy w systemie włączono ciemny tryb aplikacji.</summary>
+    public static bool SystemDark()
+    {
+        try { return Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")?.GetValue("AppsUseLightTheme") is int v && v == 0; }
+        catch { return false; }
+    }
     /// <summary>Język interfejsu: kod (pl, en, de…) albo „auto” = język systemu.</summary>
     public static string Language
     {
