@@ -10,6 +10,12 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 
 **Pobierz:** [Paker-Menedzer-Windows.exe](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) · strona: https://jkusa87-art.github.io/
 
+## Multimedia
+
+Zakładka „Multimedia” to programy do filmów i muzyki. Pierwszy z nich to **Wideo by Paker** – YouTube w oknie Paker
+(oficjalny odtwarzacz, wyszukiwanie, a po zalogowaniu na konto Google subskrypcje, playlisty i polubione):
+https://jkusa87-art.github.io/wideo/
+
 ## Rozrywka
 
 Zakładka „Rozrywka” to klasyczne gry do zabicia czasu: Pasjans, Pająk, FreeCell, Saper, Kierki, Piramida, TriPeaks, Sudoku i Mahjong. Uruchamiają się
