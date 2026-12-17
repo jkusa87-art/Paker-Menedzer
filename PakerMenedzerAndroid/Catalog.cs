@@ -191,6 +191,7 @@ public static class L
         ["game"] = ("Gra · działa bez internetu", "Game · works offline"),
         ["androidAndWeb"] = ("Także w przeglądarce", "Also in the browser"),
         ["downloading"] = ("Pobieranie {0}", "Downloading {0}"),
+        ["installingN"] = ("Instalowanie {0}… ({1}/{2})", "Installing {0}… ({1}/{2})"),
         ["cancel"] = ("Anuluj", "Cancel"),
         ["later"] = ("Później", "Later"),
         ["ok"] = ("OK", "OK"),

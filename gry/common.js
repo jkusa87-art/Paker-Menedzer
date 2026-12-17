@@ -58,14 +58,36 @@ function onKeys(fn) {
   const h = e => { if (!$('#modal').hidden || e.ctrlKey || e.metaKey || e.altKey) return; const r = fn(e); if (r !== false && (e.key.startsWith('Arrow') || e.key === ' ')) e.preventDefault(); };
   addEventListener('keydown', h); return () => removeEventListener('keydown', h);
 }
-// płótno dopasowane do okna; „pad” to rząd przycisków pod planszą (sterowanie dotykiem)
+// płótno dopasowane do okna; przyciski dotykowe jak na padzie: kierunki (krzyżak) po lewej, akcje po prawej –
+// pod planszą, a gdy ekran jest szeroki (np. telefon poziomo), po bokach planszy – tak, by grać dwoma kciukami
+const PAD_DIRS = { '▲': [2, 1], '◀': [1, 2], '▶': [3, 2], '▼': [2, 3] };
 function canvasBox(W, H, padButtons) {
-  const box = el('div', 'cbox'), c = el('canvas'); c.width = W; c.height = H; box.append(c);
-  const pad = el('div', 'cpad'); if (padButtons) padButtons.forEach(b => pad.append(b));
-  if (padButtons) box.append(pad);
+  const box = el('div', 'cbox'), c = el('canvas'); c.width = W; c.height = H;
+  const left = el('div', 'cpad l'), right = el('div', 'cpad r');
+  if (padButtons && padButtons.length) {
+    const dirs = padButtons.filter(b => PAD_DIRS[b.textContent]), acts = padButtons.filter(b => !PAD_DIRS[b.textContent]);
+    const lr = dirs.every(b => b.textContent === '◀' || b.textContent === '▶');
+    if (lr && !acts.length) dirs.forEach(b => (b.textContent === '◀' ? left : right).append(b)); // tylko lewo/prawo: po jednym na kciuk
+    else if (lr) { left.append(...dirs.sort((a, b) => (a.textContent === '▶') - (b.textContent === '▶'))); right.append(...acts); }
+    else {
+      left.classList.add('cross');
+      dirs.forEach(b => { const [x, y] = PAD_DIRS[b.textContent]; b.style.gridColumn = x; b.style.gridRow = y; left.append(b); });
+      right.append(...acts);
+    }
+    acts.forEach(b => b.classList.add('act'));
+    box.classList.add('pads');
+    box.append(left, c, right);
+  } else box.append(c);
   main.textContent = ''; main.append(box);
   const fit = () => {
-    const k = Math.min((main.clientWidth - 16) / W, (main.clientHeight - 24 - (padButtons ? pad.offsetHeight + 8 : 0)) / H);
+    const cw = main.clientWidth - 16, ch = main.clientHeight - 24;
+    let k;
+    if (box.classList.contains('pads')) {
+      const ph = Math.max(left.offsetHeight, right.offsetHeight), pw = left.offsetWidth + right.offsetWidth;
+      const kBelow = Math.min(cw / W, (ch - ph - 12) / H), kSide = Math.min((cw - pw - 32) / W, ch / H);
+      box.classList.toggle('side', kSide > kBelow);
+      k = Math.max(kBelow, kSide);
+    } else k = Math.min(cw / W, ch / H);
     c.style.width = Math.floor(W * k) + 'px'; c.style.height = Math.floor(H * k) + 'px';
   };
   fit();

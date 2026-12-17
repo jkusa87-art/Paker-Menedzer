@@ -61,11 +61,13 @@ public static class Installer
     public static void OpenInstallPermission(Activity a) =>
         a.StartActivity(new Intent(Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + a.PackageName)));
 
-    /// <summary>Pobiera plik .apk z wydania i otwiera systemowy instalator. Zwraca false, gdy wydanie nie ma pliku .apk.</summary>
-    public static async Task<bool> DownloadAndInstallAsync(Activity a, string repo, string? asset, string title, Action<int, string> progress, CancellationToken ct)
+    /// <summary>Pobiera plik .apk z wydania i otwiera systemowy instalator. Zwraca null, gdy wydanie nie ma pliku .apk;
+    /// w przeciwnym razie zadanie, które kończy się dopiero po zakończeniu instalacji (true = zainstalowano),
+    /// albo – przy zwykłym otwarciu pliku, gdy instalator sesyjny zawiódł – zadanie już zakończone (wynik nieznany).</summary>
+    public static async Task<Task<bool>?> DownloadAndInstallAsync(Activity a, string repo, string? asset, string title, Action<int, string> progress, CancellationToken ct)
     {
         var apk = await Net.FindApkAsync(repo, asset, ct);
-        if (apk == null) return false;
+        if (apk == null) return null;
 
         var dir = new Java.IO.File(a.CacheDir, "update");
         dir.Mkdirs();
@@ -87,23 +89,30 @@ public static class Installer
 
         // Instalator sesyjny: Android nie traktuje takiej aplikacji jak pobranej z internetu, wiec nie blokuje jej SMS-ow i polaczen
         // ("ustawienia z ograniczeniami"). Gdy sie nie uda, wracamy do zwyklego otwarcia pliku.
-        if (TrySessionInstall(a, file)) return true;
+        var done = TrySessionInstall(a, file);
+        if (done != null) return done;
 
         var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);
         var install = new Intent(Intent.ActionView);
         install.SetDataAndType(uri, "application/vnd.android.package-archive");
         install.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
         a.StartActivity(install);
-        return true;
+        return Task.FromResult(true);
     }
 
-    private static bool TrySessionInstall(Activity a, Java.IO.File file)
+    /// <summary>Instalacje sesyjne w toku: id sesji → wynik (true = zainstalowano, false = anulowano lub błąd).</summary>
+    internal static readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource<bool>> Pending = new();
+
+    private static Task<bool>? TrySessionInstall(Activity a, Java.IO.File file)
     {
+        int id = -1;
         try
         {
             var pi = a.PackageManager!.PackageInstaller;
             var prm = new PackageInstaller.SessionParams(PackageInstallMode.FullInstall);
-            var id = pi.CreateSession(prm);
+            id = pi.CreateSession(prm);
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Pending[id] = tcs;
             using (var session = pi.OpenSession(id))
             {
                 using (var input = File.OpenRead(file.AbsolutePath))
@@ -118,9 +127,13 @@ public static class Installer
                 var pending = PendingIntent.GetBroadcast(a, id, cb, flags)!;
                 session.Commit(pending.IntentSender!);
             }
-            return true;
+            return tcs.Task;
         }
-        catch { return false; }
+        catch
+        {
+            if (id >= 0) Pending.TryRemove(id, out _);
+            return null;
+        }
     }
 
     private static string Sanitize(string s)
@@ -138,6 +151,9 @@ public class InstallResultReceiver : BroadcastReceiver
     {
         if (context == null || intent == null) return;
         var status = (PackageInstallStatus)intent.GetIntExtra(PackageInstaller.ExtraStatus, -1);
+        var session = intent.GetIntExtra(PackageInstaller.ExtraSessionId, -1);
+        if (status != PackageInstallStatus.PendingUserAction && Installer.Pending.TryRemove(session, out var tcs))
+            tcs.TrySetResult(status == PackageInstallStatus.Success);
         if (status == PackageInstallStatus.PendingUserAction)
         {
 #pragma warning disable CA1422
