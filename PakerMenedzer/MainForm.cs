@@ -76,43 +76,48 @@ public sealed class MainForm : Form
         titles.Controls.Add(new Label { Text = L.S("subtitle") + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
         var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Accent };
         site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
-        // wybór języka: „Język systemu” albo jeden z 14; zmiana uruchamia Menedżera ponownie
-        var langBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right, BackColor = Surface, ForeColor = Ink };
-        var langCodes = new List<string> { "auto" };
-        langBox.Items.Add(L.S("langAuto"));
-        foreach (var c in L.Codes) { langCodes.Add(c); langBox.Items.Add(L.Names[c]); }
-        langBox.SelectedIndex = Math.Max(0, langCodes.IndexOf(L.Setting));
-        langBox.AccessibleName = L.S("language");
-        langBox.SelectedIndexChanged += (_, _) =>
+        // wybór języka i motywu: dwa małe okrągłe przyciski (flaga języka, ikona motywu); zmiana uruchamia Menedżera ponownie
+        var tips = new ToolTip();
+        var langBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 8, 6), Picture = PakerFlags.Circle(L.Lang, 64, Muted, Ink), AccessibleName = L.S("language") };
+        tips.SetToolTip(langBtn, L.S("language") + ": " + L.Names[L.Lang]);
+        langBtn.Click += (_, _) =>
         {
-            var code = langCodes[langBox.SelectedIndex];
-            if (code == L.Setting) return;
-            if (busy) { SetStatus(L.S("busy")); langBox.SelectedIndex = Math.Max(0, langCodes.IndexOf(L.Setting)); return; }
-            Registry2.Language = code;
-            if (L.Detect(code) == L.Lang) return;
-            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
-            Close();
+            var fmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink, ShowImageMargin = true, ImageScalingSize = new Size(22, 22) };
+            var fcodes = new List<string> { "auto" }; fcodes.AddRange(L.Codes);
+            foreach (var fcode in fcodes)
+            {
+                var fc = fcode;
+                var fitem = new ToolStripMenuItem(fc == "auto" ? L.S("langAuto") : L.Names[fc], PakerFlags.Circle(fc == "auto" ? "auto" : fc, 44, Muted, Ink)) { BackColor = Surface, ForeColor = Ink, Checked = fc == L.Setting };
+                fitem.Click += (_, _) =>
+                {
+                    if (fc == L.Setting) return;
+                    if (busy) { SetStatus(L.S("busy")); return; }
+                    Registry2.Language = fc;
+                    if (L.Detect(fc) == L.Lang) return;
+                    try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
+                    Close();
+                };
+                fmenu.Items.Add(fitem);
+            }
+            fmenu.Closed += (_, _) => BeginInvoke(new Action(fmenu.Dispose));
+            fmenu.Show(langBtn, new Point(0, langBtn.Height));
         };
-        // wybór motywu: jak w systemie / jasny / ciemny; zmiana uruchamia Menedżera ponownie
         var themeCodes = new[] { "auto", "light", "dark" };
-        var themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right, BackColor = Surface, ForeColor = Ink };
-        themeBox.Items.Add(L.Pick("Motyw: jak w systemie", "Theme: follow system"));
-        themeBox.Items.Add(L.Pick("Motyw: jasny", "Theme: light"));
-        themeBox.Items.Add(L.Pick("Motyw: ciemny", "Theme: dark"));
-        themeBox.SelectedIndex = Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme));
-        themeBox.AccessibleName = L.Pick("Motyw", "Theme");
-        themeBox.SelectedIndexChanged += (_, _) =>
+        var themeBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 0, 6), Picture = PakerFlags.ThemeIcon(Registry2.Theme, 64, Ink), AccessibleName = L.Pick("Motyw", "Theme") };
+        tips.SetToolTip(themeBtn, Registry2.Theme == "light" ? L.Pick("Motyw: jasny", "Theme: light") : Registry2.Theme == "dark" ? L.Pick("Motyw: ciemny", "Theme: dark") : L.Pick("Motyw: jak w systemie", "Theme: follow system"));
+        themeBtn.Click += (_, _) =>
         {
-            var code = themeCodes[themeBox.SelectedIndex];
-            if (code == Registry2.Theme) return;
-            if (busy) { SetStatus(L.S("busy")); themeBox.SelectedIndex = Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme)); return; }
+            if (busy) { SetStatus(L.S("busy")); return; }
+            var code = themeCodes[(Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme)) + 1) % themeCodes.Length];
             Registry2.Theme = code;
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
             Close();
         };
+        var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn);
         var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         site.Anchor = AnchorStyles.Right;
-        side.Controls.Add(langBox); side.Controls.Add(themeBox); side.Controls.Add(site);
+        side.Controls.Add(btns); side.Controls.Add(site);
         head.Controls.Add(logo, 0, 0); head.Controls.Add(titles, 1, 0); head.Controls.Add(side, 2, 0);
 
         // pasek: zakładki kategorii po lewej, akcje po prawej
