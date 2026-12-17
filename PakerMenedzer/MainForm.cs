@@ -10,11 +10,13 @@ namespace PakerMenedzer;
 public sealed class MainForm : Form
 {
     private static readonly Color Accent = Color.FromArgb(240, 138, 36);
-    private static readonly Color Bg = Color.FromArgb(247, 245, 242);
-    private static readonly Color Line = Color.FromArgb(230, 226, 220);
-    private static readonly Color Muted = Color.FromArgb(93, 93, 99);
-    private static readonly Color Ink = Color.FromArgb(29, 29, 31);
-    private static readonly Color Disabled = Color.FromArgb(214, 210, 204);
+    private static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
+    private static readonly Color Bg = Dark ? Color.FromArgb(24, 24, 27) : Color.FromArgb(247, 245, 242);
+    private static readonly Color Surface = Dark ? Color.FromArgb(37, 37, 41) : Color.White;
+    private static readonly Color Line = Dark ? Color.FromArgb(62, 62, 68) : Color.FromArgb(230, 226, 220);
+    private static readonly Color Muted = Dark ? Color.FromArgb(160, 160, 168) : Color.FromArgb(93, 93, 99);
+    private static readonly Color Ink = Dark ? Color.FromArgb(236, 236, 239) : Color.FromArgb(29, 29, 31);
+    private static readonly Color Disabled = Dark ? Color.FromArgb(70, 70, 76) : Color.FromArgb(214, 210, 204);
 
     private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
     private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
@@ -55,6 +57,7 @@ public sealed class MainForm : Form
         AutoScaleDimensions = new SizeF(96F, 96F);
         Font = new Font("Segoe UI", 10F);
         BackColor = Bg;
+        ForeColor = Ink;
         MinimumSize = new Size(1000, 460);
         Size = new Size(1100, 660);
         StartPosition = FormStartPosition.CenterScreen;
@@ -62,7 +65,7 @@ public sealed class MainForm : Form
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("menedzer.ico")) if (s != null) Icon = new Icon(s);
 
         // nagłówek
-        var head = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, BackColor = Color.White, Padding = new Padding(16, 12, 16, 12) };
+        var head = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3, BackColor = Surface, Padding = new Padding(16, 12, 16, 12) };
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -74,7 +77,7 @@ public sealed class MainForm : Form
         var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Accent };
         site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
         // wybór języka: „Język systemu” albo jeden z 14; zmiana uruchamia Menedżera ponownie
-        var langBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right };
+        var langBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right, BackColor = Surface, ForeColor = Ink };
         var langCodes = new List<string> { "auto" };
         langBox.Items.Add(L.S("langAuto"));
         foreach (var c in L.Codes) { langCodes.Add(c); langBox.Items.Add(L.Names[c]); }
@@ -90,9 +93,26 @@ public sealed class MainForm : Form
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
             Close();
         };
+        // wybór motywu: jak w systemie / jasny / ciemny; zmiana uruchamia Menedżera ponownie
+        var themeCodes = new[] { "auto", "light", "dark" };
+        var themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 0, 0, 6), Anchor = AnchorStyles.Right, BackColor = Surface, ForeColor = Ink };
+        themeBox.Items.Add(L.Pick("Motyw: jak w systemie", "Theme: follow system"));
+        themeBox.Items.Add(L.Pick("Motyw: jasny", "Theme: light"));
+        themeBox.Items.Add(L.Pick("Motyw: ciemny", "Theme: dark"));
+        themeBox.SelectedIndex = Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme));
+        themeBox.AccessibleName = L.Pick("Motyw", "Theme");
+        themeBox.SelectedIndexChanged += (_, _) =>
+        {
+            var code = themeCodes[themeBox.SelectedIndex];
+            if (code == Registry2.Theme) return;
+            if (busy) { SetStatus(L.S("busy")); themeBox.SelectedIndex = Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme)); return; }
+            Registry2.Theme = code;
+            try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
+            Close();
+        };
         var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         site.Anchor = AnchorStyles.Right;
-        side.Controls.Add(langBox); side.Controls.Add(site);
+        side.Controls.Add(langBox); side.Controls.Add(themeBox); side.Controls.Add(site);
         head.Controls.Add(logo, 0, 0); head.Controls.Add(titles, 1, 0); head.Controls.Add(side, 2, 0);
 
         // pasek: zakładki kategorii po lewej, akcje po prawej
@@ -135,7 +155,7 @@ public sealed class MainForm : Form
         void paint()
         {
             var on = b.Enabled;
-            b.BackColor = !on ? Disabled : primary ? Accent : Color.White;
+            b.BackColor = !on ? Disabled : primary ? Accent : Surface;
             b.ForeColor = !on ? Muted : primary ? Color.White : Ink;
             b.FlatAppearance.BorderColor = !on ? Disabled : primary ? Accent : Line;
             b.Cursor = on ? Cursors.Hand : Cursors.Default;
@@ -241,8 +261,8 @@ public sealed class MainForm : Form
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
             var sel = c.Id == currentCat;
-            b.BackColor = sel ? Ink : Color.White;
-            b.ForeColor = sel ? Color.White : Ink;
+            b.BackColor = sel ? Ink : Surface;
+            b.ForeColor = sel ? Bg : Ink;
             b.FlatAppearance.BorderColor = sel ? Ink : Line;
             b.Click += (_, _) => { currentCat = (string)b.Tag!; BuildTabs(); BuildTiles(); UpdateAllButton(); };
             tabs.Controls.Add(b);
@@ -288,7 +308,7 @@ public sealed class MainForm : Form
     private Control GameTile(Row r)
     {
         var game = r.App.Game!;
-        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Color.White, Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
+        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Surface, Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
         tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
         var icon = new PictureBox { Size = new Size(Px(64), Px(64)), SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Location = new Point((tile.Width - Px(64)) / 2, Px(12)), Cursor = Cursors.Hand };
         var name = new Label { Text = r.App.Title, AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F),
@@ -310,7 +330,7 @@ public sealed class MainForm : Form
     {
         var row = new TableLayoutPanel
         {
-            Width = RowWidth, Height = Px(92), ColumnCount = 4, RowCount = 1, BackColor = Color.White,
+            Width = RowWidth, Height = Px(92), ColumnCount = 4, RowCount = 1, BackColor = Surface,
             Margin = new Padding(0, 0, 0, Px(8)), Padding = new Padding(Px(12), Px(8), Px(12), Px(8))
         };
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(64)));
