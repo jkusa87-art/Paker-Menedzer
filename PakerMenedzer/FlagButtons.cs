@@ -113,6 +113,31 @@ public static class PakerFlags
     }
 
     /// <summary>Ikona motywu: "auto" (pół koła), "light" (słońce), "dark" (księżyc).</summary>
+    public static Bitmap GearIcon(int size, Color fg)
+    {
+        var bmp = new Bitmap(size, size);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float c = size / 2f, ro = size * 0.44f, ri = size * 0.33f;
+        using var path = new GraphicsPath(FillMode.Alternate);
+        var pts = new List<PointF>();
+        const int teeth = 8;
+        for (int i = 0; i < teeth; i++)
+        {
+            double t = i * 2 * Math.PI / teeth;
+            pts.Add(new PointF(c + (float)(ri * Math.Cos(t - 0.30)), c + (float)(ri * Math.Sin(t - 0.30))));
+            pts.Add(new PointF(c + (float)(ro * Math.Cos(t - 0.19)), c + (float)(ro * Math.Sin(t - 0.19))));
+            pts.Add(new PointF(c + (float)(ro * Math.Cos(t + 0.19)), c + (float)(ro * Math.Sin(t + 0.19))));
+            pts.Add(new PointF(c + (float)(ri * Math.Cos(t + 0.30)), c + (float)(ri * Math.Sin(t + 0.30))));
+        }
+        path.AddPolygon(pts.ToArray());
+        float rh = size * 0.15f;
+        path.AddEllipse(c - rh, c - rh, rh * 2, rh * 2);
+        using var br = new SolidBrush(fg);
+        g.FillPath(br, path);
+        return bmp;
+    }
+
     public static Bitmap ThemeIcon(string mode, int size, Color fg)
     {
         var bmp = new Bitmap(size, size);
