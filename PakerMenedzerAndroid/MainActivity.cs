@@ -37,6 +37,7 @@ public class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        Ui.Init(PakerBar.IsDark(this));
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
         BuildShell();
         _ = LoadAsync(autoSelfCheck: true);
@@ -56,6 +57,10 @@ public class MainActivity : Activity
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetBackgroundColor(Ui.Bg);
         root.SetOnApplyWindowInsetsListener(new InsetsListener());
+
+        // pasek standardu Paker w prawym górnym rogu: ustawienia, tryb, język (od prawej)
+        root.AddView(PakerBar.Build(this, ShowSettings, CycleTheme, ChooseLanguage),
+            Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 8, 12, 0, this));
 
         // zawsze na górze: sam Menedżer Paker (wersja + sprawdzanie aktualizacji)
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -103,29 +108,26 @@ public class MainActivity : Activity
         _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
         var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy) _ = LoadAsync(false); });
         _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
-        var more = Ui.Btn(this, "⋮", false, () => { });
-        more.Click += (_, _) => ShowMenu(more);
-        _actions.AddView(more, Ui.Lp(Ui.Dp(this, 44), Ui.Dp(this, 40), 0, 2, 0, 2, 0, this));
     }
 
-    private void ShowMenu(View anchor)
+    private void CycleTheme()
     {
-        var m = new PopupMenu(this, anchor);
-        var menu = m.Menu!;
-        menu.Add(0, 1, 0, L.S("feedback"));
-        menu.Add(0, 2, 1, L.S("website"));
-        menu.Add(0, 3, 2, L.S("language") + ": " + (L.Setting == "auto" ? L.S("langAuto") : L.Names[L.Lang]));
-        menu.Add(0, 4, 3, L.S("about", Installer.OwnVersionString))?.SetEnabled(false);
-        m.MenuItemClick += (_, e) =>
+        PakerBar.Theme = PakerBar.Theme switch { "auto" => "light", "light" => "dark", _ => "auto" };
+        Recreate();
+    }
+
+    private void ShowSettings()
+    {
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString) };
+        new AlertDialog.Builder(this)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
-            switch (e.Item!.ItemId)
+            switch (e.Which)
             {
-                case 1: Feedback(); break;
-                case 2: OpenUrl("https://jkusa87-art.github.io/"); break;
-                case 3: ChooseLanguage(); break;
+                case 0: Feedback(); break;
+                case 1: OpenUrl("https://jkusa87-art.github.io/"); break;
+                case 2: CycleTheme(); break;
             }
-        };
-        m.Show();
+        })!.Show();
     }
 
     /// <summary>Wybór języka: „Język systemu” albo jeden z 14; po zmianie ekran buduje się od nowa.</summary>
