@@ -1,5 +1,6 @@
 using Android.Graphics;
 using Path = Android.Graphics.Path;
+using PathOp = Android.Graphics.Path.Op;
 
 namespace PakerMenedzer.Droid;
 
@@ -103,7 +104,7 @@ internal static class PakerIcons
                 {
                     moon.AddCircle(12 * s, 12 * s, 8 * s, Path.Direction.Cw!);
                     using var cut = new Path(); cut.AddCircle(16.5f * s, 9 * s, 7.5f * s, Path.Direction.Cw!);
-                    moon.Op(cut, Path.Op.Difference!); c.DrawPath(moon, fill);
+                    moon.Op(cut, PathOp.Difference!); c.DrawPath(moon, fill);
                 }
                 break;
             default:
