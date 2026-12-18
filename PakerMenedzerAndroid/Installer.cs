@@ -164,6 +164,14 @@ public class InstallResultReceiver : BroadcastReceiver
         else if (status != PackageInstallStatus.Success && status != PackageInstallStatus.FailureAborted)
         {
             var msg = intent.GetStringExtra(PackageInstaller.ExtraStatusMessage) ?? status.ToString();
+            var pkg = intent.GetStringExtra(PackageInstaller.ExtraPackageName);
+            if ((status == PackageInstallStatus.FailureConflict || status == PackageInstallStatus.FailureIncompatible) && !string.IsNullOrEmpty(pkg))
+            {
+                // zainstalowana wersja jest podpisana innym kluczem – Android nie pozwala jej nadpisać; trzeba ją usunąć i zainstalować nową
+                Android.Widget.Toast.MakeText(context, L.Pick("Starsza wersja ma inny podpis. Usuń ją (potwierdź na następnym ekranie), potem kliknij Instaluj.", "The installed version has a different signature. Remove it (confirm on the next screen), then tap Install."), Android.Widget.ToastLength.Long)?.Show();
+                Installer.Uninstall(context, pkg);
+                return;
+            }
             Android.Widget.Toast.MakeText(context, L.Pick("Instalacja nie powiodła się: ", "Installation failed: ") + msg, Android.Widget.ToastLength.Long)?.Show();
         }
     }
