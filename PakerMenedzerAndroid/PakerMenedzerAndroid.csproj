@@ -35,4 +35,7 @@
     <AndroidAsset Include="..\PakerMenedzer\apps.json" Link="Assets\apps.json" />
     <AndroidAsset Include="..\gry\**\*" Exclude="..\gry\**\*.md" Link="Assets\gry\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+  </ItemGroup>
 </Project>

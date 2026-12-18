@@ -200,19 +200,20 @@ public sealed class MainForm : Form
 
     private async Task<bool> SelfUpdateAsync()
     {
-        var (ver, _) = await Net.LatestAsync(App.Repo);
-        if (ver == null || ver <= App.Version) return false;
+        var (ver, tag) = await Net.LatestAsync(App.Repo);
+        if (ver == null || tag == null || ver <= App.Version) return false;
+        string? file = null;
         try
         {
             SetStatus(L.S("selfUpdate", ver), 0);
-            var file = await Net.DownloadAsync($"https://github.com/{App.Repo}/releases/latest/download/{App.SelfAsset}", App.SelfAsset,
+            file = await Net.DownloadAsync(App.Repo, tag, App.SelfAsset,
                 new Progress<double>(p => SetStatus(L.S("selfUpdate", ver), p)));
             // instalator po cichu podmienia program i uruchamia go ponownie (/RUN)
             Process.Start(new ProcessStartInfo(file, "/S /RUN") { UseShellExecute = true });
             Close();
             return true;
         }
-        catch { SetStatus(""); return false; }
+        catch (Exception e) { if (file != null) Net.TryDeleteDownload(file); SetStatus(L.S("failed", App.Repo, Friendly(e))); return false; }
     }
 
     private async Task RefreshAsync()
@@ -500,16 +501,17 @@ public sealed class MainForm : Form
             {
                 if (r.Tag == null) continue;
                 int? exit = null;
+                string? file = null;
                 try
                 {
-                    var url = Net.AssetUrl(r.App, r.Tag);
                     var name = r.App.Asset.Replace("{version}", r.Tag.TrimStart('v', 'V'));
-                    var file = await Net.DownloadAsync(url, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)));
+                    file = await Net.DownloadAsync(r.App.Repo, r.Tag, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)));
                     SetStatus(L.S("installing", r.App.Name));
-                    exit = await Setup.RunAsync(file, r.App.SilentArgs);
-                    try { File.Delete(file); } catch { }
+                    exit = await Setup.RunAsync(file, "/S");
+                    if (exit != 0) throw new IOException(L.Pick("Instalator zakończył się kodem: ", "Installer exited with code: ") + exit);
                 }
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
+                finally { if (file != null) Net.TryDeleteDownload(file); }
                 r.Inst = Registry2.Find(r.App.UninstallKey);
                 // instalator skończył bez błędu, a wersja nadal starsza niż w wydaniu → nie proponuj go w kółko
                 r.BadRelease = exit == 0 && r.Inst?.Version != null && r.Latest != null && r.Latest > r.Inst.Version;

@@ -30,7 +30,6 @@ public class MainActivity : Activity
     private bool _checked, _busy;
     private string _tab = "";
     private string _note = "";
-    private TaskCompletionSource? _resume;
 
     private LinearLayout _tabs = null!, _list = null!;
     private TextView _noteView = null!;
@@ -48,8 +47,6 @@ public class MainActivity : Activity
     protected override void OnResume()
     {
         base.OnResume();
-        _resume?.TrySetResult();
-        _resume = null;
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
     }
 
@@ -413,7 +410,7 @@ public class MainActivity : Activity
     // ───────── działania ─────────
     private void OpenUrl(string url)
     {
-        try { StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
+        try { if (Paker.Security.ReleaseIntegrity.IsHttps(url)) StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
     }
 
     private void PlayGame(string game)
@@ -449,19 +446,13 @@ public class MainActivity : Activity
             .SetNegativeButton(L.S("cancel"), (_, _) => { })!
             .Show();
 
-    private Task WaitForResume()
-    {
-        _resume = new TaskCompletionSource();
-        return _resume.Task;
-    }
-
     private void Info(string title, string text) =>
         RunOnUiThread(() => new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!.Show());
 
     /// <summary>Pobiera .apk z wydania i otwiera instalator systemu; czeka, aż instalacja naprawdę się zakończy
     /// (a nie tylko na powrót do Menedżera), żeby przy „Aktualizuj wszystko” kolejna aplikacja ruszała dopiero po poprzedniej.
     /// false = nie udało się albo użytkownik anulował.</summary>
-    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string? progressNote = null)
+    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null)
     {
         if (!Installer.CanInstall(this))
         {
@@ -484,7 +475,7 @@ public class MainActivity : Activity
         dlg.Show();
         try
         {
-            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token);
+            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token);
             dlg.Dismiss();
             if (done == null)
             {
@@ -494,12 +485,8 @@ public class MainActivity : Activity
                 return false;
             }
             if (progressNote != null) SetNote(progressNote);
-            if (done.IsCompleted)
-            {
-                // zwykłe otwarcie pliku .apk – system nie zgłasza wyniku, więc czekamy na powrót do Menedżera
-                await WaitForResume();
-                return true;
-            }
+            // Przy awaryjnym otwarciu instalatora bez wyniku otrzymujemy false i zatrzymujemy kolejkę.
+            if (done.IsCompleted) return await done;
             // instalator sesyjny: czekamy na wynik (sukces / anulowanie / błąd), najdłużej 15 minut
             var finished = await Task.WhenAny(done, Task.Delay(TimeSpan.FromMinutes(15)));
             return finished == done && done.Result;
@@ -513,7 +500,7 @@ public class MainActivity : Activity
     {
         if (_busy) return;
         _busy = true; BuildActions(); Render();
-        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title); }
+        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package); }
         finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
     }
 
@@ -529,7 +516,7 @@ public class MainActivity : Activity
             for (int i = 0; i < todo.Count; i++)
             {
                 var a = todo[i];
-                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, L.S("installingN", a.Title, i + 1, todo.Count))) break;
+                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, L.S("installingN", a.Title, i + 1, todo.Count))) break;
                 RefreshInstalled(); Render();
                 await Task.Delay(600); // chwila na zamknięcie okien systemowych przed następną aplikacją
             }
@@ -551,7 +538,7 @@ public class MainActivity : Activity
             if (v == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
             if (v <= cur) { if (manual) Info(L.S("checkSelf"), L.S("selfLatest", cur.ToString(3))); return; }
             // wydanie bywa widoczne, zanim budowanie doda plik .apk – wtedy cicho czekamy na następny raz
-            var apk = await Net.FindApkAsync(OwnRepo, null);
+            var apk = await Net.FindApkAsync(OwnRepo, "Paker-Menedzer-Android.apk");
             if (apk == null) { if (manual) Info(L.S("checkSelf"), L.S("noApk")); return; }
             RunOnUiThread(() => new AlertDialog.Builder(this)!
                 .SetTitle(L.S("selfTitle", v.ToString(3)))!
@@ -567,7 +554,7 @@ public class MainActivity : Activity
     {
         if (_busy) return;
         _busy = true;
-        try { await InstallFromAsync(OwnRepo, null, L.S("title")); }
+        try { await InstallFromAsync(OwnRepo, "Paker-Menedzer-Android.apk", L.S("title"), PackageName!); }
         finally { _busy = false; }
     }
 
