@@ -23,6 +23,8 @@ public class MainActivity : Activity
     private Catalog _cat = new();
     private readonly Dictionary<string, Version?> _installed = new();
     private readonly Dictionary<string, (Version? v, string? tag)> _latest = new();
+    /// <summary>Aplikacje, których najnowsze wydanie jest już widoczne, ale plik .apk jeszcze się buduje.</summary>
+    private readonly HashSet<string> _building = new();
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy;
@@ -161,6 +163,14 @@ public class MainActivity : Activity
 
         var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
         await Task.WhenAll(apps.Select(async a => { _latest[a.Id] = await Net.LatestAsync(a.ReleaseRepo); }));
+        _building.Clear();
+        await Task.WhenAll(apps.Select(async a =>
+        {
+            if (!_latest.TryGetValue(a.Id, out var l) || l.v == null || l.tag == null) return;
+            _installed.TryGetValue(a.Id, out var inst);
+            if (inst != null && l.v <= inst) return;
+            if (!await Net.AssetReadyAsync(a.ReleaseRepo, l.tag, a.Android!.Asset)) lock (_building) _building.Add(a.Id);
+        }));
         _checked = true;
         var anyOk = apps.Any(a => _latest.TryGetValue(a.Id, out var l) && l.v != null);
         SetNote(!CatalogStore.FromWeb ? L.S("offlineList") : apps.Count > 0 && !anyOk ? L.S("noNet") : "");
@@ -180,6 +190,7 @@ public class MainActivity : Activity
         _cat.Apps.Where(a => a.Android != null && IsUpdatable(a)).ToList();
 
     private bool IsUpdatable(AppEntry a) =>
+        !_building.Contains(a.Id) &&
         _installed.TryGetValue(a.Id, out var inst) && inst != null &&
         _latest.TryGetValue(a.Id, out var l) && l.v != null && l.v > inst;
 
@@ -326,9 +337,11 @@ public class MainActivity : Activity
         if (inst != null)
         {
             if (l.v == null) return (L.S("installedOnly", inst.ToString(3)), Ui.Muted);
+            if (l.v > inst && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
             return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Accent) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
         }
         if (!_checked) return (L.S("checking"), Ui.Muted);
+        if (l.v != null && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
         return l.v != null ? (L.S("notInstalled", l.v.ToString(3)), Ui.Muted) : (L.S("notInstalledNoNet"), Ui.Muted);
     }
 
@@ -475,7 +488,7 @@ public class MainActivity : Activity
             dlg.Dismiss();
             if (done == null)
             {
-                new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(L.S("noApk"))!
+                new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(L.S("noApkYet"))!
                     .SetPositiveButton(L.S("ok"), (_, _) => { })!
                     .SetNeutralButton("GitHub", (_, _) => OpenUrl($"https://github.com/{repo}/releases/latest"))!.Show();
                 return false;

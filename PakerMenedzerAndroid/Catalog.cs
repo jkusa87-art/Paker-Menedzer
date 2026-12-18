@@ -184,6 +184,8 @@ public static class L
         ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
         ["notInstalledNoNet"] = ("Nie zainstalowano", "Not installed"),
         ["noApk"] = ("Brak pliku .apk w najnowszym wydaniu", "No .apk in the latest release"),
+        ["noApkYet"] = ("Nowa wersja jest jeszcze budowana – plik .apk pojawi się za kilka minut. Spróbuj ponownie później.", "The new version is still being built – the .apk will appear in a few minutes. Please try again later."),
+        ["building"] = ("Wydanie {0} jest w trakcie budowania – spróbuj za kilka minut", "Release {0} is still being built – try again in a few minutes"),
         ["upToDate"] = ("Zainstalowano {0} · aktualna", "Installed {0} · up to date"),
         ["updateAvail"] = ("Zainstalowano {0} · dostępna {1}", "Installed {0} · {1} available"),
         ["installedOnly"] = ("Zainstalowano {0}", "Installed {0}"),
