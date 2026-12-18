@@ -165,3 +165,6 @@ select.btn{appearance:auto}
 /* baner tylko w menu gier – w trakcie gry nie zabiera miejsca */
 body:has(#back:not([hidden])) #paker-ad{display:none!important}
 html.paker-ad-on body:has(#back:not([hidden])){padding-bottom:0}
+
+.avbtn{padding:2px 6px;min-width:0;height:38px;display:inline-flex;align-items:center}.avbtn img{height:32px;width:auto}
+#modal .row .avpick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 14px}#modal .row .avpick img{height:92px;width:auto}

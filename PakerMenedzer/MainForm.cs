@@ -238,7 +238,8 @@ public sealed class MainForm : Form
             BuildTabs();
             BuildTiles();
 
-            var webOnly = rows.Where(r => r.App.NoInstall && r.App.Game == null).ToList();
+            // gry też biorą ikonę ze strony (jedno źródło); wbudowana zostaje, gdy nie ma internetu
+            var webOnly = rows.Where(r => r.App.NoInstall).ToList();
             _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));

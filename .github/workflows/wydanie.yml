@@ -35,6 +35,11 @@ jobs:
       - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
         shell: bash
         run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
+      - name: Aktualne gry i ich ikony ze strony (jedno źródło – kopia wbudowana na czas bez internetu)
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/jkusa87-art/jkusa87-art.github.io.git "$RUNNER_TEMP/strona"
+          rm -rf gry && cp -r "$RUNNER_TEMP/strona/gry" gry
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -73,6 +78,11 @@ jobs:
       - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
         shell: bash
         run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
+      - name: Aktualne gry i ich ikony ze strony (jedno źródło – kopia wbudowana na czas bez internetu)
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/jkusa87-art/jkusa87-art.github.io.git "$RUNNER_TEMP/strona"
+          rm -rf gry && cp -r "$RUNNER_TEMP/strona/gry" gry
 
       - name: Czy jest klucz do podpisu?
         id: key

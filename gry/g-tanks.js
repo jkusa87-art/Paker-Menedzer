@@ -173,6 +173,7 @@ function tanks() {
     ctx.fillStyle = col; ctx.fillRect(-2.5, -18, 5, 14); ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.arc(-1.5, -1.5, 2.2, 0, 7); ctx.fill();
     ctx.restore();
+    if (pl) drawBust(ctx, cx - 11, cy - 15, 22);
     if (t.shield > 0) { ctx.strokeStyle = '#8fdcff'; ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 10; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(cx, cy, 21, tNow * 3, tNow * 3 + 7); ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0; }
   }
   function draw() {

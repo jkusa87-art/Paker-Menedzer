@@ -104,3 +104,21 @@ function holdButton(label, fn, rep = 110) {
 }
 function best(key, val) { const b = store.get('best.' + key, 0); if (val > b) { store.set('best.' + key, val); return val; } return b; }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+/* ── wybór awatara (Paker / Wiedźma) – pasek u góry, zapamiętany; używany przez gry ze sterowaną postacią ── */
+function avRefresh() {
+  const w = store.get('avatar', 'wiedzma') === 'paker' ? 'paker' : 'wiedzma', b = $('#avBtn'); if (!b) return;
+  b.querySelector('img').src = 'img/av-' + w + '-' + (w === 'paker' ? 'idle' : 'joy') + '.png';
+  b.title = tr('Zmień postać', 'Change character');
+}
+function avatarPicker() {
+  const cur = store.get('avatar', 'wiedzma');
+  modal(tr('Wybierz postać', 'Choose your character'), tr('Gra nią w grach z postacią: platformówki, komando, miotła, bomby i inne.', 'You play as them in character games: platformers, commando, broom, bombs and more.'), [[tr('Zamknij', 'Close')]]);
+  const row = $('#modal .row');
+  [['paker', 'Paker', 'idle'], ['wiedzma', tr('Wiedźma', 'Witch'), 'joy']].forEach(([id, name, pose]) => {
+    const b = el('button', 'btn avpick' + (cur === id ? ' primary' : '')); b.innerHTML = '<img src="img/av-' + id + '-' + pose + '.png" alt=""><span>' + name + '</span>';
+    b.onclick = () => { store.set('avatar', id); $('#modal').hidden = true; avRefresh(); };
+    row.prepend(b);
+  });
+}
+$('#avBtn').onclick = avatarPicker; avRefresh();
