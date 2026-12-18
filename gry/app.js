@@ -9,7 +9,7 @@ const RUN = {
   memory: () => memory(), flow: () => flow(), mastermind: () => mastermind(),
   wisielec: () => hangman(), wordle: () => wordle(), krzyzowka: () => crossword(), wyszukiwanie: () => wordsearch(),
   waz: () => snake(), tetris: () => tetris(), breakout: () => breakout(), pong: () => pong(), invaders: () => invaders(),
-  flappy: () => flappy(), doodle: () => doodle(), tanki: () => tanks()
+  flappy: () => flappy(), doodle: () => doodle(), tanki: () => tanks(), labirynt: () => maze3d(), przygoda: () => platformer(), galaktyka: () => galaxy(), wyscig: () => racer(), komando: () => commando(), lochy: () => dungeon(), bomby: () => bomby(), wieze: () => towers(), miotla: () => broom()
 };
 const GAMES = LIST.map(g => ({ id: g.id, cat: g.cat, anim: g.anim, name: tr(g.pl, g.en), sub: tr(g.spl, g.sen), run: RUN[g.id] }));
 let current = null;

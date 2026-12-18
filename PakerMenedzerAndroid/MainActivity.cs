@@ -388,19 +388,32 @@ public class MainActivity : Activity
     {
         try
         {
-            if (a.Game != null)
+            // gra bez ikony w liście albo bez internetu – ikona z kopii wbudowanej w program
+            Bitmap? Builtin()
             {
-                using var s = Assets!.Open($"gry/img/{a.Game}.png");
-                return BitmapFactory.DecodeStream(s);
+                if (a.Game == null) return null;
+                try { using var s = Assets!.Open($"gry/img/{a.Game}.png"); return BitmapFactory.DecodeStream(s); }
+                catch { return null; }
             }
-            if (string.IsNullOrEmpty(a.Icon)) return null;
+            if (string.IsNullOrEmpty(a.Icon)) return Builtin();
+            try { return await FetchWebIcon(a) ?? Builtin(); }
+            catch { return Builtin(); }
+        }
+        catch { return null; }
+    }
+
+    private async Task<Bitmap?> FetchWebIcon(AppEntry a)
+    {
+        try
+        {
+            var icon = a.Icon!;
             var dir = new Java.IO.File(CacheDir, "icons"); dir.Mkdirs();
             // nazwa pliku zawiera wersję z adresu (?v=…), więc zmiana ikony na stronie odświeża ją także w pamięci podręcznej
-            var ver = a.Icon.Contains("?v=") ? "-" + new string(a.Icon[(a.Icon.IndexOf("?v=") + 3)..].Where(char.IsLetterOrDigit).ToArray()) : "";
+            var ver = icon.Contains("?v=") ? "-" + new string(icon[(icon.IndexOf("?v=") + 3)..].Where(char.IsLetterOrDigit).ToArray()) : "";
             var f = System.IO.Path.Combine(dir.AbsolutePath, a.Id + ver + ".png");
             if (File.Exists(f)) return BitmapFactory.DecodeFile(f);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var bytes = await Net.Http.GetByteArrayAsync(a.Icon, cts.Token);
+            var bytes = await Net.Http.GetByteArrayAsync(icon, cts.Token);
             try { File.WriteAllBytes(f, bytes); } catch { }
             return BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
         }

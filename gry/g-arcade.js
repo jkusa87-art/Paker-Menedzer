@@ -1,8 +1,21 @@
 'use strict';
 // ── gry zręcznościowe (canvas) ──
 const SP = {};
+// czarownica Paker: stopy na ok. 88% wysokości obrazka (poniżej widać szczotkę miotły)
+const WY = .88;
+// ── awatary: Paker i Wiedźma (wybór w pasku u góry, zapamiętany) ──
+const AV_POSE = { paker: { idle: 'idle', run: 'run', jump: 'jump', shoot: 'shoot', fly: 'jump', cast: 'punch', slide: 'slide' }, wiedzma: { idle: 'joy', run: 'run', jump: 'jump', shoot: 'shoot', fly: 'fly', cast: 'cast', slide: 'run' } };
+const AV_FEET = { paker: 1, wiedzma: .97 };
+const avWho = () => (store.get('avatar', 'wiedzma') === 'paker' ? 'paker' : 'wiedzma');
+function av(pose) { const w = avWho(), p = AV_POSE[w][pose] || AV_POSE[w].idle; return spr('av-' + w + '-' + p); }
+function drawWitch(ctx, x, y, h, flip, pose) {
+  const im = av(pose || 'idle'); if (!im) return false;
+  const w = h * im.width / im.height, f = pose === 'fly' ? .82 : AV_FEET[avWho()];
+  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h * f, w, h); ctx.restore(); return true;
+}
+function drawBust(ctx, x, y, w) { const im = av('idle'); if (!im) return false; const sh = im.height * .4; ctx.drawImage(im, 0, 0, im.width, sh, x, y, w, w * sh / im.width); return true; }
 function spr(n) { if (!SP[n]) { const i = new Image(); i.src = 'img/' + n + '.png'; SP[n] = i; } return SP[n].complete && SP[n].naturalWidth ? SP[n] : null; }
-['emblem', 'sp-bird', 'sp-robot', 'sp-alien0', 'sp-alien1', 'sp-alien2', 'sp-alien3'].forEach(spr);
+['emblem', 'sp-bird', 'sp-robot', 'sp-witch', 'sp-witch-bust', ...['paker-idle','paker-run','paker-jump','paker-shoot','paker-slide','paker-punch','wiedzma-fly','wiedzma-jump','wiedzma-shoot','wiedzma-run','wiedzma-cast','wiedzma-joy'].map(n => 'av-' + n), 'sp-alien0', 'sp-alien1', 'sp-alien2', 'sp-alien3'].forEach(spr);
 function arena(ctx, W, H) {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a2a32'); g.addColorStop(1, '#121216'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#f08a2416'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= W; x += 30) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); } for (let y = 0; y <= H; y += 30) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); } ctx.stroke();
@@ -299,7 +312,7 @@ function flappy() {
     const pipe = (x, y, h, cap) => { const g = ctx.createLinearGradient(x - 26, 0, x + 26, 0); g.addColorStop(0, '#1b1b21'); g.addColorStop(.5, '#3b3b45'); g.addColorStop(1, '#1b1b21'); ctx.fillStyle = g; ctx.fillRect(x - 26, y, 52, h); ctx.fillStyle = '#f08a24'; ctx.shadowColor = '#f08a24'; ctx.shadowBlur = 8; ctx.fillRect(x + 14, y, 3, h); ctx.fillStyle = '#5fd7ff'; ctx.shadowColor = '#5fd7ff'; ctx.fillRect(x - 32, cap, 64, 5); ctx.shadowBlur = 0; ctx.fillStyle = '#2a2a32'; ctx.fillRect(x - 32, cap + 5, 64, 16); };
     for (const p of pipes) { pipe(p.x, 0, p.gap, p.gap - 21); pipe(p.x, p.gap + GAP, GROUND, p.gap + GAP); }
     ctx.fillStyle = '#17171b'; ctx.fillRect(0, GROUND, W, H - GROUND); ctx.fillStyle = '#f08a24'; ctx.shadowColor = '#f08a24'; ctx.shadowBlur = 12; ctx.fillRect(0, GROUND, W, 4); ctx.shadowBlur = 0;
-    ctx.save(); ctx.translate(90, bird.y); ctx.rotate(Math.max(-.5, Math.min(1.1, bird.v / 500))); const bi = spr('sp-bird'); if (bi) { const w = 64, h = w * bi.height / bi.width; ctx.drawImage(bi, -w * .55, -h * .55, w, h); } else { ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill(); } ctx.restore();
+    ctx.save(); ctx.translate(90, bird.y); ctx.rotate(Math.max(-.5, Math.min(1.1, bird.v / 500))); const bi = av('fly'); if (bi) { const h = 58, w = h * bi.width / bi.height; ctx.drawImage(bi, -w * .5, -h * .55, w, h); } else { ctx.fillStyle = '#f08a24'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill(); } ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = `700 46px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(score, W / 2, 80);
     if (state === 'ready') overlay(ctx, W, H, tr('Latający ptak', 'Flappy bird'), TAP());
     if (state === 'over') overlay(ctx, W, H, tr('Koniec gry', 'Game over'), tr('Wynik: ', 'Score: ') + score + ' · ' + TAP());
@@ -338,7 +351,7 @@ function doodle() {
   function draw() {
     arena(ctx, W, H);
     for (const q of plats) { const c = q.mv ? '#5fd7ff' : '#f08a24'; neon(ctx, q.mv ? '#10303c' : '#3a2a18', c, 12); rr(ctx, q.x, q.y, PWID, 12, 6); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0; }
-    const ro = spr('sp-robot'); if (ro) { const w = 46, h = w * ro.height / ro.width; ctx.drawImage(ro, p.x - w / 2, p.y + 18 - h, w, h); } else { ctx.fillStyle = '#f08a24'; rr(ctx, p.x - 15, p.y - 24, 30, 40, 14); ctx.fill(); }
+    if (drawWitch(ctx, p.x, p.y + 16, 54, false, 'jump')) { } else { ctx.fillStyle = '#f08a24'; rr(ctx, p.x - 15, p.y - 24, 30, 40, 14); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = `700 28px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText(score | 0, 12, 34);
     if (state === 'ready') overlay(ctx, W, H, tr('Skoczek', 'Doodle jump'), tr('Przesuwaj palcem lub strzałkami', 'Drag or use the arrows'));
     if (state === 'over') overlay(ctx, W, H, tr('Koniec gry', 'Game over'), tr('Wynik: ', 'Score: ') + (score | 0) + ' · ' + TAP());
