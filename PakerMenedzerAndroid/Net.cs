@@ -1,10 +1,10 @@
 using System.Net.Http.Headers;
-using System.Text.Json.Nodes;
+using Paker.Security;
 
 namespace PakerMenedzer.Droid;
 
 /// <summary>Plik .apk z najnowszego wydania.</summary>
-public sealed record ApkInfo(string Url, long Size, string? Sha256, string Tag);
+
 
 public static class Net
 {
@@ -31,13 +31,14 @@ public static class Net
     {
         try
         {
+            if (!ReleaseIntegrity.IsRepo(repo)) return (null, null);
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
             using var resp = await NoRedirect.SendAsync(req, ct);
             var loc = resp.Headers.Location?.ToString() ?? "";
             var i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
             if (i < 0) return (null, null);
             var tag = Uri.UnescapeDataString(loc[(i + 5)..]);
-            return (ParseVersion(tag), tag);
+            return ReleaseIntegrity.IsTag(tag) ? (ParseVersion(tag), tag) : (null, null);
         }
         catch { return (null, null); }
     }
@@ -46,7 +47,9 @@ public static class Net
     /// Przy nieznanej nazwie pliku albo błędzie sieci zwraca true – wtedy decyduje dopiero pobieranie.</summary>
     public static async Task<bool> AssetReadyAsync(string repo, string tag, string? asset, CancellationToken ct = default)
     {
+        if (!ReleaseIntegrity.IsRepo(repo) || !ReleaseIntegrity.IsTag(tag)) return false;
         if (string.IsNullOrEmpty(asset)) return true;
+        if (!ReleaseIntegrity.IsAssetName(asset, ".apk")) return false;
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(asset)}");
@@ -57,41 +60,19 @@ public static class Net
     }
 
     /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
-    public static async Task<ApkInfo?> FindApkAsync(string repo, string? asset, CancellationToken ct = default)
+    public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default)
     {
+        if (!ReleaseIntegrity.IsRepo(repo) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetName(asset, ".apk")))
+            throw new InvalidDataException("Invalid repository or APK name.");
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await Http.SendAsync(req, ct);
-        if (!resp.IsSuccessStatusCode) return null;
-        var root = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))!;
-        var assets = root["assets"]?.AsArray() ?? new JsonArray();
-        JsonNode? apk = null;
-        if (!string.IsNullOrEmpty(asset)) apk = assets.FirstOrDefault(a => (string?)a?["name"] == asset);
-        apk ??= assets.FirstOrDefault(a => ((string?)a?["name"] ?? "").EndsWith(".apk", StringComparison.OrdinalIgnoreCase));
-        if (apk == null) return null;
-        string? sha = null, d = (string?)apk["digest"];
-        if (d != null && d.StartsWith("sha256:")) sha = d[7..];
-        return new ApkInfo((string)apk["browser_download_url"]!, (long?)apk["size"] ?? 0, sha, (string?)root["tag_name"] ?? "");
+        using var resp = await NoRedirect.SendAsync(req, ct);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        resp.EnsureSuccessStatusCode();
+        return ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, null,
+            string.IsNullOrEmpty(asset) ? null : asset, ".apk");
     }
 
-    public static async Task DownloadAsync(string url, string path, long sizeHint, IProgress<int>? progress, CancellationToken ct)
-    {
-        using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-        var total = resp.Content.Headers.ContentLength ?? sizeHint;
-        await using var src = await resp.Content.ReadAsStreamAsync(ct);
-        await using var dst = File.Create(path);
-        var buf = new byte[1 << 16];
-        long done = 0; int n, last = -1;
-        while ((n = await src.ReadAsync(buf, ct)) > 0)
-        {
-            await dst.WriteAsync(buf.AsMemory(0, n), ct);
-            done += n;
-            if (total > 0)
-            {
-                var pct = (int)(done * 100 / total);
-                if (pct != last) { last = pct; progress?.Report(pct); }
-            }
-        }
-    }
+    public static Task DownloadAsync(ReleaseIntegrity.Asset asset, string path, IProgress<int>? progress, CancellationToken ct) =>
+        ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, new Progress<double>(p => progress?.Report((int)(p * 100))), ct);
 }

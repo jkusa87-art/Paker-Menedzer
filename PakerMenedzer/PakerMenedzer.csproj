@@ -29,4 +29,7 @@
     <EmbeddedResource Include="..\gry\*.*" LogicalName="gry/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\gry\img\*.png" LogicalName="ikona-gry/%(Filename)" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+  </ItemGroup>
 </Project>

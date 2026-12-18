@@ -1,3 +1,4 @@
+using Paker.Security;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -108,7 +109,15 @@ public static class CatalogStore
 
     private static Catalog Filter(Catalog c)
     {
-        c.Apps = c.Apps.Where(a => a.Visible).ToList();
+        c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
+            && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
+            && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
+            && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
+            && a.Visible
+            && (a.Android == null || (ReleaseIntegrity.IsRepo(a.ReleaseRepo)
+                && (a.Android.Package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal)
+                    || a.Android.Package.StartsWith("pl.paker.", StringComparison.Ordinal))
+                && (string.IsNullOrEmpty(a.Android.Asset) || ReleaseIntegrity.IsAssetName(a.Android.Asset, ".apk"))))).ToList();
         return c;
     }
 
