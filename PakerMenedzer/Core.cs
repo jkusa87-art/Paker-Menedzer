@@ -102,9 +102,9 @@ public static class Net
     {
         var ver = tag.TrimStart('v', 'V');
         var name = a.Asset.Replace("{version}", ver);
-        return a.Asset.Contains("{version}")
-            ? $"https://github.com/{a.Repo}/releases/download/{tag}/{name}"
-            : $"https://github.com/{a.Repo}/releases/latest/download/{name}";
+        // zawsze adres konkretnego wydania: …/latest/download/… przekierowuje nawet wtedy, gdy pliku jeszcze nie ma,
+        // więc sprawdzenie „czy instalator już jest” dawało fałszywe „tak”, a pobieranie kończyło się błędem 404
+        return $"https://github.com/{a.Repo}/releases/download/{tag}/{name}";
     }
 
     /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci zwraca true.</summary>

@@ -42,6 +42,20 @@ public static class Net
         catch { return (null, null); }
     }
 
+    /// <summary>Czy plik .apk jest już dołączony do wydania (wydanie bywa widoczne kilka minut przed plikami).
+    /// Przy nieznanej nazwie pliku albo błędzie sieci zwraca true – wtedy decyduje dopiero pobieranie.</summary>
+    public static async Task<bool> AssetReadyAsync(string repo, string tag, string? asset, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(asset)) return true;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(asset)}");
+            using var resp = await NoRedirect.SendAsync(req, ct);
+            return (int)resp.StatusCode is >= 200 and < 400;
+        }
+        catch { return true; }
+    }
+
     /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
     public static async Task<ApkInfo?> FindApkAsync(string repo, string? asset, CancellationToken ct = default)
     {
