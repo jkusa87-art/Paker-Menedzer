@@ -1,3 +1,4 @@
+using Paker.Security;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Headers;
@@ -87,13 +88,14 @@ public static class Net
     {
         try
         {
+            if (!ReleaseIntegrity.IsRepo(repo)) return (null, null);
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
             using var resp = await NoRedirect.SendAsync(req, ct);
             var loc = resp.Headers.Location?.ToString() ?? "";
             var i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
             if (i < 0) return (null, null);
             var tag = Uri.UnescapeDataString(loc[(i + 5)..]);
-            return (ParseVersion(tag), tag);
+            return ReleaseIntegrity.IsTag(tag) ? (ParseVersion(tag), tag) : (null, null);
         }
         catch { return (null, null); }
     }
@@ -104,7 +106,7 @@ public static class Net
         var name = a.Asset.Replace("{version}", ver);
         // zawsze adres konkretnego wydania: …/latest/download/… przekierowuje nawet wtedy, gdy pliku jeszcze nie ma,
         // więc sprawdzenie „czy instalator już jest” dawało fałszywe „tak”, a pobieranie kończyło się błędem 404
-        return $"https://github.com/{a.Repo}/releases/download/{tag}/{name}";
+        return ReleaseIntegrity.AssetUri(a.Repo, tag, name, ".exe").AbsoluteUri;
     }
 
     /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci zwraca true.</summary>
@@ -119,29 +121,32 @@ public static class Net
         catch { return true; }
     }
 
-    /// <summary>Pobiera plik do folderu tymczasowego, z postępem 0–1.</summary>
-    public static async Task<string> DownloadAsync(string url, string fileName, IProgress<double>? progress, CancellationToken ct = default)
+    /// <summary>Pobiera dokładnie wskazany plik i wymaga poprawnego SHA-256 z metadanych wydania.</summary>
+    public static async Task<string> DownloadAsync(string repo, string tag, string fileName, IProgress<double>? progress, CancellationToken ct = default)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "PakerMenedzer");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, fileName);
-        using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        ReleaseIntegrity.AssetUri(repo, tag, fileName, ".exe");
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var resp = await NoRedirect.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
-        var total = resp.Content.Headers.ContentLength ?? 0;
-        await using (var src = await resp.Content.ReadAsStreamAsync(ct))
-        await using (var dst = File.Create(path))
+        var asset = ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, tag, fileName, ".exe")
+            ?? throw new IOException(L.Pick("Brak instalatora w wydaniu.", "Installer missing from release."));
+        var dir = Path.Combine(App.DataDir, "updates", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, asset.Name);
+        try
         {
-            var buf = new byte[81920];
-            long done = 0; int n;
-            while ((n = await src.ReadAsync(buf, ct)) > 0)
-            {
-                await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                done += n;
-                if (total > 0) progress?.Report((double)done / total);
-            }
+            await ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, progress, ct);
+            return path;
         }
-        return path;
+        catch { TryDeleteDownload(path); throw; }
     }
+
+    public static void TryDeleteDownload(string path)
+    {
+        try { File.Delete(path); Directory.Delete(Path.GetDirectoryName(path)!); } catch { }
+    }
+
 }
 
 public static class CatalogStore
@@ -174,7 +179,16 @@ public static class CatalogStore
 
     private static Catalog Filter(Catalog c)
     {
-        c.Apps = c.Apps.Where(a => a.Visible).ToList();
+        c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
+            && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
+            && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
+            && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
+            && a.Visible
+            && (a.NoInstall || (ReleaseIntegrity.IsRepo(a.Repo)
+                && ReleaseIntegrity.IsAssetName(a.Asset.Replace("{version}", "1.0.0"), ".exe")
+                && ReleaseIntegrity.IsId(a.UninstallKey)
+                && ReleaseIntegrity.IsExeName(a.Exe)
+                && a.SilentArgs == "/S"))).ToList();
         return c;
     }
 
