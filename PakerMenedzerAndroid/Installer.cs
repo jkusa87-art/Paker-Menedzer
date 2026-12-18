@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -63,41 +62,39 @@ public static class Installer
 
     /// <summary>Pobiera plik .apk z wydania i otwiera systemowy instalator. Zwraca null, gdy wydanie nie ma pliku .apk;
     /// w przeciwnym razie zadanie, które kończy się dopiero po zakończeniu instalacji (true = zainstalowano),
-    /// albo – przy zwykłym otwarciu pliku, gdy instalator sesyjny zawiódł – zadanie już zakończone (wynik nieznany).</summary>
-    public static async Task<Task<bool>?> DownloadAndInstallAsync(Activity a, string repo, string? asset, string title, Action<int, string> progress, CancellationToken ct)
+    /// albo – przy zwykłym otwarciu pliku, gdy instalator sesyjny zawiódł – zadanie już zakończone (false: wynik nieznany).</summary>
+    public static async Task<Task<bool>?> DownloadAndInstallAsync(Activity a, string repo, string? asset, string title, string expectedPackage, Action<int, string> progress, CancellationToken ct)
     {
         var apk = await Net.FindApkAsync(repo, asset, ct);
         if (apk == null) return null;
 
-        var dir = new Java.IO.File(a.CacheDir, "update");
+        var dir = new Java.IO.File(a.CacheDir, "update/" + Guid.NewGuid().ToString("N"));
         dir.Mkdirs();
-        foreach (var old in dir.ListFiles() ?? Array.Empty<Java.IO.File>()) old.Delete();
-        var file = new Java.IO.File(dir, Sanitize(title) + ".apk");
-
+        var file = new Java.IO.File(dir, apk.Name);
         var rep = new Progress<int>(p => progress(p, title));
-        await Task.Run(() => Net.DownloadAsync(apk.Url, file.AbsolutePath, apk.Size, rep, ct), ct);
-
-        if (apk.Sha256 != null)
+        try
         {
-            await using var fs = File.OpenRead(file.AbsolutePath);
-            if (!Convert.ToHexString(await SHA256.HashDataAsync(fs, ct)).Equals(apk.Sha256, StringComparison.OrdinalIgnoreCase))
-            {
-                file.Delete();
-                throw new IOException(L.Pick("Suma kontrolna się nie zgadza – plik jest uszkodzony.", "Checksum mismatch – the file is damaged."));
-            }
+            await Net.DownloadAsync(apk, file.AbsolutePath, rep, ct);
+#pragma warning disable CA1422
+            var info = a.PackageManager!.GetPackageArchiveInfo(file.AbsolutePath, 0);
+#pragma warning restore CA1422
+            if (info?.PackageName != expectedPackage)
+                throw new IOException(L.Pick("Pobrano APK innej aplikacji.", "Downloaded APK belongs to another application."));
+            ct.ThrowIfCancellationRequested();
         }
+        catch { file.Delete(); dir.Delete(); throw; }
 
         // Instalator sesyjny: Android nie traktuje takiej aplikacji jak pobranej z internetu, wiec nie blokuje jej SMS-ow i polaczen
         // ("ustawienia z ograniczeniami"). Gdy sie nie uda, wracamy do zwyklego otwarcia pliku.
         var done = TrySessionInstall(a, file);
-        if (done != null) return done;
+        if (done != null) { file.Delete(); dir.Delete(); return done; }
 
         var uri = FileProvider.GetUriForFile(a, a.PackageName + ".files", file);
         var install = new Intent(Intent.ActionView);
         install.SetDataAndType(uri, "application/vnd.android.package-archive");
         install.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
         a.StartActivity(install);
-        return Task.FromResult(true);
+        return Task.FromResult(false);
     }
 
     /// <summary>Instalacje sesyjne w toku: id sesji → wynik (true = zainstalowano, false = anulowano lub błąd).</summary>
@@ -131,16 +128,16 @@ public static class Installer
         }
         catch
         {
-            if (id >= 0) Pending.TryRemove(id, out _);
+            if (id >= 0)
+            {
+                Pending.TryRemove(id, out _);
+                try { a.PackageManager!.PackageInstaller.AbandonSession(id); } catch { }
+            }
             return null;
         }
     }
 
-    private static string Sanitize(string s)
-    {
-        var chars = s.Where(char.IsLetterOrDigit).ToArray();
-        return chars.Length == 0 ? "app" : new string(chars);
-    }
+
 }
 
 /// <summary>Odbiera wynik instalacji sesyjnej: pokazuje systemowe potwierdzenie albo komunikat o bledzie.</summary>
@@ -167,9 +164,9 @@ public class InstallResultReceiver : BroadcastReceiver
             var pkg = intent.GetStringExtra(PackageInstaller.ExtraPackageName);
             if ((status == PackageInstallStatus.FailureConflict || status == PackageInstallStatus.FailureIncompatible) && !string.IsNullOrEmpty(pkg))
             {
-                // zainstalowana wersja jest podpisana innym kluczem – Android nie pozwala jej nadpisać; trzeba ją usunąć i zainstalować nową
-                Android.Widget.Toast.MakeText(context, L.Pick("Starsza wersja ma inny podpis. Usuń ją (potwierdź na następnym ekranie), potem kliknij Instaluj.", "The installed version has a different signature. Remove it (confirm on the next screen), then tap Install."), Android.Widget.ToastLength.Long)?.Show();
-                Installer.Uninstall(context, pkg);
+                // W przypadku konfliktu podpisu/wersji pozostawiamy zainstalowaną aplikację.
+                Android.Widget.Toast.MakeText(context, L.Pick("Nie można zaktualizować aplikacji: niezgodna wersja lub podpis. Zainstalowana aplikacja i jej dane pozostają bez zmian.", "Cannot update app: incompatible version or signature. The installed app and its data remain unchanged."), Android.Widget.ToastLength.Long)?.Show();
+                // Nie proponujemy automatycznej dezinstalacji przy niezgodnym podpisie: chronimy dane użytkownika.
                 return;
             }
             Android.Widget.Toast.MakeText(context, L.Pick("Instalacja nie powiodła się: ", "Installation failed: ") + msg, Android.Widget.ToastLength.Long)?.Show();
