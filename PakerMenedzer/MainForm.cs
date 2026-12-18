@@ -241,7 +241,7 @@ public sealed class MainForm : Form
             _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
-            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag; }
+            foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag && r.Inst?.Version != null && v != null && v > r.Inst.Version; }
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));

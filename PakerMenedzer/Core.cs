@@ -193,10 +193,13 @@ public static class Registry2
 
     public static Installed? Find(string key)
     {
+        // program mógł zostać zainstalowany i „dla użytkownika” (HKCU), i „dla wszystkich” (HKLM),
+        // np. po zmianie instalatora – liczy się najnowsza wersja, a nie pierwszy znaleziony wpis
+        Installed? best = null;
         foreach (var (hive, view) in new[] {
-            (RegistryHive.CurrentUser, RegistryView.Default),
             (RegistryHive.LocalMachine, RegistryView.Registry64),
-            (RegistryHive.LocalMachine, RegistryView.Registry32) })
+            (RegistryHive.LocalMachine, RegistryView.Registry32),
+            (RegistryHive.CurrentUser, RegistryView.Default) })
         {
             try
             {
@@ -207,11 +210,12 @@ public static class Registry2
                 var loc = k.GetValue("InstallLocation") as string;
                 var icon = (k.GetValue("DisplayIcon") as string)?.Split(',')[0].Trim('"');
                 var exe = icon != null && icon.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? icon : null;
-                return new Installed(ver, exe ?? loc, k.GetValue("QuietUninstallString") as string ?? k.GetValue("UninstallString") as string);
+                var found = new Installed(ver, exe ?? loc, k.GetValue("QuietUninstallString") as string ?? k.GetValue("UninstallString") as string);
+                if (best == null || (found.Version != null && (best.Version == null || found.Version > best.Version))) best = found;
             }
             catch { }
         }
-        return null;
+        return best;
     }
 
     private const string SettingsKey = @"Software\Paker\Menedzer";
