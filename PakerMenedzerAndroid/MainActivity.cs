@@ -215,7 +215,7 @@ public class MainActivity : Activity
                 t.SetMaxLines(1);
                 t.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
                 t.SetPadding(Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10), Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10));
-                t.Background = Ui.Round(this, on ? Ui.Accent : Color.White, 18, on ? null : Ui.Line);
+                t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
                 t.Click += (_, _) => { _tab = id; BuildTabs(); Render(); };
                 _tabs.AddView(t, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 2, 0, this));
             }

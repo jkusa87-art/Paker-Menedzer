@@ -62,8 +62,8 @@ internal static class Ui
         b.SetMinWidth(0); b.SetMinimumWidth(0);
         if (!enabled)
         {
-            b.Background = Round(c, Color.ParseColor("#D6D2CC"), 10);
-            b.SetTextColor(Color.ParseColor("#5D5D63"));
+            b.Background = Round(c, Line, 10);
+            b.SetTextColor(Muted);
         }
         else if (primary)
         {
@@ -72,7 +72,7 @@ internal static class Ui
         }
         else
         {
-            b.Background = Round(c, Color.White, 10, Line);
+            b.Background = Round(c, Card, 10, Line);
             b.SetTextColor(Ink);
         }
         b.Click += (_, _) => onClick();
