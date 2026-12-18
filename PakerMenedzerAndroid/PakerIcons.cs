@@ -1,6 +1,5 @@
 using Android.Graphics;
 using Path = Android.Graphics.Path;
-using PathOp = Android.Graphics.Path.Op;
 
 namespace PakerMenedzer.Droid;
 
@@ -100,11 +99,12 @@ internal static class PakerIcons
                 for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; c.DrawLine((float)(12 * s + Math.Cos(a) * 7 * s), (float)(12 * s + Math.Sin(a) * 7 * s), (float)(12 * s + Math.Cos(a) * 10 * s), (float)(12 * s + Math.Sin(a) * 10 * s), pen); }
                 break;
             case "dark":
-                using (var moon = new Path())
                 {
-                    moon.AddCircle(12 * s, 12 * s, 8 * s, Path.Direction.Cw!);
-                    using var cut = new Path(); cut.AddCircle(16.5f * s, 9 * s, 7.5f * s, Path.Direction.Cw!);
-                    moon.Op(cut, PathOp.Difference!); c.DrawPath(moon, fill);
+                    var lay = c.SaveLayer(0f, 0f, (float)size, (float)size, (Paint?)null);
+                    c.DrawCircle(12 * s, 12 * s, 8 * s, fill);
+                    using var clr = new Paint(PaintFlags.AntiAlias); clr.SetXfermode(new PorterDuffXfermode(PorterDuff.Mode.Clear!));
+                    c.DrawCircle(16.5f * s, 9 * s, 7.5f * s, clr);
+                    c.RestoreToCount(lay);
                 }
                 break;
             default:
