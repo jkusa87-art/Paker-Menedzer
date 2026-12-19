@@ -44,6 +44,10 @@ jobs:
       - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
         shell: bash
         run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
+      - name: Aktualne gry i ich ikony ze strony
+        run: |
+          git clone --depth 1 https://github.com/jkusa87-art/jkusa87-art.github.io.git "$RUNNER_TEMP/strona"
+          rm -rf gry && cp -r "$RUNNER_TEMP/strona/gry" gry
       - name: Numer wersji
         shell: bash
         run: |
@@ -80,6 +84,17 @@ jobs:
             -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS
           cp apk/*-Signed.apk "Paker-Menedzer-Android-test-$V.apk"
           rm -f "$RUNNER_TEMP/paker.keystore"
+      - name: Testy integralności instalatorów
+        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release
+      - name: Weryfikacja podpisu i zawartości testowego APK
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::error::Brak klucza produkcyjnego – nie można potwierdzić kompatybilności aktualizacji."
+            exit 1
+          fi
+          bash tests/verify-android-release.sh "Paker-Menedzer-Android-test-$VERSION.apk" "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
           name: PakerMenedzerAndroid-test-${{ env.VERSION }}

@@ -60,16 +60,17 @@ public static class Net
     }
 
     /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
-    public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default)
+    public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null)
     {
-        if (!ReleaseIntegrity.IsRepo(repo) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetName(asset, ".apk")))
+        if (!ReleaseIntegrity.IsRepo(repo) || (expectedTag != null && !ReleaseIntegrity.IsTag(expectedTag)) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetName(asset, ".apk")))
             throw new InvalidDataException("Invalid repository or APK name.");
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
+        var endpoint = expectedTag == null ? "latest" : "tags/" + Uri.EscapeDataString(expectedTag);
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
         using var resp = await NoRedirect.SendAsync(req, ct);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
         resp.EnsureSuccessStatusCode();
-        return ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, null,
+        return ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, expectedTag,
             string.IsNullOrEmpty(asset) ? null : asset, ".apk");
     }
 
