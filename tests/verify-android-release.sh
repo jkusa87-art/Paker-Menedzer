@@ -21,8 +21,8 @@ certs() {
 import pathlib, re, sys
 log = pathlib.Path(sys.argv[1]).read_text()
 # SDK versions differ in whitespace and case. Require a full 256-bit fingerprint.
-matches = re.findall(r"^\s*Signer\s+#\d+\s+certificate\s+SHA-256\s+digest:\s*([0-9a-fA-F:]+)\s*$", log, re.I | re.M)
-digests = sorted(x.replace(":", "").lower() for x in matches)
+matches = re.findall(r"^\s*(?:Signer\s+#\d+|V\d+(?:\.\d+)?\s+Signer(?:\s+#\d+)?:)\s+certificate\s+SHA-256\s+digest:\s*([0-9a-fA-F:]+)\s*$", log, re.I | re.M)
+digests = sorted({x.replace(":", "").lower() for x in matches})
 if not digests or any(not re.fullmatch(r"[a-f0-9]{64}", x) for x in digests):
     raise SystemExit("Unable to extract valid signer certificate SHA-256 from apksigner output.")
 pathlib.Path(sys.argv[2]).write_text("\n".join(digests) + "\n")
