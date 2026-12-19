@@ -97,7 +97,9 @@ public class MainActivity : Activity
         _noteView.Visibility = ViewStates.Gone;
         root.AddView(_noteView);
 
-        _scroll = new ScrollView(this) { VerticalScrollBarEnabled = false, ClipChildren = true, ClipToPadding = true };
+        _scroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
+        _scroll.SetClipChildren(true);
+        _scroll.SetClipToPadding(true);
         _list = new LinearLayout(this) { Orientation = Orientation.Vertical };
         _list.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 16));
         _scroll.AddView(_list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
