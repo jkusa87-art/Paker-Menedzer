@@ -32,15 +32,24 @@ public class MainActivity : Activity
     private string _note = "";
 
     private LinearLayout _tabs = null!, _list = null!;
+    private ScrollView _scroll = null!;
+    private static readonly SemaphoreSlim IconRequests = new(6);
     private TextView _noteView = null!;
     private LinearLayout _actions = null!;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        var dark = PakerBar.IsDark(this);
+        SetTheme(dark ? Resource.Style.PakerThemeDark : Resource.Style.PakerTheme);
         base.OnCreate(savedInstanceState);
-        Ui.Init(PakerBar.IsDark(this));
+        Ui.Init(dark);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
         BuildShell();
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            // APPEARANCE_LIGHT_STATUS_BARS (8) | APPEARANCE_LIGHT_NAVIGATION_BARS (16)
+            Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
+        }
         _ = LoadAsync(autoSelfCheck: true);
     }
 
@@ -55,7 +64,7 @@ public class MainActivity : Activity
     {
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetBackgroundColor(Ui.Bg);
-        root.SetOnApplyWindowInsetsListener(new InsetsListener());
+        if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
 
         // pasek standardu Paker w prawym górnym rogu: ustawienia, tryb, język (od prawej)
         root.AddView(PakerBar.Build(this, ShowSettings, CycleTheme, ChooseLanguage),
@@ -88,14 +97,15 @@ public class MainActivity : Activity
         _noteView.Visibility = ViewStates.Gone;
         root.AddView(_noteView);
 
-        var scroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
+        _scroll = new ScrollView(this) { VerticalScrollBarEnabled = false, ClipChildren = true, ClipToPadding = true };
         _list = new LinearLayout(this) { Orientation = Orientation.Vertical };
         _list.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 16));
-        scroll.AddView(_list);
-        root.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+        _scroll.AddView(_list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        root.AddView(_scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
-        root.AddView(PakerAds.Create(this, "menedzer")); // baner z programami Paker, na samym dole
+        root.AddView(PakerAds.Create(this, "menedzer"), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); // baner z programami Paker, na samym dole
         SetContentView(root);
+        root.RequestApplyInsets();
         BuildActions();
     }
 
@@ -118,7 +128,7 @@ public class MainActivity : Activity
     private void ShowSettings()
     {
         var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString) };
-        new AlertDialog.Builder(this)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
             {
@@ -135,7 +145,7 @@ public class MainActivity : Activity
         var codes = new List<string> { "auto" };
         codes.AddRange(L.Codes);
         var labels = codes.Select(c => c == "auto" ? L.S("langAuto") : L.Names[c]).ToArray();
-        new AlertDialog.Builder(this)!
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
             .SetTitle(L.S("language"))!
             .SetSingleChoiceItems(labels, Math.Max(0, codes.IndexOf(L.Setting)), (d, e) =>
             {
@@ -152,6 +162,7 @@ public class MainActivity : Activity
     private async Task LoadAsync(bool autoSelfCheck)
     {
         _checked = false;
+        _icons.Clear();
         SetNote(L.S("checking"));
         _cat = await CatalogStore.LoadAsync(this);
         RefreshInstalled();
@@ -224,7 +235,7 @@ public class MainActivity : Activity
                 t.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
                 t.SetPadding(Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10), Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10));
                 t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
-                t.Click += (_, _) => { _tab = id; BuildTabs(); Render(); };
+                t.Click += (_, _) => { if (_tab == id) return; _tab = id; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
                 _tabs.AddView(t, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 2, 0, this));
             }
         });
@@ -374,50 +385,60 @@ public class MainActivity : Activity
     }
 
     // ───────── ikony ─────────
-    private async Task LoadIcon(ImageView iv, AppEntry a)
+    private Bitmap? BuiltinIcon(AppEntry a)
     {
-        if (!_icons.TryGetValue(a.Id, out var bmp))
-        {
-            bmp = await Task.Run(() => FetchIcon(a));
-            _icons[a.Id] = bmp;
-        }
-        if (bmp != null) iv.SetImageBitmap(bmp);
-    }
-
-    private async Task<Bitmap?> FetchIcon(AppEntry a)
-    {
-        try
-        {
-            // gra bez ikony w liście albo bez internetu – ikona z kopii wbudowanej w program
-            Bitmap? Builtin()
-            {
-                if (a.Game == null) return null;
-                try { using var s = Assets!.Open($"gry/img/{a.Game}.png"); return BitmapFactory.DecodeStream(s); }
-                catch { return null; }
-            }
-            if (string.IsNullOrEmpty(a.Icon)) return Builtin();
-            try { return await FetchWebIcon(a) ?? Builtin(); }
-            catch { return Builtin(); }
-        }
+        if (a.Game == null || !Paker.Security.ReleaseIntegrity.IsId(a.Game)) return null;
+        try { using var stream = Assets!.Open($"gry/img/{a.Game}.png"); return BitmapFactory.DecodeStream(stream); }
         catch { return null; }
     }
+
+    private async Task LoadIcon(ImageView iv, AppEntry a)
+    {
+        if (_icons.TryGetValue(a.Id, out var cached) && cached != null)
+        {
+            iv.SetImageBitmap(cached);
+            return;
+        }
+        // Display the packaged thumbnail immediately, even when the network is down.
+        var builtin = BuiltinIcon(a);
+        if (builtin != null) iv.SetImageBitmap(builtin);
+        else iv.SetImageResource(Resource.Mipmap.appicon);
+        var bmp = await FetchWebIcon(a);
+        if (bmp != null)
+        {
+            _icons[a.Id] = bmp;
+            if (!IsDestroyed) iv.SetImageBitmap(bmp);
+        }
+        // A failed remote request is not cached as null; a later refresh can retry.
+    }
+
+    private async Task<Bitmap?> FetchIcon(AppEntry a) =>
+        await FetchWebIcon(a) ?? BuiltinIcon(a);
 
     private async Task<Bitmap?> FetchWebIcon(AppEntry a)
     {
+        var icon = a.Icon;
+        if (!Paker.Security.ReleaseIntegrity.IsHttps(icon)) return null;
+        await IconRequests.WaitAsync();
         try
         {
-            var icon = a.Icon!;
-            var dir = new Java.IO.File(CacheDir, "icons"); dir.Mkdirs();
-            // nazwa pliku zawiera wersję z adresu (?v=…), więc zmiana ikony na stronie odświeża ją także w pamięci podręcznej
-            var ver = icon.Contains("?v=") ? "-" + new string(icon[(icon.IndexOf("?v=") + 3)..].Where(char.IsLetterOrDigit).ToArray()) : "";
-            var f = System.IO.Path.Combine(dir.AbsolutePath, a.Id + ver + ".png");
-            if (File.Exists(f)) return BitmapFactory.DecodeFile(f);
+            var dir = new Java.IO.File(CacheDir, "icons-v2"); dir.Mkdirs();
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(icon!)));
+            var f = System.IO.Path.Combine(dir.AbsolutePath!, hash + ".png");
+            if (File.Exists(f))
+            {
+                var old = BitmapFactory.DecodeFile(f);
+                if (old != null && File.GetLastWriteTimeUtc(f) > DateTime.UtcNow.AddDays(-1)) return old;
+                try { File.Delete(f); } catch { }
+            }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var bytes = await Net.Http.GetByteArrayAsync(icon, cts.Token);
-            try { File.WriteAllBytes(f, bytes); } catch { }
-            return BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
+            var bytes = await Net.Http.GetByteArrayAsync(icon!, cts.Token);
+            var bmp = BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
+            if (bmp != null) try { File.WriteAllBytes(f, bytes); } catch { }
+            return bmp;
         }
         catch { return null; }
+        finally { IconRequests.Release(); }
     }
 
     // ───────── działania ─────────
@@ -445,7 +466,7 @@ public class MainActivity : Activity
             i.PutExtra("game", a.Game);
         }
         else i = new Intent(Intent.ActionView, Uri.Parse(a.Web!));
-        if (!_icons.TryGetValue(a.Id, out var bmp)) { bmp = await Task.Run(() => FetchIcon(a)); _icons[a.Id] = bmp; }
+        if (!_icons.TryGetValue(a.Id, out var bmp) || bmp == null) { bmp = await FetchIcon(a); if (bmp != null) _icons[a.Id] = bmp; }
         var b = new ShortcutInfo.Builder(this, "pin-" + a.Id).SetShortLabel(a.Title)!.SetIntent(i)!;
         if (bmp != null) b.SetIcon(Icon.CreateWithBitmap(bmp));
         sm.RequestPinShortcut(b.Build()!, null);
@@ -453,33 +474,35 @@ public class MainActivity : Activity
     }
 
     private void ConfirmUninstall(AppEntry a) =>
-        new AlertDialog.Builder(this)!
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
             .SetMessage(L.S("confirmUninstall", a.Title))!
             .SetPositiveButton(L.S("uninstall"), (_, _) => Installer.Uninstall(this, a.Android!.Package))!
             .SetNegativeButton(L.S("cancel"), (_, _) => { })!
             .Show();
 
     private void Info(string title, string text) =>
-        RunOnUiThread(() => new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!.Show());
+        RunOnUiThread(() => new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(title)!.SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!.Show());
 
     /// <summary>Pobiera .apk z wydania i otwiera instalator systemu; czeka, aż instalacja naprawdę się zakończy
     /// (a nie tylko na powrót do Menedżera), żeby przy „Aktualizuj wszystko” kolejna aplikacja ruszała dopiero po poprzedniej.
     /// false = nie udało się albo użytkownik anulował.</summary>
-    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null)
+    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null, string? expectedTag = null)
     {
         if (!Installer.CanInstall(this))
         {
-            Info(L.S("permTitle"), L.S("permText"));
-            Installer.OpenInstallPermission(this);
+            new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
+                .SetTitle(L.S("permTitle"))!.SetMessage(L.S("permText"))!
+                .SetPositiveButton(L.S("ok"), (_, _) => Installer.OpenInstallPermission(this))!
+                .SetNegativeButton(L.S("cancel"), (_, _) => { })!.Show();
             return false;
         }
-        var cts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
         var bar = new ProgressBar(this, null, Android.Resource.Attribute.ProgressBarStyleHorizontal) { Max = 100, Indeterminate = true };
         var pad = Ui.Dp(this, 20);
         var box = new LinearLayout(this) { Orientation = Orientation.Vertical };
         box.SetPadding(pad, pad, pad, pad);
         box.AddView(bar);
-        var dlg = new AlertDialog.Builder(this)!
+        var dlg = new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
             .SetTitle(L.S("downloading", title))!
             .SetView(box)!
             .SetCancelable(false)!
@@ -488,17 +511,16 @@ public class MainActivity : Activity
         dlg.Show();
         try
         {
-            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token);
+            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token, expectedTag);
             dlg.Dismiss();
             if (done == null)
             {
-                new AlertDialog.Builder(this)!.SetTitle(title)!.SetMessage(L.S("noApkYet"))!
+                new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(title)!.SetMessage(L.S("noApkYet"))!
                     .SetPositiveButton(L.S("ok"), (_, _) => { })!
                     .SetNeutralButton("GitHub", (_, _) => OpenUrl($"https://github.com/{repo}/releases/latest"))!.Show();
                 return false;
             }
             if (progressNote != null) SetNote(progressNote);
-            // Przy awaryjnym otwarciu instalatora bez wyniku otrzymujemy false i zatrzymujemy kolejkę.
             if (done.IsCompleted) return await done;
             // instalator sesyjny: czekamy na wynik (sukces / anulowanie / błąd), najdłużej 15 minut
             var finished = await Task.WhenAny(done, Task.Delay(TimeSpan.FromMinutes(15)));
@@ -545,29 +567,29 @@ public class MainActivity : Activity
             var prefs = GetSharedPreferences("update", FileCreationMode.Private)!;
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!manual && now - prefs.GetLong("last", 0) < 20 * 3600) return;
-            var (v, _) = await Net.LatestAsync(OwnRepo);
+            var (v, tag) = await Net.LatestAsync(OwnRepo);
             prefs.Edit()!.PutLong("last", now)!.Apply();
             var cur = Net.ParseVersion(Installer.OwnVersionString) ?? new Version(0, 0, 0);
-            if (v == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
+            if (v == null || tag == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
             if (v <= cur) { if (manual) Info(L.S("checkSelf"), L.S("selfLatest", cur.ToString(3))); return; }
             // wydanie bywa widoczne, zanim budowanie doda plik .apk – wtedy cicho czekamy na następny raz
-            var apk = await Net.FindApkAsync(OwnRepo, "Paker-Menedzer-Android.apk");
+            var apk = await Net.FindApkAsync(OwnRepo, "Paker-Menedzer-Android.apk", expectedTag: tag);
             if (apk == null) { if (manual) Info(L.S("checkSelf"), L.S("noApk")); return; }
-            RunOnUiThread(() => new AlertDialog.Builder(this)!
+            RunOnUiThread(() => new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
                 .SetTitle(L.S("selfTitle", v.ToString(3)))!
                 .SetMessage(L.S("selfText", cur.ToString(3)))!
-                .SetPositiveButton(L.S("update"), (_, _) => _ = SelfUpdate())!
+                .SetPositiveButton(L.S("update"), (_, _) => _ = SelfUpdate(tag))!
                 .SetNegativeButton(L.S("later"), (_, _) => { })!
                 .Show());
         }
         catch { if (manual) Info(L.S("checkSelf"), L.S("noNet")); }
     }
 
-    private async Task SelfUpdate()
+    private async Task SelfUpdate(string tag)
     {
         if (_busy) return;
         _busy = true;
-        try { await InstallFromAsync(OwnRepo, "Paker-Menedzer-Android.apk", L.S("title"), PackageName!); }
+        try { await InstallFromAsync(OwnRepo, "Paker-Menedzer-Android.apk", L.S("title"), PackageName!, expectedTag: tag); }
         finally { _busy = false; }
     }
 
@@ -582,7 +604,7 @@ public class MainActivity : Activity
             .ToString();
         var body = L.S("fbBody") + "\n\n\n" + diag;
         var subject = L.S("fbKind");
-        new AlertDialog.Builder(this)!
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
             .SetTitle(L.S("fbTitle"))!
             .SetItems(new[] { L.S("fbMail"), L.S("fbGitHub") }, (_, e) =>
             {
