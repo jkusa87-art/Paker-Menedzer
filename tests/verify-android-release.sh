@@ -15,9 +15,18 @@ curl --fail --location --retry 3 "$base/v1.2.13/Paker-Menedzer-Android.apk" -o "
 printf '%s  %s\n' b03f486be77be1c5b25952ae3354b6b2c590ab30907e8255d06b5c73b845ea96 "$tmp/12.apk" \
   e47aa77aad77560110a5ede719ff7a7dc02d36b62d6d4c7d3bae6dceb7684cd4 "$tmp/13.apk" | sha256sum -c -
 certs() {
-  "$tools/apksigner" verify --verbose --print-certs "$1" > "$2.log"
-  grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$2.log" | awk '{print $NF}' | sort > "$2"
-  test -s "$2"
+  echo "Verifying APK signature: $1"
+  "$tools/apksigner" verify --verbose --print-certs "$1" 2>&1 | tee "$2.log"
+  python3 - "$2.log" "$2" <<'PY_CERT'
+import pathlib, re, sys
+log = pathlib.Path(sys.argv[1]).read_text()
+# SDK versions differ in whitespace and case. Require a full 256-bit fingerprint.
+matches = re.findall(r"^\s*Signer\s+#\d+\s+certificate\s+SHA-256\s+digest:\s*([0-9a-fA-F:]+)\s*$", log, re.I | re.M)
+digests = sorted(x.replace(":", "").lower() for x in matches)
+if not digests or any(not re.fullmatch(r"[a-f0-9]{64}", x) for x in digests):
+    raise SystemExit("Unable to extract valid signer certificate SHA-256 from apksigner output.")
+pathlib.Path(sys.argv[2]).write_text("\n".join(digests) + "\n")
+PY_CERT
 }
 certs "$tmp/12.apk" "$tmp/old12"
 certs "$tmp/13.apk" "$tmp/old13"
