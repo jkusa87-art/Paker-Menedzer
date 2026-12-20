@@ -132,9 +132,8 @@ public static class CatalogStore
             && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
             && a.Visible
             && (a.Android == null || (ReleaseIntegrity.IsRepo(a.ReleaseRepo)
-                && (a.Android.Package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal)
-                    || a.Android.Package.StartsWith("pl.paker.", StringComparison.Ordinal))
-                && (string.IsNullOrEmpty(a.Android.Asset) || ReleaseIntegrity.IsAssetName(a.Android.Asset, ".apk"))))).ToList();
+                && ReleaseIntegrity.IsAndroidPackage(a.ReleaseRepo, a.Android.Package)
+                && (string.IsNullOrEmpty(a.Android.Asset) || ReleaseIntegrity.IsAssetTemplate(a.Android.Asset, ".apk"))))).ToList();
         return c;
     }
 

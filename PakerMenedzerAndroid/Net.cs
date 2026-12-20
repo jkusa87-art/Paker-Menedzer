@@ -51,7 +51,8 @@ public static class Net
     {
         if (!ReleaseIntegrity.IsRepo(repo) || !ReleaseIntegrity.IsTag(tag)) return false;
         if (string.IsNullOrEmpty(asset)) { try { return await FindApkAsync(repo, null, ct, tag) != null; } catch { return false; } }
-        if (!ReleaseIntegrity.IsAssetName(asset, ".apk")) return false;
+        if (!ReleaseIntegrity.IsAssetTemplate(asset, ".apk")) return false;
+        asset = ReleaseIntegrity.ResolveAsset(asset, tag, ".apk");
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -66,7 +67,7 @@ public static class Net
     /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
     public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null)
     {
-        if (!ReleaseIntegrity.IsRepo(repo) || (expectedTag != null && !ReleaseIntegrity.IsTag(expectedTag)) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetName(asset, ".apk")))
+        if (!ReleaseIntegrity.IsRepo(repo) || (expectedTag != null && !ReleaseIntegrity.IsTag(expectedTag)) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetTemplate(asset, ".apk")))
             throw new InvalidDataException("Invalid repository or APK name.");
         var endpoint = expectedTag == null ? "latest" : "tags/" + Uri.EscapeDataString(expectedTag);
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
@@ -74,7 +75,15 @@ public static class Net
         using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
         resp.EnsureSuccessStatusCode();
-        return ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, expectedTag,
+        var json = await ReleaseIntegrity.ReadJsonAsync(resp, ct);
+        if (!string.IsNullOrEmpty(asset))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var actualTag = doc.RootElement.GetProperty("tag_name").GetString();
+            if (!ReleaseIntegrity.IsTag(actualTag)) throw new InvalidDataException("Invalid release tag.");
+            asset = ReleaseIntegrity.ResolveAsset(asset, actualTag!, ".apk");
+        }
+        return ReleaseIntegrity.ReadAsset(json, repo, expectedTag,
             string.IsNullOrEmpty(asset) ? null : asset, ".apk");
     }
 
