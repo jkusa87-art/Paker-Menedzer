@@ -27,7 +27,7 @@ public class MainActivity : Activity
     private readonly HashSet<string> _building = new();
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
-    private bool _checked, _busy, _loading, _foreground;
+    private bool _checked, _busy, _loading;
     private string _tab = "";
     private string _note = "";
 
@@ -57,14 +57,7 @@ public class MainActivity : Activity
     protected override void OnResume()
     {
         base.OnResume();
-        _foreground = true;
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
-    }
-
-    protected override void OnPause()
-    {
-        _foreground = false;
-        base.OnPause();
     }
 
     // ───────── szkielet ekranu ─────────
@@ -300,7 +293,6 @@ public class MainActivity : Activity
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         tile.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 56), Ui.Dp(this, 56)));
         _ = LoadIcon(icon, a);
-        CatalogIconMotion.Bind(this, icon, a.AnimGif, () => _foreground);
         var name = Ui.Label(this, a.Title, 13, Ui.Ink, true);
         name.Gravity = GravityFlags.Center;
         name.SetLines(2);
@@ -325,7 +317,6 @@ public class MainActivity : Activity
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
         _ = LoadIcon(icon, a);
-        CatalogIconMotion.Bind(this, icon, a.AnimGif, () => _foreground);
 
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
         col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);

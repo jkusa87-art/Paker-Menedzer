@@ -5,5 +5,5 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" /><Compile Include="../../Shared/IconMotion.cs" Link="IconMotion.cs" /><Compile Include="../../Shared/PortableZip.cs" Link="PortableZip.cs" /><Compile Include="../../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" /><Compile Include="../../Shared/PortableZip.cs" Link="PortableZip.cs" /><Compile Include="../../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" /></ItemGroup>
 </Project>

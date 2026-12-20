@@ -29,7 +29,6 @@ public sealed class AppEntry
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
     [JsonPropertyName("icon")] public string? Icon { get; set; }
-    [JsonPropertyName("animGif")] public string? AnimGif { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }
     [JsonPropertyName("web")] public string? Web { get; set; }
     [JsonPropertyName("category")] public string? Category { get; set; }
