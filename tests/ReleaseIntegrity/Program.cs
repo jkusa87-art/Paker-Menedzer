@@ -1,4 +1,5 @@
 using Paker.Security;
+using Paker.Intelligence;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,6 +31,30 @@ async Task RejectAsync(Func<Task> act, string description)
     try { await act(); } catch (InvalidDataException) { Check(true, description); return; }
     throw new Exception("FAIL: " + description);
 }
+
+var smart = new[] {
+    new SmartApp("office","Office",true,true,false),
+    new SmartApp("pdf-editor","PDF editor",false,true,false),
+    new SmartApp("disk-tools","Disk",false,true,false),
+    new SmartApp("partition-tools","Partition",false,true,false),
+    new SmartApp("recorder","Recorder",false,true,false),
+    new SmartApp("no-release","Not published",false,false,false,new[]{"photo-edit","unknown"}),
+    new SmartApp("future","Future editor",false,true,false,new[]{"video-edit","audio-edit"})
+};
+var external = IntelligenceEngine.ExternalCapabilities(new[]{"Microsoft Office 2024","DiskGenius"},false);
+Check(external.SetEquals(new[]{"documents","partition"}),"local inventory capability mapping");
+Check(IntelligenceEngine.ExternalCapabilities(new[]{"com.adobe.reader","com.adobe.reader.fake"},true).SetEquals(new[]{"pdf-read"}),"Android exact package match");
+Check(IntelligenceEngine.Infer(smart,external).Contains("office") && IntelligenceEngine.Infer(smart,external).Contains("service"),"multi-profile inference");
+var officeRecs=IntelligenceEngine.Recommend(smart,new[]{"office"},external);
+Check(officeRecs.Select(r=>r.App.Id).SequenceEqual(new[]{"pdf-editor"}),"office recommends missing relevant app only");
+var combined = IntelligenceEngine.Recommend(smart,new[]{"office","service","video"},external);
+Check(combined.Any(r=>r.App.Id=="disk-tools") && combined.Any(r=>r.App.Id=="future") && !combined.Any(r=>r.App.Id=="partition-tools"),"mixed profile skips existing equivalent");
+Check(combined.Count(r=>r.App.Id=="future")==1,"one application fills multiple capabilities");
+Check(IntelligenceEngine.Recommend(smart,new[]{"photo"},external).Single().Installable==false,"unavailable release never installable");
+Check(IntelligenceEngine.Unfilled(smart,new[]{"photo"},external).Contains("photo-edit"),"unavailable capability shown");
+Check(IntelligenceEngine.Recommend(smart,Array.Empty<string>(),external).Length==0,"no selected profile no suggestions");
+Check(IntelligenceEngine.Capabilities(smart[5]).SequenceEqual(new[]{"photo-edit"}),"unknown catalog capabilities ignored");
+Check(!IntelligenceEngine.Infer(Array.Empty<SmartApp>(),Array.Empty<string>()).Any(),"empty inventory no invented profile");
 
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
@@ -124,3 +149,4 @@ sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         => Task.FromResult(respond(request));
 }
+

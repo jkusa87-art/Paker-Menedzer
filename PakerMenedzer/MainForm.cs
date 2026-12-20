@@ -7,7 +7,7 @@ namespace PakerMenedzer;
 /// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi lista programów (jeden wiersz = jeden program),
 /// po prawej przyciski: Otwórz online, jeden przycisk Aktualizuj / Uruchom / Zainstaluj (zależnie od stanu programu) i Odinstaluj.
 /// </summary>
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     private static readonly Color Accent = Color.FromArgb(240, 138, 36);
     private static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
@@ -121,6 +121,9 @@ public sealed class MainForm : Form
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
             gmenu.Items.Add(gauto);
+            var smart = new ToolStripMenuItem("Smart Scan") { BackColor = Surface, ForeColor = Ink, Enabled = !busy };
+            smart.Click += async (_, _) => await SmartScanAsync();
+            gmenu.Items.Add(smart);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
             gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://jkusa87-art.github.io/") { UseShellExecute = true }); } catch { } };
             gmenu.Items.Add(gsite);
