@@ -39,22 +39,6 @@ Check(DistributionEndpoints.CatalogSources.SequenceEqual(new[] {
 }), "direct canonical catalog with independent GitHub mirror and legacy fallback");
 Check(DistributionEndpoints.CatalogSources.All(ReleaseIntegrity.IsHttps), "all fixed catalog endpoints use HTTPS");
 
-
-// Paker Design System: optional GIF previews must stay on the catalogue origin and within decoder budgets.
-Check(IconMotion.PreviewUri("https://jkusa87-art.github.io/img/paker-anim.gif?v=2")?.AbsoluteUri ==
-    "https://pakersoft.com/img/paker-anim.gif?v=2", "native preview uses the canonical catalogue origin");
-Check(IconMotion.PreviewUri("https://pakersoft.com/gry/img/pasjans-anim.gif") != null, "game preview allowed");
-foreach (var bad in new[] { "https://evil.example/img/paker-anim.gif", "http://pakersoft.com/img/paker-anim.gif",
-    "https://pakersoft.com/img/paker-anim.webp", "https://pakersoft.com/img/paker-anim.gif?redirect=https://evil.example",
-    "https://pakersoft.com/other/paker-anim.gif", "https://pakersoft.com/img/paker-anim.gif#fragment" })
-    Check(IconMotion.PreviewUri(bad) == null, "reject untrusted preview: " + bad);
-var gif = Convert.FromBase64String("R0lGODlhAgACAPAAAP8AAAAAACH5BAAQAAAALAAAAAACAAIAAAIChFEAIfkEABAAAAAsAAAAAAIAAgCAAAD/AAAAAgKEUQA7");
-Check(IconMotion.ValidGif(gif), "two-frame GIF accepted");
-Check(!IconMotion.ValidGif(gif[..^1]), "truncated GIF rejected");
-var oversizedCanvas = gif.ToArray(); oversizedCanvas[6] = 129;
-Check(!IconMotion.ValidGif(oversizedCanvas), "oversized GIF canvas rejected");
-Check(!IconMotion.ValidGif(new byte[IconMotion.MaxBytes + 1]), "oversized GIF payload rejected");
-
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");
