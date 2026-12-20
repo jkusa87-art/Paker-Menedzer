@@ -33,6 +33,18 @@ async Task RejectAsync(Func<Task> act, string description)
     throw new Exception("FAIL: " + description);
 }
 
+var feedback = FeedbackLink.Build("paker-menedzer", "1.3.8", "Windows", "pl");
+Check(feedback == "https://jkusa87-art.github.io/feedback/index.html#lang=pl&app=paker-menedzer&version=1.3.8&platform=Windows", "feedback uses fixed portal and fragment only");
+Check(FeedbackLink.Build("a&secret=private", "x/y", "private", "pl") == "https://jkusa87-art.github.io/feedback/index.html#lang=pl", "feedback rejects untrusted input");
+var safeCrash = CrashSummary.Build(new Version(1,3,8), new IOException("private C:/Users/secret"));
+using (var doc = JsonDocument.Parse(safeCrash))
+{
+    Check(doc.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet().SetEquals(new[]{"schema","app","version","platform","category"}), "crash summary exact fields");
+    Check(doc.RootElement.GetProperty("category").GetString() == "io", "crash summary stable category");
+}
+Check(!safeCrash.Contains("private") && !safeCrash.Contains("secret"), "no raw exception data");
+Check(CrashSummary.Category(new TimeoutException()) == "timeout" && CrashSummary.Category(new Exception("secret")) == "unexpected", "fixed crash codes");
+
 const string site = "https://jkusa87-art.github.io";
 foreach (var path in new[] { "/", "/Paker/", "/Office-by-Paker/", "/gry/#sudoku", "/img/paker.png", "/gry/img/tetris.png", "/docs/index.html" })
     Check(SafeLinks.IsPublisherPage(site + path), "catalogue link allowed: " + path);

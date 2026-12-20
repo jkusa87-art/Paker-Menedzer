@@ -5,5 +5,5 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" /><Compile Include="../../PakerMenedzerAndroid/SafeLinks.cs" Link="SafeLinks.cs" /><Compile Include="../../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" /><Compile Include="../../PakerMenedzerAndroid/SafeLinks.cs" Link="SafeLinks.cs" /><Compile Include="../../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" /><Compile Include="../../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" /><Compile Include="../../Shared/CrashSummary.cs" Link="CrashSummary.cs" /></ItemGroup>
 </Project>
