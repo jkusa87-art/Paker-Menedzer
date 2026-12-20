@@ -6216,20 +6216,20 @@
         "zh": "带标签页、行号、查找替换（含正则表达式）和编码识别的快速文本编辑器。也支持 Android 和浏览器。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "Notepad-Linux.AppImage"
@@ -6283,6 +6283,10 @@
         "ru": "Быстрый текстовый редактор с вкладками, номерами строк, поиском и заменой (в том числе регулярные выражения) и определением кодировки. Также на Android и в браузере.",
         "tr": "Sekmeler, satır numaraları, bul ve değiştir (düzenli ifadeler dahil) ve kodlama algılama içeren hızlı metin düzenleyici. Android’de ve tarayıcıda da.",
         "zh": "带标签页、行号、查找替换（含正则表达式）和编码识别的快速文本编辑器。也支持 Android 和浏览器。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.notepad",
+        "asset": "Notepad-Android.apk"
       }
     },
     {
@@ -6314,20 +6318,20 @@
         "zh": "文件和文件夹备份：仅复制更改的增量备份、校验和验证、还原与日志。Android 和浏览器中：所选文件的 ZIP 压缩包。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "Backup-Linux.AppImage"
@@ -6381,6 +6385,10 @@
         "ru": "Резервные копии файлов и папок: инкрементальное копирование только изменений, проверка контрольных сумм, восстановление и журнал. На Android и в браузере: ZIP-архив выбранных файлов.",
         "tr": "Dosya ve klasör yedekleri: yalnızca değişiklikleri kopyalayan artımlı yedekleme, sağlama toplamı doğrulaması, geri yükleme ve günlük. Android’de ve tarayıcıda: seçilen dosyaların ZIP arşivi.",
         "zh": "文件和文件夹备份：仅复制更改的增量备份、校验和验证、还原与日志。Android 和浏览器中：所选文件的 ZIP 压缩包。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.backup",
+        "asset": "Backup-Android.apk"
       }
     },
     {
