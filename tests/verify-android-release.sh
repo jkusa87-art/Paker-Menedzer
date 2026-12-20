@@ -12,8 +12,10 @@ trap 'rm -rf "$tmp"' EXIT
 base="https://github.com/jkusa87-art/Paker-Menedzer/releases/download"
 curl --fail --location --retry 3 "$base/v1.2.12/Paker-Menedzer-Android.apk" -o "$tmp/12.apk"
 curl --fail --location --retry 3 "$base/v1.2.13/Paker-Menedzer-Android.apk" -o "$tmp/13.apk"
+curl --fail --location --retry 3 "$base/v1.2.14/Paker-Menedzer-Android.apk" -o "$tmp/14.apk"
 printf '%s  %s\n' b03f486be77be1c5b25952ae3354b6b2c590ab30907e8255d06b5c73b845ea96 "$tmp/12.apk" \
-  e47aa77aad77560110a5ede719ff7a7dc02d36b62d6d4c7d3bae6dceb7684cd4 "$tmp/13.apk" | sha256sum -c -
+  e47aa77aad77560110a5ede719ff7a7dc02d36b62d6d4c7d3bae6dceb7684cd4 "$tmp/13.apk" \
+  23211a23738926a381086ce2442ec05b70c1f72efaf163e894d576e04aaef9ed "$tmp/14.apk" | sha256sum -c -
 certs() {
   echo "Verifying APK signature: $1"
   "$tools/apksigner" verify --verbose --print-certs "$1" 2>&1 | tee "$2.log"
@@ -30,10 +32,12 @@ PY_CERT
 }
 certs "$tmp/12.apk" "$tmp/old12"
 certs "$tmp/13.apk" "$tmp/old13"
+certs "$tmp/14.apk" "$tmp/old14"
 certs "$apk" "$tmp/new"
 diff -u "$tmp/old12" "$tmp/new"
 diff -u "$tmp/old13" "$tmp/new"
-echo "Production signing certificate matches both previous releases:"
+diff -u "$tmp/old14" "$tmp/new"
+echo "Production signing certificate matches all three previous releases:"
 cat "$tmp/new"
 IFS=. read -r major minor patch <<< "$version"
 code=$((major*10000 + minor*100 + patch))

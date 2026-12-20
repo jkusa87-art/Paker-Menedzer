@@ -18,13 +18,14 @@ public static class Net
         return c;
     }
 
-    public static Version? ParseVersion(string? s)
+    public static async Task<string> GetCatalogAsync(string url, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(s)) return null;
-        s = s.Trim().TrimStart('v', 'V').Split('+', '-', ' ')[0];
-        if (!Version.TryParse(s, out var v)) return null;
-        return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await NoRedirect.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        return await ReleaseIntegrity.ReadJsonAsync(response, ct);
     }
+
+    public static Version? ParseVersion(string? s) => ReleaseIntegrity.ParseVersion(s);
 
     /// <summary>Najnowsze wydanie z github.com/{repo}/releases/latest (przekierowanie na …/tag/vX.Y.Z) – bez API i bez limitów.</summary>
     public static async Task<(Version? version, string? tag)> LatestAsync(string repo, CancellationToken ct = default)
@@ -32,31 +33,32 @@ public static class Net
         try
         {
             if (!ReleaseIntegrity.IsRepo(repo)) return (null, null);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
-            using var resp = await NoRedirect.SendAsync(req, ct);
-            var loc = resp.Headers.Location?.ToString() ?? "";
-            var i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
-            if (i < 0) return (null, null);
-            var tag = Uri.UnescapeDataString(loc[(i + 5)..]);
-            return ReleaseIntegrity.IsTag(tag) ? (ParseVersion(tag), tag) : (null, null);
+            using var resp = await NoRedirect.SendAsync(req, timeout.Token);
+            var tag = ReleaseIntegrity.LatestTag(repo, resp.StatusCode, resp.Headers.Location);
+            return (ParseVersion(tag), tag);
         }
         catch { return (null, null); }
     }
 
     /// <summary>Czy plik .apk jest już dołączony do wydania (wydanie bywa widoczne kilka minut przed plikami).
-    /// Przy nieznanej nazwie pliku albo błędzie sieci zwraca true – wtedy decyduje dopiero pobieranie.</summary>
+    /// Przy braku nazwy sprawdza metadane; błąd sieci nie oznacza dostępności.</summary>
     public static async Task<bool> AssetReadyAsync(string repo, string tag, string? asset, CancellationToken ct = default)
     {
         if (!ReleaseIntegrity.IsRepo(repo) || !ReleaseIntegrity.IsTag(tag)) return false;
-        if (string.IsNullOrEmpty(asset)) return true;
+        if (string.IsNullOrEmpty(asset)) { try { return await FindApkAsync(repo, null, ct, tag) != null; } catch { return false; } }
         if (!ReleaseIntegrity.IsAssetName(asset, ".apk")) return false;
         try
         {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(asset)}");
-            using var resp = await NoRedirect.SendAsync(req, ct);
-            return (int)resp.StatusCode is >= 200 and < 400;
+            using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            return ReleaseIntegrity.IsReadyResponse(req.RequestUri!, resp.StatusCode, resp.Headers.Location);
         }
-        catch { return true; }
+        catch { return false; }
     }
 
     /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
@@ -67,10 +69,10 @@ public static class Net
         var endpoint = expectedTag == null ? "latest" : "tags/" + Uri.EscapeDataString(expectedTag);
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await NoRedirect.SendAsync(req, ct);
+        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
         resp.EnsureSuccessStatusCode();
-        return ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, expectedTag,
+        return ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, expectedTag,
             string.IsNullOrEmpty(asset) ? null : asset, ".apk");
     }
 

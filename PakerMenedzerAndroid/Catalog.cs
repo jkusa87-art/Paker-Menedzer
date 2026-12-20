@@ -74,16 +74,16 @@ public static class CatalogStore
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-            var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks, cts.Token);
-            if (Parse(json) is { Apps.Count: > 0 } w)
+            var json = await Net.GetCatalogAsync(Url, cts.Token);
+            if (Parse(json) is { } parsed && Filter(Known(parsed)) is { Apps.Count: > 0 } w)
             {
                 FromWeb = true;
-                try { File.WriteAllText(cache, json); } catch { }
-                return Filter(Known(w));
+                try { ReleaseIntegrity.WriteCache(cache, json); } catch { }
+                return w;
             }
         }
         catch { }
-        try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { Apps.Count: > 0 } k) return Filter(Known(k)); } catch { }
+        try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { } parsed && Filter(Known(parsed)) is { Apps.Count: > 0 } k) return k; } catch { }
         return Filter(Known(Embedded(ctx)));
     }
 
@@ -132,7 +132,7 @@ public static class CatalogStore
         catch { return new Catalog(); }
     }
 
-    private static Catalog? Parse(string json) => JsonSerializer.Deserialize<Catalog>(json);
+    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json) : null;
 }
 
 /// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>

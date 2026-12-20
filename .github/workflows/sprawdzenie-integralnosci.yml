@@ -3,7 +3,7 @@ name: Sprawdzenie integralności instalatorów
 on:
   pull_request:
   push:
-    branches: ['fix/verified-downloads']
+    branches: [main, 'fix/verified-downloads']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Testy metadanych i integralności (bez uruchamiania instalatorów)
-        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release
+        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
       - name: Kompilacja Windows
         run: dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release
   android:
