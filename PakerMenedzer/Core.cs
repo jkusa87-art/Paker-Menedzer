@@ -91,6 +91,7 @@ public static class Net
     public static async Task<string> GetCatalogAsync(string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
         using var response = await NoRedirect.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         return await ReleaseIntegrity.ReadJsonAsync(response, ct);
     }
@@ -106,6 +107,7 @@ public static class Net
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
             using var resp = await NoRedirect.SendAsync(req, timeout.Token);
             var tag = ReleaseIntegrity.LatestTag(repo, resp.StatusCode, resp.Headers.Location);
             return (ParseVersion(tag), tag);
@@ -167,6 +169,7 @@ public static class Net
 public static class CatalogStore
 {
     public const string Url = "https://jkusa87-art.github.io/apps.json";
+    private const string Mirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
     private static string CacheFile => Path.Combine(App.DataDir, "apps.json");
 
     /// <summary>Czy ostatnia lista pochodzi prosto ze strony (false = kopia zapisana lub wbudowana).</summary>
@@ -177,18 +180,21 @@ public static class CatalogStore
     public static async Task<Catalog> LoadAsync()
     {
         FromWeb = false;
-        try
+        foreach (var source in new[] { Url, Mirror })
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-            var json = await Net.GetCatalogAsync(Url, cts.Token);
-            if (Parse(json) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } w)
+            try
             {
-                try { ReleaseIntegrity.WriteCache(CacheFile, json); } catch { }
-                FromWeb = true;
-                return w;
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                var json = await Net.GetCatalogAsync(source, cts.Token);
+                if (Parse(json) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } w)
+                {
+                    try { ReleaseIntegrity.WriteCache(CacheFile, json); } catch { }
+                    FromWeb = true;
+                    return w;
+                }
             }
+            catch { }
         }
-        catch { }
         try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } k) return k; } catch { }
         return Filter(Embedded());
     }
