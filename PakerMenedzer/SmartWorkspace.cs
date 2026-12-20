@@ -76,12 +76,14 @@ public sealed partial class MainForm
             string[] ids;
             using(var stream=File.OpenRead(file.FileName)) ids=SmartWorkspace.DecodePack(SmartWorkspace.ReadPack(stream));
             foreach(var r in rows.Where(r=>!r.App.NoInstall && !string.IsNullOrWhiteSpace(r.App.UninstallKey))) r.Inst=Registry2.Find(r.App.UninstallKey);
-            var candidates=SmartWorkspace.ResolvePack(ids,SmartApps());
+            var facts=ReadHardwareFacts();
+            var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
+            var candidates=SmartWorkspace.ResolvePack(ids,SmartApps().Select(a=>SmartDiagnostics.Assess(byId[a.Id].App.SmartRequirements?.Windows,facts)==SmartFit.Mismatch?a with {Ready=false}:a));
             var skipped=ids.Except(candidates.Select(a=>a.Id),StringComparer.Ordinal).Count();
             using var dialog=new Form{Text="Smart Migration – "+SText("sprawdź zestaw","review pack"),Width=650,Height=470,StartPosition=FormStartPosition.CenterParent,BackColor=Bg,ForeColor=Ink};
             var warning=new Label{Dock=DockStyle.Top,Height=95,Padding=new Padding(12),Text=SText("Pominięto zainstalowane, niedostępne i nieznane pozycje: ","Skipped installed, unavailable and unknown items: ")+skipped+"\n"+SText("Zaznacz programy do pobrania wyłącznie z bieżącego katalogu. Zestaw nie może wskazywać adresów ani poleceń.","Select apps to download only from the current catalogue. A pack cannot specify URLs or commands.")};
             var checks=new CheckedListBox{Dock=DockStyle.Fill,CheckOnClick=true,BackColor=Surface,ForeColor=Ink};
-            foreach(var app in candidates) checks.Items.Add(app.Title,false);
+            foreach(var app in candidates) checks.Items.Add(app.Title+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[app.Id].App.SmartRequirements?.Windows,facts),SmartPl),false);
             var go=new Button{Dock=DockStyle.Bottom,Height=48,Text=SText("Sprawdź i instaluj wybrane","Review and install selected"),DialogResult=DialogResult.OK,Enabled=candidates.Length>0};
             Style(go,true);dialog.Controls.Add(checks);dialog.Controls.Add(warning);dialog.Controls.Add(go);
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;

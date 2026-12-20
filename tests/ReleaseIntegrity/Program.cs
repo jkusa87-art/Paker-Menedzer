@@ -99,6 +99,30 @@ Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":\"1\",\
 Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"migration rejects oversized input");
 Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
 
+var hardware=new SmartHardwareFacts(8L*1024*1024*1024,8,"x64",50L*1024*1024*1024);
+Check(SmartDiagnostics.Assess(null,hardware)==SmartFit.Unknown,"missing requirements unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements(),hardware)==SmartFit.Unknown,"empty requirements unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=8192,MinLogicalProcessors=8,Architectures=new[]{"x64"}},hardware)==SmartFit.MeetsDeclared,"declared checks satisfied");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=8193},hardware)==SmartFit.Mismatch,"RAM mismatch");
+Check(SmartDiagnostics.Assess(new SmartRequirements{Architectures=new[]{"arm64"}},hardware)==SmartFit.Mismatch,"architecture mismatch");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=4096},hardware with {PhysicalMemoryBytes=-1})==SmartFit.Unknown,"unavailable RAM unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinLogicalProcessors=0},hardware)==SmartFit.Unknown,"invalid CPU requirement unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{Architectures=new[]{"invalid"}},hardware)==SmartFit.Unknown,"invalid architecture unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinLogicalProcessors=16,MinRamMiB=4096},hardware with {PhysicalMemoryBytes=-1})==SmartFit.Mismatch,"known mismatch dominates unknown");
+var overlapping=new[]{new SmartApp("office","A",true,true,false),new SmartApp("alt","B",true,true,false,new[]{"documents"}),new SmartApp("other","C",false,true,false,new[]{"documents"})};
+Check(SmartDiagnostics.Overlaps(overlapping).Single().Apps.Length==2,"review overlaps only installed distinct apps");
+Check(SmartDiagnostics.RepairState(true,false,false,true,false)=="path-not-confirmed","repair plan flags unconfirmed path");
+Check(SmartDiagnostics.RepairState(true,null,false,true,false)=="check-manually","repair unknown not confirmed");
+Check(SmartDiagnostics.RepairState(true,true,true,true,false)=="update-available","repair plan suggests available update");
+Check(SmartDiagnostics.RepairState(true,true,true,true,true)=="previous-update-failed","repair failed update detected");
+Check(SmartPortable.Name("jkusa87-art/Paker","v1.8.16")=="Paker-1.8.16-przenosny.zip","known official archive name");
+Check(SmartPortable.Name("jkusa87-art/PDF-Reader-by-Paker","v0.11.7")=="PDFReader-0.11.7-przenosny.zip","PDF reader archive");
+Check(SmartPortable.Name("jkusa87-art/Paker","v1.8.16-preview")==null,"portable rejects unstable tag");
+Check(SmartPortable.Name("another/Paker","v1.8.16")==null && SmartPortable.Name("jkusa87-art/Office-by-Paker","v0.65.7")==null,"no archive guessing");
+var portableName=SmartPortable.Name("jkusa87-art/Paker",tag)!;
+Check(ReleaseIntegrity.ReadAsset(Metadata("sha256:"+hash,filename:portableName),repo,tag,portableName,".zip")?.Name==portableName,"portable ZIP exact asset digest validated");
+Reject(()=>ReleaseIntegrity.ReadAsset(Metadata(null,filename:portableName),repo,tag,portableName,".zip"),"portable rejects missing digest");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");
@@ -125,6 +149,11 @@ Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new 
 Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.NotFound, null), "missing asset is not ready");
 Check(ReleaseIntegrity.ParseVersion("v1.2.3.4")! > ReleaseIntegrity.ParseVersion("v1.2.3.3"), "fourth version component preserved");
 Check(ReleaseIntegrity.ParseVersion("1.2.3.0") == ReleaseIntegrity.ParseVersion("1.2.3"), "zero revision normalized");
+Check(ReleaseIntegrity.ResolveAsset("TermoS040-{version}.apk", "v0.5", ".apk") == "TermoS040-0.5.apk", "versioned Android asset");
+Check(ReleaseIntegrity.IsAndroidPackage("jkusa87-art/termo-s0-40", "pl.termo.s040"), "Termo package bound to its public repository");
+Check(!ReleaseIntegrity.IsAndroidPackage("jkusa87-art/Paker", "pl.termo.s040"), "Termo package rejected from another repo");
+Reject(() => ReleaseIntegrity.ResolveAsset("../Termo-{version}.apk", tag, ".apk"), "unsafe asset template");
+Reject(() => ReleaseIntegrity.ResolveAsset("Termo-{version}.apk", "v0.5-alpha", ".apk"), "unstable asset tag");
 const string sampleCatalog = "{\"format\":1,\"categories\":[{\"id\":\"tools\"}],\"apps\":[{\"id\":\"one\",\"category\":\"tools\"}]}";
 Check(ReleaseIntegrity.ValidCatalog(sampleCatalog), "valid catalog");
 Check(!ReleaseIntegrity.ValidCatalog(sampleCatalog.Replace("\"format\":1", "\"format\":2")), "unsupported catalog format");
@@ -178,8 +207,8 @@ if (args.Length > 0)
             var apkName = android.TryGetProperty("asset", out var ap) ? ap.GetString() : null;
             var releaseRepo = android.TryGetProperty("repo", out var ar) ? ar.GetString() : Prop("repo");
             Check(ReleaseIntegrity.IsRepo(releaseRepo) &&
-                (package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal) || package.StartsWith("pl.paker.", StringComparison.Ordinal)) &&
-                (string.IsNullOrEmpty(apkName) || ReleaseIntegrity.IsAssetName(apkName, ".apk")), "catalog Android: " + Prop("id"));
+                ReleaseIntegrity.IsAndroidPackage(releaseRepo, package) &&
+                (string.IsNullOrEmpty(apkName) || ReleaseIntegrity.IsAssetTemplate(apkName, ".apk")), "catalog Android: " + Prop("id"));
         }
         if (Prop("icon") is string icon) Check(ReleaseIntegrity.IsHttps(icon), "catalog icon: " + Prop("id"));
         if (Prop("web") is string web) Check(ReleaseIntegrity.IsHttps(web), "catalog web: " + Prop("id"));

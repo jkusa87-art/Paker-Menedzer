@@ -43,6 +43,7 @@ public sealed class AppEntry
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
     [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
+    [JsonPropertyName("smartRequirements")] public Paker.Intelligence.SmartPlatformRequirements? SmartRequirements { get; set; }
 
     public string Text(Dictionary<string, string> d) =>
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
@@ -92,6 +93,7 @@ public static class Net
     public static async Task<string> GetCatalogAsync(string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
         using var response = await NoRedirect.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         return await ReleaseIntegrity.ReadJsonAsync(response, ct);
     }
@@ -107,6 +109,7 @@ public static class Net
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
             using var resp = await NoRedirect.SendAsync(req, timeout.Token);
             var tag = ReleaseIntegrity.LatestTag(repo, resp.StatusCode, resp.Headers.Location);
             return (ParseVersion(tag), tag);
@@ -158,6 +161,21 @@ public static class Net
         catch { TryDeleteDownload(path); throw; }
     }
 
+    public static async Task DownloadPortableAsync(string repo,string tag,string destination,IProgress<double>? progress,CancellationToken ct=default)
+    {
+        var name=Paker.Intelligence.SmartPortable.Name(repo,tag) ?? throw new InvalidDataException("No declared official portable asset.");
+        using var req=new HttpRequestMessage(HttpMethod.Get,$"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var resp=await NoRedirect.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,ct);
+        resp.EnsureSuccessStatusCode();
+        var asset=ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp,ct),repo,tag,name,".zip") ?? throw new InvalidDataException("Portable package unavailable.");
+        var temp=destination+"."+Guid.NewGuid().ToString("N")+".partial";
+        try {
+            await ReleaseIntegrity.DownloadAsync(NoRedirect,asset,temp,progress,ct);
+            File.Move(temp,destination,false); // never overwrite an existing user file
+        } finally {try{File.Delete(temp);}catch{}}
+    }
+
     public static void TryDeleteDownload(string path)
     {
         try { File.Delete(path); Directory.Delete(Path.GetDirectoryName(path)!); } catch { }
@@ -168,6 +186,7 @@ public static class Net
 public static class CatalogStore
 {
     public const string Url = "https://jkusa87-art.github.io/apps.json";
+    private const string Mirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
     private static string CacheFile => Path.Combine(App.DataDir, "apps.json");
 
     /// <summary>Czy ostatnia lista pochodzi prosto ze strony (false = kopia zapisana lub wbudowana).</summary>
@@ -178,18 +197,21 @@ public static class CatalogStore
     public static async Task<Catalog> LoadAsync()
     {
         FromWeb = false;
-        try
+        foreach (var source in new[] { Url, Mirror })
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-            var json = await Net.GetCatalogAsync(Url, cts.Token);
-            if (Parse(json) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } w)
+            try
             {
-                try { ReleaseIntegrity.WriteCache(CacheFile, json); } catch { }
-                FromWeb = true;
-                return w;
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                var json = await Net.GetCatalogAsync(source, cts.Token);
+                if (Parse(json) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } w)
+                {
+                    try { ReleaseIntegrity.WriteCache(CacheFile, json); } catch { }
+                    FromWeb = true;
+                    return w;
+                }
             }
+            catch { }
         }
-        catch { }
         try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } k) return k; } catch { }
         return Filter(Embedded());
     }

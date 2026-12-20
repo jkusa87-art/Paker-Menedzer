@@ -96,3 +96,12 @@ are outside this version.
 - Osobny Windows Preview jest wersją próbną (GitHub prerelease, nie latest), bez APK; nie zmienia kanału aktualizacji produkcyjnych.
 
 EN: profiles can optionally be saved locally, the searchable For me tab uses curated capability matching, and Windows Smart Migration exports selected catalogue IDs only. Import checks size, format, availability and explicit user consent. Android remains read-only. Windows preview is not a production update.
+
+
+### Smart Diagnostics 1.3.2
+
+- Smart Hardware: lokalny RAM fizyczny, architektura, procesory i wolne miejsce dysku danych. Opcjonalne metadane `smartRequirements.windows/android` zawierają `minRamMiB`, `minLogicalProcessors`, `architectures`. Brak lub błąd danych oznacza nieznaną zgodność; znana niezgodność blokuje rekomendowaną instalację w Smart Scan/Migration Windows. Spełnienie deklarowanych parametrów nie gwarantuje działania.
+- Smart Repair: plan tylko do odczytu na podstawie wpisu instalacji, znanej wersji i lokalnej ścieżki EXE. Nie wykonuje napraw.
+- Smart Cleanup: przegląd nakładających się funkcji wykrytych aplikacji; nie zbiera historii użycia ani nie usuwa aplikacji.
+- Smart Portable (Windows): rozpoznaje cztery oficjalne szablony ZIP (Paker, PDF Reader, PDF Editor, IP Scanner), pobiera wyłącznie dokładny plik stabilnego wydania z wymaganym SHA-256 i rozmiarem. Zapis nie nadpisuje pliku i nie rozpakowuje ani nie uruchamia ZIP.
+- Zachowano poprawki katalogu z 1.2.17 (mirror, no-cache, Termo i wersjonowane nazwy zasobów) oraz blokadę publicznego wydania Androida.

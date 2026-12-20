@@ -44,7 +44,9 @@ public sealed partial class MainForm
         if (consent != DialogResult.Yes) return;
         var external = IntelligenceEngine.ExternalCapabilities(ScanNames(), false);
         foreach(var r in rows.Where(r=>!r.App.NoInstall && !string.IsNullOrWhiteSpace(r.App.UninstallKey))) r.Inst = Registry2.Find(r.App.UninstallKey);
-        var apps = SmartApps();
+        var facts=ReadHardwareFacts();
+        var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
+        var apps = SmartApps().Select(a=>SmartDiagnostics.Assess(byId[a.Id].App.SmartRequirements?.Windows,facts)==SmartFit.Mismatch?a with {Ready=false}:a).ToArray();
         var inferred = IntelligenceEngine.Infer(apps, external).ToHashSet();
         long free = -1;
         try { free = new DriveInfo(Path.GetPathRoot(App.DataDir)!).AvailableFreeSpace; } catch { }
@@ -71,7 +73,7 @@ public sealed partial class MainForm
             "\r\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,false,SmartPl)+
             "\r\n"+SText("Zaznacz aplikacje do instalacji. Aktualizacje pozostają w zwykłym katalogu.", "Select apps to install. Updates remain in the regular catalog.") };
         var checks=new CheckedListBox { Dock=DockStyle.Fill, CheckOnClick=true, BackColor=Surface, ForeColor=Ink, HorizontalScrollbar=true };
-        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl),false);
+        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].App.SmartRequirements?.Windows,facts),SmartPl),false);
         var install=new Button { Dock=DockStyle.Bottom, Height=48, Text=SText("Instaluj wybrane", "Install selected"), DialogResult=DialogResult.OK, Enabled=ready.Length>0 && !IntelligenceEngine.LowStorage(hw) };
         Style(install,true); review.Controls.Add(checks); review.Controls.Add(summary); review.Controls.Add(install);
         if(review.ShowDialog(this)!=DialogResult.OK) return;
