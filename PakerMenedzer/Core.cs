@@ -43,6 +43,7 @@ public sealed class AppEntry
     [JsonPropertyName("uninstallKey")] public string UninstallKey { get; set; } = "";
     [JsonPropertyName("exe")] public string Exe { get; set; } = "";
     [JsonPropertyName("icon")] public string? Icon { get; set; }
+    [JsonPropertyName("animFrames")] public string[]? AnimFrames { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }
     /// <summary>Adres wersji w przeglądarce (jeśli program ją ma) – przycisk „Otwórz online”.</summary>
     [JsonPropertyName("web")] public string? Web { get; set; }
