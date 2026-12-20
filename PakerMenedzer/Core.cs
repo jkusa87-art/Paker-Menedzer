@@ -75,13 +75,14 @@ public static class Net
         return c;
     }
 
-    public static Version? ParseVersion(string? s)
+    public static async Task<string> GetCatalogAsync(string url, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(s)) return null;
-        s = s.Trim().TrimStart('v', 'V').Split('+', '-', ' ')[0];
-        if (!Version.TryParse(s, out var v)) return null;
-        return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        using var response = await NoRedirect.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        return await ReleaseIntegrity.ReadJsonAsync(response, ct);
     }
+
+    public static Version? ParseVersion(string? s) => ReleaseIntegrity.ParseVersion(s);
 
     /// <summary>Najnowsza wersja z github.com/{repo}/releases/latest (przekierowanie na …/tag/vX.Y.Z) – bez API i bez limitów.</summary>
     public static async Task<(Version? version, string? tag)> LatestAsync(string repo, CancellationToken ct = default)
@@ -89,13 +90,12 @@ public static class Net
         try
         {
             if (!ReleaseIntegrity.IsRepo(repo)) return (null, null);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
-            using var resp = await NoRedirect.SendAsync(req, ct);
-            var loc = resp.Headers.Location?.ToString() ?? "";
-            var i = loc.LastIndexOf("/tag/", StringComparison.Ordinal);
-            if (i < 0) return (null, null);
-            var tag = Uri.UnescapeDataString(loc[(i + 5)..]);
-            return ReleaseIntegrity.IsTag(tag) ? (ParseVersion(tag), tag) : (null, null);
+            using var resp = await NoRedirect.SendAsync(req, timeout.Token);
+            var tag = ReleaseIntegrity.LatestTag(repo, resp.StatusCode, resp.Headers.Location);
+            return (ParseVersion(tag), tag);
         }
         catch { return (null, null); }
     }
@@ -109,16 +109,18 @@ public static class Net
         return ReleaseIntegrity.AssetUri(a.Repo, tag, name, ".exe").AbsoluteUri;
     }
 
-    /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci zwraca true.</summary>
+    /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci nie uznaje pliku za dostępny.</summary>
     public static async Task<bool> AssetReadyAsync(AppEntry a, string tag, CancellationToken ct = default)
     {
         try
         {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, AssetUrl(a, tag));
-            using var resp = await NoRedirect.SendAsync(req, ct);
-            return (int)resp.StatusCode is >= 200 and < 400;
+            using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            return ReleaseIntegrity.IsReadyResponse(req.RequestUri!, resp.StatusCode, resp.Headers.Location);
         }
-        catch { return true; }
+        catch { return false; }
     }
 
     /// <summary>Pobiera dokładnie wskazany plik i wymaga poprawnego SHA-256 z metadanych wydania.</summary>
@@ -127,9 +129,9 @@ public static class Net
         ReleaseIntegrity.AssetUri(repo, tag, fileName, ".exe");
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await NoRedirect.SendAsync(req, ct);
+        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         resp.EnsureSuccessStatusCode();
-        var asset = ReleaseIntegrity.ReadAsset(await resp.Content.ReadAsStringAsync(ct), repo, tag, fileName, ".exe")
+        var asset = ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, tag, fileName, ".exe")
             ?? throw new IOException(L.Pick("Brak instalatora w wydaniu.", "Installer missing from release."));
         var dir = Path.Combine(App.DataDir, "updates", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -164,16 +166,17 @@ public static class CatalogStore
         FromWeb = false;
         try
         {
-            var json = await Net.Http.GetStringAsync(Url + "?t=" + DateTime.UtcNow.Ticks);
-            if (Parse(json) is { Apps.Count: > 0 } w)
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var json = await Net.GetCatalogAsync(Url, cts.Token);
+            if (Parse(json) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } w)
             {
-                try { File.WriteAllText(CacheFile, json); } catch { }
+                try { ReleaseIntegrity.WriteCache(CacheFile, json); } catch { }
                 FromWeb = true;
-                return Filter(w);
+                return w;
             }
         }
         catch { }
-        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { Apps.Count: > 0 } k) return Filter(k); } catch { }
+        try { if (File.Exists(CacheFile) && Parse(File.ReadAllText(CacheFile)) is { } parsed && Filter(parsed) is { Apps.Count: > 0 } k) return k; } catch { }
         return Filter(Embedded());
     }
 
@@ -198,7 +201,7 @@ public static class CatalogStore
         return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
     }
 
-    private static Catalog? Parse(string json) => JsonSerializer.Deserialize<Catalog>(json);
+    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json) : null;
 }
 
 public static class Registry2

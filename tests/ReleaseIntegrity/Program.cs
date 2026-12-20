@@ -47,6 +47,23 @@ Reject(() => ReleaseIntegrity.AssetUri(repo, "../latest", name, ".exe"), "unsafe
 Check(!ReleaseIntegrity.IsHttps("file:///C:/test.exe") && !ReleaseIntegrity.IsHttps("https://user@example.com"), "unsafe links");
 Check(ReleaseIntegrity.IsExeName("Prosty Skaner Dokumentów by Paker.exe"), "existing localized executable name");
 Reject(() => ReleaseIntegrity.AssetUri(repo, tag, "CON.exe", ".exe"), "reserved Windows device name");
+Check(ReleaseIntegrity.LatestTag(repo, HttpStatusCode.Redirect, new Uri($"https://github.com/{repo}/releases/tag/{tag}")) == tag, "latest redirect belongs to requested repository");
+Check(ReleaseIntegrity.LatestTag(repo, HttpStatusCode.Redirect, new Uri($"https://example.com/{repo}/releases/tag/{tag}")) == null, "reject external latest redirect");
+Check(ReleaseIntegrity.LatestTag(repo, HttpStatusCode.Redirect, new Uri("https://github.com/jkusa87-art/Other/releases/tag/v9.0.0")) == null, "reject different repository");
+Check(ReleaseIntegrity.LatestTag(repo, HttpStatusCode.NotFound, new Uri($"https://github.com/{repo}/releases/tag/{tag}")) == null, "reject non-redirect status");
+var requested = ReleaseIntegrity.AssetUri(repo, tag, name, ".exe");
+Check(ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new Uri("https://release-assets.githubusercontent.com/asset")), "asset ready only on GitHub CDN redirect");
+Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new Uri("https://github.com/login")), "login redirect is not an asset");
+Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.NotFound, null), "missing asset is not ready");
+Check(ReleaseIntegrity.ParseVersion("v1.2.3.4")! > ReleaseIntegrity.ParseVersion("v1.2.3.3"), "fourth version component preserved");
+Check(ReleaseIntegrity.ParseVersion("1.2.3.0") == ReleaseIntegrity.ParseVersion("1.2.3"), "zero revision normalized");
+const string sampleCatalog = "{\"format\":1,\"categories\":[{\"id\":\"tools\"}],\"apps\":[{\"id\":\"one\",\"category\":\"tools\"}]}";
+Check(ReleaseIntegrity.ValidCatalog(sampleCatalog), "valid catalog");
+Check(!ReleaseIntegrity.ValidCatalog(sampleCatalog.Replace("\"format\":1", "\"format\":2")), "unsupported catalog format");
+Check(!ReleaseIntegrity.ValidCatalog(sampleCatalog.Replace("\"category\":\"tools\"", "\"category\":\"other\"")), "unknown category");
+Check(!ReleaseIntegrity.ValidCatalog(sampleCatalog.Replace("{\"id\":\"one\",\"category\":\"tools\"}", "{\"id\":\"one\",\"category\":\"tools\"},{\"id\":\"ONE\",\"category\":\"tools\"}")), "duplicate app ID");
+using (var oversized = new ByteArrayContent(new byte[64]))
+    await RejectAsync(() => ReleaseIntegrity.ReadBoundedAsync(oversized, 32, default), "reject oversized response");
 var temp = Path.Combine(Path.GetTempPath(), "PakerIntegrityTest-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(temp);
 try
@@ -74,7 +91,9 @@ try
 finally { Directory.Delete(temp, true); }
 if (args.Length > 0)
 {
-    using var catalog = JsonDocument.Parse(File.ReadAllText(args[0]));
+    var catalogText = File.ReadAllText(args[0]);
+    Check(ReleaseIntegrity.ValidCatalog(catalogText), "catalog schema and unique IDs");
+    using var catalog = JsonDocument.Parse(catalogText);
     foreach (var item in catalog.RootElement.GetProperty("apps").EnumerateArray())
     {
         string? Prop(string key) => item.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -85,6 +104,15 @@ if (args.Length > 0)
                 && ReleaseIntegrity.IsExeName(Prop("exe"))
                 && ReleaseIntegrity.IsId(Prop("uninstallKey"))
                 && Prop("silentArgs") == "/S", "catalog Windows: " + Prop("id"));
+        if (item.TryGetProperty("android", out var android) && android.ValueKind == JsonValueKind.Object)
+        {
+            var package = android.GetProperty("package").GetString()!;
+            var apkName = android.TryGetProperty("asset", out var ap) ? ap.GetString() : null;
+            var releaseRepo = android.TryGetProperty("repo", out var ar) ? ar.GetString() : Prop("repo");
+            Check(ReleaseIntegrity.IsRepo(releaseRepo) &&
+                (package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal) || package.StartsWith("pl.paker.", StringComparison.Ordinal)) &&
+                (string.IsNullOrEmpty(apkName) || ReleaseIntegrity.IsAssetName(apkName, ".apk")), "catalog Android: " + Prop("id"));
+        }
         if (Prop("icon") is string icon) Check(ReleaseIntegrity.IsHttps(icon), "catalog icon: " + Prop("id"));
         if (Prop("web") is string web) Check(ReleaseIntegrity.IsHttps(web), "catalog web: " + Prop("id"));
     }

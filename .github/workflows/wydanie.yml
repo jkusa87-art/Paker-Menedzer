@@ -1,136 +1,168 @@
-# Po opublikowaniu wydania (Releases → Draft a new release, znacznik v*, np. v1.0.0)
-# buduje instalator i dołącza go do wydania – także pod stałą nazwą Paker-Menedzer-Windows.exe,
-# z której korzysta samoaktualizacja Menedżera i przycisk „Pobierz” na stronie.
 name: Wydanie
-
 on:
-  release:
-    types: [published]
   push:
-    branches: ['wydaj-*']
+    branches: ['wydaj-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Znacznik istniejącego wydania (np. v1.0.0)'
+        description: 'Nowe wydanie (np. v1.2.15), zgodne z numerem w kodzie'
         required: true
-
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: paker-manager-release
+  cancel-in-progress: false
 
 jobs:
-  windows:
-    needs: android
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Znacznik
-        shell: bash
-        run: |
-          T="${{ github.event.release.tag_name }}"
-          if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
-          if [ -z "$T" ]; then T="${GITHUB_REF_NAME#wydaj-}"; fi
-          echo "TAG=$T" >> "$GITHUB_ENV"
-          echo "VERSION=${T#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.sha || env.TAG }}
-      - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
-        shell: bash
-        run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
-      - name: Aktualne gry i ich ikony ze strony (jedno źródło – kopia wbudowana na czas bez internetu)
-        shell: bash
+      - name: Validate release version
+        id: version
+        env:
+          REQUESTED: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          T="${REQUESTED:-${GITHUB_REF_NAME#wydaj-}}"
+          [[ "$T" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          V="${T#v}"
+          grep -F "<Version>$V</Version>" PakerMenedzer/PakerMenedzer.csproj
+          grep -F "<ApplicationDisplayVersion>$V</ApplicationDisplayVersion>" PakerMenedzerAndroid/PakerMenedzerAndroid.csproj
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          test "$latest" != "$T"
+          test "$(printf '%s\n' "$latest" "$T" | sort -V | tail -1)" = "$T"
+          if gh release view "$T" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"; exit 1
+          fi
+          echo "tag=$T" >> "$GITHUB_OUTPUT"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Snapshot catalogue and games together
         run: |
           git clone --depth 1 https://github.com/jkusa87-art/jkusa87-art.github.io.git "$RUNNER_TEMP/strona"
-          rm -rf gry && cp -r "$RUNNER_TEMP/strona/gry" gry
+          mkdir snapshot
+          cp "$RUNNER_TEMP/strona/apps.json" snapshot/
+          cp -r "$RUNNER_TEMP/strona/gry" snapshot/
+          git -C "$RUNNER_TEMP/strona" rev-parse HEAD > snapshot/site-commit.txt
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Budowanie programu
-        run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish -p:Version=${{ env.VERSION }}
+      - run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- snapshot/apps.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-snapshot
+          path: snapshot/
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-snapshot
+          path: snapshot
+      - shell: bash
+        run: |
+          cp snapshot/apps.json PakerMenedzer/apps.json
+          rm -rf gry
+          cp -r snapshot/gry gry
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish -p:Version=${{ env.VERSION }}
       - name: Instalator (NSIS)
         run: |
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\menedzer.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Copy-Item "installer\PakerMenedzer-Setup-${{ env.VERSION }}.exe" "Paker-Menedzer-Windows.exe"
-      - name: Wydanie na GitHubie
-        uses: softprops/action-gh-release@v2
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "installer\PakerMenedzer-Setup-${{ env.VERSION }}.exe" dist
+          Copy-Item "installer\PakerMenedzer-Setup-${{ env.VERSION }}.exe" "dist\Paker-Menedzer-Windows.exe"
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.TAG }}
-          target_commitish: ${{ github.sha }}
-          files: |
-            installer/PakerMenedzer-Setup-${{ env.VERSION }}.exe
-            Paker-Menedzer-Windows.exe
-
-  # Wersja na Androida – plik Paker-Menedzer-Android.apk dołączany do tego samego wydania
-  # (z niego korzysta samoaktualizacja Menedżera na telefonie). Wymaga sekretów ANDROID_KEYSTORE_BASE64 i ANDROID_KEYSTORE_PASSWORD.
+          name: windows-release
+          path: dist/*.exe
+          if-no-files-found: error
   android:
+    needs: prepare
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
-      - name: Znacznik
-        shell: bash
-        run: |
-          T="${{ github.event.release.tag_name }}"
-          if [ -z "$T" ]; then T="${{ inputs.tag }}"; fi
-          if [ -z "$T" ]; then T="${GITHUB_REF_NAME#wydaj-}"; fi
-          echo "TAG=$T" >> "$GITHUB_ENV"
-          echo "VERSION=${T#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || env.TAG }}
-      - name: Aktualna lista programów ze strony (kopia wbudowana na czas bez internetu)
-        shell: bash
-        run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
-      - name: Aktualne gry i ich ikony ze strony (jedno źródło – kopia wbudowana na czas bez internetu)
-        shell: bash
-        run: |
-          git clone --depth 1 https://github.com/jkusa87-art/jkusa87-art.github.io.git "$RUNNER_TEMP/strona"
-          rm -rf gry && cp -r "$RUNNER_TEMP/strona/gry" gry
-
-      - name: Czy jest klucz do podpisu?
-        id: key
-        env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KS" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
-          else echo "::error::Brak klucza produkcyjnego – wydanie wstrzymane"; exit 1; fi
-
+          name: site-snapshot
+          path: snapshot
+      - run: |
+          cp snapshot/apps.json PakerMenedzer/apps.json
+          rm -rf gry
+          cp -r snapshot/gry gry
       - uses: actions/setup-dotnet@v4
-        if: steps.key.outputs.ok == 'true'
         with:
           dotnet-version: '10.0.x'
       - uses: actions/setup-java@v5
-        if: steps.key.outputs.ok == 'true'
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Budowanie APK
-        if: steps.key.outputs.ok == 'true'
+      - name: Build signed APK
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -eu
+          test -n "$KS"
+          test -n "$PAKER_KS_PASS"
           dotnet workload install android
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/paker.keystore"' EXIT
           echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
           V="$VERSION"
           IFS=. read -r MA MI PA <<< "$V"
-          CODE=$((MA*10000 + MI*100 + ${PA:-0}))
+          CODE=$((MA*10000 + MI*100 + PA))
           dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -o apk \
-            -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion="$CODE" -p:UpdateRepo=${{ github.repository }} \
+            -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion="$CODE" -p:UpdateRepo="$GITHUB_REPOSITORY" \
             -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/paker.keystore" -p:AndroidSigningKeyAlias=paker \
             -p:AndroidSigningKeyPass=env:PAKER_KS_PASS -p:AndroidSigningStorePass=env:PAKER_KS_PASS
           cp apk/*-Signed.apk Paker-Menedzer-Android.apk
-          rm -f "$RUNNER_TEMP/paker.keystore"
-
-      - name: Testy integralności metadanych i pobierania
-        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release
-      - name: Weryfikacja APK, miniatur i zgodności certyfikatu z 1.2.12 oraz 1.2.13
+      - name: Verify APK compatibility with 1.2.12, 1.2.13 and 1.2.14
         run: bash tests/verify-android-release.sh Paker-Menedzer-Android.apk "$VERSION"
-      - name: Dodanie APK do wydania
-        if: steps.key.outputs.ok == 'true'
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.TAG }}
-          target_commitish: ${{ github.sha }}
-          fail_on_unmatched_files: true
-          files: Paker-Menedzer-Android.apk
+          name: android-release
+          path: Paker-Menedzer-Android.apk
+          if-no-files-found: error
+  publish:
+    needs: [prepare, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: dist
+      - name: Publish only after both installer builds pass
+        run: |
+          set -eu
+          test -s dist/Paker-Menedzer-Android.apk
+          test -s dist/Paker-Menedzer-Windows.exe
+          test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
+          cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
+          (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Bezpieczniejsza kontrola aktualizacji, katalogu i publikowania obu platform."
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
