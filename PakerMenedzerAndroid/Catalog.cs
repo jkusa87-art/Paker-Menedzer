@@ -73,8 +73,7 @@ public sealed class Catalog
 
 public static class CatalogStore
 {
-    public const string Url = "https://jkusa87-art.github.io/apps.json";
-    private const string Mirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
+    public const string Url = DistributionEndpoints.Catalog;
 
     /// <summary>Czy lista pochodzi prosto ze strony (false = zapisana kopia albo wbudowana).</summary>
     public static bool FromWeb { get; private set; }
@@ -85,7 +84,7 @@ public static class CatalogStore
     {
         var cache = Path.Combine(ctx.FilesDir!.AbsolutePath, "apps.json");
         FromWeb = false;
-        foreach (var source in new[] { Url, Mirror })
+        foreach (var source in DistributionEndpoints.CatalogSources)
         {
             try
             {
