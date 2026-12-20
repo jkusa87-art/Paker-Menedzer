@@ -15,7 +15,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Test real Windows path probes (no application launch)
-        run: dotnet run --project tests/WindowsRepairProbe/WindowsRepairProbe.csproj -c Release -p:SelfContained=false -p:PublishSingleFile=false
+        run: dotnet run --project tests/WindowsRepairProbe/WindowsRepairProbe.csproj -c Release
       - name: Re-run shared integrity tests on Windows
         run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
       - name: Re-run assistant contract tests on Windows
