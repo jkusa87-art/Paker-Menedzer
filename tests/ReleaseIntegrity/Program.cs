@@ -175,6 +175,10 @@ try
 }
 finally { Directory.Delete(portableTestRoot, recursive: true); }
 
+var feedback = FeedbackLink.Build("paker-menedzer", "1.2.19", "Android", "pl");
+Check(feedback == "https://jkusa87-art.github.io/feedback/index.html#lang=pl&app=paker-menedzer&version=1.2.19&platform=Android", "feedback fixed origin and allowlisted context");
+Check(FeedbackLink.Build("x&body=secret", "1.2\n", "device serial", "de") == "https://jkusa87-art.github.io/feedback/index.html#lang=en", "feedback rejects injection and unknown platform");
+Check(FeedbackLink.Build("pdf-reader", null, null, "en") == "https://jkusa87-art.github.io/feedback/index.html#lang=en&app=pdf-reader", "feedback for other apps does not guess version or platform");
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
