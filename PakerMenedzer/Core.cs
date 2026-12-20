@@ -175,8 +175,7 @@ public static class Net
 
 public static class CatalogStore
 {
-    public const string Url = "https://jkusa87-art.github.io/apps.json";
-    private const string Mirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
+    public const string Url = DistributionEndpoints.Catalog;
     private static string CacheFile => Path.Combine(App.DataDir, "apps.json");
 
     /// <summary>Czy ostatnia lista pochodzi prosto ze strony (false = kopia zapisana lub wbudowana).</summary>
@@ -187,7 +186,7 @@ public static class CatalogStore
     public static async Task<Catalog> LoadAsync()
     {
         FromWeb = false;
-        foreach (var source in new[] { Url, Mirror })
+        foreach (var source in DistributionEndpoints.CatalogSources)
         {
             try
             {
