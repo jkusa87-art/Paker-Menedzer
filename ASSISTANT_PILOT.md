@@ -1,0 +1,4 @@
+# Asystent Paker — Menedżer (Windows)
+Pilotaż tekstowy offline, 14 języków. Wspólny kontroler zaadaptowany z Paker (`6d9002475994d8fde913c4748547c648d952c666`). Przycisk AI otwiera okno w aktualnym motywie; tryby Doradca/Przewodnik/Wykonawca korzystają wyłącznie z możliwości odczytu. Polski: `pomoc`, `szukaj: Paker`, `aktualizacje`.
+Dane to kopia ostatnio odświeżonego katalogu, nie bieżąca weryfikacja wydania. Brak danych nie oznacza braku aktualizacji. Asystent nie odświeża sieci, nie zapisuje historii, nie uruchamia programów, instalatorów ani aktualizacji. Nie korzysta z AI generatywnej, mikrofonu ani TTS.
+Android celowo poza zakresem: osobna zmiana bezpieczeństwa instalowania (PR #5). Brak zmian manifestu, instalatora, podpisów, wersji lub publikacji. Testy: `dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release`. Wymagany test ręczny UI Windows przed wydaniem.
