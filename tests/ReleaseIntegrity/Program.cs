@@ -76,6 +76,10 @@ Check(IntelligenceEngine.Recommend(smart,Array.Empty<string>(),external).Length=
 Check(IntelligenceEngine.Capabilities(smart[5]).SequenceEqual(new[]{"photo-edit"}),"unknown catalog capabilities ignored");
 Check(!IntelligenceEngine.Infer(Array.Empty<SmartApp>(),Array.Empty<string>()).Any(),"empty inventory no invented profile");
 
+Check(IntelligenceEngine.Capabilities(new SmartApp("paker","Paker",true,true,false)).SequenceEqual(new[]{"archive"}),"archiver is not a file manager");
+Check(IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,100)) && !IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,-1)),"low storage gate and unknown distinction");
+Check(IntelligenceEngine.Alternatives(new[]{"video-edit"},false,false).Contains("Shotcut"),"video editing gap has informational alternative");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");

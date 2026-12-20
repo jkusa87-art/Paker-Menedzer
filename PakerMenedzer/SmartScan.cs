@@ -63,13 +63,14 @@ public sealed partial class MainForm
         var ready=recs.Where(r=>r.Installable).ToArray();
         var missing=IntelligenceEngine.Unfilled(apps, selected, external);
         using var review=new Form { Text=SText("Dopasowane aplikacje", "Recommended apps"), Width=760, Height=500, StartPosition=FormStartPosition.CenterParent, BackColor=Bg, ForeColor=Ink };
-        var summary=new TextBox { Dock=DockStyle.Top, Height=130, Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, BackColor=Surface, ForeColor=Ink,
-            Text=SText("Wykryte funkcje: ", "Detected capabilities: ")+string.Join(", ",IntelligenceEngine.Covered(apps,external).Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
+        var summary=new TextBox { Dock=DockStyle.Top, Height=160, Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, BackColor=Surface, ForeColor=Ink,
+            Text=(IntelligenceEngine.LowStorage(hw)?SText("Instalacja wstrzymana: mniej niż 512 MB wolnego miejsca.\r\n","Installation paused: less than 512 MB free.\r\n"):"")+SText("Wykryte funkcje: ", "Detected capabilities: ")+string.Join(", ",IntelligenceEngine.Covered(apps,external).Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
             "\r\n"+SText("Brak dostępnego instalatora lub dopasowania: ", "No available installer or match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
+            "\r\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,false,SmartPl)+
             "\r\n"+SText("Zaznacz aplikacje do instalacji. Aktualizacje pozostają w zwykłym katalogu.", "Select apps to install. Updates remain in the regular catalog.") };
         var checks=new CheckedListBox { Dock=DockStyle.Fill, CheckOnClick=true, BackColor=Surface, ForeColor=Ink, HorizontalScrollbar=true };
         foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl),false);
-        var install=new Button { Dock=DockStyle.Bottom, Height=48, Text=SText("Instaluj wybrane", "Install selected"), DialogResult=DialogResult.OK, Enabled=ready.Length>0 };
+        var install=new Button { Dock=DockStyle.Bottom, Height=48, Text=SText("Instaluj wybrane", "Install selected"), DialogResult=DialogResult.OK, Enabled=ready.Length>0 && !IntelligenceEngine.LowStorage(hw) };
         Style(install,true); review.Controls.Add(checks); review.Controls.Add(summary); review.Controls.Add(install);
         if(review.ShowDialog(this)!=DialogResult.OK) return;
         var ids=checks.CheckedIndices.Cast<int>().Select(i=>ready[i].App.Id).ToHashSet();
