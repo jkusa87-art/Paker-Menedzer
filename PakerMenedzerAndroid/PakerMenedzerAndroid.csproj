@@ -12,8 +12,8 @@
     <ApplicationId>io.github.jkusa87art.pakermenedzer</ApplicationId>
     <ApplicationTitle>Menedżer Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.1.14 -> 1.1.14 / 10114) -->
-    <ApplicationDisplayVersion>1.2.16</ApplicationDisplayVersion>
-    <ApplicationVersion>10216</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.17</ApplicationDisplayVersion>
+    <ApplicationVersion>10217</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/Paker-Menedzer</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
