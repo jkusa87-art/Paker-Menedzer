@@ -111,6 +111,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Android catalogue security regression gate
+        run: python3 tests/check-android-catalog.py
       - name: Build signed APK
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
