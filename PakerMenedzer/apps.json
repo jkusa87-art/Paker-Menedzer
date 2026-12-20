@@ -6420,20 +6420,20 @@
         "zh": "网速测试：下载、上传、延迟和抖动，另有对所选服务器的 ping、DNS 与 IP 检查以及结果历史。电脑版还支持路由追踪（traceroute）。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "Speedtest-Linux.AppImage"
@@ -6487,6 +6487,10 @@
         "ru": "Тест скорости интернета: загрузка, отправка, задержка и джиттер, а также пинг до выбранных серверов, проверка DNS и IP и история результатов. На компьютере также traceroute.",
         "tr": "İnternet hız testi: indirme, yükleme, gecikme ve jitter; ayrıca seçilen sunuculara ping, DNS ve IP kontrolü ile sonuç geçmişi. Bilgisayarda traceroute da var.",
         "zh": "网速测试：下载、上传、延迟和抖动，另有对所选服务器的 ping、DNS 与 IP 检查以及结果历史。电脑版还支持路由追踪（traceroute）。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.speedtest",
+        "asset": "Speedtest-Android.apk"
       }
     },
     {
@@ -6518,20 +6522,20 @@
         "zh": "电子书阅读器：支持 EPUB、FB2、CBZ 漫画和文本文件，带书库、目录、书签、记忆阅读位置以及字体和主题选择。也支持 Android 和浏览器。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "Books-Linux.AppImage"
@@ -6585,6 +6589,10 @@
         "ru": "Читалка электронных книг: EPUB, FB2, комиксы CBZ и текстовые файлы, с библиотекой, оглавлением, закладками, запоминанием места и выбором шрифта и темы. Также на Android и в браузере.",
         "tr": "E-kitap okuyucu: EPUB, FB2, CBZ çizgi romanlar ve metin dosyaları; kitaplık, içindekiler, yer imleri, hatırlanan konum, yazı tipi ve tema seçimi ile. Android’de ve tarayıcıda da.",
         "zh": "电子书阅读器：支持 EPUB、FB2、CBZ 漫画和文本文件，带书库、目录、书签、记忆阅读位置以及字体和主题选择。也支持 Android 和浏览器。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.books",
+        "asset": "Books-Android.apk"
       }
     },
     {
@@ -6616,20 +6624,20 @@
         "zh": "温度、负载、频率、风扇、电压和电池监控：传感器列表、实时图表、过热警报、可导出 CSV 的历史记录和桌面小组件。Windows 使用 LibreHardwareMonitor，Linux 读取 /sys，Android 显示系统开放的数据。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "Monitor-Linux.AppImage"
@@ -6683,6 +6691,10 @@
         "ru": "Монитор температур, нагрузки, частот, вентиляторов, напряжений и батареи: список датчиков, график в реальном времени, сигналы перегрева, история с экспортом в CSV и виджет на рабочем столе. Windows использует LibreHardwareMonitor, Linux читает /sys, Android показывает то, что предоставляет система.",
         "tr": "Sıcaklık, yük, saat hızı, fan, voltaj ve pil izleyicisi: sensör listesi, canlı grafik, aşırı ısınma alarmları, CSV dışa aktarmalı geçmiş ve masaüstü widget’ı. Windows LibreHardwareMonitor kullanır, Linux /sys okur, Android sistemin sunduğunu gösterir.",
         "zh": "温度、负载、频率、风扇、电压和电池监控：传感器列表、实时图表、过热警报、可导出 CSV 的历史记录和桌面小组件。Windows 使用 LibreHardwareMonitor，Linux 读取 /sys，Android 显示系统开放的数据。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.monitor",
+        "asset": "Monitor-Android.apk"
       }
     },
     {
@@ -6713,20 +6725,20 @@
         "zh": "下载管理器：单个文件多连接、断点续传、队列、速度限制、SHA-256 校验，可一次添加多个地址。在 Android 上使用系统下载管理器。"
       },
       "platforms": {
-        "pl": "Windows · Linux",
-        "en": "Windows · Linux",
-        "de": "Windows · Linux",
-        "fr": "Windows · Linux",
-        "es": "Windows · Linux",
-        "it": "Windows · Linux",
-        "pt": "Windows · Linux",
-        "nl": "Windows · Linux",
-        "cs": "Windows · Linux",
-        "sk": "Windows · Linux",
-        "uk": "Windows · Linux",
-        "ru": "Windows · Linux",
-        "tr": "Windows · Linux",
-        "zh": "Windows · Linux"
+        "pl": "Windows · Android · Linux",
+        "en": "Windows · Android · Linux",
+        "de": "Windows · Android · Linux",
+        "fr": "Windows · Android · Linux",
+        "es": "Windows · Android · Linux",
+        "it": "Windows · Android · Linux",
+        "pt": "Windows · Android · Linux",
+        "nl": "Windows · Android · Linux",
+        "cs": "Windows · Android · Linux",
+        "sk": "Windows · Android · Linux",
+        "uk": "Windows · Android · Linux",
+        "ru": "Windows · Android · Linux",
+        "tr": "Windows · Android · Linux",
+        "zh": "Windows · Android · Linux"
       },
       "downloads": {
         "linux": "Downloads-Linux.AppImage"
@@ -6780,6 +6792,10 @@
         "ru": "Менеджер загрузок: несколько соединений на файл, докачка прерванных загрузок, очередь, ограничение скорости, проверка SHA-256 и добавление многих адресов сразу. В Android использует системный менеджер.",
         "tr": "İndirme yöneticisi: dosya başına birden çok bağlantı, yarım kalan indirmeleri sürdürme, sıra, hız sınırı, SHA-256 doğrulaması ve birçok adresi birden ekleme. Android’de sistem indirme yöneticisini kullanır.",
         "zh": "下载管理器：单个文件多连接、断点续传、队列、速度限制、SHA-256 校验，可一次添加多个地址。在 Android 上使用系统下载管理器。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.downloads",
+        "asset": "Downloads-Android.apk"
       }
     },
     {
@@ -6811,20 +6827,20 @@
         "zh": "二维图纸查看器：DXF、Gerber、Excellon 钻孔文件、HPGL/PLT 和 SVG。支持缩放、图层、距离测量和导出 PNG；可同时打开多个文件并叠加为图层（例如 PCB）。"
       },
       "platforms": {
-        "pl": "Windows · Linux · przeglądarka",
-        "en": "Windows · Linux · web",
-        "de": "Windows · Linux · Web",
-        "fr": "Windows · Linux · web",
-        "es": "Windows · Linux · web",
-        "it": "Windows · Linux · web",
-        "pt": "Windows · Linux · web",
-        "nl": "Windows · Linux · web",
-        "cs": "Windows · Linux · prohlížeč",
-        "sk": "Windows · Linux · prehliadač",
-        "uk": "Windows · Linux · браузер",
-        "ru": "Windows · Linux · браузер",
-        "tr": "Windows · Linux · tarayıcı",
-        "zh": "Windows · Linux · 网页版"
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 网页版"
       },
       "downloads": {
         "linux": "CAD-Linux.AppImage"
@@ -6878,6 +6894,10 @@
         "ru": "Просмотрщик 2D-чертежей: DXF, Gerber, файлы сверловки Excellon, HPGL/PLT и SVG. Масштабирование, слои, измерение расстояний и экспорт в PNG; несколько файлов сразу как наложенные слои (например, печатная плата).",
         "tr": "2B çizim görüntüleyici: DXF, Gerber, Excellon delik dosyaları, HPGL/PLT ve SVG. Yakınlaştırma, katmanlar, mesafe ölçümü ve PNG dışa aktarma; birden çok dosya üst üste katmanlar olarak (ör. bir PCB).",
         "zh": "二维图纸查看器：DXF、Gerber、Excellon 钻孔文件、HPGL/PLT 和 SVG。支持缩放、图层、距离测量和导出 PNG；可同时打开多个文件并叠加为图层（例如 PCB）。"
+      },
+      "android": {
+        "package": "io.github.jkusa87art.cad",
+        "asset": "CAD-Android.apk"
       }
     }
   ]
