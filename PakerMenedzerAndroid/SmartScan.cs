@@ -60,6 +60,7 @@ public partial class MainActivity
         Info(SText("Dopasowane aplikacje","Recommended apps"),
             (recommended.Length>0?recommended:SText("Brak nowych rekomendacji.","No new recommendations."))+
             "\n\n"+SText("Brak dopasowania: ","No catalog match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
+            "\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,true,SmartPl)+
             "\n\n"+SText("Tryb tylko do odczytu. Instalacja APK nie jest dostępna.","Read-only mode. APK installation is unavailable."));
     }
 }

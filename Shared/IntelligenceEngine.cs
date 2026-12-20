@@ -13,23 +13,23 @@ public static class IntelligenceEngine
     public static readonly SmartProfile[] Profiles =
     {
         new("office", "Dokumenty i biuro", "Documents & office", new[]{"documents","pdf-read","pdf-edit","scan","pdf-print"}),
-        new("service", "Serwis komputerowy i dyski", "PC & disk service", new[]{"disk-health","partition","hardware","repair","network","backup"}),
+        new("service", "Serwis komputerowy i dyski", "PC & disk service", new[]{"disk-health","partition","hardware","repair","network","backup","battery"}),
         new("video", "Wideo i dźwięk", "Video & audio", new[]{"video-edit","audio-edit","record","video-play"}),
         new("photo", "Grafika i fotografia", "Graphics & photography", new[]{"photo-edit","scan"}),
-        new("games", "Gry", "Gaming", new[]{"gamepad","hardware"}),
+        new("games", "Gry", "Gaming", new[]{"games","gamepad","hardware"}),
         new("developer", "Programowanie", "Development", new[]{"code","git","network"}),
         new("security", "Bezpieczeństwo i prywatność", "Security & privacy", new[]{"backup","vault","security"}),
-        new("home", "Dom i multimedia", "Home & media", new[]{"files","pdf-read","video-play","radio","backup"})
+        new("home", "Dom i multimedia", "Home & media", new[]{"files","archive","pdf-read","video-play","video-stream","radio","backup"})
     };
     private static readonly Dictionary<string,string[]> Known = new(StringComparer.Ordinal)
     {
         ["office"]=new[]{"documents"}, ["pdf-reader"]=new[]{"pdf-read"}, ["pdf-editor"]=new[]{"pdf-edit"},
-        ["print-to-pdf"]=new[]{"pdf-print"}, ["scan"]=new[]{"scan"}, ["paker"]=new[]{"files"},
+        ["print-to-pdf"]=new[]{"pdf-print"}, ["scan"]=new[]{"scan"}, ["paker"]=new[]{"archive"},
         ["disk-tools"]=new[]{"disk-health"}, ["partition-tools"]=new[]{"partition"},
-        ["hardcheck"]=new[]{"hardware"}, ["battery-info"]=new[]{"hardware"}, ["system-repair"]=new[]{"repair"},
+        ["hardcheck"]=new[]{"hardware"}, ["battery-info"]=new[]{"battery"}, ["system-repair"]=new[]{"repair"},
         ["wifi-scanner"]=new[]{"network"}, ["ip-scanner"]=new[]{"network"}, ["phone-backup"]=new[]{"backup"},
         ["backup"]=new[]{"backup"}, ["recorder"]=new[]{"record"}, ["photo"]=new[]{"photo-edit"},
-        ["radio"]=new[]{"radio"}, ["gamepad-calibration"]=new[]{"gamepad"}, ["paker-safe"]=new[]{"vault"},
+        ["radio"]=new[]{"radio"}, ["video"]=new[]{"video-stream"}, ["gamepad-calibration"]=new[]{"gamepad"}, ["paker-safe"]=new[]{"vault"},
         ["ai-security"]=new[]{"security"}
     };
     // These are evidence of existing capability, not claims about user occupation.
@@ -42,6 +42,8 @@ public static class IntelligenceEngine
         ("audio-edit", new[]{"Audacity","REAPER"}, Array.Empty<string>()),
         ("video-play", new[]{"VLC media player","MPC-HC"}, new[]{"org.videolan.vlc"}),
         ("record", new[]{"OBS Studio"}, Array.Empty<string>()),
+        ("archive", new[]{"7-Zip","WinRAR","WinZip"}, new[]{"ru.zdevs.zarchiver"}),
+        ("games", new[]{"Steam","GOG GALAXY","Epic Games Launcher"}, Array.Empty<string>()),
         ("photo-edit", new[]{"GIMP","Adobe Photoshop","Paint.NET","Krita"}, new[]{"com.adobe.lrmobile","com.niksoftware.snapseed"}),
         ("disk-health", new[]{"CrystalDiskInfo","Hard Disk Sentinel"}, Array.Empty<string>()),
         ("partition", new[]{"DiskGenius","GParted","MiniTool Partition Wizard"}, Array.Empty<string>()),
@@ -74,7 +76,8 @@ public static class IntelligenceEngine
             (p.Id == "service" && (covered.Contains("disk-health") || covered.Contains("partition"))) ||
             (p.Id == "photo" && covered.Contains("photo-edit")) ||
             (p.Id == "office" && covered.Contains("documents")) ||
-            (p.Id == "developer" && covered.Contains("code")))
+            (p.Id == "developer" && covered.Contains("code")) ||
+            (p.Id == "games" && covered.Contains("games")))
             .Select(p=>p.Id).ToArray();
     }
     public static string[] Needs(IEnumerable<string> profiles) =>
@@ -117,13 +120,40 @@ public static class IntelligenceEngine
         "video-play"=>pl?"odtwarzanie wideo":"video playback", "photo-edit"=>pl?"edycja zdjęć":"photo editing",
         "gamepad"=>pl?"obsługa kontrolera":"controller tools", "code"=>pl?"edycja kodu":"code editing",
         "git"=>"Git", "vault"=>pl?"sejf danych":"data vault", "security"=>pl?"ochrona systemu":"system protection",
-        "files"=>pl?"zarządzanie plikami":"file management", "radio"=>pl?"radio":"radio", _=>capability
+        "files"=>pl?"zarządzanie plikami":"file management", "archive"=>pl?"archiwizacja ZIP/7z":"ZIP/7z archiving",
+        "battery"=>pl?"diagnostyka baterii":"battery diagnostics", "games"=>pl?"platforma gier":"gaming platform",
+        "video-stream"=>pl?"wideo online":"online video", "radio"=>pl?"radio":"radio", _=>capability
     };
+    public static string Alternatives(IEnumerable<string> needs, bool android, bool pl)
+    {
+        var labels = new List<string>();
+        foreach(var need in needs.Distinct())
+        {
+            var names = (need,android) switch
+            {
+                ("video-edit",false)=>"Shotcut, Kdenlive",
+                ("video-edit",true)=>"CapCut, KineMaster",
+                ("audio-edit",false)=>"Audacity",
+                ("video-play",_)=>"VLC",
+                ("code",false)=>"Visual Studio Code",
+                ("git",false)=>"Git",
+                ("documents",false)=>"LibreOffice",
+                ("pdf-read",false)=>"SumatraPDF",
+                ("archive",false)=>"7-Zip",
+                ("vault",_)=>"Bitwarden",
+                _=>""
+            };
+            if(names.Length>0) labels.Add(Label(need,pl)+": "+names);
+        }
+        return string.Join("; ",labels);
+    }
+    public static bool LowStorage(SmartHardware h) => h.FreeBytes>=0 && h.FreeBytes<512L*1024*1024;
     public static string HardwareSummary(SmartHardware h, bool pl)
     {
         string GiB(long v) => v < 0 ? (pl?"nieznane":"unknown") : $"{v / 1073741824d:F1} GB";
         return (pl?"Procesory logiczne: ":"Logical processors: ")+h.LogicalProcessors+
             (pl?" | Pamięć dostępna dla procesu/systemu: ":" | Process/system memory budget: ")+GiB(h.MemoryBytes)+
-            (pl?" | Wolne miejsce: ":" | Free storage: ")+GiB(h.FreeBytes);
+            (pl?" | Wolne miejsce: ":" | Free storage: ")+GiB(h.FreeBytes)+
+            (LowStorage(h)?(pl?" | Mało wolnego miejsca":" | Low storage"):"");
     }
 }
