@@ -61,6 +61,7 @@ public static class ReleaseIntegrity
         return IsTag(tag) ? tag : null;
     }
 
+    #if !ANDROID
     public static bool IsReadyResponse(Uri request, HttpStatusCode status, Uri? location)
     {
         if ((int)status is >= 200 and < 300) return true;
@@ -68,6 +69,8 @@ public static class ReleaseIntegrity
         var url = location.IsAbsoluteUri ? location : new Uri(request, location);
         return IsDownloadHost(url) && url.Host != "github.com";
     }
+
+    #endif
 
     // Metadata and icons must not allocate arbitrarily large responses.
     public static async Task<byte[]> ReadBoundedAsync(HttpContent content, int maximumBytes, CancellationToken ct)
@@ -120,6 +123,7 @@ public static class ReleaseIntegrity
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
+    #if !ANDROID
     public static Uri AssetUri(string repo, string tag, string name, string extension)
     {
         if (!IsRepo(repo) || !IsTag(tag) || !IsAssetName(name, extension))
@@ -226,4 +230,5 @@ public static class ReleaseIntegrity
             throw;
         }
     }
+    #endif
 }

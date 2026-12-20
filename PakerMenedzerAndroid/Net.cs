@@ -3,18 +3,18 @@ using Paker.Security;
 
 namespace PakerMenedzer.Droid;
 
-/// <summary>Plik .apk z najnowszego wydania.</summary>
+/// <summary>Read-only catalogue and release version metadata.</summary>
 
 
 public static class Net
 {
-    public static readonly HttpClient Http = Create(true, TimeSpan.FromMinutes(30));
+    public static readonly HttpClient Http = Create(false, TimeSpan.FromSeconds(20));
     private static readonly HttpClient NoRedirect = Create(false, TimeSpan.FromSeconds(20));
 
     private static HttpClient Create(bool redirects, TimeSpan timeout)
     {
         var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = redirects }) { Timeout = timeout };
-        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerMenedzer-Android", Installer.OwnVersionString));
+        c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerMenedzer-Android", InstalledApps.OwnVersionString));
         return c;
     }
 
@@ -43,39 +43,4 @@ public static class Net
         catch { return (null, null); }
     }
 
-    /// <summary>Czy plik .apk jest już dołączony do wydania (wydanie bywa widoczne kilka minut przed plikami).
-    /// Przy braku nazwy sprawdza metadane; błąd sieci nie oznacza dostępności.</summary>
-    public static async Task<bool> AssetReadyAsync(string repo, string tag, string? asset, CancellationToken ct = default)
-    {
-        if (!ReleaseIntegrity.IsRepo(repo) || !ReleaseIntegrity.IsTag(tag)) return false;
-        if (string.IsNullOrEmpty(asset)) { try { return await FindApkAsync(repo, null, ct, tag) != null; } catch { return false; } }
-        if (!ReleaseIntegrity.IsAssetName(asset, ".apk")) return false;
-        try
-        {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(asset)}");
-            using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            return ReleaseIntegrity.IsReadyResponse(req.RequestUri!, resp.StatusCode, resp.Headers.Location);
-        }
-        catch { return false; }
-    }
-
-    /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
-    public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null)
-    {
-        if (!ReleaseIntegrity.IsRepo(repo) || (expectedTag != null && !ReleaseIntegrity.IsTag(expectedTag)) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetName(asset, ".apk")))
-            throw new InvalidDataException("Invalid repository or APK name.");
-        var endpoint = expectedTag == null ? "latest" : "tags/" + Uri.EscapeDataString(expectedTag);
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
-        req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-        resp.EnsureSuccessStatusCode();
-        return ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, expectedTag,
-            string.IsNullOrEmpty(asset) ? null : asset, ".apk");
-    }
-
-    public static Task DownloadAsync(ReleaseIntegrity.Asset asset, string path, IProgress<int>? progress, CancellationToken ct) =>
-        ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, new Progress<double>(p => progress?.Report((int)(p * 100))), ct);
 }

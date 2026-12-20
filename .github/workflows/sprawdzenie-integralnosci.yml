@@ -32,6 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Android catalogue security regression gate
+        run: python3 tests/check-android-catalog.py
       - name: Kompilacja Android (bez klucza produkcyjnego)
         run: |
           dotnet workload install android

@@ -26,6 +26,7 @@ public class GameActivity : Activity
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window.SetDecorFitsSystemWindows(false);
 
         var game = Intent?.GetStringExtra("game") ?? "";
+        if (!Paker.Security.ReleaseIntegrity.IsId(game)) game = "";
         _web = new WebView(this);
         var s = _web.Settings;
         s.JavaScriptEnabled = true;
@@ -69,7 +70,7 @@ public class GameActivity : Activity
         public override WebResourceResponse? ShouldInterceptRequest(WebView? view, IWebResourceRequest? request)
         {
             var url = request?.Url;
-            if (url == null || url.Host != "appassets.androidplatform.net") return null;
+            if (url == null || url.Host != "appassets.androidplatform.net" || url.Scheme != "https") return NotFound();
             var path = Uri.Decode(url.Path ?? "/") ?? "/";
             // bez service workera – wszystko i tak jest w aplikacji
             if (path.Contains("..") || !path.StartsWith("/gry/") || path.EndsWith("/sw.js")) return NotFound();
@@ -87,8 +88,9 @@ public class GameActivity : Activity
         public override bool ShouldOverrideUrlLoading(WebView? view, IWebResourceRequest? request)
         {
             var url = request?.Url?.ToString();
-            if (url == null || url.StartsWith(Origin)) return false;
-            if (url.StartsWith("http://") || url.StartsWith("https://"))
+            if (url == null) return true;
+            if (request?.Url?.Host == "appassets.androidplatform.net" && request.Url.Scheme == "https") return false;
+            if (request?.HasGesture == true && SafeLinks.IsPublisherPage(url))
                 try { _a.StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
             return true;
         }
