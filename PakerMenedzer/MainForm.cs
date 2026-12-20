@@ -345,6 +345,7 @@ public sealed class MainForm : Form
         foreach (Control c in new Control[] { play, icon, name, tile }) c.Click += (_, _) => start();
         tile.Controls.AddRange(new Control[] { icon, name, play });
         r.Panel = tile; r.Icon = icon;
+        CatalogIconMotion.Bind(icon, r.App.AnimGif, play);
         return tile;
     }
 
@@ -394,6 +395,7 @@ public sealed class MainForm : Form
             foreach (Control c in new Control[] { play, r.Icon, name }) c.Click += (_, _) => start();
             r.Status.ForeColor = Muted; r.Status.Text = L.S("gameStatus");
             btns.Controls.Add(play);
+            CatalogIconMotion.Bind(r.Icon, r.App.AnimGif, play);
             row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
             return row;
         }
@@ -416,6 +418,7 @@ public sealed class MainForm : Form
         r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
         r.BtnUninstall.Margin = Padding.Empty;
         btns.Controls.Add(r.BtnUninstall);
+        CatalogIconMotion.Bind(r.Icon, r.App.AnimGif, r.BtnWeb, r.BtnMain, r.BtnUninstall);
         // kliknięcie nazwy lub ikony uruchamia zainstalowany program
         foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
         row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
