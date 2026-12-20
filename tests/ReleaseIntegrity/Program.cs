@@ -1,4 +1,5 @@
 using Paker.Security;
+using PakerMenedzer.Droid;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,6 +31,15 @@ async Task RejectAsync(Func<Task> act, string description)
     try { await act(); } catch (InvalidDataException) { Check(true, description); return; }
     throw new Exception("FAIL: " + description);
 }
+
+const string site = "https://jkusa87-art.github.io";
+foreach (var path in new[] { "/", "/Paker/", "/Office-by-Paker/", "/gry/#sudoku", "/img/paker.png", "/gry/img/tetris.png", "/docs/index.html" })
+    Check(SafeLinks.IsPublisherPage(site + path), "catalogue link allowed: " + path);
+foreach (var link in new[] { "https://example.com/", "http://jkusa87-art.github.io/", "https://jkusa87-art.github.io.evil.example/", "https://jkusa87-art.github.io@evil.example/", "https://evil.example@jkusa87-art.github.io/", site + ":8443/", site + "/file.apk", site + "/file.APK/", site + "/file.apk/download", site + "/file%2eapk", site + "/file.exe", site + "/download.zip", site + "/download?target=app.apk", site + "/foo%2Fbar/", site + "/foo%255cbar/", "intent://install", "file:///tmp/app.apk", "market://details?id=other.app" })
+    Check(!SafeLinks.IsPublisherPage(link), "catalogue link rejected: " + link);
+Check(SafeLinks.IsFeedback("https://github.com/jkusa87-art/Paker-Menedzer/issues/new?title=Feedback"), "feedback link allowed");
+Check(!SafeLinks.IsFeedback("https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.15/test.apk"), "release is not feedback");
+Check(!SafeLinks.IsFeedback("https://github.com/other/Paker-Menedzer/issues/new"), "foreign issue repository rejected");
 
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
