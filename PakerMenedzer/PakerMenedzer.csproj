@@ -30,6 +30,11 @@
     <EmbeddedResource Include="..\gry\img\*.png" LogicalName="ikona-gry/%(Filename)" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Shared/AssistantController.cs" Link="AssistantController.cs" />
+    <Compile Include="../Shared/AssistantWords.cs" Link="AssistantWords.cs" />
+    <Compile Include="../Shared/ConnectManifest.cs" Link="ConnectManifest.cs" />
+    <Compile Include="../Shared/ConnectStatus.cs" Link="ConnectStatus.cs" />
+    <Compile Include="../Shared/CatalogAssistant.cs" Link="CatalogAssistant.cs" />
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
     <Compile Include="../Shared/IconMotion.cs" Link="IconMotion.cs" />
     <Compile Include="../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" />
