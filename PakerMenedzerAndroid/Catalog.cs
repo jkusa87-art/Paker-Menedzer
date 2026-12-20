@@ -109,10 +109,13 @@ public static class CatalogStore
 
     private static Catalog Filter(Catalog c)
     {
+        foreach (var a in c.Apps)
+        {
+            if (!SafeLinks.IsPublisherImage(a.Icon)) a.Icon = null;
+            if (!SafeLinks.IsPublisherPage(a.Web)) a.Web = null;
+        }
         c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
             && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
-            && (string.IsNullOrEmpty(a.Web) || SafeLinks.IsPublisherPage(a.Web))
-            && (string.IsNullOrEmpty(a.Icon) || SafeLinks.IsPublisherPage(a.Icon))
             && a.Visible
             && (a.Android == null || (ReleaseIntegrity.IsRepo(a.ReleaseRepo)
                 && (a.Android.Package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal)
