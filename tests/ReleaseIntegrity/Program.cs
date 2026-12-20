@@ -83,6 +83,22 @@ Check(IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<stri
     !IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<string>()).Contains("audio-edit"),"available and unavailable capabilities remain distinct");
 var reversedRecs = IntelligenceEngine.Recommend(mixedReadiness.Reverse(),new[]{"video"},Array.Empty<string>());
 Check(reversedRecs.SequenceEqual(mixedRecs),"recommendations independent of catalog ordering");
+var suiteCandidates=new[]{
+    new SmartApp("a-video","Video",false,true,false,new[]{"video-edit"}),
+    new SmartApp("b-audio","Audio",false,true,false,new[]{"audio-edit"}),
+    new SmartApp("z-suite","Media suite",false,true,false,new[]{"video-edit","audio-edit"}),
+    new SmartApp("unrelated","Unrelated",false,true,false,new[]{"documents","pdf-read","pdf-edit"})
+};
+var compact=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},Array.Empty<string>());
+Check(compact.Length==1 && compact[0].App.Id=="z-suite","multi-capability suite avoids redundant installs");
+Check(IntelligenceEngine.Recommend(suiteCandidates.Reverse(),new[]{"video"},Array.Empty<string>()).SequenceEqual(compact),"suite selection stable across catalog order");
+var existingAudio=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},new[]{"audio-edit"});
+Check(existingAudio.Length==1 && existingAudio[0].App.Id=="a-video","already covered capability does not increase recommendation score");
+var noNeed=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},new[]{"video-edit","audio-edit"});
+Check(noNeed.Length==0,"irrelevant capabilities never inflate scores");
+Check(IntelligenceEngine.ProfileCapabilityLabels(suiteCandidates[2],new[]{"video"},false)=="video editing, audio editing","recommendation lists both matching capabilities in English");
+Check(IntelligenceEngine.ProfileCapabilityLabels(suiteCandidates[2],new[]{"video"},true)=="montaż wideo, edycja dźwięku","recommendation lists both matching capabilities in Polish");
+
 
 Check(IntelligenceEngine.Recommend(smart,Array.Empty<string>(),external).Length==0,"no selected profile no suggestions");
 Check(IntelligenceEngine.Capabilities(smart[5]).SequenceEqual(new[]{"photo-edit"}),"unknown catalog capabilities ignored");

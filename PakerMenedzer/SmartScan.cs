@@ -73,7 +73,7 @@ public sealed partial class MainForm
             "\r\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,false,SmartPl)+
             "\r\n"+SText("Zaznacz aplikacje do instalacji. Aktualizacje pozostają w zwykłym katalogu.", "Select apps to install. Updates remain in the regular catalog.") };
         var checks=new CheckedListBox { Dock=DockStyle.Fill, CheckOnClick=true, BackColor=Surface, ForeColor=Ink, HorizontalScrollbar=true };
-        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].App.SmartRequirements?.Windows,facts),SmartPl),false);
+        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,selected,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].App.SmartRequirements?.Windows,facts),SmartPl),false);
         var install=new Button { Dock=DockStyle.Bottom, Height=48, Text=SText("Instaluj wybrane", "Install selected"), DialogResult=DialogResult.OK, Enabled=ready.Length>0 && !IntelligenceEngine.LowStorage(hw) };
         Style(install,true); review.Controls.Add(checks); review.Controls.Add(summary); review.Controls.Add(install);
         if(review.ShowDialog(this)!=DialogResult.OK) return;

@@ -93,15 +93,22 @@ public static class IntelligenceEngine
         // must never hide an installable app for a later capability.
         foreach (var ready in new[] { true, false })
         {
-            foreach(var need in needs)
+            while (true)
             {
-                if (covered.Contains(need)) continue;
-                var a = list.Where(a=>!a.Installed && a.Ready==ready && !chosen.Contains(a.Id) && Capabilities(a).Contains(need))
-                    .OrderBy(a=>a.Id, StringComparer.Ordinal).FirstOrDefault();
-                if(a == null) continue;
-                chosen.Add(a.Id);
-                output.Add(new(a, need, a.Ready));
-                foreach(var cap in Capabilities(a)) covered.Add(cap);
+                // Prefer a tool that fills the most remaining selected needs. Recompute
+                // after each choice so existing coverage and earlier picks are respected.
+                var candidate = list.Where(a=>!a.Installed && a.Ready==ready && !chosen.Contains(a.Id))
+                    .Select(a=>{
+                        var caps=Capabilities(a).ToHashSet(StringComparer.Ordinal);
+                        return (App:a, Missing:needs.Where(n=>!covered.Contains(n) && caps.Contains(n)).ToArray());
+                    })
+                    .Where(x=>x.Missing.Length>0)
+                    .OrderByDescending(x=>x.Missing.Length).ThenBy(x=>x.App.Id,StringComparer.Ordinal)
+                    .FirstOrDefault();
+                if(candidate.App == null) break;
+                chosen.Add(candidate.App.Id);
+                output.Add(new(candidate.App, candidate.Missing[0], candidate.App.Ready));
+                foreach(var cap in Capabilities(candidate.App)) covered.Add(cap);
             }
         }
         return output.ToArray();
@@ -113,6 +120,8 @@ public static class IntelligenceEngine
         covered.UnionWith(list.Where(a=>a.Ready).SelectMany(Capabilities));
         return Needs(profiles).Where(n=>!covered.Contains(n)).ToArray();
     }
+    public static string ProfileCapabilityLabels(SmartApp app, IEnumerable<string> profiles, bool pl) =>
+        string.Join(", ", Needs(profiles).Intersect(Capabilities(app),StringComparer.Ordinal).Select(c=>Label(c,pl)));
     public static string Label(string capability, bool pl) => capability switch
     {
         "documents"=>pl?"edycja dokumentów":"document editing", "pdf-read"=>pl?"odczyt PDF":"PDF reading",
