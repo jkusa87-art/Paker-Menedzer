@@ -19,6 +19,8 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Testy metadanych i integralności (bez uruchamiania instalatorów)
         run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
+      - name: Testy asystenta katalogu (offline)
+        run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
       - name: Kompilacja Windows
         run: dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release
   android:
