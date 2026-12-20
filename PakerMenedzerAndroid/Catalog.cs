@@ -32,6 +32,7 @@ public sealed class AppEntry
     [JsonPropertyName("page")] public string? Page { get; set; }
     [JsonPropertyName("web")] public string? Web { get; set; }
     [JsonPropertyName("category")] public string? Category { get; set; }
+    [JsonPropertyName("section")] public string? Section { get; set; }
     [JsonPropertyName("android")] public AndroidInfo? Android { get; set; }
 
     /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
@@ -56,6 +57,18 @@ public sealed class Catalog
     [JsonPropertyName("format")] public int Format { get; set; }
     [JsonPropertyName("categories")] public List<Category> Categories { get; set; } = new();
     [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
+    [JsonPropertyName("sections")] public List<Category>? Sections { get; set; }
+
+    // New detail groups are optional; fall back atomically to the legacy categories.
+    public Catalog UseSections()
+    {
+        if (Sections is not { Count: > 0 and <= 100 } sections || sections.Any(c => c == null || !ReleaseIntegrity.IsId(c.Id) || c.Name == null || !c.Name.TryGetValue("en", out var en) || string.IsNullOrWhiteSpace(en))) return this;
+        var ids = sections.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        if (ids.Count != sections.Count || Apps.Any(a => a.Section == null || !ids.Contains(a.Section))) return this;
+        Categories = sections;
+        foreach (var a in Apps) a.Category = a.Section;
+        return this;
+    }
 }
 
 public static class CatalogStore
@@ -132,7 +145,7 @@ public static class CatalogStore
         catch { return new Catalog(); }
     }
 
-    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json) : null;
+    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json)?.UseSections() : null;
 }
 
 /// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>

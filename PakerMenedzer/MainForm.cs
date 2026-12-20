@@ -227,7 +227,7 @@ public sealed class MainForm : Form
             if (catalog.Categories.Count == 0) catalog.Categories.Add(new Category { Id = "", Name = new() { ["pl"] = L.S("catAll"), ["en"] = L.S("catAll") } });
             foreach (var a in catalog.Apps)
                 if (!catalog.Categories.Any(c => c.Id == a.Category)) a.Category = catalog.Categories[0].Id;
-            if (currentCat == null || !catalog.Categories.Any(c => c.Id == currentCat)) currentCat = catalog.Categories[0].Id;
+            if (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat)) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
 
             var seen = Registry2.Seen;
             bool firstRun = seen.Count == 0;
@@ -277,7 +277,7 @@ public sealed class MainForm : Form
     {
         tabs.SuspendLayout();
         tabs.Controls.Clear();
-        foreach (var c in catalog.Categories)
+        foreach (var c in catalog.Categories.Where(c => rows.Any(r => r.App.Category == c.Id)))
         {
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
