@@ -43,6 +43,15 @@ IFS=. read -r major minor patch <<< "$version"
 code=$((major*10000 + minor*100 + patch))
 "$tools/aapt" dump badging "$apk" > "$tmp/badging"
 grep -F "package: name='io.github.jkusa87art.pakermenedzer' versionCode='$code' versionName='$version'" "$tmp/badging"
+# Candidate 1.2.16+ must retain the reduced permission surface in the merged/built APK.
+if [ "$code" -ge 10216 ]; then
+  "$tools/aapt" dump permissions "$apk" > "$tmp/permissions"
+  cat "$tmp/permissions"
+  if grep -E 'android.permission.(REQUEST_INSTALL_PACKAGES|INSTALL_PACKAGES|REQUEST_DELETE_PACKAGES|DELETE_PACKAGES|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|WRITE_SECURE_SETTINGS|MANAGE_EXTERNAL_STORAGE)' "$tmp/permissions"; then
+    echo "Forbidden package-management or privileged permission in APK" >&2
+    exit 1
+  fi
+fi
 python3 - "$apk" <<'PY'
 import json, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
