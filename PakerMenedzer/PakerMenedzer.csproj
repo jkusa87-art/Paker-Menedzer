@@ -32,6 +32,8 @@
   <ItemGroup>
     <Compile Include="../Shared/AssistantController.cs" Link="AssistantController.cs" />
     <Compile Include="../Shared/AssistantWords.cs" Link="AssistantWords.cs" />
+    <Compile Include="../Shared/ConnectManifest.cs" Link="ConnectManifest.cs" />
+    <Compile Include="../Shared/ConnectStatus.cs" Link="ConnectStatus.cs" />
     <Compile Include="../Shared/CatalogAssistant.cs" Link="CatalogAssistant.cs" />
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
   </ItemGroup>

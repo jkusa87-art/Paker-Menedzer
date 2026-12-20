@@ -50,6 +50,7 @@ public sealed class CatalogAssistant
             Cap("catalog.updates", _words.Updates) }, () => 0, id => id is "catalog.help" or "catalog.find" or "catalog.updates");
     }
     public string Help => _words.ReadOnly + "\n\n" + _common.Help + "\n" + _words.Find + ": Paker\n" + _words.Updates;
+    public string ConnectState => Paker.Assistant.Connect.ConnectStatus.Describe(_locale, _entries, _loaded);
     public void SetMode(AssistantMode mode) => _controller.SetMode(mode);
     public string Run(string? input)
     {
