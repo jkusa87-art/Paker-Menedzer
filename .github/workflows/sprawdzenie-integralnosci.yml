@@ -45,3 +45,20 @@ jobs:
           "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/TermoS040.apk" | tee "$RUNNER_TEMP/termo-certs.txt"
           if grep -qi 'Android Debug' "$RUNNER_TEMP/termo-certs.txt"; then echo 'Debug signing key rejected'; exit 1; fi
           "$tools/aapt" dump badging "$RUNNER_TEMP/TermoS040.apk" | grep -F "package: name='pl.termo.s040' versionCode='5' versionName='0.5'"
+
+  portable-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify and extract published Termo ZIP without running it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'TermoS040-0.5-windows.zip'
+          Invoke-WebRequest -Uri 'https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.5/TermoS040-0.5-windows.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '064723275cd93fc27dd541f0d075f3efbe1b644125790f3eda98cb06d8bef9c7') { throw 'Incorrect archive SHA-256' }
+          dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json $archive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
