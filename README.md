@@ -105,3 +105,7 @@ EN: profiles can optionally be saved locally, the searchable For me tab uses cur
 - Smart Cleanup: przegląd nakładających się funkcji wykrytych aplikacji; nie zbiera historii użycia ani nie usuwa aplikacji.
 - Smart Portable (Windows): rozpoznaje cztery oficjalne szablony ZIP (Paker, PDF Reader, PDF Editor, IP Scanner), pobiera wyłącznie dokładny plik stabilnego wydania z wymaganym SHA-256 i rozmiarem. Zapis nie nadpisuje pliku i nie rozpakowuje ani nie uruchamia ZIP.
 - Zachowano poprawki katalogu z 1.2.17 (mirror, no-cache, Termo i wersjonowane nazwy zasobów) oraz blokadę publicznego wydania Androida.
+
+
+### Paker Assistant 1.3.5 (pilotaż lokalny)
+Po zgodzie użytkownika asystent korzysta z ostatniej kopii katalogu, wykrytych wersji i wybranych profili. Polecenia PL: pomoc, szukaj: Paker, aktualizacje, rekomendacje. EN: help, find: Paker, updates, recommendations. Nie skanuje dodatkowych aplikacji, nie wysyła danych, nie instaluje i nie uruchamia programów. Rekomendacje są informacyjne, bez certyfikacji sprzętowej. Android: wyłącznie lokalny doradca tekstowy; blokada wydania pozostaje aktywna. Wspólny lokalny kontrakt v1 (AssistantController/CatalogAssistant) nie jest pełnym zewnętrznym SDK ani modelem generatywnym. Paker Connect pokazuje jedynie niezweryfikowany stan katalogu w Windows.

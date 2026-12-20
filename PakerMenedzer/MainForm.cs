@@ -29,6 +29,7 @@ public sealed partial class MainForm : Form
     private string? currentCat;
     private readonly List<Row> rows = new();
     private bool busy;
+    private bool assistantSnapshotReady;
     private readonly bool startedByUpdate;
 
     private sealed class Row
@@ -78,6 +79,11 @@ public sealed partial class MainForm : Form
         site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
         // wybór języka i motywu: dwa małe okrągłe przyciski (flaga języka, ikona motywu); zmiana uruchamia Menedżera ponownie
         var tips = new ToolTip();
+        var assistantTitle = Paker.Core.Assistant.AssistantWords.For(L.Lang).Title;
+        var assistantBtn = new Button { Text = "AI", Size = new Size(36, 36), Margin = new Padding(0, 0, 8, 6), FlatStyle = FlatStyle.Flat, BackColor = Surface, ForeColor = Ink, AccessibleName = assistantTitle };
+        assistantBtn.FlatAppearance.BorderColor = Line;
+        tips.SetToolTip(assistantBtn, assistantTitle);
+        assistantBtn.Click += (_, _) => ShowAssistant();
         var langBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 8, 6), Picture = PakerFlags.Circle(L.Lang, 64, Muted, Ink), AccessibleName = L.S("language") };
         tips.SetToolTip(langBtn, L.S("language") + ": " + L.Names[L.Lang]);
         langBtn.Click += (_, _) =>
@@ -146,7 +152,7 @@ public sealed partial class MainForm : Form
             gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
         };
         var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
-        btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn); btns.Controls.Add(gearBtn);
+        btns.Controls.Add(assistantBtn); btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn); btns.Controls.Add(gearBtn);
         var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         site.Anchor = AnchorStyles.Right;
         side.Controls.Add(btns); side.Controls.Add(site);
@@ -237,10 +243,23 @@ public sealed partial class MainForm : Form
         catch (Exception e) { if (file != null) Net.TryDeleteDownload(file); SetStatus(L.S("failed", App.Repo, Friendly(e))); return false; }
     }
 
+    private void ShowAssistant()
+    {
+        if (MessageBox.Show(this, SText("Udostępnić lokalnemu asystentowi kopię katalogu, wykryte wersje i wybrane profile? Bez wysyłania danych i bez nowego skanowania.", "Share the catalogue snapshot, detected versions and selected profiles with the local assistant? No data transmission or new scan."), "Paker Assistant", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        bool ready = !busy && assistantSnapshotReady;
+        var snapshot = ready ? rows.Select(r => new Paker.Assistant.Catalogue.CatalogEntry(r.App.Id, r.App.Title, r.Inst?.Version?.ToString(), r.Latest?.ToString(), r.NeedsUpdate)).ToArray() : Array.Empty<Paker.Assistant.Catalogue.CatalogEntry>();
+        // Recommendations in this assistant are advice, not a hardware check or authorization to install.
+        var appSnapshot = ready ? SmartApps() : Array.Empty<Paker.Intelligence.SmartApp>();
+        var assistant = new Paker.Assistant.Catalogue.CatalogAssistant(L.Lang, snapshot, ready, appSnapshot, smartProfiles);
+        using var dialog = new AssistantForm(assistant, L.Lang, Bg, Surface, Ink, Line);
+        dialog.ShowDialog(this);
+    }
+
     private async Task RefreshAsync()
     {
         if (busy) return;
         SetBusy(true);
+        assistantSnapshotReady = false;
         SetStatus(L.S("checking"));
         try
         {
@@ -269,6 +288,7 @@ public sealed partial class MainForm : Form
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));
+            assistantSnapshotReady = true;
             var offline = programs.All(r => r.Latest == null);
             SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : programs.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }

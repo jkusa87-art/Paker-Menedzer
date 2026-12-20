@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><Compile Include="../../Shared/AssistantController.cs" /><Compile Include="../../Shared/AssistantWords.cs" /><Compile Include="../../Shared/CatalogAssistant.cs" /><Compile Include="../../Shared/ConnectStatus.cs" /><Compile Include="../../Shared/IntelligenceEngine.cs" /></ItemGroup>
+</Project>
