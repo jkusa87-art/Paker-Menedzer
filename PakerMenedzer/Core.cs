@@ -42,6 +42,7 @@ public sealed class AppEntry
     /// <summary>Id kategorii (zakładki) – np. „biuro”, „siec”.</summary>
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
+    [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
 
     public string Text(Dictionary<string, string> d) =>
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";

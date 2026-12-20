@@ -15,7 +15,7 @@ namespace PakerMenedzer.Droid;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
                            ConfigChanges.UiMode | ConfigChanges.Density)]
-public class MainActivity : Activity
+public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
@@ -23,11 +23,9 @@ public class MainActivity : Activity
     private Catalog _cat = new();
     private readonly Dictionary<string, Version?> _installed = new();
     private readonly Dictionary<string, (Version? v, string? tag)> _latest = new();
-    /// <summary>Aplikacje, których najnowsze wydanie jest już widoczne, ale plik .apk jeszcze się buduje.</summary>
-    private readonly HashSet<string> _building = new();
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
-    private bool _checked, _busy, _loading;
+    private bool _checked, _loading;
     private string _tab = "";
     private string _note = "";
 
@@ -57,7 +55,7 @@ public class MainActivity : Activity
     protected override void OnResume()
     {
         base.OnResume();
-        if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
+        if (_cat.Apps.Count > 0) { RefreshInstalled(); BuildActions(); Render(); }
     }
 
     // ───────── szkielet ekranu ─────────
@@ -78,9 +76,9 @@ public class MainActivity : Activity
         header.Background = Ui.Round(this, Ui.Card, 16, Ui.Accent);
         var htxt = new LinearLayout(this) { Orientation = Orientation.Vertical };
         htxt.AddView(Ui.Label(this, L.S("title"), 20, Ui.Ink, true));
-        htxt.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 13, Ui.Muted));
+        htxt.AddView(Ui.Label(this, L.S("about", InstalledApps.OwnVersionString), 13, Ui.Muted));
         header.AddView(htxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-        header.AddView(Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true)),
+        header.AddView(Ui.Btn(this, L.S("checkSelf"), true, () => _ = CheckSelfAsync(manual: true)),
             Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, 40), 0, 8, 0, 0, 0, this));
         root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
 
@@ -88,6 +86,7 @@ public class MainActivity : Activity
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
         root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
+        // zakładki obok siebie: Biurowe | Narzędzia | Multimedia | Rozrywka
         // Przewijane zakładki: nazwa nie jest ściskana wraz ze wzrostem liczby sekcji.
         _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
@@ -117,11 +116,12 @@ public class MainActivity : Activity
     private void BuildActions()
     {
         _actions.RemoveAllViews();
-        var n = UpdatableApps().Count;
-        var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy && !_loading);
-        _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
-        var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy && !_loading) _ = LoadAsync(false); });
-        _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
+        var count = _cat.Apps.Count(IsUpdatable);
+        _actions.AddView(Ui.Label(this, L.S("catalogUpdates", count), 13, Ui.Muted),
+            Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 4, 8, 4, 0, this));
+        _actions.AddView(Ui.Btn(this, L.S("refresh"), false, () => { if (!_loading) _ = LoadAsync(false); }, !_loading),
+            Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
+        _actions.AddView(Ui.Btn(this, "Smart Scan", false, ShowSmartScan, !_loading), Ui.Lp(0, Ui.Dp(this, 40), 0.9f, 2, 0, 0, 0, this));
     }
 
     private void CycleTheme()
@@ -132,7 +132,7 @@ public class MainActivity : Activity
 
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString) };
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", InstalledApps.OwnVersionString) };
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
@@ -166,12 +166,11 @@ public class MainActivity : Activity
     // ───────── dane ─────────
     private async Task LoadAsync(bool autoSelfCheck)
     {
-        if (_loading || _busy) return;
+        if (_loading) return;
         _loading = true;
         try {
         _checked = false;
         _latest.Clear();
-        _building.Clear();
         _icons.Clear();
         SetNote(L.S("checking"));
         _cat = await CatalogStore.LoadAsync(this);
@@ -181,14 +180,6 @@ public class MainActivity : Activity
 
         var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
         await Task.WhenAll(apps.Select(async a => { _latest[a.Id] = await Net.LatestAsync(a.ReleaseRepo); }));
-        _building.Clear();
-        await Task.WhenAll(apps.Select(async a =>
-        {
-            if (!_latest.TryGetValue(a.Id, out var l) || l.v == null || l.tag == null) return;
-            _installed.TryGetValue(a.Id, out var inst);
-            if (inst != null && l.v <= inst) return;
-            if (!await Net.AssetReadyAsync(a.ReleaseRepo, l.tag, a.Android!.Asset)) lock (_building) _building.Add(a.Id);
-        }));
         _checked = true;
         var anyOk = apps.Any(a => _latest.TryGetValue(a.Id, out var l) && l.v != null);
         SetNote(!CatalogStore.FromWeb ? L.S("offlineList") : apps.Count > 0 && !anyOk ? L.S("noNet") : "");
@@ -203,15 +194,11 @@ public class MainActivity : Activity
     {
         _installed.Clear();
         foreach (var a in _cat.Apps.Where(a => a.Android != null))
-            _installed[a.Id] = Installer.InstalledVersion(this, a.Android!.Package);
+            _installed[a.Id] = InstalledApps.InstalledVersion(this, a.Android!.Package);
     }
 
-    private List<AppEntry> UpdatableApps() =>
-        _cat.Apps.Where(a => a.Android != null && IsUpdatable(a)).ToList();
-
     private bool IsUpdatable(AppEntry a) =>
-        !_building.Contains(a.Id) &&
-        _installed.TryGetValue(a.Id, out var inst) && inst != null &&
+        a.Android != null && _installed.TryGetValue(a.Id, out var inst) && inst != null &&
         _latest.TryGetValue(a.Id, out var l) && l.v != null && l.v > inst;
 
     private void SetNote(string text)
@@ -360,11 +347,9 @@ public class MainActivity : Activity
         if (inst != null)
         {
             if (l.v == null) return (L.S("installedOnly", inst.ToString(3)), Ui.Muted);
-            if (l.v > inst && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
             return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Accent) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
         }
         if (!_checked) return (L.S("checking"), Ui.Muted);
-        if (l.v != null && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
         return l.v != null ? (L.S("notInstalled", l.v.ToString(3)), Ui.Muted) : (L.S("notInstalledNoNet"), Ui.Muted);
     }
 
@@ -381,15 +366,8 @@ public class MainActivity : Activity
         if (a.Android != null)
         {
             _installed.TryGetValue(a.Id, out var inst);
-            if (inst == null) Add(Ui.Btn(this, L.S("install"), true, () => _ = InstallOneAsync(a), !_busy));
-            else if (IsUpdatable(a))
-            {
-                Add(Ui.Btn(this, L.S("update"), true, () => _ = InstallOneAsync(a), !_busy));
-                Add(Ui.Btn(this, L.S("open"), false, () => Installer.Launch(this, a.Android!.Package)));
-            }
-            else Add(Ui.Btn(this, L.S("open"), true, () => Installer.Launch(this, a.Android!.Package)));
-            if (!string.IsNullOrEmpty(a.Web)) Add(Ui.Btn(this, L.S("online"), false, () => OpenUrl(a.Web!)));
-            if (inst != null) Add(Ui.Btn(this, L.S("uninstall"), false, () => ConfirmUninstall(a)));
+            if (inst != null) Add(Ui.Btn(this, L.S("open"), true, () => InstalledApps.Launch(this, a.Android!.Package)));
+            if (!string.IsNullOrEmpty(a.Web)) Add(Ui.Btn(this, L.S("online"), inst == null, () => OpenUrl(a.Web!)));
             return;
         }
         if (!string.IsNullOrEmpty(a.Web))
@@ -433,7 +411,7 @@ public class MainActivity : Activity
     private async Task<Bitmap?> FetchWebIcon(AppEntry a)
     {
         var icon = a.Icon;
-        if (!Paker.Security.ReleaseIntegrity.IsHttps(icon)) return null;
+        if (!SafeLinks.IsPublisherImage(icon)) return null;
         await IconRequests.WaitAsync();
         try
         {
@@ -447,7 +425,11 @@ public class MainActivity : Activity
                 try { File.Delete(f); } catch { }
             }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var bytes = await Net.Http.GetByteArrayAsync(icon!, cts.Token);
+            using var response = await Net.Http.GetAsync(icon!, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true) return null;
+            var bytes = await Paker.Security.ReleaseIntegrity.ReadBoundedAsync(response.Content, 2 * 1024 * 1024, cts.Token);
+            if (!SafeLinks.IsImagePayload(response.Content.Headers.ContentType?.MediaType, bytes)) return null;
             var bmp = BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
             if (bmp != null) try { File.WriteAllBytes(f, bytes); } catch { }
             return bmp;
@@ -459,7 +441,7 @@ public class MainActivity : Activity
     // ───────── działania ─────────
     private void OpenUrl(string url)
     {
-        try { if (Paker.Security.ReleaseIntegrity.IsHttps(url)) StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
+        try { if (SafeLinks.IsPublisherPage(url) || SafeLinks.IsFeedback(url)) StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
     }
 
     private void PlayGame(string game)
@@ -480,7 +462,7 @@ public class MainActivity : Activity
             i.SetAction(Intent.ActionView);
             i.PutExtra("game", a.Game);
         }
-        else i = new Intent(Intent.ActionView, Uri.Parse(a.Web!));
+        else { if (!SafeLinks.IsPublisherPage(a.Web)) return; i = new Intent(Intent.ActionView, Uri.Parse(a.Web!)); }
         if (!_icons.TryGetValue(a.Id, out var bmp) || bmp == null) { bmp = await FetchIcon(a); if (bmp != null) _icons[a.Id] = bmp; }
         var b = new ShortcutInfo.Builder(this, "pin-" + a.Id).SetShortLabel(a.Title)!.SetIntent(i)!;
         if (bmp != null) b.SetIcon(Icon.CreateWithBitmap(bmp));
@@ -488,91 +470,8 @@ public class MainActivity : Activity
         Toast.MakeText(this, L.S("pinned"), ToastLength.Short)?.Show();
     }
 
-    private void ConfirmUninstall(AppEntry a) =>
-        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-            .SetMessage(L.S("confirmUninstall", a.Title))!
-            .SetPositiveButton(L.S("uninstall"), (_, _) => Installer.Uninstall(this, a.Android!.Package))!
-            .SetNegativeButton(L.S("cancel"), (_, _) => { })!
-            .Show();
-
     private void Info(string title, string text) =>
         RunOnUiThread(() => new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(title)!.SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!.Show());
-
-    /// <summary>Pobiera .apk z wydania i otwiera instalator systemu; czeka, aż instalacja naprawdę się zakończy
-    /// (a nie tylko na powrót do Menedżera), żeby przy „Aktualizuj wszystko” kolejna aplikacja ruszała dopiero po poprzedniej.
-    /// false = nie udało się albo użytkownik anulował.</summary>
-    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null, string? expectedTag = null)
-    {
-        if (!Installer.CanInstall(this))
-        {
-            new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-                .SetTitle(L.S("permTitle"))!.SetMessage(L.S("permText"))!
-                .SetPositiveButton(L.S("ok"), (_, _) => Installer.OpenInstallPermission(this))!
-                .SetNegativeButton(L.S("cancel"), (_, _) => { })!.Show();
-            return false;
-        }
-        using var cts = new CancellationTokenSource();
-        var bar = new ProgressBar(this, null, Android.Resource.Attribute.ProgressBarStyleHorizontal) { Max = 100, Indeterminate = true };
-        var pad = Ui.Dp(this, 20);
-        var box = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        box.SetPadding(pad, pad, pad, pad);
-        box.AddView(bar);
-        var dlg = new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-            .SetTitle(L.S("downloading", title))!
-            .SetView(box)!
-            .SetCancelable(false)!
-            .SetNegativeButton(L.S("cancel"), (_, _) => cts.Cancel())!
-            .Create()!;
-        dlg.Show();
-        try
-        {
-            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token, expectedTag);
-            dlg.Dismiss();
-            if (done == null)
-            {
-                new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(title)!.SetMessage(L.S("noApkYet"))!
-                    .SetPositiveButton(L.S("ok"), (_, _) => { })!
-                    .SetNeutralButton("GitHub", (_, _) => OpenUrl($"https://github.com/{repo}/releases/latest"))!.Show();
-                return false;
-            }
-            if (progressNote != null) SetNote(progressNote);
-            if (done.IsCompleted) return await done;
-            // instalator sesyjny: czekamy na wynik (sukces / anulowanie / błąd), najdłużej 15 minut
-            var finished = await Task.WhenAny(done, Task.Delay(TimeSpan.FromMinutes(15)));
-            return finished == done && done.Result;
-        }
-        catch (System.OperationCanceledException) { dlg.Dismiss(); return false; }
-        catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e.Message)); return false; }
-        finally { if (progressNote != null) SetNote(""); }
-    }
-
-    private async Task InstallOneAsync(AppEntry a)
-    {
-        if (_busy || _loading || !_latest.TryGetValue(a.Id, out var selected) || selected.tag == null || _building.Contains(a.Id)) return;
-        _busy = true; BuildActions(); Render();
-        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, expectedTag: selected.tag); }
-        finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
-    }
-
-    /// <summary>Aktualizuje po kolei: następna aplikacja zaczyna się pobierać dopiero, gdy poprzednia skończy się instalować.</summary>
-    private async Task UpdateAllAsync()
-    {
-        if (_busy || _loading) return;
-        var todo = UpdatableApps();
-        if (todo.Count == 0) { Toast.MakeText(this, L.S("allUpToDate"), ToastLength.Short)?.Show(); return; }
-        _busy = true; BuildActions(); Render();
-        try
-        {
-            for (int i = 0; i < todo.Count; i++)
-            {
-                var a = todo[i];
-                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, L.S("installingN", a.Title, i + 1, todo.Count), expectedTag: _latest[a.Id].tag)) break;
-                RefreshInstalled(); Render();
-                await Task.Delay(600); // chwila na zamknięcie okien systemowych przed następną aplikacją
-            }
-        }
-        finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
-    }
 
     // ───────── aktualizacja samego Menedżera ─────────
     private async Task CheckSelfAsync(bool manual)
@@ -583,29 +482,13 @@ public class MainActivity : Activity
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!manual && now - prefs.GetLong("last", 0) < 20 * 3600) return;
             var (v, tag) = await Net.LatestAsync(OwnRepo);
-            var cur = Net.ParseVersion(Installer.OwnVersionString) ?? new Version(0, 0, 0);
+            var cur = Net.ParseVersion(InstalledApps.OwnVersionString) ?? new Version(0, 0, 0);
             if (v == null || tag == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
             prefs.Edit()!.PutLong("last", now)!.Apply();
             if (v <= cur) { if (manual) Info(L.S("checkSelf"), L.S("selfLatest", cur.ToString(3))); return; }
-            // wydanie bywa widoczne, zanim budowanie doda plik .apk – wtedy cicho czekamy na następny raz
-            var apk = await Net.FindApkAsync(OwnRepo, "Paker-Menedzer-Android.apk", expectedTag: tag);
-            if (apk == null) { if (manual) Info(L.S("checkSelf"), L.S("noApk")); return; }
-            RunOnUiThread(() => new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-                .SetTitle(L.S("selfTitle", v.ToString(3)))!
-                .SetMessage(L.S("selfText", cur.ToString(3)))!
-                .SetPositiveButton(L.S("update"), (_, _) => _ = SelfUpdate(tag))!
-                .SetNegativeButton(L.S("later"), (_, _) => { })!
-                .Show());
+            Info(L.S("selfTitle", v.ToString(3)), L.S("catalogOnly", cur.ToString(3)));
         }
         catch { if (manual) Info(L.S("checkSelf"), L.S("noNet")); }
-    }
-
-    private async Task SelfUpdate(string tag)
-    {
-        if (_busy) return;
-        _busy = true;
-        try { await InstallFromAsync(OwnRepo, "Paker-Menedzer-Android.apk", L.S("title"), PackageName!, expectedTag: tag); }
-        finally { _busy = false; }
     }
 
     // ───────── uwagi ─────────
@@ -613,7 +496,7 @@ public class MainActivity : Activity
     {
         var diag = new StringBuilder()
             .AppendLine("---")
-            .AppendLine($"- Menedżer Paker (Android) {Installer.OwnVersionString}")
+            .AppendLine($"- Menedżer Paker (Android) {InstalledApps.OwnVersionString}")
             .AppendLine($"- Android {Build.VERSION.Release} (API {(int)Build.VERSION.SdkInt}), {Build.Manufacturer} {Build.Model}")
             .AppendLine($"- Język: {L.Lang}")
             .ToString();

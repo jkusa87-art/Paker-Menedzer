@@ -33,6 +33,7 @@ public sealed class AppEntry
     [JsonPropertyName("web")] public string? Web { get; set; }
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
+    [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
     [JsonPropertyName("android")] public AndroidInfo? Android { get; set; }
 
     /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
@@ -100,7 +101,7 @@ public static class CatalogStore
         return Filter(Known(Embedded(ctx)));
     }
 
-    /// <summary>Pakiety aplikacji na Androida – zapasowo w kodzie, żeby lista (apps.json) po edycji nie zgubiła przycisku „Zainstaluj”.</summary>
+    /// <summary>Pakiety aplikacji na Androida – zapasowo w kodzie, żeby katalog zachował rozpoznawanie zainstalowanych aplikacji.</summary>
     private static readonly Dictionary<string, string> KnownPackages = new()
     {
         ["paker"] = "io.github.jkusa87art.paker",
@@ -117,15 +118,18 @@ public static class CatalogStore
     {
         foreach (var a in c.Apps)
             if (a.Android == null && KnownPackages.TryGetValue(a.Id, out var p)) a.Android = new AndroidInfo { Package = p };
-        return c;
+        return c.UseSections();
     }
 
     private static Catalog Filter(Catalog c)
     {
+        foreach (var a in c.Apps)
+        {
+            if (!SafeLinks.IsPublisherImage(a.Icon)) a.Icon = null;
+            if (!SafeLinks.IsPublisherPage(a.Web)) a.Web = null;
+        }
         c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
             && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
-            && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
-            && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
             && a.Visible
             && (a.Android == null || (ReleaseIntegrity.IsRepo(a.ReleaseRepo)
                 && (a.Android.Package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal)
@@ -145,7 +149,7 @@ public static class CatalogStore
         catch { return new Catalog(); }
     }
 
-    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json)?.UseSections() : null;
+    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json) : null;
 }
 
 /// <summary>Teksty interfejsu (PL/EN wg języka systemu).</summary>
@@ -187,47 +191,35 @@ public static class L
     {
         ["title"] = ("Menedżer aplikacji Paker", "Paker App Manager"),
         ["subtitle"] = ("aplikacje na Androida, programy w przeglądarce i gry", "Android apps, browser programs and games"),
-        ["install"] = ("Zainstaluj", "Install"),
-        ["update"] = ("Aktualizuj", "Update"),
         ["open"] = ("Uruchom", "Open"),
         ["online"] = ("Otwórz online", "Open online"),
-        ["uninstall"] = ("Usuń", "Remove"),
         ["play"] = ("Graj", "Play"),
         ["pin"] = ("Na ekran główny", "Add to home"),
-        ["updateAll"] = ("Aktualizuj wszystko", "Update all"),
-        ["updateAllN"] = ("Aktualizuj wszystko ({0})", "Update all ({0})"),
         ["refresh"] = ("Odśwież", "Refresh"),
         ["feedback"] = ("Prześlij uwagi", "Send feedback"),
         ["website"] = ("Strona programów", "Programs website"),
-        ["checkSelf"] = ("Sprawdź aktualizację Menedżera", "Check for Manager update"),
+        ["checkSelf"] = ("Sprawdź wersję", "Check version"),
+        ["catalogUpdates"] = ("Nowsze wersje w katalogu: {0}", "Newer versions in catalogue: {0}"),
+        ["catalogOnly"] = ("Masz wersję {0}. Menedżer nie pobiera ani nie instaluje aplikacji. Informacja dotyczy wersji opublikowanej, nie dostępności instalacji.", "You have version {0}. The Manager does not download or install apps. This is release information, not installation availability."),
         ["about"] = ("Wersja {0}", "Version {0}"),
         ["checkSelfShort"] = ("Aktualizacja", "Update"),
         ["checking"] = ("Sprawdzanie…", "Checking…"),
         ["notInstalled"] = ("Nie zainstalowano · najnowsza {0}", "Not installed · latest {0}"),
         ["notInstalledNoNet"] = ("Nie zainstalowano", "Not installed"),
-        ["noApk"] = ("Brak pliku .apk w najnowszym wydaniu", "No .apk in the latest release"),
-        ["noApkYet"] = ("Nowa wersja jest jeszcze budowana – plik .apk pojawi się za kilka minut. Spróbuj ponownie później.", "The new version is still being built – the .apk will appear in a few minutes. Please try again later."),
-        ["building"] = ("Wydanie {0} jest w trakcie budowania – spróbuj za kilka minut", "Release {0} is still being built – try again in a few minutes"),
         ["upToDate"] = ("Zainstalowano {0} · aktualna", "Installed {0} · up to date"),
-        ["updateAvail"] = ("Zainstalowano {0} · dostępna {1}", "Installed {0} · {1} available"),
+        ["updateAvail"] = ("Zainstalowano {0} · nowsza w katalogu {1}", "Installed {0} · {1} listed"),
         ["installedOnly"] = ("Zainstalowano {0}", "Installed {0}"),
         ["webOnly"] = ("Działa w przeglądarce · bez instalacji", "Runs in the browser · no installation"),
         ["game"] = ("Gra · działa bez internetu", "Game · works offline"),
         ["androidAndWeb"] = ("Także w przeglądarce", "Also in the browser"),
-        ["downloading"] = ("Pobieranie {0}", "Downloading {0}"),
-        ["installingN"] = ("Instalowanie {0}… ({1}/{2})", "Installing {0}… ({1}/{2})"),
         ["cancel"] = ("Anuluj", "Cancel"),
         ["later"] = ("Później", "Later"),
         ["ok"] = ("OK", "OK"),
-        ["permTitle"] = ("Jedno pozwolenie", "One permission"),
-        ["permText"] = ("Za chwilę otworzą się ustawienia. Włącz „Zezwalaj z tego źródła” dla Menedżera Paker, wróć i kliknij ponownie.", "Settings will open now. Turn on “Allow from this source” for Paker Manager, come back and tap again."),
         ["failed"] = ("Nie udało się: {0}", "Failed: {0}"),
         ["noNet"] = ("Brak połączenia z GitHubem – nie można sprawdzić nowych wersji.", "No connection to GitHub – cannot check for new versions."),
         ["offlineList"] = ("Lista programów pochodzi z zapisanej kopii (brak połączenia ze stroną).", "The program list comes from a saved copy (no connection to the website)."),
         ["allUpToDate"] = ("Wszystkie aplikacje są aktualne.", "All apps are up to date."),
-        ["confirmUninstall"] = ("Odinstalować {0}?", "Uninstall {0}?"),
         ["selfTitle"] = ("Nowa wersja Menedżera: {0}", "New Manager version: {0}"),
-        ["selfText"] = ("Masz wersję {0}. Zaktualizować teraz?", "You have version {0}. Update now?"),
         ["selfLatest"] = ("Masz najnowszą wersję Menedżera ({0}).", "You have the latest Manager version ({0})."),
         ["pinned"] = ("Dodaję skrót na ekran główny…", "Adding a home screen shortcut…"),
         ["pinUnsupported"] = ("Ten ekran główny nie obsługuje skrótów.", "This launcher does not support shortcuts."),

@@ -27,11 +27,10 @@ działa też na telefonie.
 Menedżer jest też na telefon i tablet (`PakerMenedzerAndroid`, Android 8+). Ma te same zakładki co wersja na Windows i tę samą listę
 programów (`apps.json`), ale pokazuje tylko to, co działa na Androidzie:
 
-- **aplikacje na Androida** (Paker, PDF Reader, WiFi Scanner, QR, Battery Info…) – sprawdza zainstalowaną wersję, instaluje i aktualizuje
-  z wydań na GitHubie (plik `.apk`), uruchamia i usuwa; „Aktualizuj wszystko” instaluje kolejno wszystkie nowsze wersje,
+- **aplikacje na Androida** – katalog informacyjny, sprawdzenie wersji oraz uruchamianie już zainstalowanych aplikacji; projekt 1.2.16 nie pobiera, nie instaluje i nie usuwa APK.
 - **programy w przeglądarce** (np. Debloat Pro, Paker Web, Office by Paker) – „Otwórz online” oraz skrót na ekran główny,
 - **gry** z zakładki Rozrywka – działają w aplikacji, bez internetu; też ze skrótem na ekran główny,
-- „Prześlij uwagi” (e-mail lub GitHub, z danymi o wersji i telefonie) oraz aktualizacja samego Menedżera.
+- „Prześlij uwagi” (e-mail lub GitHub, z danymi o wersji i telefonie) oraz informacja o numerze opublikowanego wydania Menedżera, bez instalowania aktualizacji.
 
 Aplikacja dopisuje się do listy sama: w `apps.json` wystarczy dopisać w pozycji blok `"android": { "package": "…", "repo": "…", "asset": "…" }`
 (`repo` i `asset` są opcjonalne – domyślnie repozytorium programu i pierwszy plik `.apk` z najnowszego wydania).
@@ -44,7 +43,7 @@ Plik `Paker-Menedzer-Android.apk` dołącza do wydania ten sam przepis „Wydani
   wpisu zmienia wszystkie trzy, bez wydawania nowej wersji. Pliki `PakerMenedzer/apps.json` nie trzeba edytować:
   to kopia na czas bez internetu, pobierana ze strony przy każdym budowaniu.
 - Każdy system pokazuje to, co na nim działa: programy w przeglądarce i gry wszędzie, aplikacje na Androida (blok
-  `android`) instaluje tylko telefon, instalatory Windows (`asset`) tylko komputer.
+  `android`) są prezentowane w katalogu telefonu, instalatory Windows (`asset`) tylko komputer.
 - Najnowsza wersja programu to wydanie „latest” w jego repozytorium na GitHubie; zainstalowana wersja – wpis
   w Panelu sterowania (klucz `…\CurrentVersion\Uninstall\<uninstallKey>`, wartość `DisplayVersion`).
 - Instalatory uruchamiane są po cichu (`/S`). Programy instalowane dla wszystkich użytkowników (PDF Reader,
@@ -60,3 +59,29 @@ Licencja: GNU GPL v3.
 ## Standard
 
 Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
+
+## Paker Intelligence Engine / Smart Scan
+
+Windows: Ustawienia → Smart Scan. Android: przycisk Smart Scan. W obu wersjach
+skan jest uruchamiany wyłącznie po zgodzie. Rozpoznawanie wielu profili działa na
+lokalnych regułach i znanych możliwościach aplikacji, nie na historii użycia ani
+treści plików. Nie wysyła ani nie zapisuje wyników. Profile można zmienić przed
+wyświetleniem listy. Android rozpoznaje jedynie pakiety widoczne zgodnie z
+ograniczeniami systemu; Windows odczytuje wpisy rejestru deinstalacji.
+Niewykryty program nie oznacza pewności jego braku. Windows: Smart Install wymaga wyboru i akceptacji listy, korzysta z istniejącej weryfikacji instalatorów i zgody systemowej. Android: wyłącznie rekomendacje; brak ścieżki instalacji i aktualizacji APK zgodnie z aktywnym wstrzymaniem wydania.
+Smart Scan jedynie informuje o budżecie pamięci, CPU i wolnym miejscu – nie certyfikuje
+zgodności sprzętowej. Aktualizacje działają jak wcześniej.
+
+EN: Smart Scan uses opt-in local registry/visible-package inventory and a shared
+rule-based engine. Multiple suggested profiles are editable. A missing capability
+is not proof that no app exists; unknown or unpublished apps are never auto-installed.
+Windows users select and confirm each batch; Android is read-only under the release hold. No new Android permissions or AI API.
+
+SDK contract: `Shared/IntelligenceEngine.cs` (version 1) consumes platform-neutral
+`SmartApp` and `SmartHardware` records; the engine is a local recommendation
+component, not a remote LLM. A catalogue entry can optionally declare
+`smartCapabilities` (array of known capability IDs; unknown values are ignored).
+Do not label media players as video editors or infer that a tool is insecure
+or unused from the app inventory. External programs are detection signals;
+third-party installation, usage monitoring, migration and repair automation
+are outside this version.
