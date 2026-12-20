@@ -27,7 +27,7 @@ public class MainActivity : Activity
     private readonly HashSet<string> _building = new();
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
-    private bool _checked, _busy, _loading;
+    private bool _checked, _busy, _loading, _foreground;
     private string _tab = "";
     private string _note = "";
 
@@ -57,7 +57,14 @@ public class MainActivity : Activity
     protected override void OnResume()
     {
         base.OnResume();
+        _foreground = true;
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
+    }
+
+    protected override void OnPause()
+    {
+        _foreground = false;
+        base.OnPause();
     }
 
     // ───────── szkielet ekranu ─────────
@@ -317,6 +324,7 @@ public class MainActivity : Activity
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
         _ = LoadIcon(icon, a);
+        AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground);
 
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
         col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
