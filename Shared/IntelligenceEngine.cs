@@ -89,15 +89,20 @@ public static class IntelligenceEngine
         var needs = Needs(profiles);
         var chosen = new HashSet<string>(StringComparer.Ordinal);
         var output = new List<SmartRecommendation>();
-        foreach(var need in needs)
+        // Exhaust ready apps before listing unavailable alternatives: a future release
+        // must never hide an installable app for a later capability.
+        foreach (var ready in new[] { true, false })
         {
-            if (covered.Contains(need)) continue;
-            var a = list.Where(a=>!a.Installed && !chosen.Contains(a.Id) && Capabilities(a).Contains(need))
-                .OrderByDescending(a=>a.Ready).ThenBy(a=>a.Id, StringComparer.Ordinal).FirstOrDefault();
-            if(a == null) continue;
-            chosen.Add(a.Id);
-            output.Add(new(a, need, a.Ready));
-            foreach(var cap in Capabilities(a)) covered.Add(cap);
+            foreach(var need in needs)
+            {
+                if (covered.Contains(need)) continue;
+                var a = list.Where(a=>!a.Installed && a.Ready==ready && !chosen.Contains(a.Id) && Capabilities(a).Contains(need))
+                    .OrderBy(a=>a.Id, StringComparer.Ordinal).FirstOrDefault();
+                if(a == null) continue;
+                chosen.Add(a.Id);
+                output.Add(new(a, need, a.Ready));
+                foreach(var cap in Capabilities(a)) covered.Add(cap);
+            }
         }
         return output.ToArray();
     }

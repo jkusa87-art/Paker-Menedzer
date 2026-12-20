@@ -72,6 +72,18 @@ Check(combined.Any(r=>r.App.Id=="disk-tools") && combined.Any(r=>r.App.Id=="futu
 Check(combined.Count(r=>r.App.Id=="future")==1,"one application fills multiple capabilities");
 Check(IntelligenceEngine.Recommend(smart,new[]{"photo"},external).Single().Installable==false,"unavailable release never installable");
 Check(IntelligenceEngine.Unfilled(smart,new[]{"photo"},external).Contains("photo-edit"),"unavailable capability shown");
+var mixedReadiness = new[]{
+    new SmartApp("future-suite","Future suite",false,false,false,new[]{"video-edit","audio-edit"}),
+    new SmartApp("ready-audio","Ready audio",false,true,false,new[]{"audio-edit"})
+};
+var mixedRecs = IntelligenceEngine.Recommend(mixedReadiness,new[]{"video"},Array.Empty<string>());
+Check(mixedRecs.Length==2 && mixedRecs[0].App.Id=="ready-audio" && mixedRecs[0].Installable &&
+    mixedRecs[1].App.Id=="future-suite" && !mixedRecs[1].Installable,"available recommendation not masked by unavailable suite");
+Check(IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<string>()).Contains("video-edit") &&
+    !IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<string>()).Contains("audio-edit"),"available and unavailable capabilities remain distinct");
+var reversedRecs = IntelligenceEngine.Recommend(mixedReadiness.Reverse(),new[]{"video"},Array.Empty<string>());
+Check(reversedRecs.SequenceEqual(mixedRecs),"recommendations independent of catalog ordering");
+
 Check(IntelligenceEngine.Recommend(smart,Array.Empty<string>(),external).Length==0,"no selected profile no suggestions");
 Check(IntelligenceEngine.Capabilities(smart[5]).SequenceEqual(new[]{"photo-edit"}),"unknown catalog capabilities ignored");
 Check(!IntelligenceEngine.Infer(Array.Empty<SmartApp>(),Array.Empty<string>()).Any(),"empty inventory no invented profile");
