@@ -1,5 +1,6 @@
 using Paker.Security;
 using System.Net;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -122,6 +123,58 @@ if (args.Length > 0)
         if (Prop("web") is string web) Check(ReleaseIntegrity.IsHttps(web), "catalog web: " + Prop("id"));
     }
 }
+
+var portableTestRoot = Path.Combine(Path.GetTempPath(), "PakerPortableTest-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(portableTestRoot);
+try
+{
+    var archive = Path.Combine(portableTestRoot, "test.zip");
+    var installedRoot = Path.Combine(portableTestRoot, "installed");
+    void MakeZip(params (string Path, int Attributes)[] entries)
+    {
+        if (File.Exists(archive)) File.Delete(archive);
+        using var zip = ZipFile.Open(archive, ZipArchiveMode.Create);
+        foreach (var item in entries)
+        {
+            var entry = zip.CreateEntry(item.Path);
+            entry.ExternalAttributes = item.Attributes;
+            using var writer = new StreamWriter(entry.Open());
+            writer.Write("synthetic bytes, not executed");
+        }
+    }
+    MakeZip(("TermoS040/TermoS040.exe", 0), ("TermoS040/_internal/test.dat", 0));
+    PortableZip.Install(archive, installedRoot, "v0.5");
+    var installed = PortableZip.Find(installedRoot)!;
+    Check(installed.Tag == "v0.5" && File.Exists(installed.Executable), "portable ZIP installs exact executable");
+    if (OperatingSystem.IsWindows())
+        Check(File.ReadAllText(installed.Executable + ":Zone.Identifier").Contains("ZoneId=3"), "portable executable retains Internet zone");
+    MakeZip(("TermoS040/TermoS040.exe", 0), ("TermoS040/../../escape.exe", 0));
+    Reject(() => PortableZip.Install(archive, installedRoot, "v0.6"), "portable path traversal rejected");
+    Check(PortableZip.Find(installedRoot)?.Executable == installed.Executable && !File.Exists(Path.Combine(portableTestRoot, "escape.exe")), "failed update retains previous install");
+    MakeZip(("TermoS040/TermoS040.exe", 0), ("TermoS040/link", unchecked((int)0xA0000000)));
+    Reject(() => PortableZip.Install(archive, installedRoot, "v0.6"), "portable symlink rejected");
+    MakeZip(("TermoS040/TermoS040.exe", 0), ("TermoS040/TERMOS040.exe", 0));
+    Reject(() => PortableZip.Install(archive, installedRoot, "v0.6"), "case-insensitive duplicate rejected");
+    MakeZip(("TermoS040/TermoS040.exe", 0), ("TermoS040/CON.txt", 0));
+    Reject(() => PortableZip.Install(archive, installedRoot, "v0.6"), "Windows device path rejected");
+    MakeZip(("TermoS040/other.exe", 0));
+    Reject(() => PortableZip.Install(archive, installedRoot, "v0.6"), "wrong executable rejected");
+    MakeZip(("TermoS040/TermoS040.exe", 0));
+    PortableZip.Install(archive, installedRoot, "v0.6");
+    Check(PortableZip.Find(installedRoot)?.Tag == "v0.6" && File.Exists(installed.Executable), "successful update switches pointer and retains old version");
+    PortableZip.Remove(installedRoot);
+    Check(PortableZip.Find(installedRoot) == null && !Directory.Exists(installedRoot), "portable uninstall removes only managed directory");
+    if (args.Length > 1)
+    {
+        PortableZip.Install(args[1], installedRoot, "v0.5");
+        var real = PortableZip.Find(installedRoot);
+        Check(real != null && File.Exists(real.Executable), "real published Termo 0.5 archive extracted (not executed)");
+        if (OperatingSystem.IsWindows()) Check(File.ReadAllText(real!.Executable + ":Zone.Identifier").Contains("ZoneId=3"), "real executable retains Internet zone");
+        PortableZip.Remove(installedRoot);
+    }
+}
+finally { Directory.Delete(portableTestRoot, recursive: true); }
+
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler

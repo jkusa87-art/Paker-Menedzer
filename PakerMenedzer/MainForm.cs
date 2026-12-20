@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using Paker.Security;
 
 namespace PakerMenedzer;
 
@@ -233,7 +234,7 @@ public sealed class MainForm : Form
             bool firstRun = seen.Count == 0;
             rows.Clear();
             foreach (var a in catalog.Apps)
-                rows.Add(new Row { App = a, Inst = a.NoInstall ? null : Registry2.Find(a.UninstallKey), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
+                rows.Add(new Row { App = a, Inst = FindInstalled(a), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
             Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));
             BuildTabs();
             BuildTiles();
@@ -435,7 +436,7 @@ public sealed class MainForm : Form
         if (r.BtnMain == null || r.BtnMain.IsDisposed) return;
         var inst = r.Inst;
         r.BtnMain.Text = r.NeedsUpdate ? L.S("update") : inst != null ? L.S("open") : L.S("install");
-        r.BtnUninstall.Enabled = inst?.UninstallCmd is { Length: > 0 } && !busy;
+        r.BtnUninstall.Enabled = inst != null && (r.App.Portable || inst.UninstallCmd is { Length: > 0 }) && !busy;
         r.BtnMain.Enabled = !busy && (inst != null || (r.Latest != null && !r.Building));
         if (inst == null)
         {
@@ -467,19 +468,31 @@ public sealed class MainForm : Form
     }
 
     // ───────── akcje ─────────
+    private static Installed? FindInstalled(AppEntry a)
+    {
+        if (a.NoInstall) return null;
+        if (!a.Portable) return Registry2.Find(a.UninstallKey);
+        var found = PortableZip.Find(Path.Combine(App.DataDir, "portable", "termo-s0-40"));
+        return found == null ? null : new Installed(Net.ParseVersion(found.Tag), found.Executable, null);
+    }
+
     private async Task UninstallAsync(Row r)
     {
-        if (r.Inst?.UninstallCmd is not { Length: > 0 } cmd) return;
-        if (MessageBox.Show(this, L.S("confirmUninstall", r.App.Name), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (r.Inst == null || (!r.App.Portable && string.IsNullOrEmpty(r.Inst.UninstallCmd))) return;
+        var message = r.App.Portable
+            ? L.Pick("Usunąć przenośne wersje Termo S0-40 z folderu Menedżera? Pliki zapisane w tym folderze również zostaną usunięte.",
+                     "Remove portable Termo S0-40 versions from the Manager folder? Files saved in this folder will also be removed.")
+            : L.S("confirmUninstall", r.App.Name);
+        if (MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         SetBusy(true);
         try
         {
-            var (exe, args) = SplitCommand(cmd);
-            await Setup.RunAsync(exe, args);
+            if (r.App.Portable) await Task.Run(() => PortableZip.Remove(Path.Combine(App.DataDir, "portable", "termo-s0-40")));
+            else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); await Setup.RunAsync(exe, args); }
             SetStatus(L.S("done"));
         }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
-        r.Inst = Registry2.Find(r.App.UninstallKey);
+        r.Inst = FindInstalled(r.App);
         SetBusy(false);
     }
 
@@ -505,15 +518,20 @@ public sealed class MainForm : Form
                 string? file = null;
                 try
                 {
-                    var name = r.App.Asset.Replace("{version}", r.Tag.TrimStart('v', 'V'));
-                    file = await Net.DownloadAsync(r.App.Repo, r.Tag, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)));
+                    var name = ReleaseIntegrity.ResolveAsset(r.App.DownloadTemplate, r.Tag, r.App.DownloadExtension);
+                    file = await Net.DownloadAsync(r.App.Repo, r.Tag, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)), extension: r.App.DownloadExtension);
                     SetStatus(L.S("installing", r.App.Name));
-                    exit = await Setup.RunAsync(file, "/S");
+                    if (r.App.Portable)
+                    {
+                        await Task.Run(() => PortableZip.Install(file, Path.Combine(App.DataDir, "portable", "termo-s0-40"), r.Tag));
+                        exit = 0;
+                    }
+                    else exit = await Setup.RunAsync(file, "/S");
                     if (exit != 0) throw new IOException(L.Pick("Instalator zakończył się kodem: ", "Installer exited with code: ") + exit);
                 }
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
                 finally { if (file != null) Net.TryDeleteDownload(file); }
-                r.Inst = Registry2.Find(r.App.UninstallKey);
+                r.Inst = FindInstalled(r.App);
                 // instalator skończył bez błędu, a wersja nadal starsza niż w wydaniu → nie proponuj go w kółko
                 r.BadRelease = exit == 0 && r.Inst?.Version != null && r.Latest != null && r.Latest > r.Inst.Version;
                 if (r.BadRelease)
@@ -548,7 +566,7 @@ public sealed class MainForm : Form
 
     private void Launch(Row r)
     {
-        var p = r.Inst?.ExePath;
+        var p = (r.App.Portable ? FindInstalled(r.App) : r.Inst)?.ExePath;
         if (p != null && Directory.Exists(p)) p = Path.Combine(p, r.App.Exe);
         if (p == null || !File.Exists(p)) { SetStatus(L.S("cannotOpen", r.App.Name)); return; }
         try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! }); }

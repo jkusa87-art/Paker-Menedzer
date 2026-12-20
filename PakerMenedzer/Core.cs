@@ -20,9 +20,9 @@ public sealed class AppEntry
     /// <summary>Program tylko w przeglądarce (bez instalatora i repozytorium) – w wierszu jest wyłącznie „Otwórz online”.</summary>
     [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
     /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana, program tylko online albo bez instalatora na Windows).</summary>
-    [JsonIgnore] public bool NoInstall => Game != null || WebOnly || Asset.Length == 0;
+    [JsonIgnore] public bool NoInstall => Game != null || WebOnly || (Asset.Length == 0 && !Portable);
     /// <summary>Pozycja widoczna na Windows: gra, program w przeglądarce albo instalator na Windows (bez samych aplikacji na Androida).</summary>
-    [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || !string.IsNullOrWhiteSpace(Web);
+    [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || Portable || !string.IsNullOrWhiteSpace(Web);
     /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
     [JsonPropertyName("names")] public Dictionary<string, string>? Names { get; set; }
     [JsonIgnore] public string Title => Names is { Count: > 0 } ? Text(Names) : L.Lang == "pl" || NameEn == null ? Name : NameEn;
@@ -31,6 +31,13 @@ public sealed class AppEntry
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
     /// <summary>Nazwa pliku instalatora w wydaniu; {version} zastępowane numerem wersji (bez „v”).</summary>
     [JsonPropertyName("asset")] public string Asset { get; set; } = "";
+    [JsonPropertyName("downloads")] public Dictionary<string, string>? Downloads { get; set; }
+    // Portable packages require a code-reviewed identity and executable, not an arbitrary catalogue path.
+    [JsonIgnore] public bool Portable => Id == "termo-s0-40"
+        && string.Equals(Repo, "jkusa87-art/termo-s0-40", StringComparison.OrdinalIgnoreCase)
+        && Asset.Length == 0 && Downloads?.GetValueOrDefault("windows") == "TermoS040-{version}-windows.zip";
+    [JsonIgnore] public string DownloadTemplate => Portable ? "TermoS040-{version}-windows.zip" : Asset;
+    [JsonIgnore] public string DownloadExtension => Portable ? ".zip" : ".exe";
     [JsonPropertyName("silentArgs")] public string SilentArgs { get; set; } = "/S";
     /// <summary>Nazwa klucza w …\CurrentVersion\Uninstall (HKCU lub HKLM).</summary>
     [JsonPropertyName("uninstallKey")] public string UninstallKey { get; set; } = "";
@@ -117,11 +124,10 @@ public static class Net
 
     public static string AssetUrl(AppEntry a, string tag)
     {
-        var ver = tag.TrimStart('v', 'V');
-        var name = a.Asset.Replace("{version}", ver);
+        var name = ReleaseIntegrity.ResolveAsset(a.DownloadTemplate, tag, a.DownloadExtension);
         // zawsze adres konkretnego wydania: …/latest/download/… przekierowuje nawet wtedy, gdy pliku jeszcze nie ma,
         // więc sprawdzenie „czy instalator już jest” dawało fałszywe „tak”, a pobieranie kończyło się błędem 404
-        return ReleaseIntegrity.AssetUri(a.Repo, tag, name, ".exe").AbsoluteUri;
+        return ReleaseIntegrity.AssetUri(a.Repo, tag, name, a.DownloadExtension).AbsoluteUri;
     }
 
     /// <summary>Czy plik instalatora jest już dołączony do wydania (wydanie bywa widoczne, zanim build doda plik). Przy błędzie sieci nie uznaje pliku za dostępny.</summary>
@@ -139,14 +145,15 @@ public static class Net
     }
 
     /// <summary>Pobiera dokładnie wskazany plik i wymaga poprawnego SHA-256 z metadanych wydania.</summary>
-    public static async Task<string> DownloadAsync(string repo, string tag, string fileName, IProgress<double>? progress, CancellationToken ct = default)
+    public static async Task<string> DownloadAsync(string repo, string tag, string fileName, IProgress<double>? progress, CancellationToken ct = default, string extension = ".exe")
     {
-        ReleaseIntegrity.AssetUri(repo, tag, fileName, ".exe");
+        if (extension != ".exe" && extension != ".zip") throw new InvalidDataException("Unsupported installer format.");
+        ReleaseIntegrity.AssetUri(repo, tag, fileName, extension);
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
         using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         resp.EnsureSuccessStatusCode();
-        var asset = ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, tag, fileName, ".exe")
+        var asset = ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, tag, fileName, extension)
             ?? throw new IOException(L.Pick("Brak instalatora w wydaniu.", "Installer missing from release."));
         var dir = Path.Combine(App.DataDir, "updates", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -206,7 +213,7 @@ public static class CatalogStore
             && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
             && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
             && a.Visible
-            && (a.NoInstall || (ReleaseIntegrity.IsRepo(a.Repo)
+            && (a.NoInstall || a.Portable || (ReleaseIntegrity.IsRepo(a.Repo)
                 && ReleaseIntegrity.IsAssetName(a.Asset.Replace("{version}", "1.0.0"), ".exe")
                 && ReleaseIntegrity.IsId(a.UninstallKey)
                 && ReleaseIntegrity.IsExeName(a.Exe)
