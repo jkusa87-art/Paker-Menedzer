@@ -31,9 +31,14 @@ internal sealed class AssistantForm : Form
             BackColor = surface, ForeColor = ink, AccessibleName = words.Title, Text = assistant.Help.Replace("\n", Environment.NewLine) };
         mode.SelectedIndexChanged += (_, _) => assistant.SetMode((AssistantMode)mode.SelectedIndex);
         run.Click += (_, _) => output.Text = assistant.Run(input.Text).Replace("\n", Environment.NewLine);
+        var connect = new Button { Text = Paker.Assistant.Connect.ConnectWords.For(locale).Title, AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = surface, ForeColor = ink };
+        connect.FlatAppearance.BorderColor = line;
+        connect.Click += (_, _) => output.Text = assistant.ConnectState.Replace("\n", Environment.NewLine);
+        var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Dock = DockStyle.Top };
+        actions.Controls.Add(run); actions.Controls.Add(connect);
         AcceptButton = run;
         layout.Controls.Add(note, 0, 0); layout.Controls.Add(mode, 0, 1); layout.Controls.Add(input, 0, 2);
-        layout.Controls.Add(run, 0, 3); layout.Controls.Add(output, 0, 4);
+        layout.Controls.Add(actions, 0, 3); layout.Controls.Add(output, 0, 4);
         Controls.Add(layout);
         Shown += (_, _) => input.Focus();
     }

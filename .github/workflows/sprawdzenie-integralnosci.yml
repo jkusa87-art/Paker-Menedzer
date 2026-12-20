@@ -21,6 +21,8 @@ jobs:
         run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
       - name: Testy asystenta katalogu (offline)
         run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
+      - name: Testy podpisanego manifestu Connect (klucz testowy)
+        run: dotnet run --project tests/ConnectManifest/ConnectManifest.csproj -c Release
       - name: Kompilacja Windows
         run: dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release
   android:

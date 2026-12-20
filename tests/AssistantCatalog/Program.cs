@@ -1,3 +1,4 @@
+using Paker.Assistant.Connect;
 using Paker.Assistant.Catalogue;
 using Paker.Core.Assistant;
 int count = 0;
@@ -35,4 +36,16 @@ var limited = new CatalogAssistant("en", Enumerable.Range(1, 25).Select(n => new
 Check(limited.Run("find: Program").Contains("20 / 25"), "bounded result count");
 Check(!limited.Run("find: Program").Contains("Program 25"), "bounded output");
 Check(new CatalogAssistant("invalid", data, true).Run("find: office").Contains("Office Paker"), "locale fallback");
+Check(ConnectWords.Languages.Count() == 14, "Connect locales");
+foreach (var code in ConnectWords.Languages)
+{
+    var w = ConnectWords.For(code);
+    var snapshot = new[] { new CatalogEntry("cleaner-pro","Cleaner","1.2.3","1.3.0",true), new CatalogEntry("system-repair","Repair",null,null,false) };
+    var desc = ConnectStatus.Describe(code,snapshot,true);
+    Check(desc.Contains(w.Unverified) && desc.Contains("1.2.3") && desc.Contains(w.NoVersion) && desc.Contains(w.NotListed), code + " Connect snapshot");
+    var missing = ConnectStatus.Describe(code,snapshot,false);
+    Check(missing.Contains(w.NoData) && !missing.Contains("1.2.3"), code + " Connect missing snapshot");
+    Check(!ConnectStatus.Describe(code,snapshot.Concat(snapshot),true).Contains("1.2.3"),code + " Connect duplicate ID");
+    Check(new CatalogAssistant(code,snapshot,true).ConnectState == desc,code + " Connect assistant status");
+}
 Console.WriteLine($"PASS: {count} catalog assistant checks");
