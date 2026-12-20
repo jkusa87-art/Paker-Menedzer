@@ -51,14 +51,15 @@ public partial class MainActivity
     {
         if(_loading || profiles.Length==0) return;
         RefreshInstalled();
-        var apps=SmartApps();
+        var facts=ReadHardwareFacts();
+        var byId=_cat.Apps.ToDictionary(a=>a.Id,StringComparer.Ordinal);
+        // Keep installed capabilities, but do not recommend a known incompatible new app.
+        var apps=SmartApps().Where(a=>a.Installed || HardwareFit(byId[a.Id],facts)!=SmartFit.Mismatch).ToArray();
         var recs=IntelligenceEngine.Recommend(apps,profiles,external);
         var covered=IntelligenceEngine.Covered(apps,external);
         covered.UnionWith(recs.SelectMany(r=>IntelligenceEngine.Capabilities(r.App)));
         var missing=IntelligenceEngine.Needs(profiles).Where(n=>!covered.Contains(n));
-        var facts=ReadHardwareFacts();
-        var byId=_cat.Apps.ToDictionary(a=>a.Id,StringComparer.Ordinal);
-        var recommended=string.Join("\n",recs.Select(r=>r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,profiles,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].SmartRequirements?.Android,facts),SmartPl)));
+        var recommended=string.Join("\n",recs.Select(r=>r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,profiles,SmartPl)+" | "+HardwareLabel(byId[r.App.Id],facts)));
         Info(SText("Dopasowane aplikacje","Recommended apps"),
             (recommended.Length>0?recommended:SText("Brak nowych rekomendacji.","No new recommendations."))+
             "\n\n"+SText("Brak dopasowania: ","No catalog match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
