@@ -41,6 +41,7 @@ public sealed class AppEntry
     [JsonPropertyName("web")] public string? Web { get; set; }
     /// <summary>Id kategorii (zakładki) – np. „biuro”, „siec”.</summary>
     [JsonPropertyName("category")] public string? Category { get; set; }
+    [JsonPropertyName("section")] public string? Section { get; set; }
 
     public string Text(Dictionary<string, string> d) =>
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
@@ -58,6 +59,18 @@ public sealed class Catalog
     /// <summary>Zakładki u góry okna, w tej kolejności. Nowa kategoria = nowa zakładka, bez nowej wersji Menedżera.</summary>
     [JsonPropertyName("categories")] public List<Category> Categories { get; set; } = new();
     [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
+    [JsonPropertyName("sections")] public List<Category>? Sections { get; set; }
+
+    // New detail groups are optional; fall back atomically to the legacy categories.
+    public Catalog UseSections()
+    {
+        if (Sections is not { Count: > 0 and <= 100 } sections || sections.Any(c => c == null || !ReleaseIntegrity.IsId(c.Id) || c.Name == null || !c.Name.TryGetValue("en", out var en) || string.IsNullOrWhiteSpace(en))) return this;
+        var ids = sections.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        if (ids.Count != sections.Count || Apps.Any(a => a.Section == null || !ids.Contains(a.Section))) return this;
+        Categories = sections;
+        foreach (var a in Apps) a.Category = a.Section;
+        return this;
+    }
 }
 
 /// <summary>Stan programu na tym komputerze.</summary>
@@ -201,7 +214,7 @@ public static class CatalogStore
         return Parse(new StreamReader(s).ReadToEnd()) ?? new Catalog();
     }
 
-    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json) : null;
+    private static Catalog? Parse(string json) => ReleaseIntegrity.ValidCatalog(json) ? JsonSerializer.Deserialize<Catalog>(json)?.UseSections() : null;
 }
 
 public static class Registry2

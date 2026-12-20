@@ -33,6 +33,7 @@ public class MainActivity : Activity
 
     private LinearLayout _tabs = null!, _list = null!;
     private ScrollView _scroll = null!;
+    private HorizontalScrollView _tabScroll = null!;
     private static readonly SemaphoreSlim IconRequests = new(6);
     private TextView _noteView = null!;
     private LinearLayout _actions = null!;
@@ -87,10 +88,12 @@ public class MainActivity : Activity
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
         root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        // zakładki obok siebie: Biurowe | Narzędzia | Multimedia | Rozrywka
+        // Przewijane zakładki: nazwa nie jest ściskana wraz ze wzrostem liczby sekcji.
         _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
-        root.AddView(_tabs, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        _tabScroll = new HorizontalScrollView(this) { FillViewport = true, HorizontalScrollBarEnabled = true };
+        _tabScroll.AddView(_tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        root.AddView(_tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
@@ -231,22 +234,25 @@ public class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _tabs.RemoveAllViews();
+            View? selected = null;
             foreach (var c in tabs)
             {
                 var id = c.Id;
                 var on = _tab == id;
                 var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.TryGetValue("en", out n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
-                // przy 4 i więcej zakładkach (np. Multimedia) mniejsza czcionka, żeby nazwy mieściły się w jednej linii
-                var many = tabs.Count > 3;
-                var t = Ui.Label(this, name, many ? 13 : 15, on ? Color.White : Ui.Ink, on);
+                var t = Ui.Label(this, name, 15, on ? Color.White : Ui.Ink, on);
                 t.Gravity = GravityFlags.Center;
-                t.SetMaxLines(1);
-                t.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
-                t.SetPadding(Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10), Ui.Dp(this, many ? 4 : 8), Ui.Dp(this, 10));
+                t.SetSingleLine(true);
+                t.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 10), Ui.Dp(this, 12), Ui.Dp(this, 10));
+                t.Focusable = true;
+                t.ContentDescription = name;
+                t.Selected = on;
+                if (on) selected = t;
                 t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
                 t.Click += (_, _) => { if (_tab == id) return; _tab = id; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
-                _tabs.AddView(t, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 2, 0, this));
+                _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
+            if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - Ui.Dp(this, 12)), 0));
         });
     }
 
