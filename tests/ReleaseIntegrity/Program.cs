@@ -41,7 +41,7 @@ Check(DistributionEndpoints.CatalogSources.All(ReleaseIntegrity.IsHttps), "all f
 
 var approvedFrames = Enumerable.Range(1, 5).Select(i => $"https://pakersoft.com/img/backup-original-f0{i}.png").ToArray();
 Check(ApprovedPngMotion.Sources("backup", approvedFrames)?.Length == 5, "owner-approved five-frame animation");
-foreach (var approvedId in new[] { "notepad", "books" })
+foreach (var approvedId in new[] { "notepad", "books", "termo-s0-40" })
 {
     var supplied = Enumerable.Range(1, 5).Select(i => $"https://pakersoft.com/img/{approvedId}-original-f0{i}.png").ToArray();
     Check(ApprovedPngMotion.Sources(approvedId, supplied)?.Length == 5, "owner-approved animation: " + approvedId);
