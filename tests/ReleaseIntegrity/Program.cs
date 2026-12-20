@@ -57,6 +57,11 @@ Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new 
 Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.NotFound, null), "missing asset is not ready");
 Check(ReleaseIntegrity.ParseVersion("v1.2.3.4")! > ReleaseIntegrity.ParseVersion("v1.2.3.3"), "fourth version component preserved");
 Check(ReleaseIntegrity.ParseVersion("1.2.3.0") == ReleaseIntegrity.ParseVersion("1.2.3"), "zero revision normalized");
+Check(ReleaseIntegrity.ResolveAsset("TermoS040-{version}.apk", "v0.5", ".apk") == "TermoS040-0.5.apk", "versioned Android asset");
+Check(ReleaseIntegrity.IsAndroidPackage("jkusa87-art/termo-s0-40", "pl.termo.s040"), "Termo package bound to its public repository");
+Check(!ReleaseIntegrity.IsAndroidPackage("jkusa87-art/Paker", "pl.termo.s040"), "Termo package rejected from another repo");
+Reject(() => ReleaseIntegrity.ResolveAsset("../Termo-{version}.apk", tag, ".apk"), "unsafe asset template");
+Reject(() => ReleaseIntegrity.ResolveAsset("Termo-{version}.apk", "v0.5-alpha", ".apk"), "unstable asset tag");
 const string sampleCatalog = "{\"format\":1,\"categories\":[{\"id\":\"tools\"}],\"apps\":[{\"id\":\"one\",\"category\":\"tools\"}]}";
 Check(ReleaseIntegrity.ValidCatalog(sampleCatalog), "valid catalog");
 Check(!ReleaseIntegrity.ValidCatalog(sampleCatalog.Replace("\"format\":1", "\"format\":2")), "unsupported catalog format");
@@ -110,8 +115,8 @@ if (args.Length > 0)
             var apkName = android.TryGetProperty("asset", out var ap) ? ap.GetString() : null;
             var releaseRepo = android.TryGetProperty("repo", out var ar) ? ar.GetString() : Prop("repo");
             Check(ReleaseIntegrity.IsRepo(releaseRepo) &&
-                (package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal) || package.StartsWith("pl.paker.", StringComparison.Ordinal)) &&
-                (string.IsNullOrEmpty(apkName) || ReleaseIntegrity.IsAssetName(apkName, ".apk")), "catalog Android: " + Prop("id"));
+                ReleaseIntegrity.IsAndroidPackage(releaseRepo, package) &&
+                (string.IsNullOrEmpty(apkName) || ReleaseIntegrity.IsAssetTemplate(apkName, ".apk")), "catalog Android: " + Prop("id"));
         }
         if (Prop("icon") is string icon) Check(ReleaseIntegrity.IsHttps(icon), "catalog icon: " + Prop("id"));
         if (Prop("web") is string web) Check(ReleaseIntegrity.IsHttps(web), "catalog web: " + Prop("id"));
