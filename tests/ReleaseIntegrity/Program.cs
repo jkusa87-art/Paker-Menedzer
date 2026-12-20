@@ -41,6 +41,16 @@ Check(SafeLinks.IsFeedback("https://github.com/jkusa87-art/Paker-Menedzer/issues
 Check(!SafeLinks.IsFeedback("https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.15/test.apk"), "release is not feedback");
 Check(!SafeLinks.IsFeedback("https://github.com/other/Paker-Menedzer/issues/new"), "foreign issue repository rejected");
 
+Check(SafeLinks.IsPublisherImage(site + "/img/paker.png"), "raster icon allowed");
+Check(!SafeLinks.IsPublisherImage(site + "/Paker/"), "website is not an image");
+Check(!SafeLinks.IsPublisherImage(site + "/img/icon.svg"), "scriptable SVG not fetched as raster");
+Check(!SafeLinks.IsPublisherImage(site + "/img/icon.png#fragment"), "image fragment rejected");
+Check(SafeLinks.IsImagePayload("image/png", new byte[] { 137,80,78,71,13,10,26,10 }), "PNG header");
+Check(!SafeLinks.IsImagePayload("image/png", "PK"u8.ToArray()), "archive masquerading as PNG rejected");
+Check(!SafeLinks.IsImagePayload("application/vnd.android.package-archive", new byte[] {137,80,78,71,13,10,26,10}), "package MIME rejected");
+Check(SafeLinks.IsImagePayload("image/webp", "RIFF0000WEBP"u8.ToArray()), "WebP header");
+Check(!SafeLinks.IsImagePayload("image/webp", "RIFF"u8.ToArray()), "truncated WebP rejected");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");

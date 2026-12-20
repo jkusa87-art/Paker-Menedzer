@@ -403,7 +403,7 @@ public class MainActivity : Activity
     private async Task<Bitmap?> FetchWebIcon(AppEntry a)
     {
         var icon = a.Icon;
-        if (!SafeLinks.IsPublisherPage(icon)) return null;
+        if (!SafeLinks.IsPublisherImage(icon)) return null;
         await IconRequests.WaitAsync();
         try
         {
@@ -421,6 +421,7 @@ public class MainActivity : Activity
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true) return null;
             var bytes = await Paker.Security.ReleaseIntegrity.ReadBoundedAsync(response.Content, 2 * 1024 * 1024, cts.Token);
+            if (!SafeLinks.IsImagePayload(response.Content.Headers.ContentType?.MediaType, bytes)) return null;
             var bmp = BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);
             if (bmp != null) try { File.WriteAllBytes(f, bytes); } catch { }
             return bmp;

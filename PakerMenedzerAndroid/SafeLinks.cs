@@ -30,6 +30,22 @@ internal static class SafeLinks
         return true;
     }
 
+    internal static bool IsPublisherImage(string? value) =>
+        IsPublisherPage(value) && Uri.TryCreate(value, UriKind.Absolute, out var u)
+        && u.Fragment.Length == 0
+        && Path.GetExtension(u.AbsolutePath).ToLowerInvariant() is (".png" or ".jpg" or ".jpeg" or ".webp" or ".gif" or ".ico");
+
+    internal static bool IsImagePayload(string? mediaType, byte[] bytes) =>
+        mediaType?.ToLowerInvariant() switch
+        {
+            "image/png" => bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            "image/jpeg" => bytes.AsSpan().StartsWith(new byte[] { 255, 216, 255 }),
+            "image/gif" => bytes.AsSpan().StartsWith("GIF87a"u8) || bytes.AsSpan().StartsWith("GIF89a"u8),
+            "image/webp" => bytes.Length >= 12 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) && bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8),
+            "image/x-icon" or "image/vnd.microsoft.icon" => bytes.AsSpan().StartsWith(new byte[] { 0, 0, 1, 0 }),
+            _ => false
+        };
+
     internal static bool IsFeedback(string? value) =>
         ReleaseIntegrity.IsHttps(value) && Uri.TryCreate(value, UriKind.Absolute, out var u)
         && u.Host == "github.com" && u.AbsolutePath == "/jkusa87-art/Paker-Menedzer/issues/new";
