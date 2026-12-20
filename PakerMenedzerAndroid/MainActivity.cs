@@ -1,4 +1,3 @@
-using System.Text;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -611,29 +610,18 @@ public class MainActivity : Activity
     // ───────── uwagi ─────────
     private void Feedback()
     {
-        var diag = new StringBuilder()
-            .AppendLine("---")
-            .AppendLine($"- Menedżer Paker (Android) {Installer.OwnVersionString}")
-            .AppendLine($"- Android {Build.VERSION.Release} (API {(int)Build.VERSION.SdkInt}), {Build.Manufacturer} {Build.Model}")
-            .AppendLine($"- Język: {L.Lang}")
-            .ToString();
-        var body = L.S("fbBody") + "\n\n\n" + diag;
-        var subject = L.S("fbKind");
+        var targets = new List<(string Name, string Id)> { (L.S("title"), "paker-menedzer") };
+        foreach (var app in _cat.Apps) targets.Add((app.Title, app.Id));
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
             .SetTitle(L.S("fbTitle"))!
-            .SetItems(new[] { L.S("fbMail"), L.S("fbGitHub") }, (_, e) =>
+            .SetItems(targets.Select(t => t.Name).ToArray(), (_, e) =>
             {
                 try
                 {
-                    if (e.Which == 0)
-                    {
-                        var i = new Intent(Intent.ActionSendto, Uri.Parse("mailto:"));
-                        i.PutExtra(Intent.ExtraEmail, new[] { "j.kusa87@gmail.com" });
-                        i.PutExtra(Intent.ExtraSubject, subject);
-                        i.PutExtra(Intent.ExtraText, body);
-                        StartActivity(i);
-                    }
-                    else OpenUrl($"https://github.com/{OwnRepo}/issues/new?title={Uri.Encode(subject)}&body={Uri.Encode(body)}");
+                    var own = e.Which == 0;
+                    var url = Paker.Security.FeedbackLink.Build(targets[e.Which].Id,
+                        own ? Installer.OwnVersionString : null, own ? "Android" : null, L.Lang);
+                    StartActivity(new Intent(Intent.ActionView, Uri.Parse(url)));
                 }
                 catch { Info(L.S("fbTitle"), L.S("fbNoApp")); }
             })!
