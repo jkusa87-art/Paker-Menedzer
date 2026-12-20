@@ -27,7 +27,7 @@ public class MainActivity : Activity
     private readonly HashSet<string> _building = new();
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
-    private bool _checked, _busy;
+    private bool _checked, _busy, _loading;
     private string _tab = "";
     private string _note = "";
 
@@ -115,9 +115,9 @@ public class MainActivity : Activity
     {
         _actions.RemoveAllViews();
         var n = UpdatableApps().Count;
-        var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy);
+        var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy && !_loading);
         _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
-        var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy) _ = LoadAsync(false); });
+        var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy && !_loading) _ = LoadAsync(false); });
         _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
     }
 
@@ -163,7 +163,12 @@ public class MainActivity : Activity
     // ───────── dane ─────────
     private async Task LoadAsync(bool autoSelfCheck)
     {
+        if (_loading || _busy) return;
+        _loading = true;
+        try {
         _checked = false;
+        _latest.Clear();
+        _building.Clear();
         _icons.Clear();
         SetNote(L.S("checking"));
         _cat = await CatalogStore.LoadAsync(this);
@@ -186,6 +191,8 @@ public class MainActivity : Activity
         SetNote(!CatalogStore.FromWeb ? L.S("offlineList") : apps.Count > 0 && !anyOk ? L.S("noNet") : "");
         BuildActions();
         Render();
+        }
+        finally { _loading = false; BuildActions(); }
         if (autoSelfCheck) await CheckSelfAsync(manual: false);
     }
 
@@ -535,16 +542,16 @@ public class MainActivity : Activity
 
     private async Task InstallOneAsync(AppEntry a)
     {
-        if (_busy) return;
+        if (_busy || _loading || !_latest.TryGetValue(a.Id, out var selected) || selected.tag == null || _building.Contains(a.Id)) return;
         _busy = true; BuildActions(); Render();
-        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package); }
+        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, expectedTag: selected.tag); }
         finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
     }
 
     /// <summary>Aktualizuje po kolei: następna aplikacja zaczyna się pobierać dopiero, gdy poprzednia skończy się instalować.</summary>
     private async Task UpdateAllAsync()
     {
-        if (_busy) return;
+        if (_busy || _loading) return;
         var todo = UpdatableApps();
         if (todo.Count == 0) { Toast.MakeText(this, L.S("allUpToDate"), ToastLength.Short)?.Show(); return; }
         _busy = true; BuildActions(); Render();
@@ -553,7 +560,7 @@ public class MainActivity : Activity
             for (int i = 0; i < todo.Count; i++)
             {
                 var a = todo[i];
-                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, L.S("installingN", a.Title, i + 1, todo.Count))) break;
+                if (!await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, L.S("installingN", a.Title, i + 1, todo.Count), expectedTag: _latest[a.Id].tag)) break;
                 RefreshInstalled(); Render();
                 await Task.Delay(600); // chwila na zamknięcie okien systemowych przed następną aplikacją
             }
@@ -570,9 +577,9 @@ public class MainActivity : Activity
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!manual && now - prefs.GetLong("last", 0) < 20 * 3600) return;
             var (v, tag) = await Net.LatestAsync(OwnRepo);
-            prefs.Edit()!.PutLong("last", now)!.Apply();
             var cur = Net.ParseVersion(Installer.OwnVersionString) ?? new Version(0, 0, 0);
             if (v == null || tag == null) { if (manual) Info(L.S("checkSelf"), L.S("noNet")); return; }
+            prefs.Edit()!.PutLong("last", now)!.Apply();
             if (v <= cur) { if (manual) Info(L.S("checkSelf"), L.S("selfLatest", cur.ToString(3))); return; }
             // wydanie bywa widoczne, zanim budowanie doda plik .apk – wtedy cicho czekamy na następny raz
             var apk = await Net.FindApkAsync(OwnRepo, "Paker-Menedzer-Android.apk", expectedTag: tag);

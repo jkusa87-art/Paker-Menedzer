@@ -38,6 +38,88 @@ public static class ReleaseIntegrity
         Uri.TryCreate(url, UriKind.Absolute, out var u) &&
         u.Scheme == Uri.UriSchemeHttps && u.UserInfo.Length == 0 && u.IsDefaultPort;
 
+    public static Version? ParseVersion(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var clean = value.Trim().TrimStart('v', 'V').Split('+', '-', ' ')[0];
+        if (!Version.TryParse(clean, out var v)) return null;
+        return v.Revision > 0 ? new Version(v.Major, v.Minor, Math.Max(0, v.Build), v.Revision) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+    }
+
+    private static bool IsRedirect(HttpStatusCode code) => (int)code is 301 or 302 or 303 or 307 or 308;
+    private static bool IsDownloadHost(Uri url) => IsHttps(url.AbsoluteUri) &&
+        url.Host is ("github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com");
+
+    public static string? LatestTag(string repo, HttpStatusCode status, Uri? location)
+    {
+        if (!IsRepo(repo) || !IsRedirect(status) || location == null) return null;
+        var url = location.IsAbsoluteUri ? location : new Uri(new Uri("https://github.com/" + repo + "/releases/latest"), location);
+        var prefix = "/" + repo + "/releases/tag/";
+        if (!IsHttps(url.AbsoluteUri) || url.Host != "github.com" ||
+            !url.AbsolutePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || url.Query.Length != 0 || url.Fragment.Length != 0) return null;
+        var tag = Uri.UnescapeDataString(url.AbsolutePath[prefix.Length..]);
+        return IsTag(tag) ? tag : null;
+    }
+
+    public static bool IsReadyResponse(Uri request, HttpStatusCode status, Uri? location)
+    {
+        if ((int)status is >= 200 and < 300) return true;
+        if (!IsRedirect(status) || location == null) return false;
+        var url = location.IsAbsoluteUri ? location : new Uri(request, location);
+        return IsDownloadHost(url) && url.Host != "github.com";
+    }
+
+    // Metadata and icons must not allocate arbitrarily large responses.
+    public static async Task<byte[]> ReadBoundedAsync(HttpContent content, int maximumBytes, CancellationToken ct)
+    {
+        if (content.Headers.ContentLength > maximumBytes) throw new InvalidDataException("Response too large.");
+        await using var input = await content.ReadAsStreamAsync(ct);
+        using var output = new MemoryStream();
+        var buffer = new byte[16384];
+        int n;
+        while ((n = await input.ReadAsync(buffer.AsMemory(), ct)) != 0)
+        {
+            if (output.Length + n > maximumBytes) throw new InvalidDataException("Response too large.");
+            await output.WriteAsync(buffer.AsMemory(0, n), ct);
+        }
+        return output.ToArray();
+    }
+
+    public static async Task<string> ReadJsonAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        response.EnsureSuccessStatusCode();
+        return System.Text.Encoding.UTF8.GetString(await ReadBoundedAsync(response.Content, 4 * 1024 * 1024, ct)).TrimStart('\uFEFF');
+    }
+
+    public static bool ValidCatalog(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.GetProperty("format").GetInt32() != 1) return false;
+            var categories = root.GetProperty("categories").EnumerateArray().ToArray();
+            var apps = root.GetProperty("apps").EnumerateArray().ToArray();
+            if (categories.Length is < 1 or > 100 || apps.Length is < 1 or > 2000) return false;
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var category in categories)
+                if (category.GetProperty("id").GetString() is not string id || !IsId(id) || !ids.Add(id)) return false;
+            var appIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var app in apps)
+                if (app.GetProperty("id").GetString() is not string id || !IsId(id) || !appIds.Add(id) ||
+                    app.GetProperty("category").GetString() is not string category || !ids.Contains(category)) return false;
+            return true;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or FormatException) { return false; }
+    }
+
+    public static void WriteCache(string path, string json)
+    {
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { File.WriteAllText(temp, json); File.Move(temp, path, overwrite: true); }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+    }
+
     public static Uri AssetUri(string repo, string tag, string name, string extension)
     {
         if (!IsRepo(repo) || !IsTag(tag) || !IsAssetName(name, extension))
@@ -82,7 +164,7 @@ public static class ReleaseIntegrity
     {
         for (int i = 0; i < 6; i++)
         {
-            if (!IsHttps(url.AbsoluteUri) || url.Host is not ("github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com"))
+            if (!IsDownloadHost(url))
                 throw new InvalidDataException("Unexpected installer download host.");
             var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308)
