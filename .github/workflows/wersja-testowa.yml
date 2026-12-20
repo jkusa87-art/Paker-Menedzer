@@ -107,26 +107,26 @@ jobs:
 
   windows-preview:
     # Explicit Windows-only preview on this version branch. Never publish an APK or move latest.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test-1.3.6'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test-1.3.7'
     needs: [windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: v1.3.6-preview.1
+      TAG: v1.3.7-preview.1
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: PakerMenedzer-test-1.3.6
+          name: PakerMenedzer-test-1.3.7
           path: preview
       - name: Publish Windows-only prerelease
         run: |
           set -eu
-          test -s preview/PakerMenedzer-Setup-1.3.6.exe
+          test -s preview/PakerMenedzer-Setup-1.3.7.exe
           test "$(find preview -type f | wc -l)" -eq 1
-          (cd preview && sha256sum PakerMenedzer-Setup-1.3.6.exe > SHA256SUMS.txt)
+          (cd preview && sha256sum PakerMenedzer-Setup-1.3.7.exe > SHA256SUMS.txt)
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Preview exists; refusing to overwrite"; exit 1
           fi
-          gh release create "$TAG" preview/PakerMenedzer-Setup-1.3.6.exe preview/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Menedżer Paker 1.3.6 — Windows Preview" --notes "Windows-only technical preview: Smart Hardware exact-release source configuration checks for seven apps; native architecture/Android API and ABI; unknown for changed releases; pre-install recheck. Local assistant pilot preserved. Smart Hardware, read-only repair and Smart Workspace. CI builds and tests passed; not a production update. No Android APK is distributed; ANDROID_RELEASE_HOLD remains active. Wersja próbna wyłącznie Windows — testy automatyczne nie zastępują ręcznego testu na urządzeniu."
+          gh release create "$TAG" preview/PakerMenedzer-Setup-1.3.7.exe preview/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Menedżer Paker 1.3.7 — Windows Preview" --notes "Windows-only technical preview: Smart Repair: single-app interactive update or reinstall with explicit consent, verified release, no downgrade, revalidation and version/EXE confirmation. Corrected unconfirmed batch install status. Android read-only. Smart Hardware, read-only repair and Smart Workspace. CI builds and tests passed; not a production update. No Android APK is distributed; ANDROID_RELEASE_HOLD remains active. Wersja próbna wyłącznie Windows — testy automatyczne nie zastępują ręcznego testu na urządzeniu."

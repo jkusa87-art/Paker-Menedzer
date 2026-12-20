@@ -113,3 +113,7 @@ Po zgodzie użytkownika asystent korzysta z ostatniej kopii katalogu, wykrytych 
 
 ### Smart Hardware 1.3.6
 Weryfikacja konfiguracji wydania dla siedmiu aplikacji: architektura Windows x64, minimalne API i znane ABI Androida. Dane dotyczą dokładnych tagów i plików; nowe wersje pozostają nieustalone do ponownej weryfikacji. [Dowody źródłowe](SMART_HARDWARE_EVIDENCE.md). Smart Scan i Migration ponownie sprawdzają znane niezgodności przed instalacją; Android pozostaje tylko do odczytu. Nie jest to pełny test kompatybilności, nie szacujemy RAM ani GPU.
+
+
+### Smart Repair 1.3.7
+Windows: po zgodzie lokalny przegląd zarejestrowanych wersji i ścieżek EXE (tylko atrybuty, bez czytania plików). Wybór pojedynczej aplikacji z potwierdzoną starszą wersją lub brakującym zarejestrowanym EXE. Brak cofania wersji, brak ponawiania zablokowanego wydania, brak naprawy przy nieznanej ścieżce, znanej niezgodności lub niewystarczającym/nieznanym miejscu. Ponowna kontrola wydania, stanu, SHA-256 i długości instalatora; normalny widoczny instalator po osobnym potwierdzeniu i ostrzeżeniu o kopii danych. Nie odinstalowuje, nie uruchamia aplikacji, nie naprawia systemu i nie tworzy kopii. Wynik potwierdza wyłącznie oczekiwaną wersję i obecność EXE; nie sprawność. Zwykła instalacja nie raportuje sukcesu bez zarejestrowanej wersji. Android pozostaje tylko do odczytu. EN: single-app explicit-consent interactive repair via verified release, no rollback or automatic repair, result checks version and EXE presence only.
