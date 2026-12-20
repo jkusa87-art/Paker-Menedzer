@@ -32,6 +32,13 @@ async Task RejectAsync(Func<Task> act, string description)
     throw new Exception("FAIL: " + description);
 }
 
+Check(DistributionEndpoints.CatalogSources.SequenceEqual(new[] {
+    "https://pakersoft.com/apps.json",
+    "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json",
+    "https://jkusa87-art.github.io/apps.json"
+}), "direct canonical catalog with independent GitHub mirror and legacy fallback");
+Check(DistributionEndpoints.CatalogSources.All(ReleaseIntegrity.IsHttps), "all fixed catalog endpoints use HTTPS");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");
