@@ -1,3 +1,4 @@
+using System.Text;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
