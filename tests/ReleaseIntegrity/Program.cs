@@ -39,6 +39,29 @@ Check(DistributionEndpoints.CatalogSources.SequenceEqual(new[] {
 }), "direct canonical catalog with independent GitHub mirror and legacy fallback");
 Check(DistributionEndpoints.CatalogSources.All(ReleaseIntegrity.IsHttps), "all fixed catalog endpoints use HTTPS");
 
+var approvedFrames = Enumerable.Range(1, 5).Select(i => $"https://pakersoft.com/img/backup-original-f0{i}.png").ToArray();
+Check(ApprovedPngMotion.Sources("backup", approvedFrames)?.Length == 5, "owner-approved five-frame animation");
+Check(ApprovedPngMotion.Sources("pdf-reader", approvedFrames) == null, "other apps never animated by this feature");
+Check(ApprovedPngMotion.Sources("backup", approvedFrames[..4]) == null, "incomplete frame list rejected");
+var wrongFrames = approvedFrames.ToArray();
+wrongFrames[2] = "https://evil.example/img/backup-original-f03.png";
+Check(ApprovedPngMotion.Sources("backup", wrongFrames) == null, "external PNG frame rejected");
+wrongFrames[2] = approvedFrames[3];
+Check(ApprovedPngMotion.Sources("backup", wrongFrames) == null, "incorrect frame order rejected");
+var png = new byte[33];
+new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }.CopyTo(png, 0);
+png[11] = 13;
+"IHDR"u8.CopyTo(png.AsSpan(12));
+System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(16), 384);
+System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(png.AsSpan(20), 384);
+png[24] = 8; png[25] = 6;
+Check(ApprovedPngMotion.ValidFrame(png), "approved RGBA PNG header");
+png[25] = 2;
+Check(!ApprovedPngMotion.ValidFrame(png), "flattened RGB PNG rejected");
+png[25] = 6; png[16] = 1;
+Check(!ApprovedPngMotion.ValidFrame(png), "oversized PNG dimensions rejected");
+Check(!ApprovedPngMotion.ValidFrame(new byte[ApprovedPngMotion.MaxFrameBytes + 1]), "oversized payload rejected");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");

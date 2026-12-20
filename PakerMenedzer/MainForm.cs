@@ -416,6 +416,7 @@ public sealed class MainForm : Form
         r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
         r.BtnUninstall.Margin = Padding.Empty;
         btns.Controls.Add(r.BtnUninstall);
+        WindowsPngMotion.Bind(r.Icon, r.App.Id, r.App.AnimFrames);
         // kliknięcie nazwy lub ikony uruchamia zainstalowany program
         foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
         row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
