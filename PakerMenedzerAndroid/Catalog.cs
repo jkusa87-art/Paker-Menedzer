@@ -74,6 +74,7 @@ public sealed class Catalog
 public static class CatalogStore
 {
     public const string Url = "https://jkusa87-art.github.io/apps.json";
+    private const string Mirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
 
     /// <summary>Czy lista pochodzi prosto ze strony (false = zapisana kopia albo wbudowana).</summary>
     public static bool FromWeb { get; private set; }
@@ -84,18 +85,21 @@ public static class CatalogStore
     {
         var cache = Path.Combine(ctx.FilesDir!.AbsolutePath, "apps.json");
         FromWeb = false;
-        try
+        foreach (var source in new[] { Url, Mirror })
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-            var json = await Net.GetCatalogAsync(Url, cts.Token);
-            if (Parse(json) is { } parsed && Filter(Known(parsed)) is { Apps.Count: > 0 } w)
+            try
             {
-                FromWeb = true;
-                try { ReleaseIntegrity.WriteCache(cache, json); } catch { }
-                return w;
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+                var json = await Net.GetCatalogAsync(source, cts.Token);
+                if (Parse(json) is { } parsed && Filter(Known(parsed)) is { Apps.Count: > 0 } w)
+                {
+                    FromWeb = true;
+                    try { ReleaseIntegrity.WriteCache(cache, json); } catch { }
+                    return w;
+                }
             }
+            catch { }
         }
-        catch { }
         try { if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { } parsed && Filter(Known(parsed)) is { Apps.Count: > 0 } k) return k; } catch { }
         return Filter(Known(Embedded(ctx)));
     }

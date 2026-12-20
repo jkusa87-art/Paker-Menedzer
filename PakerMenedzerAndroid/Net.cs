@@ -21,6 +21,7 @@ public static class Net
     public static async Task<string> GetCatalogAsync(string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
         using var response = await NoRedirect.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         return await ReleaseIntegrity.ReadJsonAsync(response, ct);
     }
@@ -36,6 +37,7 @@ public static class Net
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             using var req = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
+            req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
             using var resp = await NoRedirect.SendAsync(req, timeout.Token);
             var tag = ReleaseIntegrity.LatestTag(repo, resp.StatusCode, resp.Headers.Location);
             return (ParseVersion(tag), tag);

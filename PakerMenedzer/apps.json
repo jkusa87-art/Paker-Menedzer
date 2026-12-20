@@ -40,6 +40,25 @@
       }
     },
     {
+      "id": "multimedia",
+      "name": {
+        "pl": "Multimedia",
+        "en": "Multimedia",
+        "de": "Multimedia",
+        "fr": "Multimédia",
+        "es": "Multimedia",
+        "it": "Multimedia",
+        "pt": "Multimédia",
+        "nl": "Multimedia",
+        "cs": "Multimédia",
+        "sk": "Multimédiá",
+        "uk": "Мультимедіа",
+        "ru": "Мультимедиа",
+        "tr": "Multimedya",
+        "zh": "多媒体"
+      }
+    },
+    {
       "id": "rozrywka",
       "name": {
         "pl": "Rozrywka",
@@ -56,6 +75,141 @@
         "ru": "Развлечения",
         "tr": "Eğlence",
         "zh": "娱乐"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "biuro",
+      "name": {
+        "pl": "Biurowe",
+        "en": "Office",
+        "de": "Büro",
+        "fr": "Bureautique",
+        "es": "Oficina",
+        "it": "Ufficio",
+        "pt": "Escritório",
+        "nl": "Kantoor",
+        "cs": "Kancelář",
+        "sk": "Kancelária",
+        "uk": "Офіс",
+        "ru": "Офис",
+        "tr": "Ofis",
+        "zh": "办公"
+      }
+    },
+    {
+      "id": "pliki",
+      "name": {
+        "pl": "Pliki",
+        "en": "Files",
+        "de": "Dateien",
+        "fr": "Fichiers",
+        "es": "Archivos",
+        "it": "File",
+        "pt": "Ficheiros",
+        "nl": "Bestanden",
+        "cs": "Soubory",
+        "sk": "Súbory",
+        "uk": "Файли",
+        "ru": "Файлы",
+        "tr": "Dosyalar",
+        "zh": "文件"
+      }
+    },
+    {
+      "id": "narzedzia",
+      "name": {
+        "pl": "System i narzędzia",
+        "en": "System & tools",
+        "de": "System & Werkzeuge",
+        "fr": "Système et outils",
+        "es": "Sistema y herramientas",
+        "it": "Sistema e strumenti",
+        "pt": "Sistema e ferramentas",
+        "nl": "Systeem en tools",
+        "cs": "Systém a nástroje",
+        "sk": "Systém a nástroje",
+        "uk": "Система й інструменти",
+        "ru": "Система и инструменты",
+        "tr": "Sistem ve araçlar",
+        "zh": "系统与工具"
+      }
+    },
+    {
+      "id": "siec",
+      "name": {
+        "pl": "Sieć i dostęp zdalny",
+        "en": "Network & remote access",
+        "de": "Netzwerk & Fernzugriff",
+        "fr": "Réseau et accès distant",
+        "es": "Red y acceso remoto",
+        "it": "Rete e accesso remoto",
+        "pt": "Rede e acesso remoto",
+        "nl": "Netwerk en externe toegang",
+        "cs": "Síť a vzdálený přístup",
+        "sk": "Sieť a vzdialený prístup",
+        "uk": "Мережа й віддалений доступ",
+        "ru": "Сеть и удалённый доступ",
+        "tr": "Ağ ve uzaktan erişim",
+        "zh": "网络与远程访问"
+      }
+    },
+    {
+      "id": "bezpieczenstwo",
+      "name": {
+        "pl": "Bezpieczeństwo",
+        "en": "Security",
+        "de": "Sicherheit",
+        "fr": "Sécurité",
+        "es": "Seguridad",
+        "it": "Sicurezza",
+        "pt": "Segurança",
+        "nl": "Beveiliging",
+        "cs": "Zabezpečení",
+        "sk": "Bezpečnosť",
+        "uk": "Безпека",
+        "ru": "Безопасность",
+        "tr": "Güvenlik",
+        "zh": "安全"
+      }
+    },
+    {
+      "id": "multimedia",
+      "name": {
+        "pl": "Multimedia",
+        "en": "Multimedia",
+        "de": "Multimedia",
+        "fr": "Multimédia",
+        "es": "Multimedia",
+        "it": "Multimedia",
+        "pt": "Multimédia",
+        "nl": "Multimedia",
+        "cs": "Multimédia",
+        "sk": "Multimédiá",
+        "uk": "Мультимедіа",
+        "ru": "Мультимедиа",
+        "tr": "Multimedya",
+        "zh": "多媒体"
+      }
+    },
+    {
+      "id": "rozrywka",
+      "name": {
+        "pl": "Gry",
+        "en": "Games",
+        "de": "Spiele",
+        "fr": "Jeux",
+        "es": "Juegos",
+        "it": "Giochi",
+        "pt": "Jogos",
+        "nl": "Spellen",
+        "cs": "Hry",
+        "sk": "Hry",
+        "uk": "Ігри",
+        "ru": "Игры",
+        "tr": "Oyunlar",
+        "zh": "游戏"
       }
     }
   ],
@@ -164,7 +318,8 @@
         "mac-arm": "Paker-macOS-AppleSilicon.dmg",
         "mac-x86": "Paker-macOS-Intel.dmg"
       },
-      "anim": "https://jkusa87-art.github.io/img/paker-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/paker-anim.webp",
+      "section": "pliki"
     },
     {
       "id": "pdf-reader",
@@ -268,7 +423,8 @@
       "downloads": {
         "linux": "PDFReader-Linux.AppImage"
       },
-      "anim": "https://jkusa87-art.github.io/img/pdf-reader-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/pdf-reader-anim.webp",
+      "section": "biuro"
     },
     {
       "id": "office",
@@ -369,7 +525,9 @@
       },
       "downloads": {
         "linux": "Office-Linux.AppImage"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/office-anim.webp",
+      "section": "biuro"
     },
     {
       "id": "pdf-editor",
@@ -429,6 +587,7 @@
       "uninstallKey": "PakerEditor",
       "exe": "PakerEditor.exe",
       "icon": "https://jkusa87-art.github.io/img/pdf-editor.png",
+      "anim": "https://jkusa87-art.github.io/img/pdf-editor-anim.webp",
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/pdf-editor/",
       "category": "biuro",
@@ -473,7 +632,8 @@
         "linux": "PDFEditor-Linux.AppImage",
         "mac-arm": "PDFEditor-macOS-AppleSilicon.dmg",
         "mac-x86": "PDFEditor-macOS-Intel.dmg"
-      }
+      },
+      "section": "biuro"
     },
     {
       "id": "print-to-pdf",
@@ -496,20 +656,20 @@
         "zh": "打印到 PDF by Paker"
       },
       "tagline": {
-        "pl": "drukuje do PDF z każdego programu",
-        "en": "prints to PDF from any program",
-        "de": "druckt aus jedem Programm als PDF",
-        "fr": "imprime en PDF depuis n’importe quel programme",
-        "es": "imprime a PDF desde cualquier programa",
-        "it": "stampa in PDF da qualsiasi programma",
-        "pt": "imprime em PDF de qualquer programa",
-        "nl": "drukt vanuit elk programma af naar pdf",
-        "cs": "tiskne do PDF z každého programu",
-        "sk": "tlačí do PDF z každého programu",
-        "uk": "друкує в PDF з будь-якої програми",
-        "ru": "печатает в PDF из любой программы",
-        "tr": "her programdan PDF’e yazdırır",
-        "zh": "从任何程序打印为 PDF"
+        "pl": "drukuje i konwertuje do PDF",
+        "en": "prints and converts to PDF",
+        "de": "druckt und wandelt in PDF um",
+        "fr": "imprime et convertit en PDF",
+        "es": "imprime y convierte a PDF",
+        "it": "stampa e converte in PDF",
+        "pt": "imprime e converte em PDF",
+        "nl": "drukt af en zet om naar pdf",
+        "cs": "tiskne a převádí do PDF",
+        "sk": "tlačí a prevádza do PDF",
+        "uk": "друкує й перетворює в PDF",
+        "ru": "печатает и конвертирует в PDF",
+        "tr": "yazdırır ve PDF’e dönüştürür",
+        "zh": "打印并转换为 PDF"
       },
       "description": {
         "pl": "Wirtualna drukarka PDF – łączy wydruki, pliki PDF i zdjęcia w jeden dokument.",
@@ -536,6 +696,10 @@
       "page": "https://jkusa87-art.github.io/",
       "web": "https://jkusa87-art.github.io/print-to-pdf/",
       "category": "biuro",
+      "android": {
+        "package": "io.github.jkusa87art.printtopdf",
+        "asset": "PrintToPDF-Android.apk"
+      },
       "about": {
         "pl": "Drukuj do PDF z każdego programu i łącz wydruki, pliki PDF oraz zdjęcia w jeden dokument. Darmowy zamiennik PDFCreatora.",
         "en": "Print to PDF from any program and merge printouts, PDF files and images into one document. A free alternative to PDFCreator.",
@@ -553,24 +717,25 @@
         "zh": "从任何程序打印为 PDF,并将打印内容、PDF 文件和图片合并为一个文档。PDFCreator 的免费替代品。"
       },
       "platforms": {
-        "pl": "Windows 10 / 11 · przeglądarka",
-        "en": "Windows 10 / 11 · web",
-        "de": "Windows 10 / 11 · Web",
-        "fr": "Windows 10 / 11 · web",
-        "es": "Windows 10 / 11 · web",
-        "it": "Windows 10 / 11 · web",
-        "pt": "Windows 10 / 11 · web",
-        "nl": "Windows 10 / 11 · web",
-        "cs": "Windows 10 / 11 · prohlížeč",
-        "sk": "Windows 10 / 11 · prehliadač",
-        "uk": "Windows 10 / 11 · браузер",
-        "ru": "Windows 10 / 11 · браузер",
-        "tr": "Windows 10 / 11 · tarayıcı",
-        "zh": "Windows 10 / 11 · 网页版"
+        "pl": "Windows 10 / 11 · Android · przeglądarka",
+        "en": "Windows 10 / 11 · Android · web",
+        "de": "Windows 10 / 11 · Android · Web",
+        "fr": "Windows 10 / 11 · Android · web",
+        "es": "Windows 10 / 11 · Android · web",
+        "it": "Windows 10 / 11 · Android · web",
+        "pt": "Windows 10 / 11 · Android · web",
+        "nl": "Windows 10 / 11 · Android · web",
+        "cs": "Windows 10 / 11 · Android · prohlížeč",
+        "sk": "Windows 10 / 11 · Android · prehliadač",
+        "uk": "Windows 10 / 11 · Android · браузер",
+        "ru": "Windows 10 / 11 · Android · браузер",
+        "tr": "Windows 10 / 11 · Android · tarayıcı",
+        "zh": "Windows 10 / 11 · Android · 网页版"
       },
       "store": "https://apps.microsoft.com/detail/9NG607LMFVL6",
       "privacy": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/blob/main/PRIVACY.md",
-      "anim": "https://jkusa87-art.github.io/img/print-to-pdf-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/print-to-pdf-anim.webp",
+      "section": "biuro"
     },
     {
       "id": "wifi-scanner",
@@ -672,7 +837,8 @@
       "downloads": {
         "linux": "WiFiScanner-Linux.AppImage"
       },
-      "anim": "https://jkusa87-art.github.io/img/wifi-scanner-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/wifi-scanner-anim.webp",
+      "section": "siec"
     },
     {
       "id": "disk-tools",
@@ -768,7 +934,9 @@
       },
       "downloads": {
         "linux": "DiskTools-Linux.AppImage"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/disk-tools-anim.webp",
+      "section": "narzedzia"
     },
     {
       "id": "partition-tools",
@@ -861,7 +1029,9 @@
         "ru": "Windows",
         "tr": "Windows",
         "zh": "Windows"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/partition-tools-anim.webp",
+      "section": "narzedzia"
     },
     {
       "id": "qr",
@@ -963,7 +1133,8 @@
       "downloads": {
         "linux": "QR-Linux.AppImage"
       },
-      "anim": "https://jkusa87-art.github.io/img/qr-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/qr-anim.webp",
+      "section": "narzedzia"
     },
     {
       "id": "ip-scanner",
@@ -1057,7 +1228,114 @@
         "tr": "Windows 10 / 11",
         "zh": "Windows 10 / 11"
       },
-      "anim": "https://jkusa87-art.github.io/img/ip-scanner-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/ip-scanner-anim.webp",
+      "section": "siec"
+    },
+    {
+      "id": "remote",
+      "name": "Pomoc Zdalna by Paker",
+      "nameEn": "Remote Help by Paker",
+      "names": {
+        "pl": "Pomoc Zdalna by Paker",
+        "en": "Remote Help by Paker",
+        "de": "Fernhilfe by Paker",
+        "fr": "Assistance à distance by Paker",
+        "es": "Asistencia remota by Paker",
+        "it": "Assistenza remota by Paker",
+        "pt": "Ajuda remota by Paker",
+        "nl": "Hulp op afstand by Paker",
+        "cs": "Vzdálená pomoc by Paker",
+        "sk": "Vzdialená pomoc by Paker",
+        "uk": "Віддалена допомога by Paker",
+        "ru": "Удалённая помощь by Paker",
+        "tr": "Uzaktan Yardım by Paker",
+        "zh": "远程协助 by Paker"
+      },
+      "tagline": {
+        "pl": "połącz się i pomóż – albo poproś o pomoc",
+        "en": "connect and help – or ask for help",
+        "de": "verbinden und helfen – oder um Hilfe bitten",
+        "fr": "connectez-vous et aidez – ou demandez de l’aide",
+        "es": "conéctate y ayuda, o pide ayuda",
+        "it": "collegati e aiuta, oppure chiedi aiuto",
+        "pt": "conecte-se e ajude – ou peça ajuda",
+        "nl": "verbind en help – of vraag om hulp",
+        "cs": "připojte se a pomozte – nebo požádejte o pomoc",
+        "sk": "pripojte sa a pomôžte – alebo požiadajte o pomoc",
+        "uk": "підключіться й допоможіть – або попросіть допомоги",
+        "ru": "подключитесь и помогите – или попросите помощи",
+        "tr": "bağlan ve yardım et – ya da yardım iste",
+        "zh": "连接并协助,或请求协助"
+      },
+      "description": {
+        "pl": "Pomoc zdalna między komputerami, telefonami i telewizorami z Androidem: ID i hasło jednorazowe albo kod QR, zgoda drugiej osoby i trzy poziomy dostępu (podgląd, sterowanie, pełny dostęp). Czat, schowek, pliki, lista programów i zasłonięcie ekranu. Bez konta, połączenie szyfrowane.",
+        "en": "Remote help between computers, phones and Android TVs: ID and one-time password or a QR code, the other person’s consent and three access levels (view, control, full access). Chat, clipboard, files, program list and screen blanking. No account, encrypted connection.",
+        "de": "Fernhilfe zwischen Computern, Handys und Android-TVs: ID und Einmalpasswort oder QR-Code, Zustimmung der anderen Person und drei Zugriffsstufen (Ansehen, Steuerung, Vollzugriff). Chat, Zwischenablage, Dateien, Programmliste und Bildschirm abdunkeln. Ohne Konto, verschlüsselt.",
+        "fr": "Assistance à distance entre ordinateurs, téléphones et TV Android : ID et mot de passe à usage unique ou code QR, accord de l’autre personne et trois niveaux d’accès (affichage, contrôle, accès complet). Discussion, presse-papiers, fichiers, programmes et écran masqué. Sans compte, connexion chiffrée.",
+        "es": "Asistencia remota entre equipos, móviles y TV Android: ID y contraseña de un uso o código QR, consentimiento de la otra persona y tres niveles de acceso (ver, control, acceso completo). Chat, portapapeles, archivos, programas y ocultar pantalla. Sin cuenta, conexión cifrada.",
+        "it": "Assistenza remota tra computer, telefoni e TV Android: ID e password monouso o codice QR, consenso dell’altra persona e tre livelli di accesso (visualizzazione, controllo, accesso completo). Chat, appunti, file, programmi e oscuramento schermo. Senza account, connessione cifrata.",
+        "pt": "Ajuda remota entre computadores, celulares e TVs Android: ID e senha de uso único ou código QR, consentimento da outra pessoa e três níveis de acesso (ver, controle, acesso total). Chat, área de transferência, arquivos, programas e ocultar a tela. Sem conta, conexão criptografada.",
+        "nl": "Hulp op afstand tussen computers, telefoons en Android-tv’s: ID en eenmalig wachtwoord of QR-code, toestemming van de ander en drie toegangsniveaus (bekijken, bediening, volledige toegang). Chat, klembord, bestanden, programma’s en scherm verduisteren. Zonder account, versleuteld.",
+        "cs": "Vzdálená pomoc mezi počítači, telefony a televizory s Androidem: ID a jednorázové heslo nebo QR kód, souhlas druhé osoby a tři úrovně přístupu (sledování, ovládání, plný přístup). Chat, schránka, soubory, programy a zatemnění obrazovky. Bez účtu, šifrované spojení.",
+        "sk": "Vzdialená pomoc medzi počítačmi, telefónmi a televízormi s Androidom: ID a jednorazové heslo alebo QR kód, súhlas druhej osoby a tri úrovne prístupu (sledovanie, ovládanie, plný prístup). Chat, schránka, súbory, programy a zatemnenie obrazovky. Bez účtu, šifrované spojenie.",
+        "uk": "Віддалена допомога між комп’ютерами, телефонами й Android TV: ID та одноразовий пароль або QR-код, згода іншої людини та три рівні доступу (перегляд, керування, повний доступ). Чат, буфер обміну, файли, програми й затемнення екрана. Без облікового запису, зашифроване з’єднання.",
+        "ru": "Удалённая помощь между компьютерами, телефонами и Android TV: ID и одноразовый пароль или QR-код, согласие другого человека и три уровня доступа (просмотр, управление, полный доступ). Чат, буфер обмена, файлы, программы и затемнение экрана. Без учётной записи, зашифрованное соединение.",
+        "tr": "Bilgisayarlar, telefonlar ve Android TV’ler arasında uzaktan yardım: kimlik ve tek kullanımlık parola ya da QR kod, diğer kişinin onayı ve üç erişim düzeyi (izleme, kontrol, tam erişim). Sohbet, pano, dosyalar, programlar ve ekranı karartma. Hesapsız, şifreli bağlantı.",
+        "zh": "在电脑、手机和 Android 电视之间远程协助:使用 ID 和一次性密码或二维码,需对方同意,提供三种访问级别(查看、控制、完全访问)。支持聊天、剪贴板、文件、程序列表和遮挡屏幕。无需账户,连接加密。"
+      },
+      "repo": "jkusa87-art/Remote-by-Paker",
+      "asset": "Remote-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerRemote",
+      "exe": "Remote Help by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/remote.png",
+      "anim": "https://jkusa87-art.github.io/img/remote-anim.webp",
+      "page": "https://jkusa87-art.github.io/Remote-by-Paker/",
+      "web": "https://jkusa87-art.github.io/Remote-by-Paker/",
+      "category": "narzedzia",
+      "android": {
+        "package": "io.github.jkusa87art.remote",
+        "asset": "Remote-Android.apk"
+      },
+      "about": {
+        "pl": "Pomoc na odległość między komputerami, telefonami i telewizorami z Androidem. ID i hasło jednorazowe albo kod QR, zgoda drugiej osoby i trzy poziomy dostępu. Czat, pliki, rozmowy głosowe i wideo. Ochrona przed oszustwami: przy stronach banków i płatności pomocnik traci obraz i sterowanie.",
+        "en": "Remote help between computers, phones and Android TVs. ID and one-time password or a QR code, the other person’s consent and three access levels. Chat, files, voice and video calls. Scam protection: on banking and payment sites the helper loses picture and control.",
+        "de": "Fernhilfe zwischen Computern, Handys und Android-TVs. ID und Einmalpasswort oder QR-Code, Zustimmung der anderen Person und drei Zugriffsstufen. Chat, Dateien, Sprach- und Videoanrufe. Betrugsschutz: Bei Bank- und Zahlungsseiten verliert der Helfer Bild und Steuerung.",
+        "fr": "Assistance à distance entre ordinateurs, téléphones et TV Android. ID et mot de passe à usage unique ou code QR, accord de l’autre personne et trois niveaux d’accès. Discussion, fichiers, appels vocaux et vidéo. Anti-arnaque : sur les sites bancaires et de paiement, l’assistant perd l’image et le contrôle.",
+        "es": "Asistencia remota entre equipos, móviles y TV Android. ID y contraseña de un uso o código QR, consentimiento de la otra persona y tres niveles de acceso. Chat, archivos, llamadas de voz y vídeo. Protección antiestafas: en webs de bancos y pagos quien ayuda pierde imagen y control.",
+        "it": "Assistenza remota tra computer, telefoni e TV Android. ID e password monouso o codice QR, consenso dell’altra persona e tre livelli di accesso. Chat, file, chiamate vocali e video. Protezione antitruffa: su siti di banche e pagamenti chi aiuta perde immagine e controllo.",
+        "pt": "Ajuda remota entre computadores, celulares e TVs Android. ID e senha de uso único ou código QR, consentimento da outra pessoa e três níveis de acesso. Chat, arquivos, chamadas de voz e vídeo. Proteção contra golpes: em sites de bancos e pagamentos quem ajuda perde imagem e controle.",
+        "nl": "Hulp op afstand tussen computers, telefoons en Android-tv’s. ID en eenmalig wachtwoord of QR-code, toestemming van de ander en drie toegangsniveaus. Chat, bestanden, spraak- en videogesprekken. Fraudebescherming: bij bank- en betaalsites verliest de helper beeld en bediening.",
+        "cs": "Vzdálená pomoc mezi počítači, telefony a televizory s Androidem. ID a jednorázové heslo nebo QR kód, souhlas druhé osoby a tři úrovně přístupu. Chat, soubory, hlasové a videohovory. Ochrana před podvody: u stránek bank a plateb pomocník ztratí obraz i ovládání.",
+        "sk": "Vzdialená pomoc medzi počítačmi, telefónmi a televízormi s Androidom. ID a jednorazové heslo alebo QR kód, súhlas druhej osoby a tri úrovne prístupu. Chat, súbory, hlasové a videohovory. Ochrana pred podvodmi: pri stránkach bánk a platieb pomocník stratí obraz aj ovládanie.",
+        "uk": "Віддалена допомога між комп’ютерами, телефонами й Android TV. ID та одноразовий пароль або QR-код, згода іншої людини та три рівні доступу. Чат, файли, голосові й відеодзвінки. Захист від шахраїв: на сайтах банків і платежів помічник втрачає зображення й керування.",
+        "ru": "Удалённая помощь между компьютерами, телефонами и Android TV. ID и одноразовый пароль или QR-код, согласие другого человека и три уровня доступа. Чат, файлы, голосовые и видеозвонки. Защита от мошенников: на сайтах банков и платежей помощник теряет изображение и управление.",
+        "tr": "Bilgisayarlar, telefonlar ve Android TV’ler arasında uzaktan yardım. Kimlik ve tek kullanımlık parola ya da QR kod, diğer kişinin onayı ve üç erişim düzeyi. Sohbet, dosyalar, sesli ve görüntülü arama. Dolandırıcılık koruması: banka ve ödeme sitelerinde yardımcı görüntüyü ve kontrolü kaybeder.",
+        "zh": "在电脑、手机和 Android 电视之间远程协助。使用 ID 和一次性密码或二维码,需对方同意,提供三种访问级别。支持聊天、文件、语音和视频通话。防诈骗保护:打开银行和支付网站时,协助者会失去画面和控制。"
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Linux · przeglądarka",
+        "en": "Windows · macOS · Android · Linux · web",
+        "de": "Windows · macOS · Android · Linux · Web",
+        "fr": "Windows · macOS · Android · Linux · web",
+        "es": "Windows · macOS · Android · Linux · web",
+        "it": "Windows · macOS · Android · Linux · web",
+        "pt": "Windows · macOS · Android · Linux · web",
+        "nl": "Windows · macOS · Android · Linux · web",
+        "cs": "Windows · macOS · Android · Linux · prohlížeč",
+        "sk": "Windows · macOS · Android · Linux · prehliadač",
+        "uk": "Windows · macOS · Android · Linux · браузер",
+        "ru": "Windows · macOS · Android · Linux · браузер",
+        "tr": "Windows · macOS · Android · Linux · tarayıcı",
+        "zh": "Windows · macOS · Android · Linux · 网页版"
+      },
+      "downloads": {
+        "linux": "Remote-Linux.AppImage",
+        "mac-arm": "Remote-macOS-AppleSilicon.dmg",
+        "mac-x86": "Remote-macOS-Intel.dmg"
+      },
+      "privacy": "https://github.com/jkusa87-art/Remote-by-Paker/blob/main/PRIVACY.md",
+      "section": "siec"
     },
     {
       "id": "cleaner-pro",
@@ -1151,7 +1429,87 @@
         "tr": "Windows 10 / 11",
         "zh": "Windows 10 / 11"
       },
-      "anim": "https://jkusa87-art.github.io/img/cleaner-pro-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/cleaner-pro-anim.webp",
+      "section": "narzedzia"
+    },
+    {
+      "id": "system-repair",
+      "name": "Naprawa systemu by Paker",
+      "nameEn": "System Repair by Paker",
+      "names": {
+        "pl": "Naprawa systemu by Paker",
+        "en": "System Repair by Paker",
+        "de": "System Repair by Paker",
+        "fr": "System Repair by Paker",
+        "es": "System Repair by Paker",
+        "it": "System Repair by Paker",
+        "pt": "System Repair by Paker",
+        "nl": "System Repair by Paker",
+        "cs": "System Repair by Paker",
+        "sk": "System Repair by Paker",
+        "uk": "System Repair by Paker",
+        "ru": "System Repair by Paker",
+        "tr": "System Repair by Paker",
+        "zh": "System Repair by Paker"
+      },
+      "tagline": {
+        "pl": "Diagnostyka i naprawa Windows",
+        "en": "Windows diagnostics and repair",
+        "de": "Windows-Diagnose und -Reparatur",
+        "fr": "Diagnostic et réparation de Windows",
+        "es": "Diagnóstico y reparación de Windows",
+        "it": "Diagnostica e riparazione di Windows",
+        "pt": "Diagnóstico e reparo do Windows",
+        "nl": "Windows-diagnose en -herstel",
+        "cs": "Diagnostika a oprava Windows",
+        "sk": "Diagnostika a oprava Windows",
+        "uk": "Діагностика та відновлення Windows",
+        "ru": "Диагностика и восстановление Windows",
+        "tr": "Windows tanılama ve onarım",
+        "zh": "Windows 诊断和修复"
+      },
+      "description": {
+        "pl": "Diagnostyka rozruchu, naprawy BCD, SFC, DISM, Windows Update, kopia dokumentów użytkownika i tworzenie pendrive'a ratunkowego UEFI. Naprawy mogą zmieniać system; utworzenie nośnika usuwa jego dane.",
+        "en": "Boot diagnostics, BCD, SFC, DISM, Windows Update repair, user file backup and UEFI rescue USB creation. Repairs may change the system; rescue media creation erases the selected drive.",
+        "de": "Startdiagnose, Reparatur von BCD, SFC, DISM und Windows Update, Sicherung von Benutzerdateien und Erstellung eines UEFI-Rettungssticks. Reparaturen können das System ändern; der gewählte USB-Datenträger wird gelöscht.",
+        "fr": "Diagnostic du démarrage, réparation BCD, SFC, DISM et Windows Update, sauvegarde des fichiers utilisateur et création d’une clé de secours UEFI. Les réparations peuvent modifier le système ; la clé choisie est effacée.",
+        "es": "Diagnóstico de arranque, reparación de BCD, SFC, DISM y Windows Update, copia de archivos del usuario y creación de USB de rescate UEFI. Las reparaciones pueden cambiar el sistema; se borrará la unidad seleccionada.",
+        "it": "Diagnostica di avvio, riparazione di BCD, SFC, DISM e Windows Update, backup dei file utente e creazione di una chiavetta di ripristino UEFI. Le riparazioni possono modificare il sistema; l’unità selezionata viene cancellata.",
+        "pt": "Diagnóstico de arranque, reparo de BCD, SFC, DISM e Windows Update, backup de arquivos do usuário e criação de USB de recuperação UEFI. Os reparos podem alterar o sistema; a unidade selecionada será apagada.",
+        "nl": "Opstartdiagnose, herstel van BCD, SFC, DISM en Windows Update, back-up van gebruikersbestanden en een UEFI-herstel-USB maken. Herstel kan het systeem wijzigen; de gekozen USB-schijf wordt gewist.",
+        "cs": "Diagnostika spouštění, oprava BCD, SFC, DISM a Windows Update, zálohování uživatelských souborů a tvorba záchranného USB UEFI. Opravy mohou měnit systém; vybraná jednotka bude vymazána.",
+        "sk": "Diagnostika spustenia, oprava BCD, SFC, DISM a Windows Update, záloha súborov používateľa a vytvorenie záchranného USB UEFI. Opravy môžu meniť systém; vybraná jednotka bude vymazaná.",
+        "uk": "Діагностика завантаження, відновлення BCD, SFC, DISM і Windows Update, резервне копіювання файлів користувача та створення аварійного USB UEFI. Відновлення може змінити систему; вибраний носій буде очищено.",
+        "ru": "Диагностика загрузки, восстановление BCD, SFC, DISM и Windows Update, резервное копирование файлов пользователя и создание аварийного USB UEFI. Восстановление может изменить систему; выбранный носитель будет очищен.",
+        "tr": "Önyükleme tanılama, BCD, SFC, DISM ve Windows Update onarımı, kullanıcı dosyalarının yedeklenmesi ve UEFI kurtarma USB'si oluşturma. Onarımlar sistemi değiştirebilir; seçilen sürücü silinir.",
+        "zh": "启动诊断、BCD、SFC、DISM 和 Windows 更新修复、用户文件备份及 UEFI 救援 U 盘制作。修复可能更改系统；制作救援介质会清除所选驱动器的数据。"
+      },
+      "repo": "jkusa87-art/System-Repair-by-Paker",
+      "asset": "SystemRepair-Setup.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerSystemRepair",
+      "exe": "SystemRepair.exe",
+      "icon": "https://jkusa87-art.github.io/img/system-repair.png?v=2",
+      "anim": "https://jkusa87-art.github.io/img/system-repair-anim.webp?v=2",
+      "page": "https://jkusa87-art.github.io/",
+      "category": "narzedzia",
+      "platforms": {
+        "pl": "Windows 10 / 11",
+        "en": "Windows 10 / 11",
+        "de": "Windows 10 / 11",
+        "fr": "Windows 10 / 11",
+        "es": "Windows 10 / 11",
+        "it": "Windows 10 / 11",
+        "pt": "Windows 10 / 11",
+        "nl": "Windows 10 / 11",
+        "cs": "Windows 10 / 11",
+        "sk": "Windows 10 / 11",
+        "uk": "Windows 10 / 11",
+        "ru": "Windows 10 / 11",
+        "tr": "Windows 10 / 11",
+        "zh": "Windows 10 / 11"
+      },
+      "section": "narzedzia"
     },
     {
       "id": "battery-info",
@@ -1235,22 +1593,23 @@
         "zh": "BatteryInfo 和 Ampere 的免费替代品:以 mA 显示充放电电流、以 W 显示功率,以及电压、电量、电池健康度和损耗、循环次数、容量、温度和实时曲线。在无电池的电脑上显示功耗、能耗和电费。适用于 Windows 笔记本和 Android 手机。数据不会离开您的设备。"
       },
       "platforms": {
-        "pl": "Windows 10 / 11 · Android · Linux · przeglądarka",
-        "en": "Windows 10 / 11 · Android · Linux · web",
-        "de": "Windows 10 / 11 · Android · Linux · Web",
-        "fr": "Windows 10 / 11 · Android · Linux · web",
-        "es": "Windows 10 / 11 · Android · Linux · web",
-        "it": "Windows 10 / 11 · Android · Linux · web",
-        "pt": "Windows 10 / 11 · Android · Linux · web",
-        "nl": "Windows 10 / 11 · Android · Linux · web",
-        "cs": "Windows 10 / 11 · Android · Linux · prohlížeč",
-        "sk": "Windows 10 / 11 · Android · Linux · prehliadač",
-        "uk": "Windows 10 / 11 · Android · Linux · браузер",
-        "ru": "Windows 10 / 11 · Android · Linux · браузер",
-        "tr": "Windows 10 / 11 · Android · Linux · tarayıcı",
-        "zh": "Windows 10 / 11 · Android · Linux · 网页版"
+        "pl": "Windows 10 / 11 · Android · Linux (ze źródeł) · przeglądarka",
+        "en": "Windows 10 / 11 · Android · Linux (build from source) · web",
+        "de": "Windows 10 / 11 · Android · Linux (aus Quellcode) · Web",
+        "fr": "Windows 10 / 11 · Android · Linux (à compiler) · web",
+        "es": "Windows 10 / 11 · Android · Linux (compilar desde código) · web",
+        "it": "Windows 10 / 11 · Android · Linux (da compilare) · web",
+        "pt": "Windows 10 / 11 · Android · Linux (compilar a partir do código) · web",
+        "nl": "Windows 10 / 11 · Android · Linux (zelf compileren) · web",
+        "cs": "Windows 10 / 11 · Android · Linux (sestavení ze zdrojů) · prohlížeč",
+        "sk": "Windows 10 / 11 · Android · Linux (zostavenie zo zdrojov) · prehliadač",
+        "uk": "Windows 10 / 11 · Android · Linux (збірка з коду) · браузер",
+        "ru": "Windows 10 / 11 · Android · Linux (сборка из исходников) · браузер",
+        "tr": "Windows 10 / 11 · Android · Linux (kaynak koddan derleme) · tarayıcı",
+        "zh": "Windows 10 / 11 · Android · Linux (从源码构建) · 网页版"
       },
-      "anim": "https://jkusa87-art.github.io/img/battery-info-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/battery-info-anim.webp",
+      "section": "narzedzia"
     },
     {
       "id": "hardcheck",
@@ -1334,21 +1693,23 @@
         "zh": "检查屏幕(坏点、污渍)、触摸、键盘、摄像头、麦克风、扬声器、电池、传感器、CPU 和 GPU。可一次运行全部测试或单项测试,然后生成报告。在手机和电脑浏览器中运行,数据不会离开您的设备。"
       },
       "platforms": {
-        "pl": "Windows 10 / 11 · przeglądarka · Android · Linux · macOS",
-        "en": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "de": "Windows 10 / 11 · Web · Android · Linux · macOS",
-        "fr": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "es": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "it": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "pt": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "nl": "Windows 10 / 11 · web · Android · Linux · macOS",
-        "cs": "Windows 10 / 11 · prohlížeč · Android · Linux · macOS",
-        "sk": "Windows 10 / 11 · prehliadač · Android · Linux · macOS",
-        "uk": "Windows 10 / 11 · браузер · Android · Linux · macOS",
-        "ru": "Windows 10 / 11 · браузер · Android · Linux · macOS",
-        "tr": "Windows 10 / 11 · tarayıcı · Android · Linux · macOS",
-        "zh": "Windows 10 / 11 · 网页版 · Android · Linux · macOS"
-      }
+        "pl": "Windows 10 / 11 · przeglądarka · Android",
+        "en": "Windows 10 / 11 · web · Android",
+        "de": "Windows 10 / 11 · Web · Android",
+        "fr": "Windows 10 / 11 · web · Android",
+        "es": "Windows 10 / 11 · web · Android",
+        "it": "Windows 10 / 11 · web · Android",
+        "pt": "Windows 10 / 11 · web · Android",
+        "nl": "Windows 10 / 11 · web · Android",
+        "cs": "Windows 10 / 11 · prohlížeč · Android",
+        "sk": "Windows 10 / 11 · prehliadač · Android",
+        "uk": "Windows 10 / 11 · браузер · Android",
+        "ru": "Windows 10 / 11 · браузер · Android",
+        "tr": "Windows 10 / 11 · tarayıcı · Android",
+        "zh": "Windows 10 / 11 · 网页版 · Android"
+      },
+      "anim": "https://jkusa87-art.github.io/img/hardcheck-anim.webp",
+      "section": "narzedzia"
     },
     {
       "id": "debloat-pro",
@@ -1421,7 +1782,9 @@
         "ru": "браузер (Chrome, Edge) на компьютере · телефон Android через USB",
         "tr": "bilgisayarda tarayıcı (Chrome, Edge) · USB ile Android telefon",
         "zh": "电脑浏览器(Chrome、Edge)· 通过 USB 连接的 Android 手机"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/debloat-pro-anim.webp?v=2",
+      "section": "narzedzia"
     },
     {
       "id": "phone-backup",
@@ -1498,7 +1861,9 @@
         "ru": "Android · браузер",
         "tr": "Android · tarayıcı",
         "zh": "Android · 网页版"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/phone-backup-anim.webp?v=2",
+      "section": "bezpieczenstwo"
     },
     {
       "id": "gamepad-calibration",
@@ -1575,7 +1940,9 @@
         "ru": "Windows · браузер",
         "tr": "Windows · tarayıcı",
         "zh": "Windows · 网页版"
-      }
+      },
+      "anim": "https://jkusa87-art.github.io/img/gamepad-calibration-anim.webp?v=2",
+      "section": "narzedzia"
     },
     {
       "id": "scan",
@@ -1636,7 +2003,7 @@
       "exe": "Prosty Skaner Dokumentów by Paker.exe",
       "icon": "https://jkusa87-art.github.io/img/scan.png?v=3",
       "page": "https://github.com/jkusa87-art/Scan-by-Paker",
-      "category": "narzedzia",
+      "category": "biuro",
       "about": {
         "pl": "Prosty program do skanowania: wybierasz skaner, robisz podgląd i zaznaczasz obszar, ustawiasz rozdzielczość i tryb koloru, a skany trafiają do wybranego na stałe folderu. Możesz łączyć kilka skanów oraz istniejące pliki PDF i obrazy w jeden PDF. Nic nie jest wysyłane z Twojego komputera.",
         "en": "A simple scanning program: pick a scanner, preview and select an area, set resolution and color mode, and scans go to a permanently chosen folder. Merge several scans and existing PDF files or images into one PDF. Nothing leaves your computer.",
@@ -1669,7 +2036,635 @@
         "tr": "Windows 10 / 11 · Linux",
         "zh": "Windows 10 / 11 · Linux"
       },
-      "anim": "https://jkusa87-art.github.io/img/scan-anim.webp"
+      "anim": "https://jkusa87-art.github.io/img/scan-anim.webp",
+      "section": "biuro"
+    },
+    {
+      "id": "iptv",
+      "name": "IPTV by Paker",
+      "nameEn": "IPTV by Paker",
+      "names": {
+        "pl": "IPTV by Paker",
+        "en": "IPTV by Paker",
+        "de": "IPTV by Paker",
+        "fr": "IPTV by Paker",
+        "es": "IPTV by Paker",
+        "it": "IPTV by Paker",
+        "pt": "IPTV by Paker",
+        "nl": "IPTV by Paker",
+        "cs": "IPTV by Paker",
+        "sk": "IPTV by Paker",
+        "uk": "IPTV by Paker",
+        "ru": "IPTV by Paker",
+        "tr": "IPTV by Paker",
+        "zh": "IPTV by Paker"
+      },
+      "tagline": {
+        "pl": "telewizja internetowa z przewodnikiem TV",
+        "en": "internet TV with a TV guide",
+        "de": "Internet-TV mit TV-Guide",
+        "fr": "la TV par Internet avec guide TV",
+        "es": "TV por Internet con guía de TV",
+        "it": "TV via Internet con guida TV",
+        "pt": "TV pela Internet com guia de TV",
+        "nl": "internet-tv met tv-gids",
+        "cs": "internetová televize s TV průvodcem",
+        "sk": "internetová televízia s TV sprievodcom",
+        "uk": "інтернет-телебачення з телепрограмою",
+        "ru": "интернет-телевидение с телепрограммой",
+        "tr": "TV rehberli internet televizyonu",
+        "zh": "带电视指南的网络电视"
+      },
+      "description": {
+        "pl": "Odtwarzacz telewizji internetowej w stylu TiviMate: listy M3U i Xtream Codes, przewodnik TV (EPG) z podglądem, archiwum (catch-up), ulubione, wyszukiwanie i kontrola rodzicielska. Sterowanie pilotem na Android TV. Bez konta, program nie zawiera kanałów.",
+        "en": "An internet TV player in the TiviMate style: M3U and Xtream Codes playlists, a TV guide (EPG) with preview, catch-up, favourites, search and parental control. Remote-friendly on Android TV. No account; the program contains no channels.",
+        "de": "Ein Internet-TV-Player im TiviMate-Stil: M3U- und Xtream-Codes-Listen, TV-Guide (EPG) mit Vorschau, Catch-up, Favoriten, Suche und Kindersicherung. Mit der Fernbedienung auf Android TV bedienbar. Ohne Konto; das Programm enthält keine Sender.",
+        "fr": "Un lecteur de TV par Internet façon TiviMate : listes M3U et Xtream Codes, guide TV (EPG) avec aperçu, replay, favoris, recherche et contrôle parental. Pilotable à la télécommande sur Android TV. Sans compte ; le programme ne contient aucune chaîne.",
+        "es": "Un reproductor de TV por Internet al estilo de TiviMate: listas M3U y Xtream Codes, guía de TV (EPG) con vista previa, catch-up, favoritos, búsqueda y control parental. Se maneja con el mando en Android TV. Sin cuenta; el programa no incluye canales.",
+        "it": "Un lettore di TV via Internet in stile TiviMate: liste M3U e Xtream Codes, guida TV (EPG) con anteprima, catch-up, preferiti, ricerca e controllo genitori. Si usa con il telecomando su Android TV. Senza account; il programma non contiene canali.",
+        "pt": "Um player de TV pela Internet no estilo do TiviMate: listas M3U e Xtream Codes, guia de TV (EPG) com prévia, catch-up, favoritos, busca e controle dos pais. Controle remoto no Android TV. Sem conta; o programa não contém canais.",
+        "nl": "Een speler voor internet-tv in TiviMate-stijl: M3U- en Xtream Codes-lijsten, tv-gids (EPG) met voorbeeld, terugkijken, favorieten, zoeken en ouderlijk toezicht. Met de afstandsbediening te bedienen op Android TV. Geen account; het programma bevat geen zenders.",
+        "cs": "Přehrávač internetové televize ve stylu TiviMate: seznamy M3U a Xtream Codes, TV průvodce (EPG) s náhledem, archiv (catch-up), oblíbené, hledání a rodičovská kontrola. Ovládání dálkovým ovladačem na Android TV. Bez účtu; program neobsahuje kanály.",
+        "sk": "Prehrávač internetovej televízie v štýle TiviMate: zoznamy M3U a Xtream Codes, TV sprievodca (EPG) s náhľadom, archív (catch-up), obľúbené, hľadanie a rodičovská kontrola. Ovládanie diaľkovým ovládačom na Android TV. Bez účtu; program neobsahuje kanály.",
+        "uk": "Програвач інтернет-телебачення в стилі TiviMate: списки M3U і Xtream Codes, телепрограма (EPG) з попереднім переглядом, архів, обране, пошук і батьківський контроль. Керування пультом на Android TV. Без облікового запису; програма не містить каналів.",
+        "ru": "Плеер интернет-телевидения в стиле TiviMate: списки M3U и Xtream Codes, телепрограмма (EPG) с предпросмотром, архив, избранное, поиск и родительский контроль. Управление пультом на Android TV. Без учётной записи; программа не содержит каналов.",
+        "tr": "TiviMate tarzında bir internet TV oynatıcısı: M3U ve Xtream Codes listeleri, önizlemeli TV rehberi (EPG), geçmiş yayın, favoriler, arama ve ebeveyn denetimi. Android TV’de kumandayla kullanılır. Hesap gerekmez; program kanal içermez.",
+        "zh": "TiviMate 风格的网络电视播放器:支持 M3U 和 Xtream Codes 列表、带预览的电视指南(EPG)、回看、收藏、搜索和家长控制。Android TV 上可用遥控器操作。无需账户,程序不包含任何频道。"
+      },
+      "repo": "jkusa87-art/IPTV-by-Paker",
+      "asset": "IPTV-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerIPTV",
+      "exe": "IPTV by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/iptv.png",
+      "anim": "https://jkusa87-art.github.io/img/iptv-anim.webp",
+      "page": "https://jkusa87-art.github.io/IPTV-by-Paker/",
+      "category": "multimedia",
+      "android": {
+        "package": "io.github.jkusa87art.iptv",
+        "asset": "IPTV-Android.apk"
+      },
+      "about": {
+        "pl": "Dodaj listę od swojego dostawcy (adres lub plik M3U albo Xtream Codes) i przełączaj kanały jak w telewizorze: grupy, przewodnik TV z podglądem, pełny ekran z paskiem informacji, cyfry i Kanał+/−. Działa na Android TV, telefonach, Windows, Linux i macOS. Filmy i seriale są już dostępne, nagrywanie pojawi się w kolejnej wersji.",
+        "en": "Add the playlist from your provider (M3U address or file, or Xtream Codes) and zap like on a TV: groups, TV guide with preview, full screen with an info bar, number keys and Channel+/−. Works on Android TV, phones, Windows, Linux and macOS. Movies and series are available now; recording is coming in a later version.",
+        "de": "Fügen Sie die Liste Ihres Anbieters hinzu (M3U-Adresse oder -Datei oder Xtream Codes) und schalten Sie um wie am Fernseher: Gruppen, TV-Guide mit Vorschau, Vollbild mit Infoleiste, Zifferntasten und Kanal+/−. Für Android TV, Handys, Windows, Linux und macOS. Filme und Serien sind jetzt verfügbar, Aufnahmen folgen in einer späteren Version.",
+        "fr": "Ajoutez la liste de votre fournisseur (adresse ou fichier M3U, ou Xtream Codes) et zappez comme sur une télé : groupes, guide TV avec aperçu, plein écran avec bandeau d’infos, chiffres et Chaîne+/−. Fonctionne sur Android TV, téléphones, Windows, Linux et macOS. Films et séries sont disponibles ; l’enregistrement arrivera dans une prochaine version.",
+        "es": "Añade la lista de tu proveedor (dirección o archivo M3U, o Xtream Codes) y cambia de canal como en la tele: grupos, guía de TV con vista previa, pantalla completa con barra de información, números y Canal+/−. Funciona en Android TV, móviles, Windows, Linux y macOS. Películas y series ya están disponibles; la grabación llegará en una próxima versión.",
+        "it": "Aggiungi la lista del tuo fornitore (indirizzo o file M3U, oppure Xtream Codes) e fai zapping come sulla TV: gruppi, guida TV con anteprima, schermo intero con barra informazioni, numeri e Canale+/−. Funziona su Android TV, telefoni, Windows, Linux e macOS. Film e serie sono già disponibili; la registrazione arriverà in una prossima versione.",
+        "pt": "Adicione a lista do seu provedor (endereço ou arquivo M3U, ou Xtream Codes) e troque de canal como na TV: grupos, guia de TV com prévia, tela cheia com barra de informações, números e Canal+/−. Funciona em Android TV, celulares, Windows, Linux e macOS. Filmes e séries já estão disponíveis; a gravação chegará numa versão futura.",
+        "nl": "Voeg de lijst van uw aanbieder toe (M3U-adres of -bestand, of Xtream Codes) en zap zoals op tv: groepen, tv-gids met voorbeeld, volledig scherm met infobalk, cijfertoetsen en Zender+/−. Werkt op Android TV, telefoons, Windows, Linux en macOS. Films en series zijn nu beschikbaar; opnemen volgt in een latere versie.",
+        "cs": "Přidejte seznam od poskytovatele (adresu či soubor M3U nebo Xtream Codes) a přepínejte jako na televizi: skupiny, TV průvodce s náhledem, celá obrazovka s informačním pruhem, číslice a Kanál+/−. Funguje na Android TV, telefonech, Windows, Linuxu a macOS. Filmy a seriály jsou již k dispozici, nahrávání přibude v další verzi.",
+        "sk": "Pridajte zoznam od poskytovateľa (adresu či súbor M3U alebo Xtream Codes) a prepínajte ako na televízore: skupiny, TV sprievodca s náhľadom, celá obrazovka s informačným pruhom, číslice a Kanál+/−. Funguje na Android TV, telefónoch, Windows, Linuxe a macOS. Filmy a seriály sú už k dispozícii, nahrávanie pribudne v ďalšej verzii.",
+        "uk": "Додайте список від свого провайдера (адресу чи файл M3U або Xtream Codes) і перемикайте канали як на телевізорі: групи, телепрограма з попереднім переглядом, повний екран з інформаційною панеллю, цифри та Канал+/−. Працює на Android TV, телефонах, Windows, Linux і macOS. Фільми й серіали вже доступні, запис з’явиться в наступній версії.",
+        "ru": "Добавьте список от своего провайдера (адрес или файл M3U либо Xtream Codes) и переключайте каналы как на телевизоре: группы, телепрограмма с предпросмотром, полный экран с информационной панелью, цифры и Канал+/−. Работает на Android TV, телефонах, Windows, Linux и macOS. Фильмы и сериалы уже доступны, запись появится в следующей версии.",
+        "tr": "Sağlayıcınızın listesini ekleyin (M3U adresi veya dosyası ya da Xtream Codes) ve televizyondaki gibi kanal değiştirin: gruplar, önizlemeli TV rehberi, bilgi çubuklu tam ekran, rakam tuşları ve Kanal+/−. Android TV, telefonlar, Windows, Linux ve macOS’ta çalışır. Filmler ve diziler artık mevcut; kayıt sonraki bir sürümde gelecek.",
+        "zh": "添加服务商提供的列表(M3U 地址或文件,或 Xtream Codes),像看电视一样换台:分组、带预览的电视指南、带信息栏的全屏、数字键和频道+/−。支持 Android TV、手机、Windows、Linux 和 macOS。电影、剧集和录制功能将在后续版本中推出。 电影和剧集现已可用,录制功能将在后续版本中推出。"
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Android TV · Linux · przeglądarka",
+        "en": "Windows · macOS · Android · Android TV · Linux · web",
+        "de": "Windows · macOS · Android · Android TV · Linux · Web",
+        "fr": "Windows · macOS · Android · Android TV · Linux · web",
+        "es": "Windows · macOS · Android · Android TV · Linux · web",
+        "it": "Windows · macOS · Android · Android TV · Linux · web",
+        "pt": "Windows · macOS · Android · Android TV · Linux · web",
+        "nl": "Windows · macOS · Android · Android TV · Linux · web",
+        "cs": "Windows · macOS · Android · Android TV · Linux · prohlížeč",
+        "sk": "Windows · macOS · Android · Android TV · Linux · prehliadač",
+        "uk": "Windows · macOS · Android · Android TV · Linux · браузер",
+        "ru": "Windows · macOS · Android · Android TV · Linux · браузер",
+        "tr": "Windows · macOS · Android · Android TV · Linux · tarayıcı",
+        "zh": "Windows · macOS · Android · Android TV · Linux · 网页版"
+      },
+      "downloads": {
+        "linux": "IPTV-Linux.AppImage",
+        "mac-arm": "IPTV-macOS-AppleSilicon.dmg",
+        "mac-x86": "IPTV-macOS-Intel.dmg"
+      },
+      "privacy": "https://github.com/jkusa87-art/IPTV-by-Paker/blob/main/PRIVACY.md",
+      "web": "https://jkusa87-art.github.io/IPTV-by-Paker/",
+      "section": "multimedia"
+    },
+    {
+      "id": "radio",
+      "name": "Radio by Paker",
+      "nameEn": "Radio by Paker",
+      "names": {
+        "pl": "Radio by Paker",
+        "en": "Radio by Paker",
+        "de": "Radio by Paker",
+        "fr": "Radio by Paker",
+        "es": "Radio by Paker",
+        "it": "Radio by Paker",
+        "pt": "Rádio by Paker",
+        "nl": "Radio by Paker",
+        "cs": "Rádio by Paker",
+        "sk": "Rádio by Paker",
+        "uk": "Радіо by Paker",
+        "ru": "Радио by Paker",
+        "tr": "Radyo by Paker",
+        "zh": "电台 by Paker"
+      },
+      "tagline": {
+        "pl": "radio z Polski i ze świata",
+        "en": "radio from your country and the world",
+        "de": "Radio aus Ihrem Land und aller Welt",
+        "fr": "la radio de votre pays et du monde",
+        "es": "radio de tu país y del mundo",
+        "it": "radio dal tuo paese e dal mondo",
+        "pt": "rádio do seu país e do mundo",
+        "nl": "radio uit uw land en de wereld",
+        "cs": "rádio z vaší země i ze světa",
+        "sk": "rádio z vašej krajiny aj zo sveta",
+        "uk": "радіо з вашої країни та світу",
+        "ru": "радио вашей страны и всего мира",
+        "tr": "ülkenizden ve dünyadan radyo",
+        "zh": "本国和全球电台"
+      },
+      "description": {
+        "pl": "Tysiące stacji radiowych z Polski i ze świata, z logo i tytułem utworu, który właśnie leci. Kraje, gatunki, wyszukiwanie, ulubione. Lista stacji aktualizuje się sama. Bez konta.",
+        "en": "Thousands of radio stations from your country and around the world, with logos and the song playing right now. Countries, genres, search, favourites. The station list updates itself. No account.",
+        "de": "Tausende Radiosender aus Ihrem Land und aller Welt, mit Logo und dem gerade laufenden Titel. Länder, Genres, Suche, Favoriten. Die Senderliste aktualisiert sich selbst. Ohne Konto.",
+        "fr": "Des milliers de stations de votre pays et du monde entier, avec logo et titre en cours. Pays, genres, recherche, favoris. La liste se met à jour toute seule. Sans compte.",
+        "es": "Miles de emisoras de tu país y de todo el mundo, con logotipo y la canción que suena ahora. Países, géneros, búsqueda, favoritas. La lista se actualiza sola. Sin cuenta.",
+        "it": "Migliaia di stazioni dal tuo paese e da tutto il mondo, con logo e brano in onda. Paesi, generi, ricerca, preferite. L’elenco si aggiorna da solo. Senza account.",
+        "pt": "Milhares de estações do seu país e de todo o mundo, com logótipo e a música que está a tocar. Países, géneros, pesquisa, favoritas. A lista atualiza-se sozinha. Sem conta.",
+        "nl": "Duizenden zenders uit uw land en de hele wereld, met logo en het nummer dat nu speelt. Landen, genres, zoeken, favorieten. De lijst werkt zichzelf bij. Zonder account.",
+        "cs": "Tisíce rádiových stanic z vaší země i ze světa, s logem a právě hranou skladbou. Země, žánry, hledání, oblíbené. Seznam stanic se aktualizuje sám. Bez účtu.",
+        "sk": "Tisíce rozhlasových staníc z vašej krajiny aj zo sveta, s logom a práve hranou skladbou. Krajiny, žánre, hľadanie, obľúbené. Zoznam sa aktualizuje sám. Bez účtu.",
+        "uk": "Тисячі радіостанцій з вашої країни та світу, з логотипом і піснею, що грає зараз. Країни, жанри, пошук, обране. Список станцій оновлюється сам. Без облікового запису.",
+        "ru": "Тысячи радиостанций вашей страны и всего мира, с логотипом и песней, которая играет сейчас. Страны, жанры, поиск, избранное. Список станций обновляется сам. Без учётной записи.",
+        "tr": "Ülkenizden ve dünyadan binlerce radyo istasyonu, logosu ve şu an çalan şarkıyla. Ülkeler, türler, arama, favoriler. İstasyon listesi kendini günceller. Hesap gerekmez.",
+        "zh": "收听本国和全球数千个电台，显示台标和正在播放的歌曲。国家、类型、搜索、收藏。电台列表自动更新。无需账户。"
+      },
+      "repo": "jkusa87-art/Radio-by-Paker",
+      "asset": "Radio-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerRadio",
+      "exe": "Radio by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/radio.png",
+      "anim": "https://jkusa87-art.github.io/img/radio-anim.webp",
+      "page": "https://jkusa87-art.github.io/Radio-by-Paker/",
+      "category": "multimedia",
+      "android": {
+        "package": "io.github.jkusa87art.radio",
+        "asset": "Radio-Android.apk"
+      },
+      "about": {
+        "pl": "Wybierz kraj, gatunek albo wpisz nazwę stacji i słuchaj. Przy każdej stacji widać logo, a w odtwarzaczu tytuł utworu, który właśnie leci. Ulubione stacje same dostają nowe adresy, gdy stacja je zmieni. Na Androidzie radio gra w tle z powiadomieniem. Działa na Windows, Androidzie, Linuxie, macOS i w przeglądarce.",
+        "en": "Pick a country or genre, or type a station name, and listen. Every station shows its logo and the player shows the song playing right now. Favourite stations get new stream addresses by themselves when a station changes them. On Android the radio plays in the background with a notification. Works on Windows, Android, Linux, macOS and in the browser.",
+        "de": "Land oder Genre wählen oder Sendernamen eingeben und hören. Jeder Sender zeigt sein Logo, der Player den gerade laufenden Titel. Lieblingssender erhalten neue Stream-Adressen automatisch. Unter Android läuft das Radio im Hintergrund mit Benachrichtigung. Für Windows, Android, Linux, macOS und den Browser.",
+        "fr": "Choisissez un pays, un genre ou tapez le nom d’une station et écoutez. Chaque station affiche son logo et le lecteur le titre en cours. Les favoris reçoivent seuls les nouvelles adresses de flux. Sur Android, la radio joue en arrière-plan avec une notification. Windows, Android, Linux, macOS et navigateur.",
+        "es": "Elige un país, un género o escribe el nombre de una emisora y escucha. Cada emisora muestra su logotipo y el reproductor la canción que suena. Las favoritas reciben solas las nuevas direcciones. En Android la radio suena en segundo plano con notificación. Windows, Android, Linux, macOS y navegador.",
+        "it": "Scegli un paese, un genere o scrivi il nome di una stazione e ascolta. Ogni stazione mostra il logo e il lettore il brano in onda. Le preferite ricevono da sole i nuovi indirizzi. Su Android la radio suona in background con notifica. Windows, Android, Linux, macOS e browser.",
+        "pt": "Escolha um país, um género ou escreva o nome da estação e ouça. Cada estação mostra o logótipo e o leitor a música que está a tocar. As favoritas recebem sozinhas os novos endereços. No Android a rádio toca em segundo plano com notificação. Windows, Android, Linux, macOS e navegador.",
+        "nl": "Kies een land of genre of typ een zendernaam en luister. Elke zender toont zijn logo en de speler het nummer dat nu speelt. Favorieten krijgen vanzelf nieuwe streamadressen. Op Android speelt de radio op de achtergrond met een melding. Windows, Android, Linux, macOS en browser.",
+        "cs": "Vyberte zemi, žánr nebo napište název stanice a poslouchejte. Každá stanice má logo a přehrávač ukazuje právě hranou skladbu. Oblíbené stanice dostávají nové adresy samy. Na Androidu hraje rádio na pozadí s oznámením. Windows, Android, Linux, macOS a prohlížeč.",
+        "sk": "Vyberte krajinu, žáner alebo napíšte názov stanice a počúvajte. Každá stanica má logo a prehrávač ukazuje práve hranú skladbu. Obľúbené stanice dostávajú nové adresy samy. Na Androide hrá rádio na pozadí s upozornením. Windows, Android, Linux, macOS a prehliadač.",
+        "uk": "Виберіть країну, жанр або введіть назву станції й слухайте. Кожна станція має логотип, а плеєр показує пісню, що грає зараз. Улюблені станції самі отримують нові адреси. На Android радіо грає у фоні зі сповіщенням. Windows, Android, Linux, macOS і браузер.",
+        "ru": "Выберите страну, жанр или введите название станции и слушайте. У каждой станции есть логотип, а плеер показывает песню, которая играет сейчас. Избранные станции сами получают новые адреса. На Android радио играет в фоне с уведомлением. Windows, Android, Linux, macOS и браузер.",
+        "tr": "Bir ülke ya da tür seçin veya istasyon adını yazın ve dinleyin. Her istasyonun logosu görünür, oynatıcı şu an çalan şarkıyı gösterir. Favori istasyonlar yeni adresleri kendiliğinden alır. Android’de radyo bildirimle arka planda çalar. Windows, Android, Linux, macOS ve tarayıcı.",
+        "zh": "选择国家、类型或输入电台名称即可收听。每个电台都显示台标，播放器显示正在播放的歌曲。收藏的电台会自动获取新地址。在 Android 上可后台播放并显示通知。支持 Windows、Android、Linux、macOS 和网页版。"
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Linux · przeglądarka",
+        "en": "Windows · macOS · Android · Linux · web",
+        "de": "Windows · macOS · Android · Linux · Web",
+        "fr": "Windows · macOS · Android · Linux · web",
+        "es": "Windows · macOS · Android · Linux · web",
+        "it": "Windows · macOS · Android · Linux · web",
+        "pt": "Windows · macOS · Android · Linux · web",
+        "nl": "Windows · macOS · Android · Linux · web",
+        "cs": "Windows · macOS · Android · Linux · prohlížeč",
+        "sk": "Windows · macOS · Android · Linux · prehliadač",
+        "uk": "Windows · macOS · Android · Linux · браузер",
+        "ru": "Windows · macOS · Android · Linux · браузер",
+        "tr": "Windows · macOS · Android · Linux · tarayıcı",
+        "zh": "Windows · macOS · Android · Linux · 网页版"
+      },
+      "downloads": {
+        "linux": "Radio-Linux.AppImage",
+        "mac-arm": "Radio-macOS-AppleSilicon.dmg",
+        "mac-x86": "Radio-macOS-Intel.dmg"
+      },
+      "privacy": "https://github.com/jkusa87-art/Radio-by-Paker/blob/main/PRIVACY.md",
+      "web": "https://jkusa87-art.github.io/Radio-by-Paker/",
+      "section": "multimedia"
+    },
+    {
+      "id": "video",
+      "name": "Wideo by Paker",
+      "nameEn": "Video by Paker",
+      "names": {
+        "pl": "Wideo by Paker",
+        "en": "Video by Paker",
+        "de": "Video by Paker",
+        "fr": "Vidéo by Paker",
+        "es": "Vídeo by Paker",
+        "it": "Video by Paker",
+        "pt": "Vídeo by Paker",
+        "nl": "Video by Paker",
+        "cs": "Video by Paker",
+        "sk": "Video by Paker",
+        "uk": "Відео by Paker",
+        "ru": "Видео by Paker",
+        "tr": "Video by Paker",
+        "zh": "视频 by Paker"
+      },
+      "tagline": {
+        "pl": "YouTube w oknie Paker",
+        "en": "YouTube in a Paker window",
+        "de": "YouTube im Paker-Fenster",
+        "fr": "YouTube dans une fenêtre Paker",
+        "es": "YouTube en una ventana Paker",
+        "it": "YouTube in una finestra Paker",
+        "pt": "YouTube numa janela Paker",
+        "nl": "YouTube in een Paker-venster",
+        "cs": "YouTube v okně Paker",
+        "sk": "YouTube v okne Paker",
+        "uk": "YouTube у вікні Paker",
+        "ru": "YouTube в окне Paker",
+        "tr": "Paker penceresinde YouTube",
+        "zh": "Paker 窗口中的 YouTube"
+      },
+      "description": {
+        "pl": "YouTube w oknie Paker: oficjalny odtwarzacz, wyszukiwanie, na czasie, a po zalogowaniu na konto Google subskrypcje, playlisty i polubione filmy.",
+        "en": "YouTube in a Paker window: the official player, search and trending, and after signing in with Google your subscriptions, playlists and liked videos.",
+        "de": "YouTube im Paker-Fenster: offizieller Player, Suche und Trends, nach der Google-Anmeldung auch Abos, Playlists und Videos, die Ihnen gefallen.",
+        "fr": "YouTube dans une fenêtre Paker : lecteur officiel, recherche et tendances, et après connexion Google vos abonnements, playlists et vidéos aimées.",
+        "es": "YouTube en una ventana Paker: reproductor oficial, búsqueda y tendencias y, al iniciar sesión con Google, tus suscripciones, listas y vídeos que te gustan.",
+        "it": "YouTube in una finestra Paker: player ufficiale, ricerca e tendenze e, dopo l’accesso con Google, iscrizioni, playlist e video piaciuti.",
+        "pt": "YouTube numa janela Paker: leitor oficial, pesquisa e tendências e, depois de entrar com a Google, as suas inscrições, playlists e vídeos de que gostou.",
+        "nl": "YouTube in een Paker-venster: officiële speler, zoeken en trending, en na inloggen met Google je abonnementen, afspeellijsten en leuk gevonden video’s.",
+        "cs": "YouTube v okně Paker: oficiální přehrávač, vyhledávání a trendy, po přihlášení přes Google také odběry, playlisty a videa, která se vám líbí.",
+        "sk": "YouTube v okne Paker: oficiálny prehrávač, vyhľadávanie a trendy, po prihlásení cez Google aj odbery, playlisty a videá, ktoré sa vám páčia.",
+        "uk": "YouTube у вікні Paker: офіційний програвач, пошук і тренди, а після входу через Google – підписки, плейлисти й відео, що сподобалися.",
+        "ru": "YouTube в окне Paker: официальный плеер, поиск и тренды, а после входа через Google – подписки, плейлисты и понравившиеся видео.",
+        "tr": "Paker penceresinde YouTube: resmi oynatıcı, arama ve gündem; Google ile giriş yapınca abonelikler, oynatma listeleri ve beğenilen videolar.",
+        "zh": "Paker 窗口中的 YouTube：官方播放器、搜索和时下流行；用 Google 登录后还能查看订阅、播放列表和赞过的视频。"
+      },
+      "icon": "https://jkusa87-art.github.io/img/video.png",
+      "anim": "https://jkusa87-art.github.io/img/video-anim.webp",
+      "web": "https://jkusa87-art.github.io/wideo/",
+      "category": "multimedia",
+      "about": {
+        "pl": "Filmy odtwarza oficjalny odtwarzacz YouTube, więc działa wszystko tak jak na YouTube – także reklamy, chyba że masz YouTube Premium. Logowanie na konto Google odbywa się na stronie Google, a program dostaje tylko dostęp do odczytu (subskrypcje, playlisty, polubione). Historia i lista „Do obejrzenia” zostają na Twoim urządzeniu.",
+        "en": "Videos play in the official YouTube player, so everything works as on YouTube – ads included, unless you have YouTube Premium. You sign in to your Google account on Google’s own page, and the program gets read-only access (subscriptions, playlists, liked videos). History and “Watch later” stay on your device.",
+        "de": "Videos laufen im offiziellen YouTube-Player, daher funktioniert alles wie auf YouTube – auch Werbung, sofern Sie kein YouTube Premium haben. Die Anmeldung beim Google-Konto erfolgt auf der Google-Seite, das Programm erhält nur Lesezugriff (Abos, Playlists, „Mag ich“). Verlauf und „Später ansehen“ bleiben auf Ihrem Gerät.",
+        "fr": "Les vidéos sont lues par le lecteur YouTube officiel : tout fonctionne comme sur YouTube, publicités comprises, sauf avec YouTube Premium. La connexion au compte Google se fait sur la page de Google et le programme n’obtient qu’un accès en lecture (abonnements, playlists, vidéos aimées). L’historique et « À regarder plus tard » restent sur votre appareil.",
+        "es": "Los vídeos se reproducen en el reproductor oficial de YouTube, así que todo funciona como en YouTube, anuncios incluidos, salvo con YouTube Premium. El inicio de sesión se hace en la página de Google y el programa solo obtiene acceso de lectura (suscripciones, listas, Me gusta). El historial y «Ver más tarde» se quedan en tu dispositivo.",
+        "it": "I video sono riprodotti dal player ufficiale di YouTube, quindi tutto funziona come su YouTube – pubblicità comprese, a meno di YouTube Premium. L’accesso all’account Google avviene sulla pagina di Google e il programma ottiene solo l’accesso in lettura (iscrizioni, playlist, Mi piace). Cronologia e “Guarda più tardi” restano sul dispositivo.",
+        "pt": "Os vídeos são reproduzidos no leitor oficial do YouTube, por isso tudo funciona como no YouTube – anúncios incluídos, exceto com YouTube Premium. O início de sessão é feito na página da Google e o programa obtém só acesso de leitura (inscrições, playlists, gostos). O histórico e “Assistir mais tarde” ficam no seu dispositivo.",
+        "nl": "Video’s spelen af in de officiële YouTube-speler, dus alles werkt zoals op YouTube – ook advertenties, tenzij je YouTube Premium hebt. Je logt in op de pagina van Google en het programma krijgt alleen leestoegang (abonnementen, afspeellijsten, leuk gevonden). Geschiedenis en ‘Later bekijken’ blijven op je apparaat.",
+        "cs": "Videa přehrává oficiální přehrávač YouTube, takže vše funguje jako na YouTube – včetně reklam, pokud nemáte YouTube Premium. Přihlášení probíhá na stránce Google a program dostane jen přístup ke čtení (odběry, playlisty, To se mi líbí). Historie a „Na později“ zůstávají ve vašem zařízení.",
+        "sk": "Videá prehráva oficiálny prehrávač YouTube, takže všetko funguje ako na YouTube – vrátane reklám, ak nemáte YouTube Premium. Prihlásenie prebieha na stránke Google a program dostane len prístup na čítanie (odbery, playlisty, Páči sa mi). História a „Pozrieť neskôr“ zostávajú vo vašom zariadení.",
+        "uk": "Відео відтворює офіційний програвач YouTube, тож усе працює як на YouTube – разом із рекламою, якщо у вас немає YouTube Premium. Вхід відбувається на сторінці Google, а програма отримує лише доступ для читання (підписки, плейлисти, вподобання). Історія та «Переглянути пізніше» залишаються на вашому пристрої.",
+        "ru": "Видео воспроизводит официальный плеер YouTube, поэтому всё работает как на YouTube – включая рекламу, если у вас нет YouTube Premium. Вход выполняется на странице Google, а программа получает только доступ для чтения (подписки, плейлисты, лайки). История и «Смотреть позже» остаются на вашем устройстве.",
+        "tr": "Videolar resmi YouTube oynatıcısında oynatılır; bu yüzden her şey YouTube’daki gibi çalışır – YouTube Premium yoksa reklamlar dahil. Giriş Google’ın kendi sayfasında yapılır, program yalnızca okuma erişimi alır (abonelikler, listeler, beğeniler). Geçmiş ve “Daha sonra izle” cihazınızda kalır.",
+        "zh": "视频由官方 YouTube 播放器播放，因此一切与 YouTube 相同——除非您有 YouTube Premium，否则也会显示广告。登录在 Google 自己的页面完成，程序只获得只读权限（订阅、播放列表、赞过的视频）。历史记录和“稍后观看”保存在您的设备上。"
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Browser",
+        "fr": "Windows · Android · Linux · navigateur",
+        "es": "Windows · Android · Linux · navegador",
+        "it": "Windows · Android · Linux · browser",
+        "pt": "Windows · Android · Linux · navegador",
+        "nl": "Windows · Android · Linux · browser",
+        "cs": "Windows · Android · Linux · prohlížeč",
+        "sk": "Windows · Android · Linux · prehliadač",
+        "uk": "Windows · Android · Linux · браузер",
+        "ru": "Windows · Android · Linux · браузер",
+        "tr": "Windows · Android · Linux · tarayıcı",
+        "zh": "Windows · Android · Linux · 浏览器"
+      },
+      "repo": "jkusa87-art/Video-by-Paker",
+      "asset": "Video-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerVideo",
+      "exe": "Video by Paker.exe",
+      "page": "https://jkusa87-art.github.io/wideo/",
+      "android": {
+        "package": "io.github.jkusa87art.video",
+        "asset": "Video-Android.apk"
+      },
+      "downloads": {
+        "linux": "Video-Linux.AppImage"
+      },
+      "section": "multimedia"
+    },
+    {
+      "id": "audio-discs",
+      "name": "Audio i Płyty by Paker",
+      "nameEn": "Audio & Discs by Paker",
+      "names": {
+        "pl": "Audio i Płyty by Paker",
+        "en": "Audio & Discs by Paker",
+        "de": "Audio & Discs by Paker",
+        "fr": "Audio et Disques by Paker",
+        "es": "Audio y Discos by Paker",
+        "it": "Audio e Dischi by Paker",
+        "pt": "Áudio e Discos by Paker",
+        "nl": "Audio en Schijven by Paker",
+        "cs": "Audio a Disky by Paker",
+        "sk": "Audio a Disky by Paker",
+        "uk": "Аудіо і Диски by Paker",
+        "ru": "Аудио и Диски by Paker",
+        "tr": "Ses ve Diskler by Paker",
+        "zh": "音频与光盘 by Paker"
+      },
+      "tagline": {
+        "pl": "zgra, przekonwertuje i nagra płytę",
+        "en": "rips, converts and burns discs",
+        "de": "rippt, konvertiert und brennt Discs",
+        "fr": "extrait, convertit et grave des disques",
+        "es": "extrae, convierte y graba discos",
+        "it": "estrae, converte e masterizza dischi",
+        "pt": "extrai, converte e grava discos",
+        "nl": "ript, converteert en brandt schijven",
+        "cs": "zripuje, převede a vypálí disk",
+        "sk": "zripuje, prevedie a napáli disk",
+        "uk": "скопіює, сконвертує й запише диск",
+        "ru": "скопирует, сконвертирует и запишет диск",
+        "tr": "diski aktarır, dönüştürür ve yazar",
+        "zh": "抓取、转换并刻录光盘"
+      },
+      "description": {
+        "pl": "Zgrywanie płyt CD do MP3, FLAC i innych formatów z nazwami utworów (CD-Text, MusicBrainz), okładkami i sprawdzaniem w AccurateRip. Konwersja plików audio. Nagrywanie płyt z danymi, Audio CD i MP3 do auta, obrazy ISO, kopiowanie i czyszczenie płyt. Darmowy zamiennik CDex, ImgBurn i Nero. Projektant nadruków na płyty, naklejek i okładek CD/DVD. Edytor tagów z odtwarzaczem, test powierzchni starych płyt i ratowanie plików z porysowanych płyt. Płyty DVD-Video z filmów z telefonu do zwykłego odtwarzacza. Pendrive startowy z ISO (Windows, Linux).",
+        "en": "Rip CDs to MP3, FLAC and more with track names (CD-Text, MusicBrainz), covers and AccurateRip verification. Convert audio files. Burn data discs, audio CDs and MP3 discs for the car, ISO images, copy and erase discs. A free replacement for CDex, ImgBurn and Nero. Designer for disc prints, stickers and CD/DVD covers. Tag editor with player, surface test for old discs and file rescue from scratched discs. DVD-Video discs from phone videos for any DVD player. Bootable USB from ISO (Windows, Linux).",
+        "de": "CDs in MP3, FLAC und mehr rippen – mit Titelnamen (CD-Text, MusicBrainz), Covern und AccurateRip-Prüfung. Audiodateien konvertieren. Daten-Discs, Audio-CDs und MP3-Discs fürs Auto brennen, ISO-Abbilder, Discs kopieren und löschen. Kostenloser Ersatz für CDex, ImgBurn und Nero. Designer für Disc-Drucke, Aufkleber und CD/DVD-Cover. Tag-Editor mit Player, Oberflächentest alter Discs und Dateirettung von zerkratzten Discs. DVD-Video aus Handyvideos für jeden DVD-Player. Boot-USB-Stick aus ISO (Windows, Linux).",
+        "fr": "Extrayez des CD en MP3, FLAC et plus avec les titres (CD-Text, MusicBrainz), les pochettes et la vérification AccurateRip. Convertissez des fichiers audio. Gravez disques de données, CD audio et MP3 pour la voiture, images ISO, copiez et effacez des disques. Remplaçant gratuit de CDex, ImgBurn et Nero. Concepteur d’impressions de disques, d’autocollants et de jaquettes CD/DVD. Éditeur de tags avec lecteur, test de surface des vieux disques et sauvetage de fichiers sur disques rayés. DVD-Vidéo à partir de vidéos de téléphone pour tout lecteur DVD. Clé USB bootable depuis un ISO (Windows, Linux).",
+        "es": "Extrae CD a MP3, FLAC y más con nombres de pistas (CD-Text, MusicBrainz), portadas y verificación AccurateRip. Convierte archivos de audio. Graba discos de datos, CD de audio y MP3 para el coche, imágenes ISO, copia y borra discos. Sustituto gratuito de CDex, ImgBurn y Nero. Diseñador de impresiones de discos, pegatinas y carátulas de CD/DVD. Editor de etiquetas con reproductor, prueba de superficie de discos viejos y rescate de archivos de discos rayados. DVD-Vídeo con vídeos del móvil para cualquier reproductor. Pendrive de arranque desde ISO (Windows, Linux).",
+        "it": "Estrai CD in MP3, FLAC e altro con titoli (CD-Text, MusicBrainz), copertine e verifica AccurateRip. Converti file audio. Masterizza dischi dati, CD audio e MP3 per l’auto, immagini ISO, copia e cancella dischi. Sostituto gratuito di CDex, ImgBurn e Nero. Editor per stampe su disco, adesivi e copertine CD/DVD. Editor di tag con lettore, test di superficie dei vecchi dischi e salvataggio file da dischi graffiati. DVD-Video dai video del telefono per qualsiasi lettore. Chiavetta avviabile da ISO (Windows, Linux).",
+        "pt": "Extraia CD para MP3, FLAC e mais com nomes das faixas (CD-Text, MusicBrainz), capas e verificação AccurateRip. Converta ficheiros de áudio. Grave discos de dados, CD de áudio e MP3 para o carro, imagens ISO, copie e apague discos. Substituto gratuito do CDex, ImgBurn e Nero. Editor de impressões de discos, autocolantes e capas de CD/DVD. Editor de etiquetas com leitor, teste de superfície de discos antigos e recuperação de ficheiros de discos riscados. DVD-Vídeo com vídeos do telemóvel para qualquer leitor. Pen USB de arranque a partir de ISO (Windows, Linux).",
+        "nl": "Rip cd’s naar MP3, FLAC en meer met titels (CD-Text, MusicBrainz), hoezen en AccurateRip-controle. Converteer audiobestanden. Brand gegevensschijven, audio-cd’s en mp3 voor de auto, ISO-images, kopieer en wis schijven. Gratis vervanger van CDex, ImgBurn en Nero. Ontwerper voor schijfafdrukken, stickers en cd/dvd-hoesjes. Tag-editor met speler, oppervlaktetest van oude schijven en bestanden redden van bekraste schijven. Dvd-video van telefoonvideo’s voor elke dvd-speler. Opstartbare USB-stick uit ISO (Windows, Linux).",
+        "cs": "Ripování CD do MP3, FLAC a dalších s názvy skladeb (CD-Text, MusicBrainz), obaly a ověřením v AccurateRip. Převod zvukových souborů. Vypalování datových disků, zvukových CD a MP3 do auta, obrazy ISO, kopírování a mazání disků. Bezplatná náhrada CDex, ImgBurn a Nero. Návrhář potisků disků, samolepek a obalů CD/DVD. Editor štítků s přehrávačem, test povrchu starých disků a záchrana souborů z poškrábaných disků. DVD-Video z videí z telefonu pro každý přehrávač. Spouštěcí flash disk z ISO (Windows, Linux).",
+        "sk": "Ripovanie CD do MP3, FLAC a ďalších s názvami skladieb (CD-Text, MusicBrainz), obalmi a overením v AccurateRip. Prevod zvukových súborov. Napaľovanie dátových diskov, zvukových CD a MP3 do auta, obrazy ISO, kopírovanie a mazanie diskov. Bezplatná náhrada CDex, ImgBurn a Nero. Návrhár potlače diskov, nálepiek a obalov CD/DVD. Editor značiek s prehrávačom, test povrchu starých diskov a záchrana súborov z poškriabaných diskov. DVD-Video z videí z telefónu pre každý prehrávač. Bootovací USB kľúč z ISO (Windows, Linux).",
+        "uk": "Копіювання CD у MP3, FLAC та інші формати з назвами треків (CD-Text, MusicBrainz), обкладинками й перевіркою AccurateRip. Конвертація аудіофайлів. Запис дисків з даними, аудіо-CD і MP3 для авто, образи ISO, копіювання й очищення дисків. Безкоштовна заміна CDex, ImgBurn і Nero. Редактор друку на дисках, наліпок і обкладинок CD/DVD. Редактор тегів із програвачем, тест поверхні старих дисків і порятунок файлів з подряпаних дисків. DVD-Video з відео з телефона для будь-якого програвача. Завантажувальна флешка з ISO (Windows, Linux).",
+        "ru": "Копирование CD в MP3, FLAC и другие форматы с названиями треков (CD-Text, MusicBrainz), обложками и проверкой AccurateRip. Конвертация аудиофайлов. Запись дисков с данными, аудио-CD и MP3 для авто, образы ISO, копирование и очистка дисков. Бесплатная замена CDex, ImgBurn и Nero. Редактор печати на дисках, наклеек и обложек CD/DVD. Редактор тегов с проигрывателем, тест поверхности старых дисков и спасение файлов с поцарапанных дисков. DVD-Video из видео с телефона для любого плеера. Загрузочная флешка из ISO (Windows, Linux).",
+        "tr": "CD’leri parça adları (CD-Text, MusicBrainz), kapaklar ve AccurateRip doğrulamasıyla MP3, FLAC ve diğer biçimlere aktarın. Ses dosyalarını dönüştürün. Veri diskleri, ses CD’leri ve araç için MP3 yazın, ISO kalıpları, disk kopyalama ve silme. CDex, ImgBurn ve Nero’nun ücretsiz alternatifi. Disk baskısı, etiket ve CD/DVD kapağı tasarımcısı. Oynatıcılı etiket düzenleyici, eski diskler için yüzey testi ve çizik disklerden dosya kurtarma. Telefon videolarından her oynatıcıya uygun DVD-Video. ISO’dan önyüklenebilir USB (Windows, Linux).",
+        "zh": "将 CD 抓取为 MP3、FLAC 等格式，带曲目名称（CD-Text、MusicBrainz）、封面和 AccurateRip 校验。转换音频文件。刻录数据光盘、音频 CD 和车载 MP3，ISO 映像，复制和擦除光盘。CDex、ImgBurn 和 Nero 的免费替代品。 光盘打印、贴纸和 CD/DVD 封面设计器。 带播放器的标签编辑器、旧光盘表面检测，以及从划伤光盘抢救文件。 用手机视频制作任何播放机都能播放的 DVD 视频光盘。 用 ISO 制作启动 U 盘（Windows、Linux）。"
+      },
+      "repo": "jkusa87-art/Audio-Discs-by-Paker",
+      "asset": "Audio-Discs-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerAudioDiscs",
+      "exe": "Audio i Plyty by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/audio-discs.png",
+      "anim": "https://jkusa87-art.github.io/img/audio-discs-anim.webp",
+      "page": "https://jkusa87-art.github.io/Audio-Discs-by-Paker/",
+      "category": "multimedia",
+      "about": {
+        "pl": "Włóż płytę CD – program sam pobierze nazwy utworów i okładkę, zgra płytę do wybranego formatu i sprawdzi ją w AccurateRip. Przeciągnij pliki, żeby je przekonwertować albo nagrać na płytę z danymi, Audio CD lub MP3 do auta. Tworzy i nagrywa obrazy ISO, kopiuje płyty, czyści płyty RW i drukuje okładki do pudełek. W przeglądarce działa konwerter audio. Edytor tagów z odtwarzaczem, test powierzchni starych płyt i ratowanie plików z porysowanych płyt. Płyty DVD-Video z filmów z telefonu do zwykłego odtwarzacza. Pendrive startowy z ISO (Windows, Linux).",
+        "en": "Insert a CD – the program fetches track names and the cover, rips it to the format you choose and checks it with AccurateRip. Drag files to convert them or burn them to a data disc, audio CD or MP3 disc for the car. It creates and burns ISO images, copies discs, erases RW discs and prints CD case covers. The audio converter also works in the browser. Tag editor with player, surface test for old discs and file rescue from scratched discs. DVD-Video discs from phone videos for any DVD player. Bootable USB from ISO (Windows, Linux).",
+        "de": "CDs in MP3, FLAC und mehr rippen – mit Titelnamen (CD-Text, MusicBrainz), Covern und AccurateRip-Prüfung. Audiodateien konvertieren. Daten-Discs, Audio-CDs und MP3-Discs fürs Auto brennen, ISO-Abbilder, Discs kopieren und löschen. Kostenloser Ersatz für CDex, ImgBurn und Nero. Tag-Editor mit Player, Oberflächentest alter Discs und Dateirettung von zerkratzten Discs. DVD-Video aus Handyvideos für jeden DVD-Player. Boot-USB-Stick aus ISO (Windows, Linux).",
+        "fr": "Extrayez des CD en MP3, FLAC et plus avec les titres (CD-Text, MusicBrainz), les pochettes et la vérification AccurateRip. Convertissez des fichiers audio. Gravez disques de données, CD audio et MP3 pour la voiture, images ISO, copiez et effacez des disques. Remplaçant gratuit de CDex, ImgBurn et Nero. Éditeur de tags avec lecteur, test de surface des vieux disques et sauvetage de fichiers sur disques rayés. DVD-Vidéo à partir de vidéos de téléphone pour tout lecteur DVD. Clé USB bootable depuis un ISO (Windows, Linux).",
+        "es": "Extrae CD a MP3, FLAC y más con nombres de pistas (CD-Text, MusicBrainz), portadas y verificación AccurateRip. Convierte archivos de audio. Graba discos de datos, CD de audio y MP3 para el coche, imágenes ISO, copia y borra discos. Sustituto gratuito de CDex, ImgBurn y Nero. Editor de etiquetas con reproductor, prueba de superficie de discos viejos y rescate de archivos de discos rayados. DVD-Vídeo con vídeos del móvil para cualquier reproductor. Pendrive de arranque desde ISO (Windows, Linux).",
+        "it": "Estrai CD in MP3, FLAC e altro con titoli (CD-Text, MusicBrainz), copertine e verifica AccurateRip. Converti file audio. Masterizza dischi dati, CD audio e MP3 per l’auto, immagini ISO, copia e cancella dischi. Sostituto gratuito di CDex, ImgBurn e Nero. Editor di tag con lettore, test di superficie dei vecchi dischi e salvataggio file da dischi graffiati. DVD-Video dai video del telefono per qualsiasi lettore. Chiavetta avviabile da ISO (Windows, Linux).",
+        "pt": "Extraia CD para MP3, FLAC e mais com nomes das faixas (CD-Text, MusicBrainz), capas e verificação AccurateRip. Converta ficheiros de áudio. Grave discos de dados, CD de áudio e MP3 para o carro, imagens ISO, copie e apague discos. Substituto gratuito do CDex, ImgBurn e Nero. Editor de etiquetas com leitor, teste de superfície de discos antigos e recuperação de ficheiros de discos riscados. DVD-Vídeo com vídeos do telemóvel para qualquer leitor. Pen USB de arranque a partir de ISO (Windows, Linux).",
+        "nl": "Rip cd’s naar MP3, FLAC en meer met titels (CD-Text, MusicBrainz), hoezen en AccurateRip-controle. Converteer audiobestanden. Brand gegevensschijven, audio-cd’s en mp3 voor de auto, ISO-images, kopieer en wis schijven. Gratis vervanger van CDex, ImgBurn en Nero. Tag-editor met speler, oppervlaktetest van oude schijven en bestanden redden van bekraste schijven. Dvd-video van telefoonvideo’s voor elke dvd-speler. Opstartbare USB-stick uit ISO (Windows, Linux).",
+        "cs": "Ripování CD do MP3, FLAC a dalších s názvy skladeb (CD-Text, MusicBrainz), obaly a ověřením v AccurateRip. Převod zvukových souborů. Vypalování datových disků, zvukových CD a MP3 do auta, obrazy ISO, kopírování a mazání disků. Bezplatná náhrada CDex, ImgBurn a Nero. Editor štítků s přehrávačem, test povrchu starých disků a záchrana souborů z poškrábaných disků. DVD-Video z videí z telefonu pro každý přehrávač. Spouštěcí flash disk z ISO (Windows, Linux).",
+        "sk": "Ripovanie CD do MP3, FLAC a ďalších s názvami skladieb (CD-Text, MusicBrainz), obalmi a overením v AccurateRip. Prevod zvukových súborov. Napaľovanie dátových diskov, zvukových CD a MP3 do auta, obrazy ISO, kopírovanie a mazanie diskov. Bezplatná náhrada CDex, ImgBurn a Nero. Editor značiek s prehrávačom, test povrchu starých diskov a záchrana súborov z poškriabaných diskov. DVD-Video z videí z telefónu pre každý prehrávač. Bootovací USB kľúč z ISO (Windows, Linux).",
+        "uk": "Копіювання CD у MP3, FLAC та інші формати з назвами треків (CD-Text, MusicBrainz), обкладинками й перевіркою AccurateRip. Конвертація аудіофайлів. Запис дисків з даними, аудіо-CD і MP3 для авто, образи ISO, копіювання й очищення дисків. Безкоштовна заміна CDex, ImgBurn і Nero. Редактор тегів із програвачем, тест поверхні старих дисків і порятунок файлів з подряпаних дисків. DVD-Video з відео з телефона для будь-якого програвача. Завантажувальна флешка з ISO (Windows, Linux).",
+        "ru": "Копирование CD в MP3, FLAC и другие форматы с названиями треков (CD-Text, MusicBrainz), обложками и проверкой AccurateRip. Конвертация аудиофайлов. Запись дисков с данными, аудио-CD и MP3 для авто, образы ISO, копирование и очистка дисков. Бесплатная замена CDex, ImgBurn и Nero. Редактор тегов с проигрывателем, тест поверхности старых дисков и спасение файлов с поцарапанных дисков. DVD-Video из видео с телефона для любого плеера. Загрузочная флешка из ISO (Windows, Linux).",
+        "tr": "CD’leri parça adları (CD-Text, MusicBrainz), kapaklar ve AccurateRip doğrulamasıyla MP3, FLAC ve diğer biçimlere aktarın. Ses dosyalarını dönüştürün. Veri diskleri, ses CD’leri ve araç için MP3 yazın, ISO kalıpları, disk kopyalama ve silme. CDex, ImgBurn ve Nero’nun ücretsiz alternatifi. Oynatıcılı etiket düzenleyici, eski diskler için yüzey testi ve çizik disklerden dosya kurtarma. Telefon videolarından her oynatıcıya uygun DVD-Video. ISO’dan önyüklenebilir USB (Windows, Linux).",
+        "zh": "将 CD 抓取为 MP3、FLAC 等格式，带曲目名称（CD-Text、MusicBrainz）、封面和 AccurateRip 校验。转换音频文件。刻录数据光盘、音频 CD 和车载 MP3，ISO 映像，复制和擦除光盘。CDex、ImgBurn 和 Nero 的免费替代品。 带播放器的标签编辑器、旧光盘表面检测，以及从划伤光盘抢救文件。 用手机视频制作任何播放机都能播放的 DVD 视频光盘。 用 ISO 制作启动 U 盘（Windows、Linux）。"
+      },
+      "platforms": {
+        "pl": "Windows · Android · przeglądarka (konwerter, nadruki)",
+        "en": "Windows · Android · web (converter, labels)",
+        "de": "Windows · Android · Web (Konverter, Etiketten)",
+        "fr": "Windows · Android · web (convertisseur, étiquettes)",
+        "es": "Windows · Android · web (conversor, etiquetas)",
+        "it": "Windows · Android · web (convertitore, etichette)",
+        "pt": "Windows · Android · web (conversor, etiquetas)",
+        "nl": "Windows · Android · web (converter, labels)",
+        "cs": "Windows · Android · web (převodník, potisky)",
+        "sk": "Windows · Android · web (prevodník, potlače)",
+        "uk": "Windows · Android · веб (конвертер, друк)",
+        "ru": "Windows · Android · веб (конвертер, печать)",
+        "tr": "Windows · Android · web (dönüştürücü, etiketler)",
+        "zh": "Windows · Android · 网页（转换器、标签）"
+      },
+      "privacy": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/blob/main/PRIVACY.md",
+      "web": "https://jkusa87-art.github.io/Audio-Discs-by-Paker/",
+      "android": {
+        "package": "io.github.jkusa87art.audiodiscs",
+        "asset": "Audio-Discs-Android.apk"
+      },
+      "section": "multimedia"
+    },
+    {
+      "id": "photo",
+      "name": "Przeglądarka i Edytor Zdjęć by Paker",
+      "nameEn": "Photo Viewer & Editor by Paker",
+      "names": {
+        "pl": "Przeglądarka i Edytor Zdjęć by Paker",
+        "en": "Photo Viewer & Editor by Paker",
+        "de": "Bildbetrachter & Editor by Paker",
+        "fr": "Visionneuse et Éditeur Photo by Paker",
+        "es": "Visor y Editor de Fotos by Paker",
+        "it": "Visualizzatore ed Editor Foto by Paker",
+        "pt": "Visualizador e Editor de Fotos by Paker",
+        "nl": "Fotoviewer & Editor by Paker",
+        "cs": "Prohlížeč a Editor Fotek by Paker",
+        "sk": "Prehliadač a Editor Fotiek by Paker",
+        "uk": "Переглядач і Редактор Фото by Paker",
+        "ru": "Просмотрщик и Редактор Фото by Paker",
+        "tr": "Fotoğraf Görüntüleyici ve Düzenleyici by Paker",
+        "zh": "照片查看与编辑 by Paker"
+      },
+      "tagline": {
+        "pl": "obejrzy i poprawi każde zdjęcie",
+        "en": "views and fixes any photo",
+        "de": "zeigt und verbessert jedes Bild",
+        "fr": "affiche et retouche toute photo",
+        "es": "ve y retoca cualquier foto",
+        "it": "mostra e ritocca ogni foto",
+        "pt": "vê e retoca qualquer foto",
+        "nl": "bekijkt en verbetert elke foto",
+        "cs": "zobrazí a upraví každou fotku",
+        "sk": "zobrazí a upraví každú fotku",
+        "uk": "покаже й виправить будь-яке фото",
+        "ru": "покажет и исправит любое фото",
+        "tr": "her fotoğrafı gösterir ve düzeltir",
+        "zh": "查看并修饰任何照片"
+      },
+      "description": {
+        "pl": "Darmowy zamiennik IrfanView: szybki podgląd zdjęć z folderu, także z iPhone'a (HEIC → JPG), powiększanie, obracanie, kadrowanie, zmiana rozmiaru, kolory i jasność, efekty, tekst i ramki, informacje EXIF, pokaz slajdów i konwersja wsadowa do JPG, PNG, WEBP, BMP i ICO. Bez konta, zdjęcia zostają na Twoim urządzeniu.",
+        "en": "A free IrfanView alternative: fast viewing of photos in a folder, iPhone photos too (HEIC → JPG), zoom, rotate, crop, resize, colours and brightness, effects, text and borders, EXIF info, slideshow and batch conversion to JPG, PNG, WEBP, BMP and ICO. No account, your photos stay on your device.",
+        "de": "Kostenlose IrfanView-Alternative: schnelle Bildanzeige im Ordner, Zoom, Drehen, Zuschneiden, Größe ändern, Farben und Helligkeit, Effekte, Text und Rahmen, EXIF-Infos, Diashow und Stapelkonvertierung in JPG, PNG, WEBP, BMP und ICO. Ohne Konto, Ihre Bilder bleiben auf Ihrem Gerät.",
+        "fr": "Une alternative gratuite à IrfanView : affichage rapide des photos d’un dossier, zoom, rotation, recadrage, redimensionnement, couleurs et luminosité, effets, texte et cadres, infos EXIF, diaporama et conversion par lots en JPG, PNG, WEBP, BMP et ICO. Sans compte, vos photos restent sur votre appareil.",
+        "es": "Alternativa gratuita a IrfanView: visualización rápida de las fotos de una carpeta, zoom, giro, recorte, cambio de tamaño, colores y brillo, efectos, texto y marcos, información EXIF, presentación y conversión por lotes a JPG, PNG, WEBP, BMP e ICO. Sin cuenta, tus fotos se quedan en tu dispositivo.",
+        "it": "Alternativa gratuita a IrfanView: visualizzazione rapida delle foto di una cartella, zoom, rotazione, ritaglio, ridimensionamento, colori e luminosità, effetti, testo e cornici, info EXIF, presentazione e conversione in blocco in JPG, PNG, WEBP, BMP e ICO. Senza account, le tue foto restano sul tuo dispositivo.",
+        "pt": "Alternativa gratuita ao IrfanView: visualização rápida das fotos de uma pasta, zoom, rodar, recortar, redimensionar, cores e brilho, efeitos, texto e molduras, informações EXIF, apresentação e conversão em lote para JPG, PNG, WEBP, BMP e ICO. Sem conta, as suas fotos ficam no seu dispositivo.",
+        "nl": "Gratis alternatief voor IrfanView: snel foto’s in een map bekijken, zoomen, draaien, bijsnijden, formaat wijzigen, kleuren en helderheid, effecten, tekst en randen, EXIF-info, diavoorstelling en batchconversie naar JPG, PNG, WEBP, BMP en ICO. Zonder account, uw foto’s blijven op uw apparaat.",
+        "cs": "Bezplatná náhrada IrfanView: rychlé prohlížení fotek ve složce, zoom, otáčení, ořez, změna velikosti, barvy a jas, efekty, text a rámečky, informace EXIF, prezentace a hromadný převod do JPG, PNG, WEBP, BMP a ICO. Bez účtu, fotky zůstávají ve vašem zařízení.",
+        "sk": "Bezplatná náhrada IrfanView: rýchle prezeranie fotiek v priečinku, zoom, otáčanie, orezanie, zmena veľkosti, farby a jas, efekty, text a rámiky, informácie EXIF, prezentácia a hromadný prevod do JPG, PNG, WEBP, BMP a ICO. Bez účtu, fotky zostávajú vo vašom zariadení.",
+        "uk": "Безкоштовна заміна IrfanView: швидкий перегляд фото в папці, масштаб, поворот, обрізання, зміна розміру, кольори та яскравість, ефекти, текст і рамки, дані EXIF, слайд-шоу та пакетне перетворення в JPG, PNG, WEBP, BMP та ICO. Без облікового запису, фото залишаються на вашому пристрої.",
+        "ru": "Бесплатная замена IrfanView: быстрый просмотр фото в папке, масштаб, поворот, обрезка, изменение размера, цвета и яркость, эффекты, текст и рамки, данные EXIF, слайд-шоу и пакетное преобразование в JPG, PNG, WEBP, BMP и ICO. Без учётной записи, фото остаются на вашем устройстве.",
+        "tr": "Ücretsiz IrfanView alternatifi: klasördeki fotoğrafları hızlı görüntüleme, yakınlaştırma, döndürme, kırpma, boyutlandırma, renk ve parlaklık, efektler, metin ve çerçeve, EXIF bilgisi, slayt gösterisi ve JPG, PNG, WEBP, BMP ve ICO’ya toplu dönüştürme. Hesap gerekmez, fotoğraflarınız cihazınızda kalır.",
+        "zh": "免费的 IrfanView 替代品：快速浏览文件夹中的照片，缩放、旋转、裁剪、调整大小、颜色与亮度、效果、文字和边框、EXIF 信息、幻灯片放映，以及批量转换为 JPG、PNG、WEBP、BMP 和 ICO。无需账户，照片保存在您的设备上。"
+      },
+      "repo": "jkusa87-art/Photo-by-Paker",
+      "asset": "Photo-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerPhoto",
+      "exe": "Photo by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/photo.png",
+      "anim": "https://jkusa87-art.github.io/img/photo-anim.webp",
+      "page": "https://jkusa87-art.github.io/Photo-by-Paker/",
+      "category": "multimedia",
+      "android": {
+        "package": "io.github.jkusa87art.photo",
+        "asset": "Photo-Android.apk"
+      },
+      "about": {
+        "pl": "Otwórz zdjęcie albo cały folder i przeglądaj strzałkami, kółkiem myszy powiększaj. Obracaj, kadruj (także w proporcjach 1:1, 4:3, 16:9), zmieniaj rozmiar, poprawiaj jasność, kontrast i kolory, dodawaj efekty, tekst i ramki, zamazuj fragmenty. Zapis do JPG, PNG, WEBP, BMP i ICO, konwersja wielu zdjęć naraz, pokaz slajdów, dane EXIF z aparatu i miejscem GPS. Skróty klawiszowe jak w IrfanView. Działa na Windows, Androidzie, Linuxie, macOS i w przeglądarce. Otwiera też zdjęcia z iPhone'a (HEIC → JPG), pozwala rysować i opisywać, zmniejszać do zadanego rozmiaru i usuwać lokalizację GPS. Narzędzia: usuwanie tła, zdjęcia → PDF, kolaż, GIF, znak wodny, gumka do obiektów, prostowanie i perspektywa, zdjęcia do dowodu, zmiana daty, duplikaty i zrzut ekranu. Otwiera RAW z aparatu i PDF, ma filtry, krzywe i balans bieli, porównanie przed/po, pipetę i memy. AI na urządzeniu: tekst ze zdjęcia (OCR), powiększanie ×2/×4 i zamazywanie twarzy. Porządkuje zdjęcia: oceny, etykiety, nazwy i foldery wg daty, opisy i prawa autorskie, stykówki. Tworzy filmy ze zdjęć, wymienia niebo, wygładza skórę, dodaje naklejki i ramki. Koloruje stare czarno-białe zdjęcia (AI na urządzeniu). Robi kalendarze, kartki z życzeniami, panoramy i zdjęcia HDR. Skanuje dokumenty, wyciąga klatki z filmów, pokazuje zdjęcia na mapie i grupuje je według osób.",
+        "en": "Open a photo or a whole folder, browse with the arrow keys and zoom with the mouse wheel. Rotate, crop (also 1:1, 4:3, 16:9), resize, fix brightness, contrast and colours, add effects, text and borders, pixelate parts. Save to JPG, PNG, WEBP, BMP and ICO, convert many photos at once, slideshow, EXIF camera data and GPS location. IrfanView-style keyboard shortcuts. Works on Windows, Android, Linux, macOS and in the browser. It also opens iPhone photos (HEIC → JPG), lets you draw and annotate, shrink to a target size and remove the GPS location. Tools: background removal, photos → PDF, collage, GIF, watermark, object eraser, straighten and perspective, ID photos, date change, duplicates and screenshots. Opens camera RAW and PDF, has filters, curves and white balance, before/after comparison, colour picker and memes. On-device AI: text from photos (OCR), ×2/×4 upscaling and face blurring. Organises photos: ratings, labels, names and folders by date, descriptions and copyright, contact sheets. Makes videos from photos, replaces the sky, smooths skin, adds stickers and frames. Colourises old black-and-white photos (on-device AI). Makes calendars, greeting cards, panoramas and HDR photos. Scans documents, extracts frames from videos, shows photos on a map and groups them by people.",
+        "de": "Bild oder ganzen Ordner öffnen, mit den Pfeiltasten blättern, mit dem Mausrad zoomen. Drehen, zuschneiden (auch 1:1, 4:3, 16:9), Größe ändern, Helligkeit, Kontrast und Farben korrigieren, Effekte, Text und Rahmen, Bereiche verpixeln. Speichern als JPG, PNG, WEBP, BMP und ICO, viele Bilder auf einmal konvertieren, Diashow, EXIF-Daten und GPS-Ort. Tastenkürzel wie in IrfanView. Für Windows, Android, Linux, macOS und den Browser. Auch iPhone-Fotos (HEIC → JPG), Zeichnen und Beschriften, Verkleinern auf Zielgröße und Entfernen des GPS-Standorts. Ordnet Fotos: Bewertungen, Farbmarkierungen, Namen und Ordner nach Datum, Beschreibung und Urheberrecht, Kontaktbögen. Erstellt Videos aus Fotos, ersetzt den Himmel, glättet die Haut, fügt Sticker und Rahmen hinzu. Koloriert alte Schwarzweißfotos (KI auf dem Gerät). Erstellt Kalender, Grußkarten, Panoramen und HDR-Bilder. Scannt Dokumente, extrahiert Einzelbilder aus Videos, zeigt Fotos auf einer Karte und gruppiert sie nach Personen.",
+        "fr": "Ouvrez une photo ou un dossier entier, parcourez avec les flèches et zoomez avec la molette. Pivotez, recadrez (aussi 1:1, 4:3, 16:9), redimensionnez, corrigez luminosité, contraste et couleurs, ajoutez effets, texte et cadres, pixelisez des zones. Enregistrement en JPG, PNG, WEBP, BMP et ICO, conversion par lots, diaporama, données EXIF et lieu GPS. Raccourcis clavier comme IrfanView. Windows, Android, Linux, macOS et navigateur. Aussi les photos d’iPhone (HEIC → JPG), dessin et annotations, réduction à une taille cible et suppression de la position GPS. Organise les photos : notes, étiquettes de couleur, noms et dossiers par date, description et droits d’auteur, planches contact. Crée des vidéos à partir de photos, remplace le ciel, lisse la peau, ajoute autocollants et cadres. Colorise les anciennes photos en noir et blanc (IA sur l’appareil). Crée calendriers, cartes de vœux, panoramas et photos HDR. Numérise des documents, extrait des images de vidéos, affiche les photos sur une carte et les regroupe par personne.",
+        "es": "Abre una foto o una carpeta entera, navega con las flechas y amplía con la rueda del ratón. Gira, recorta (también 1:1, 4:3, 16:9), cambia el tamaño, corrige brillo, contraste y colores, añade efectos, texto y marcos, pixela zonas. Guarda en JPG, PNG, WEBP, BMP e ICO, convierte muchas fotos a la vez, presentación, datos EXIF y ubicación GPS. Atajos como en IrfanView. Windows, Android, Linux, macOS y navegador. También fotos de iPhone (HEIC → JPG), dibujo y anotaciones, reducción a un tamaño objetivo y eliminación de la ubicación GPS. Organiza fotos: valoraciones, etiquetas de color, nombres y carpetas por fecha, descripción y derechos de autor, hojas de contactos. Crea vídeos con fotos, reemplaza el cielo, suaviza la piel, añade pegatinas y marcos. Colorea fotos antiguas en blanco y negro (IA en el dispositivo). Crea calendarios, tarjetas de felicitación, panorámicas y fotos HDR. Escanea documentos, extrae fotogramas de vídeos, muestra las fotos en un mapa y las agrupa por personas.",
+        "it": "Apri una foto o un’intera cartella, sfoglia con le frecce e ingrandisci con la rotella. Ruota, ritaglia (anche 1:1, 4:3, 16:9), ridimensiona, correggi luminosità, contrasto e colori, aggiungi effetti, testo e cornici, pixella parti. Salva in JPG, PNG, WEBP, BMP e ICO, converti molte foto insieme, presentazione, dati EXIF e posizione GPS. Scorciatoie come IrfanView. Windows, Android, Linux, macOS e browser. Anche foto da iPhone (HEIC → JPG), disegno e annotazioni, riduzione a dimensione obiettivo e rimozione della posizione GPS. Organizza le foto: valutazioni, etichette colorate, nomi e cartelle per data, descrizione e copyright, provini. Crea video dalle foto, sostituisce il cielo, leviga la pelle, aggiunge adesivi e cornici. Colora le vecchie foto in bianco e nero (IA sul dispositivo). Crea calendari, biglietti di auguri, panorami e foto HDR. Scansiona documenti, estrae fotogrammi dai video, mostra le foto su una mappa e le raggruppa per persona.",
+        "pt": "Abra uma foto ou uma pasta inteira, navegue com as setas e amplie com a roda do rato. Rode, recorte (também 1:1, 4:3, 16:9), redimensione, corrija brilho, contraste e cores, adicione efeitos, texto e molduras, pixelize zonas. Guarde em JPG, PNG, WEBP, BMP e ICO, converta muitas fotos de uma vez, apresentação, dados EXIF e local GPS. Atalhos como no IrfanView. Windows, Android, Linux, macOS e navegador. Também fotos de iPhone (HEIC → JPG), desenho e anotações, redução para um tamanho alvo e remoção da localização GPS. Organiza fotos: classificações, etiquetas de cor, nomes e pastas por data, descrição e direitos de autor, folhas de contactos. Cria vídeos a partir de fotos, substitui o céu, suaviza a pele, adiciona autocolantes e molduras. Colore fotos antigas a preto e branco (IA no dispositivo). Cria calendários, cartões de felicitações, panorâmicas e fotos HDR. Digitaliza documentos, extrai fotogramas de vídeos, mostra as fotos num mapa e agrupa-as por pessoas.",
+        "nl": "Open een foto of een hele map, blader met de pijltjestoetsen en zoom met het muiswiel. Draaien, bijsnijden (ook 1:1, 4:3, 16:9), formaat wijzigen, helderheid, contrast en kleuren corrigeren, effecten, tekst en randen, delen pixeleren. Opslaan als JPG, PNG, WEBP, BMP en ICO, veel foto’s tegelijk converteren, diavoorstelling, EXIF-gegevens en GPS-locatie. Sneltoetsen zoals IrfanView. Windows, Android, Linux, macOS en browser. Ook iPhone-foto’s (HEIC → JPG), tekenen en annoteren, verkleinen tot doelgrootte en GPS-locatie verwijderen. Ordent foto’s: beoordelingen, kleurlabels, namen en mappen op datum, beschrijving en auteursrecht, contactbladen. Maakt video’s van foto’s, vervangt de lucht, maakt de huid glad, voegt stickers en kaders toe. Kleurt oude zwart-witfoto’s in (AI op het apparaat). Maakt kalenders, wenskaarten, panorama’s en HDR-foto’s. Scant documenten, haalt frames uit video’s, toont foto’s op een kaart en groepeert ze per persoon.",
+        "cs": "Otevřete fotku nebo celou složku, listujte šipkami a přibližujte kolečkem myši. Otáčejte, ořezávejte (i 1:1, 4:3, 16:9), měňte velikost, upravujte jas, kontrast a barvy, přidávejte efekty, text a rámečky, rozmažte části. Ukládání do JPG, PNG, WEBP, BMP a ICO, hromadný převod, prezentace, data EXIF a poloha GPS. Klávesové zkratky jako v IrfanView. Windows, Android, Linux, macOS a prohlížeč. Také fotky z iPhonu (HEIC → JPG), kreslení a popisky, zmenšení na cílovou velikost a odstranění polohy GPS. Třídí fotky: hodnocení, barevné štítky, názvy a složky podle data, popis a autorská práva, náhledové archy. Vytváří videa z fotek, mění oblohu, vyhlazuje pleť, přidává nálepky a rámečky. Vybarvuje staré černobílé fotky (AI v zařízení). Vytváří kalendáře, přání, panoramata a HDR fotky. Skenuje dokumenty, vytahuje snímky z videí, ukazuje fotky na mapě a třídí je podle osob.",
+        "sk": "Otvorte fotku alebo celý priečinok, listujte šípkami a približujte kolieskom myši. Otáčajte, orezávajte (aj 1:1, 4:3, 16:9), meňte veľkosť, upravujte jas, kontrast a farby, pridávajte efekty, text a rámiky, rozmažte časti. Ukladanie do JPG, PNG, WEBP, BMP a ICO, hromadný prevod, prezentácia, údaje EXIF a poloha GPS. Klávesové skratky ako v IrfanView. Windows, Android, Linux, macOS a prehliadač. Aj fotky z iPhonu (HEIC → JPG), kreslenie a popisy, zmenšenie na cieľovú veľkosť a odstránenie polohy GPS. Triedi fotky: hodnotenia, farebné štítky, názvy a priečinky podľa dátumu, popis a autorské práva, náhľadové hárky. Vytvára videá z fotiek, mení oblohu, vyhladzuje pleť, pridáva nálepky a rámčeky. Vyfarbuje staré čiernobiele fotky (AI v zariadení). Vytvára kalendáre, pohľadnice, panorámy a HDR fotky. Skenuje dokumenty, vyťahuje snímky z videí, ukazuje fotky na mape a triedi ich podľa osôb.",
+        "uk": "Відкрийте фото або цілу папку, гортайте стрілками й збільшуйте коліщатком миші. Повертайте, обрізайте (також 1:1, 4:3, 16:9), змінюйте розмір, виправляйте яскравість, контраст і кольори, додавайте ефекти, текст і рамки, пікселізуйте ділянки. Збереження в JPG, PNG, WEBP, BMP та ICO, пакетне перетворення, слайд-шоу, дані EXIF і місце GPS. Клавіші як в IrfanView. Windows, Android, Linux, macOS і браузер. Також фото з iPhone (HEIC → JPG), малювання й підписи, зменшення до потрібного розміру та видалення місця GPS. Упорядковує фото: оцінки, кольорові мітки, назви й папки за датою, опис і авторські права, контактні аркуші. Створює відео з фото, замінює небо, згладжує шкіру, додає наліпки й рамки. Розфарбовує старі чорно-білі фото (ШІ на пристрої). Створює календарі, вітальні листівки, панорами та HDR-фото. Сканує документи, витягує кадри з відео, показує фото на карті та групує їх за людьми.",
+        "ru": "Откройте фото или целую папку, листайте стрелками и увеличивайте колёсиком мыши. Поворачивайте, обрезайте (также 1:1, 4:3, 16:9), меняйте размер, исправляйте яркость, контраст и цвета, добавляйте эффекты, текст и рамки, пикселизируйте области. Сохранение в JPG, PNG, WEBP, BMP и ICO, пакетное преобразование, слайд-шоу, данные EXIF и место GPS. Клавиши как в IrfanView. Windows, Android, Linux, macOS и браузер. Также фото с iPhone (HEIC → JPG), рисование и подписи, уменьшение до нужного размера и удаление местоположения GPS. Упорядочивает фото: оценки, цветные метки, имена и папки по дате, описание и авторские права, контактные листы. Создаёт видео из фото, заменяет небо, сглаживает кожу, добавляет наклейки и рамки. Раскрашивает старые чёрно-белые фото (ИИ на устройстве). Делает календари, открытки, панорамы и HDR-фото. Сканирует документы, извлекает кадры из видео, показывает фото на карте и группирует их по людям.",
+        "tr": "Bir fotoğrafı veya tüm klasörü açın, ok tuşlarıyla gezinin, fare tekerleğiyle yakınlaştırın. Döndürün, kırpın (1:1, 4:3, 16:9 da), boyutlandırın, parlaklık, kontrast ve renkleri düzeltin, efekt, metin ve çerçeve ekleyin, alanları pikselleştirin. JPG, PNG, WEBP, BMP ve ICO olarak kaydetme, toplu dönüştürme, slayt gösterisi, EXIF verileri ve GPS konumu. IrfanView tarzı kısayollar. Windows, Android, Linux, macOS ve tarayıcı. iPhone fotoğrafları (HEIC → JPG), çizim ve notlar, hedef boyuta küçültme ve GPS konumunu kaldırma da var. Fotoğrafları düzenler: puanlar, renk etiketleri, tarihe göre adlar ve klasörler, açıklama ve telif hakkı, temas sayfaları. Fotoğraflardan video yapar, gökyüzünü değiştirir, cildi yumuşatır, çıkartma ve çerçeve ekler. Eski siyah-beyaz fotoğrafları renklendirir (cihazda YZ). Takvim, tebrik kartı, panorama ve HDR fotoğraf yapar. Belgeleri tarar, videolardan kare çıkarır, fotoğrafları haritada gösterir ve kişilere göre gruplar.",
+        "zh": "打开一张照片或整个文件夹，用方向键浏览，用鼠标滚轮缩放。旋转、裁剪（含 1:1、4:3、16:9）、调整大小、校正亮度、对比度和颜色，添加效果、文字和边框，对局部像素化。保存为 JPG、PNG、WEBP、BMP 和 ICO，批量转换，幻灯片放映，相机 EXIF 数据和 GPS 位置。与 IrfanView 类似的快捷键。支持 Windows、Android、Linux、macOS 和网页版。 还支持 iPhone 照片（HEIC → JPG）、绘制与标注、压缩到目标大小以及删除 GPS 位置。整理照片：评分、颜色标签、按日期命名和归档、描述与版权、缩略图页。用照片制作视频、替换天空、磨皮、添加贴纸和相框。为老旧黑白照片上色（设备端 AI）。制作日历、贺卡、全景图和 HDR 照片。扫描文档，从视频中提取帧，在地图上显示照片，并按人物分组。"
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Linux · przeglądarka",
+        "en": "Windows · macOS · Android · Linux · web",
+        "de": "Windows · macOS · Android · Linux · Web",
+        "fr": "Windows · macOS · Android · Linux · web",
+        "es": "Windows · macOS · Android · Linux · web",
+        "it": "Windows · macOS · Android · Linux · web",
+        "pt": "Windows · macOS · Android · Linux · web",
+        "nl": "Windows · macOS · Android · Linux · web",
+        "cs": "Windows · macOS · Android · Linux · prohlížeč",
+        "sk": "Windows · macOS · Android · Linux · prehliadač",
+        "uk": "Windows · macOS · Android · Linux · браузер",
+        "ru": "Windows · macOS · Android · Linux · браузер",
+        "tr": "Windows · macOS · Android · Linux · tarayıcı",
+        "zh": "Windows · macOS · Android · Linux · 网页版"
+      },
+      "downloads": {
+        "linux": "Photo-Linux.AppImage",
+        "mac-arm": "Photo-macOS-AppleSilicon.dmg",
+        "mac-x86": "Photo-macOS-Intel.dmg"
+      },
+      "privacy": "https://github.com/jkusa87-art/Photo-by-Paker/blob/main/PRIVACY.md",
+      "web": "https://jkusa87-art.github.io/Photo-by-Paker/",
+      "section": "multimedia"
+    },
+    {
+      "id": "recorder",
+      "name": "Nagrywanie ekranu by Paker",
+      "nameEn": "Screen Recorder by Paker",
+      "names": {
+        "pl": "Nagrywanie ekranu by Paker",
+        "en": "Screen Recorder by Paker",
+        "de": "Bildschirmrekorder by Paker",
+        "fr": "Enregistreur d'écran by Paker",
+        "es": "Grabador de pantalla by Paker",
+        "it": "Registratore dello schermo by Paker",
+        "pt": "Gravador de Ecrã by Paker",
+        "nl": "Schermrecorder by Paker",
+        "cs": "Nahrávání obrazovky by Paker",
+        "sk": "Nahrávanie obrazovky by Paker",
+        "uk": "Запис екрана by Paker",
+        "ru": "Запись экрана by Paker",
+        "tr": "Ekran Kaydedici by Paker",
+        "zh": "屏幕录制 by Paker"
+      },
+      "tagline": {
+        "pl": "nagra ekran z dźwiękiem i kamerką",
+        "en": "records your screen with sound and webcam",
+        "de": "nimmt den Bildschirm mit Ton und Webcam auf",
+        "fr": "enregistre l’écran avec son et webcam",
+        "es": "graba la pantalla con sonido y cámara",
+        "it": "registra lo schermo con audio e webcam",
+        "pt": "grava o ecrã com som e câmara",
+        "nl": "neemt je scherm op met geluid en webcam",
+        "cs": "nahraje obrazovku se zvukem a kamerou",
+        "sk": "nahrá obrazovku so zvukom a kamerou",
+        "uk": "записує екран зі звуком і вебкамерою",
+        "ru": "записывает экран со звуком и веб-камерой",
+        "tr": "ekranı ses ve kamerayla kaydeder",
+        "zh": "录制屏幕，包含声音和摄像头"
+      },
+      "description": {
+        "pl": "Darmowy zamiennik OBS, Bandicam i ShareX: nagrywanie całego ekranu, okna albo zaznaczonego obszaru z dźwiękiem systemu i mikrofonem, kamerka w rogu, rysowanie po ekranie, pauza, harmonogram, przycinanie i zapis do MP4, WebM i GIF. Bez konta, bez znaku wodnego i bez limitu czasu, nagrania zostają na Twoim urządzeniu.",
+        "en": "A free alternative to OBS, Bandicam and ShareX: record the whole screen, a window or an area with system sound and microphone, a webcam in the corner, drawing on screen, pause, scheduling, trimming and saving to MP4, WebM and GIF. No account, no watermark, no time limit, your recordings stay on your device.",
+        "de": "Kostenlose Alternative zu OBS, Bandicam und ShareX: ganzen Bildschirm, Fenster oder Bereich mit Systemton und Mikrofon aufnehmen, Webcam in der Ecke, auf dem Bildschirm zeichnen, Pause, Zeitplan, Kürzen und Speichern als MP4, WebM und GIF. Ohne Konto, ohne Wasserzeichen, ohne Zeitlimit, Aufnahmen bleiben auf Ihrem Gerät.",
+        "fr": "Une alternative gratuite à OBS, Bandicam et ShareX : enregistrez tout l’écran, une fenêtre ou une zone avec le son du système et le micro, webcam dans un coin, dessin sur l’écran, pause, programmation, découpe et export en MP4, WebM et GIF. Sans compte, sans filigrane, sans limite de durée, vos enregistrements restent sur votre appareil.",
+        "es": "Alternativa gratuita a OBS, Bandicam y ShareX: graba toda la pantalla, una ventana o un área con sonido del sistema y micrófono, cámara en la esquina, dibujo en pantalla, pausa, programación, recorte y guardado en MP4, WebM y GIF. Sin cuenta, sin marca de agua y sin límite de tiempo; tus grabaciones se quedan en tu dispositivo.",
+        "it": "Alternativa gratuita a OBS, Bandicam e ShareX: registra lo schermo intero, una finestra o un’area con audio di sistema e microfono, webcam nell’angolo, disegno sullo schermo, pausa, programmazione, taglio e salvataggio in MP4, WebM e GIF. Senza account, senza filigrana e senza limiti di tempo, le registrazioni restano sul tuo dispositivo.",
+        "pt": "Alternativa gratuita ao OBS, Bandicam e ShareX: grave o ecrã inteiro, uma janela ou uma área com som do sistema e microfone, câmara no canto, desenho no ecrã, pausa, agendamento, corte e gravação em MP4, WebM e GIF. Sem conta, sem marca de água e sem limite de tempo, as gravações ficam no seu dispositivo.",
+        "nl": "Gratis alternatief voor OBS, Bandicam en ShareX: neem het hele scherm, een venster of een gebied op met systeemgeluid en microfoon, webcam in de hoek, tekenen op het scherm, pauze, planning, inkorten en opslaan als MP4, WebM en GIF. Zonder account, watermerk of tijdslimiet, uw opnamen blijven op uw apparaat.",
+        "cs": "Bezplatná náhrada OBS, Bandicam a ShareX: nahrávání celé obrazovky, okna nebo oblasti se zvukem systému a mikrofonem, kamera v rohu, kreslení na obrazovku, pauza, plánování, ořez a uložení do MP4, WebM a GIF. Bez účtu, bez vodoznaku a bez časového limitu, nahrávky zůstávají ve vašem zařízení.",
+        "sk": "Bezplatná náhrada OBS, Bandicam a ShareX: nahrávanie celej obrazovky, okna alebo oblasti so zvukom systému a mikrofónom, kamera v rohu, kreslenie na obrazovku, pauza, plánovanie, orezanie a uloženie do MP4, WebM a GIF. Bez účtu, bez vodoznaku a bez časového limitu, nahrávky zostávajú vo vašom zariadení.",
+        "uk": "Безкоштовна заміна OBS, Bandicam і ShareX: запис усього екрана, вікна або області із системним звуком і мікрофоном, вебкамера в куті, малювання на екрані, пауза, розклад, обрізання та збереження в MP4, WebM і GIF. Без облікового запису, без водяного знака й без обмеження часу, записи залишаються на вашому пристрої.",
+        "ru": "Бесплатная замена OBS, Bandicam и ShareX: запись всего экрана, окна или области с системным звуком и микрофоном, веб-камера в углу, рисование на экране, пауза, расписание, обрезка и сохранение в MP4, WebM и GIF. Без учётной записи, без водяного знака и без ограничения времени, записи остаются на вашем устройстве.",
+        "tr": "OBS, Bandicam ve ShareX’e ücretsiz alternatif: tüm ekranı, bir pencereyi veya alanı sistem sesi ve mikrofonla kaydedin, köşede kamera, ekrana çizim, duraklatma, zamanlama, kırpma ve MP4, WebM ve GIF olarak kaydetme. Hesap, filigran ve süre sınırı yok, kayıtlarınız cihazınızda kalır.",
+        "zh": "OBS、Bandicam 和 ShareX 的免费替代品：录制整个屏幕、窗口或区域，包含系统声音和麦克风，角落显示摄像头，可在屏幕上绘图、暂停、定时录制、剪辑，并保存为 MP4、WebM 和 GIF。无需账户、无水印、无时长限制，录制文件保存在您的设备上。"
+      },
+      "repo": "jkusa87-art/Screen-Recorder-by-Paker",
+      "asset": "Recorder-Windows.exe",
+      "silentArgs": "/S",
+      "uninstallKey": "PakerRecorder",
+      "exe": "Screen Recorder by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/recorder.png",
+      "anim": "https://jkusa87-art.github.io/img/recorder-anim.webp",
+      "page": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker",
+      "category": "multimedia",
+      "android": {
+        "package": "io.github.jkusa87art.recorder",
+        "asset": "Recorder-Android.apk"
+      },
+      "about": {
+        "pl": "Wybierz, co nagrać: cały ekran, okno, zaznaczony obszar, samą kamerkę albo sam dźwięk. Włącz dźwięk systemu i mikrofon (z regulacją głośności i miernikiem), dodaj kamerkę w rogu i kliknij Nagrywaj. W trakcie nagrywania zostaje mały pasek sterowania, którego nie widać na nagraniu: pauza, stop, wyciszenie mikrofonu, zrzut ekranu i rysowanie po ekranie (pióro, zakreślacz, strzałka, ramka). Skróty Ctrl+Alt+R, Ctrl+Alt+P, Ctrl+Alt+S działają zawsze. Rozdzielczość do 4K, do 60 kl./s, MP4 albo WebM, odliczanie, automatyczne zatrzymanie i nagrywanie z harmonogramu. Gotowe nagrania przytniesz, zapiszesz jako GIF i otworzysz z listy ostatnich nagrań. Na Androidzie nagrasz ekran telefonu z dźwiękiem z telefonu i mikrofonem.",
+        "en": "Choose what to record: the whole screen, a window, an area, webcam only or audio only. Turn on system sound and the microphone (with volume and meters), add a webcam in the corner and click Record. While recording, a small control bar that is not visible in the recording gives you pause, stop, mic mute, screenshot and drawing on screen (pen, highlighter, arrow, box). Ctrl+Alt+R, Ctrl+Alt+P and Ctrl+Alt+S always work. Up to 4K and 60 fps, MP4 or WebM, countdown, auto-stop and scheduled recording. Trim recordings, save them as GIF and open them from the recent list. On Android, record the phone screen with phone sound and the microphone.",
+        "de": "Kostenlose Alternative zu OBS, Bandicam und ShareX: ganzen Bildschirm, Fenster oder Bereich mit Systemton und Mikrofon aufnehmen, Webcam in der Ecke, auf dem Bildschirm zeichnen, Pause, Zeitplan, Kürzen und Speichern als MP4, WebM und GIF. Ohne Konto, ohne Wasserzeichen, ohne Zeitlimit, Aufnahmen bleiben auf Ihrem Gerät.",
+        "fr": "Une alternative gratuite à OBS, Bandicam et ShareX : enregistrez tout l’écran, une fenêtre ou une zone avec le son du système et le micro, webcam dans un coin, dessin sur l’écran, pause, programmation, découpe et export en MP4, WebM et GIF. Sans compte, sans filigrane, sans limite de durée, vos enregistrements restent sur votre appareil.",
+        "es": "Alternativa gratuita a OBS, Bandicam y ShareX: graba toda la pantalla, una ventana o un área con sonido del sistema y micrófono, cámara en la esquina, dibujo en pantalla, pausa, programación, recorte y guardado en MP4, WebM y GIF. Sin cuenta, sin marca de agua y sin límite de tiempo; tus grabaciones se quedan en tu dispositivo.",
+        "it": "Alternativa gratuita a OBS, Bandicam e ShareX: registra lo schermo intero, una finestra o un’area con audio di sistema e microfono, webcam nell’angolo, disegno sullo schermo, pausa, programmazione, taglio e salvataggio in MP4, WebM e GIF. Senza account, senza filigrana e senza limiti di tempo, le registrazioni restano sul tuo dispositivo.",
+        "pt": "Alternativa gratuita ao OBS, Bandicam e ShareX: grave o ecrã inteiro, uma janela ou uma área com som do sistema e microfone, câmara no canto, desenho no ecrã, pausa, agendamento, corte e gravação em MP4, WebM e GIF. Sem conta, sem marca de água e sem limite de tempo, as gravações ficam no seu dispositivo.",
+        "nl": "Gratis alternatief voor OBS, Bandicam en ShareX: neem het hele scherm, een venster of een gebied op met systeemgeluid en microfoon, webcam in de hoek, tekenen op het scherm, pauze, planning, inkorten en opslaan als MP4, WebM en GIF. Zonder account, watermerk of tijdslimiet, uw opnamen blijven op uw apparaat.",
+        "cs": "Bezplatná náhrada OBS, Bandicam a ShareX: nahrávání celé obrazovky, okna nebo oblasti se zvukem systému a mikrofonem, kamera v rohu, kreslení na obrazovku, pauza, plánování, ořez a uložení do MP4, WebM a GIF. Bez účtu, bez vodoznaku a bez časového limitu, nahrávky zůstávají ve vašem zařízení.",
+        "sk": "Bezplatná náhrada OBS, Bandicam a ShareX: nahrávanie celej obrazovky, okna alebo oblasti so zvukom systému a mikrofónom, kamera v rohu, kreslenie na obrazovku, pauza, plánovanie, orezanie a uloženie do MP4, WebM a GIF. Bez účtu, bez vodoznaku a bez časového limitu, nahrávky zostávajú vo vašom zariadení.",
+        "uk": "Безкоштовна заміна OBS, Bandicam і ShareX: запис усього екрана, вікна або області із системним звуком і мікрофоном, вебкамера в куті, малювання на екрані, пауза, розклад, обрізання та збереження в MP4, WebM і GIF. Без облікового запису, без водяного знака й без обмеження часу, записи залишаються на вашому пристрої.",
+        "ru": "Бесплатная замена OBS, Bandicam и ShareX: запись всего экрана, окна или области с системным звуком и микрофоном, веб-камера в углу, рисование на экране, пауза, расписание, обрезка и сохранение в MP4, WebM и GIF. Без учётной записи, без водяного знака и без ограничения времени, записи остаются на вашем устройстве.",
+        "tr": "OBS, Bandicam ve ShareX’e ücretsiz alternatif: tüm ekranı, bir pencereyi veya alanı sistem sesi ve mikrofonla kaydedin, köşede kamera, ekrana çizim, duraklatma, zamanlama, kırpma ve MP4, WebM ve GIF olarak kaydetme. Hesap, filigran ve süre sınırı yok, kayıtlarınız cihazınızda kalır.",
+        "zh": "OBS、Bandicam 和 ShareX 的免费替代品：录制整个屏幕、窗口或区域，包含系统声音和麦克风，角落显示摄像头，可在屏幕上绘图、暂停、定时录制、剪辑，并保存为 MP4、WebM 和 GIF。无需账户、无水印、无时长限制，录制文件保存在您的设备上。"
+      },
+      "platforms": {
+        "pl": "Windows · macOS · Android · Linux",
+        "en": "Windows · macOS · Android · Linux",
+        "de": "Windows · macOS · Android · Linux",
+        "fr": "Windows · macOS · Android · Linux",
+        "es": "Windows · macOS · Android · Linux",
+        "it": "Windows · macOS · Android · Linux",
+        "pt": "Windows · macOS · Android · Linux",
+        "nl": "Windows · macOS · Android · Linux",
+        "cs": "Windows · macOS · Android · Linux",
+        "sk": "Windows · macOS · Android · Linux",
+        "uk": "Windows · macOS · Android · Linux",
+        "ru": "Windows · macOS · Android · Linux",
+        "tr": "Windows · macOS · Android · Linux",
+        "zh": "Windows · macOS · Android · Linux"
+      },
+      "downloads": {
+        "linux": "Recorder-Linux.AppImage",
+        "mac-arm": "Recorder-macOS-AppleSilicon.dmg",
+        "mac-x86": "Recorder-macOS-Intel.dmg"
+      },
+      "privacy": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/blob/main/PRIVACY.md",
+      "section": "multimedia"
     },
     {
       "id": "pasjans",
@@ -1743,7 +2738,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/pasjans-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/pasjans-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "pajak",
@@ -1817,7 +2813,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/pajak-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/pajak-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "freecell",
@@ -1891,7 +2888,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/freecell-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/freecell-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "kierki",
@@ -1965,7 +2963,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/kierki-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/kierki-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "piramida",
@@ -2039,7 +3038,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/piramida-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/piramida-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "tripeaks",
@@ -2113,7 +3113,8 @@
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/tripeaks-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/tripeaks-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "oko",
@@ -2186,7 +3187,8 @@
         "ru": "Карточные игры",
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "wojna",
@@ -2259,7 +3261,8 @@
         "ru": "Карточные игры",
         "tr": "Kart oyunları",
         "zh": "纸牌游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "kolko",
@@ -2332,7 +3335,8 @@
         "ru": "Настольные игры",
         "tr": "Masa oyunları",
         "zh": "棋类游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "czworki",
@@ -2405,7 +3409,8 @@
         "ru": "Настольные игры",
         "tr": "Masa oyunları",
         "zh": "棋类游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "statki",
@@ -2478,7 +3483,8 @@
         "ru": "Настольные игры",
         "tr": "Masa oyunları",
         "zh": "棋类游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "warcaby",
@@ -2551,7 +3557,8 @@
         "ru": "Настольные игры",
         "tr": "Masa oyunları",
         "zh": "棋类游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "szachy",
@@ -2624,7 +3631,8 @@
         "ru": "Настольные игры",
         "tr": "Masa oyunları",
         "zh": "棋类游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "saper",
@@ -2698,7 +3706,8 @@
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/saper-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/saper-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "sudoku",
@@ -2772,7 +3781,8 @@
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/sudoku-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/sudoku-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "mahjong",
@@ -2846,7 +3856,8 @@
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
       },
-      "anim": "https://jkusa87-art.github.io/gry/img/mahjong-anim.webp"
+      "anim": "https://jkusa87-art.github.io/gry/img/mahjong-anim.webp",
+      "section": "rozrywka"
     },
     {
       "id": "2048",
@@ -2919,7 +3930,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "hanoi",
@@ -2992,7 +4004,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "lights",
@@ -3065,7 +4078,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "nonogram",
@@ -3138,7 +4152,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "kakuro",
@@ -3211,7 +4226,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "memory",
@@ -3284,7 +4300,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "flow",
@@ -3357,7 +4374,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "mastermind",
@@ -3430,7 +4448,8 @@
         "ru": "Логические игры",
         "tr": "Mantık ve bulmaca",
         "zh": "益智解谜"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "wisielec",
@@ -3503,7 +4522,8 @@
         "ru": "Игры со словами",
         "tr": "Kelime oyunları",
         "zh": "文字游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "wordle",
@@ -3576,7 +4596,8 @@
         "ru": "Игры со словами",
         "tr": "Kelime oyunları",
         "zh": "文字游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "krzyzowka",
@@ -3649,7 +4670,8 @@
         "ru": "Игры со словами",
         "tr": "Kelime oyunları",
         "zh": "文字游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "wyszukiwanie",
@@ -3722,7 +4744,8 @@
         "ru": "Игры со словами",
         "tr": "Kelime oyunları",
         "zh": "文字游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "waz",
@@ -3795,7 +4818,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "tetris",
@@ -3868,7 +4892,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "breakout",
@@ -3941,7 +4966,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "pong",
@@ -4014,7 +5040,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "invaders",
@@ -4087,7 +5114,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "flappy",
@@ -4160,7 +5188,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "doodle",
@@ -4233,7 +5262,8 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
     },
     {
       "id": "tanki",
@@ -4306,7 +5336,777 @@
         "ru": "Аркады",
         "tr": "Arcade",
         "zh": "街机游戏"
-      }
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "labirynt",
+      "name": "Labirynt 3D",
+      "nameEn": "Maze 3D",
+      "names": {
+        "pl": "Labirynt 3D",
+        "en": "Maze 3D",
+        "de": "Labyrinth 3D",
+        "fr": "Labyrinthe 3D",
+        "es": "Laberinto 3D",
+        "it": "Labirinto 3D",
+        "pt": "Labirinto 3D",
+        "nl": "Doolhof 3D",
+        "cs": "Labyrint 3D",
+        "sk": "Labyrint 3D",
+        "uk": "Лабіринт 3D",
+        "ru": "Лабиринт 3D",
+        "tr": "Labirent 3D",
+        "zh": "3D 迷宫"
+      },
+      "tagline": {
+        "pl": "strzelanka z robotami w 3D",
+        "en": "3D shooter against robots",
+        "de": "3D-Shooter gegen Roboter",
+        "fr": "jeu de tir 3D contre des robots",
+        "es": "shooter 3D contra robots",
+        "it": "sparatutto 3D contro i robot",
+        "pt": "jogo de tiro 3D contra robôs",
+        "nl": "3D-shooter tegen robots",
+        "cs": "3D střílečka proti robotům",
+        "sk": "3D strieľačka proti robotom",
+        "uk": "3D-шутер проти роботів",
+        "ru": "3D-шутер против роботов",
+        "tr": "robotlara karşı 3D nişancı",
+        "zh": "对抗机器人的 3D 射击"
+      },
+      "description": {
+        "pl": "Zbuntowane roboty opanowały magazyn. Znajdź kartę dostępu i ucieknij drzwiami wyjścia. Każdy poziom jest inny.",
+        "en": "Rogue robots have taken over the warehouse. Find the access card and escape through the exit door. Every level is different.",
+        "de": "Abtrünnige Roboter haben das Lager übernommen. Finde die Zugangskarte und entkomme durch die Ausgangstür. Jede Stufe ist anders.",
+        "fr": "Des robots rebelles ont pris l’entrepôt. Trouvez la carte d’accès et fuyez par la porte de sortie. Chaque niveau est différent.",
+        "es": "Robots rebeldes han tomado el almacén. Encuentra la tarjeta de acceso y escapa por la puerta de salida. Cada nivel es distinto.",
+        "it": "Robot ribelli hanno occupato il magazzino. Trova la tessera d’accesso e fuggi dalla porta d’uscita. Ogni livello è diverso.",
+        "pt": "Robôs rebeldes tomaram o armazém. Encontre o cartão de acesso e fuja pela porta de saída. Cada nível é diferente.",
+        "nl": "Opstandige robots hebben het magazijn ingenomen. Vind de toegangskaart en ontsnap door de uitgang. Elk niveau is anders.",
+        "cs": "Vzbouření roboti ovládli sklad. Najděte přístupovou kartu a utečte výstupními dveřmi. Každá úroveň je jiná.",
+        "sk": "Vzbúrení roboti ovládli sklad. Nájdite prístupovú kartu a utečte výstupnými dverami. Každá úroveň je iná.",
+        "uk": "Бунтівні роботи захопили склад. Знайдіть картку доступу й утечіть через двері виходу. Кожен рівень інший.",
+        "ru": "Взбунтовавшиеся роботы захватили склад. Найдите карту доступа и сбегите через дверь выхода. Каждый уровень другой.",
+        "tr": "Asi robotlar depoyu ele geçirdi. Erişim kartını bulun ve çıkış kapısından kaçın. Her seviye farklıdır.",
+        "zh": "叛变的机器人占领了仓库。找到门禁卡,从出口逃离。每一关都不一样。"
+      },
+      "game": "labirynt",
+      "web": "https://jkusa87-art.github.io/gry/#labirynt",
+      "icon": "https://jkusa87-art.github.io/gry/img/labirynt.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "przygoda",
+      "name": "Przygoda czarownicy",
+      "nameEn": "Witch Adventure",
+      "names": {
+        "pl": "Przygoda czarownicy",
+        "en": "Witch Adventure",
+        "de": "Hexen-Abenteuer",
+        "fr": "L’aventure de la sorcière",
+        "es": "Aventura de la bruja",
+        "it": "L’avventura della strega",
+        "pt": "Aventura da bruxa",
+        "nl": "Heksenavontuur",
+        "cs": "Čarodějnické dobrodružství",
+        "sk": "Čarodejnícke dobrodružstvo",
+        "uk": "Пригоди відьми",
+        "ru": "Приключения ведьмы",
+        "tr": "Cadı Macerası",
+        "zh": "女巫大冒险"
+      },
+      "tagline": {
+        "pl": "platformówka: skacz i zbieraj",
+        "en": "platformer: jump and collect",
+        "de": "Jump’n’Run: springen und sammeln",
+        "fr": "jeu de plateforme : sautez et ramassez",
+        "es": "plataformas: salta y recoge",
+        "it": "platform: salta e raccogli",
+        "pt": "plataforma: pule e colete",
+        "nl": "platformspel: springen en verzamelen",
+        "cs": "plošinovka: skákej a sbírej",
+        "sk": "plošinovka: skáč a zbieraj",
+        "uk": "платформер: стрибай і збирай",
+        "ru": "платформер: прыгай и собирай",
+        "tr": "platform oyunu: zıpla ve topla",
+        "zh": "平台跳跃:跳跃与收集"
+      },
+      "description": {
+        "pl": "Przeprowadź czarownicę Paker do portalu na końcu poziomu. Skacz na roboty, zbieraj monety i ulepszenia z bloków.",
+        "en": "Guide the Paker witch to the portal at the end of each level. Jump on robots, collect coins and power-ups from blocks.",
+        "de": "Führe die Paker-Hexe zum Portal am Ende jeder Stufe. Springe auf Roboter, sammle Münzen und Extras aus Blöcken.",
+        "fr": "Guidez la sorcière Paker jusqu’au portail au bout de chaque niveau. Sautez sur les robots, ramassez pièces et bonus.",
+        "es": "Lleva a la bruja Paker hasta el portal al final de cada nivel. Salta sobre robots y recoge monedas y mejoras.",
+        "it": "Porta la strega Paker al portale alla fine di ogni livello. Salta sui robot, raccogli monete e potenziamenti.",
+        "pt": "Leve a bruxa Paker até o portal no fim de cada nível. Pule nos robôs e colete moedas e melhorias.",
+        "nl": "Breng de Paker-heks naar het portaal aan het eind van elk niveau. Spring op robots, verzamel munten en power-ups.",
+        "cs": "Doveďte čarodějnici Paker k portálu na konci úrovně. Skákejte na roboty, sbírejte mince a vylepšení z bloků.",
+        "sk": "Doveďte čarodejnicu Paker k portálu na konci úrovne. Skáčte na robotov, zbierajte mince a vylepšenia z blokov.",
+        "uk": "Доведіть відьму Пакер до порталу в кінці рівня. Стрибайте на роботів, збирайте монети й підсилення.",
+        "ru": "Доведите ведьму Пакер до портала в конце уровня. Прыгайте на роботов, собирайте монеты и усиления.",
+        "tr": "Paker cadısını her seviyenin sonundaki portala götürün. Robotların üstüne zıplayın, para ve güçlendirme toplayın.",
+        "zh": "带领 Paker 女巫抵达每关终点的传送门。踩扁机器人,收集金币和道具。"
+      },
+      "game": "przygoda",
+      "web": "https://jkusa87-art.github.io/gry/#przygoda",
+      "icon": "https://jkusa87-art.github.io/gry/img/przygoda.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "galaktyka",
+      "name": "Galaktyka",
+      "nameEn": "Galaxy",
+      "names": {
+        "pl": "Galaktyka",
+        "en": "Galaxy",
+        "de": "Galaxie",
+        "fr": "Galaxie",
+        "es": "Galaxia",
+        "it": "Galassia",
+        "pt": "Galáxia",
+        "nl": "Melkweg",
+        "cs": "Galaxie",
+        "sk": "Galaxia",
+        "uk": "Галактика",
+        "ru": "Галактика",
+        "tr": "Galaksi",
+        "zh": "银河战机"
+      },
+      "tagline": {
+        "pl": "fale obcych i nurkowania",
+        "en": "alien waves and dives",
+        "de": "Alien-Wellen und Sturzflüge",
+        "fr": "vagues d’aliens en piqué",
+        "es": "oleadas de alienígenas en picado",
+        "it": "ondate di alieni in picchiata",
+        "pt": "ondas de alienígenas em mergulho",
+        "nl": "golven duikende aliens",
+        "cs": "vlny útočících vetřelců",
+        "sk": "vlny útočiacich votrelcov",
+        "uk": "хвилі прибульців, що пікірують",
+        "ru": "волны пикирующих пришельцев",
+        "tr": "dalış yapan uzaylı dalgaları",
+        "zh": "外星人编队俯冲"
+      },
+      "description": {
+        "pl": "Obcy wlatują falami, ustawiają się w formację i nurkują na twój statek. Zestrzel wszystkich i przejdź do kolejnego etapu.",
+        "en": "Aliens fly in waves, line up in formation and dive at your ship. Shoot them all to reach the next stage.",
+        "de": "Aliens fliegen in Wellen ein, bilden eine Formation und stürzen sich auf dein Schiff. Schieß alle ab, um die nächste Stufe zu erreichen.",
+        "fr": "Les aliens arrivent par vagues, se mettent en formation et plongent sur votre vaisseau. Abattez-les tous pour passer à l’étape suivante.",
+        "es": "Los alienígenas llegan en oleadas, forman filas y se lanzan contra tu nave. Derríbalos a todos para pasar a la siguiente fase.",
+        "it": "Gli alieni arrivano a ondate, si mettono in formazione e piombano sulla tua nave. Abbattili tutti per passare alla fase successiva.",
+        "pt": "Os alienígenas chegam em ondas, formam fileiras e mergulham na sua nave. Derrube todos para avançar de fase.",
+        "nl": "Aliens komen in golven, vormen een formatie en duiken op je schip. Schiet ze allemaal neer om naar de volgende ronde te gaan.",
+        "cs": "Vetřelci přilétají ve vlnách, řadí se do formace a útočí na vaši loď. Sestřelte všechny a postupte do další etapy.",
+        "sk": "Votrelci prilietajú vo vlnách, radia sa do formácie a útočia na vašu loď. Zostreľte všetkých a postúpte do ďalšej etapy.",
+        "uk": "Прибульці налітають хвилями, шикуються й пікірують на ваш корабель. Збийте всіх, щоб перейти до наступного етапу.",
+        "ru": "Пришельцы налетают волнами, выстраиваются и пикируют на ваш корабль. Собейте всех, чтобы перейти на следующий этап.",
+        "tr": "Uzaylılar dalgalar hâlinde gelir, dizilir ve geminize dalış yapar. Sonraki aşamaya geçmek için hepsini vurun.",
+        "zh": "外星人成波来袭,排成编队并俯冲攻击你的战机。全部击落即可进入下一关。"
+      },
+      "game": "galaktyka",
+      "web": "https://jkusa87-art.github.io/gry/#galaktyka",
+      "icon": "https://jkusa87-art.github.io/gry/img/galaktyka.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "wyscig",
+      "name": "Wyścig",
+      "nameEn": "Race",
+      "names": {
+        "pl": "Wyścig",
+        "en": "Race",
+        "de": "Rennen",
+        "fr": "Course",
+        "es": "Carrera",
+        "it": "Corsa",
+        "pt": "Corrida",
+        "nl": "Race",
+        "cs": "Závod",
+        "sk": "Pretek",
+        "uk": "Перегони",
+        "ru": "Гонка",
+        "tr": "Yarış",
+        "zh": "极速赛车"
+      },
+      "tagline": {
+        "pl": "jazda z czasem w 3D",
+        "en": "3D race against the clock",
+        "de": "3D-Rennen gegen die Zeit",
+        "fr": "course 3D contre la montre",
+        "es": "carrera 3D contrarreloj",
+        "it": "corsa 3D contro il tempo",
+        "pt": "corrida 3D contra o relógio",
+        "nl": "3D-race tegen de klok",
+        "cs": "3D závod s časem",
+        "sk": "3D pretek s časom",
+        "uk": "3D-перегони на час",
+        "ru": "3D-гонка на время",
+        "tr": "zamana karşı 3D yarış",
+        "zh": "3D 计时赛车"
+      },
+      "description": {
+        "pl": "Pędź przez pustynię, miasto nocą, las i śnieg. Omijaj auta i zdążaj do bram z punktami kontrolnymi, zanim skończy się czas.",
+        "en": "Speed through desert, night city, forest and snow. Dodge cars and reach the checkpoint gates before time runs out.",
+        "de": "Rase durch Wüste, nächtliche Stadt, Wald und Schnee. Weiche Autos aus und erreiche die Kontrolltore, bevor die Zeit abläuft.",
+        "fr": "Foncez à travers désert, ville de nuit, forêt et neige. Évitez les voitures et atteignez les portes de contrôle avant la fin du temps.",
+        "es": "Corre por el desierto, la ciudad de noche, el bosque y la nieve. Esquiva coches y llega a los puntos de control antes de que acabe el tiempo.",
+        "it": "Sfreccia tra deserto, città notturna, bosco e neve. Evita le auto e raggiungi i checkpoint prima che scada il tempo.",
+        "pt": "Acelere pelo deserto, cidade à noite, floresta e neve. Desvie dos carros e chegue aos postos de controle antes que o tempo acabe.",
+        "nl": "Race door woestijn, nachtelijke stad, bos en sneeuw. Ontwijk auto’s en haal de controlepoorten voordat de tijd op is.",
+        "cs": "Řiťte se pouští, nočním městem, lesem i sněhem. Vyhýbejte se autům a dojeďte ke kontrolním branám, než vyprší čas.",
+        "sk": "Uháňajte púšťou, nočným mestom, lesom aj snehom. Vyhýbajte sa autám a dojdite ku kontrolným bránam, kým vyprší čas.",
+        "uk": "Мчіть пустелею, нічним містом, лісом і снігом. Оминайте авто й встигайте до контрольних воріт, поки не скінчився час.",
+        "ru": "Мчитесь через пустыню, ночной город, лес и снег. Объезжайте машины и успевайте к контрольным воротам, пока не вышло время.",
+        "tr": "Çölde, gece şehirde, ormanda ve karda hız yapın. Arabalardan kaçının ve süre bitmeden kontrol kapılarına ulaşın.",
+        "zh": "驰骋沙漠、夜城、森林与雪地。避开车辆,在时间耗尽前抵达检查点。"
+      },
+      "game": "wyscig",
+      "web": "https://jkusa87-art.github.io/gry/#wyscig",
+      "icon": "https://jkusa87-art.github.io/gry/img/wyscig.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "komando",
+      "name": "Komando",
+      "nameEn": "Commando",
+      "names": {
+        "pl": "Komando",
+        "en": "Commando",
+        "de": "Kommando",
+        "fr": "Commando",
+        "es": "Comando",
+        "it": "Commando",
+        "pt": "Comando",
+        "nl": "Commando",
+        "cs": "Komando",
+        "sk": "Komando",
+        "uk": "Командо",
+        "ru": "Коммандос",
+        "tr": "Komando",
+        "zh": "突击队"
+      },
+      "tagline": {
+        "pl": "strzelaj w biegu, pokonaj bossa",
+        "en": "run, gun and beat the boss",
+        "de": "laufen, schießen, Boss besiegen",
+        "fr": "courez, tirez, battez le boss",
+        "es": "corre, dispara y vence al jefe",
+        "it": "corri, spara e batti il boss",
+        "pt": "corra, atire e vença o chefe",
+        "nl": "rennen, schieten, de baas verslaan",
+        "cs": "běž, střílej a poraz bosse",
+        "sk": "bež, strieľaj a poraz bossa",
+        "uk": "біжи, стріляй, здолай боса",
+        "ru": "беги, стреляй, победи босса",
+        "tr": "koş, ateş et, boss’u yen",
+        "zh": "边跑边射,击败首领"
+      },
+      "description": {
+        "pl": "Przebij się przez bazę zbuntowanych robotów. Strzelaj w 8 kierunkach, zdobywaj bronie z kapsuł i zniszcz rdzeń bossa.",
+        "en": "Fight through the rogue robot base. Fire in 8 directions, grab weapons from capsules and destroy the boss’s core.",
+        "de": "Kämpfe dich durch die Basis abtrünniger Roboter. Schieß in 8 Richtungen, hol dir Waffen aus Kapseln und zerstöre den Boss-Kern.",
+        "fr": "Traversez la base des robots rebelles. Tirez dans 8 directions, récupérez des armes et détruisez le noyau du boss.",
+        "es": "Atraviesa la base de los robots rebeldes. Dispara en 8 direcciones, consigue armas de cápsulas y destruye el núcleo del jefe.",
+        "it": "Attraversa la base dei robot ribelli. Spara in 8 direzioni, prendi armi dalle capsule e distruggi il nucleo del boss.",
+        "pt": "Atravesse a base dos robôs rebeldes. Atire em 8 direções, pegue armas das cápsulas e destrua o núcleo do chefe.",
+        "nl": "Vecht je door de basis van opstandige robots. Schiet in 8 richtingen, pak wapens uit capsules en vernietig de kern van de baas.",
+        "cs": "Probijte se základnou vzbouřených robotů. Střílejte do 8 směrů, berte zbraně z kapslí a zničte jádro bosse.",
+        "sk": "Prebite sa základňou vzbúrených robotov. Strieľajte do 8 smerov, berte zbrane z kapsúl a zničte jadro bossa.",
+        "uk": "Прорвіться крізь базу бунтівних роботів. Стріляйте у 8 напрямках, беріть зброю з капсул і знищте ядро боса.",
+        "ru": "Прорвитесь через базу взбунтовавшихся роботов. Стреляйте в 8 направлениях, берите оружие из капсул и уничтожьте ядро босса.",
+        "tr": "Asi robotların üssünü yarıp geçin. 8 yöne ateş edin, kapsüllerden silah alın ve boss’un çekirdeğini yok edin.",
+        "zh": "杀穿叛变机器人基地。八方向射击,从胶囊中获取武器,摧毁首领核心。"
+      },
+      "game": "komando",
+      "web": "https://jkusa87-art.github.io/gry/#komando",
+      "icon": "https://jkusa87-art.github.io/gry/img/komando.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "lochy",
+      "name": "Lochy",
+      "nameEn": "Dungeon",
+      "names": {
+        "pl": "Lochy",
+        "en": "Dungeon",
+        "de": "Verlies",
+        "fr": "Donjon",
+        "es": "Mazmorra",
+        "it": "Segrete",
+        "pt": "Masmorra",
+        "nl": "Kerker",
+        "cs": "Kobky",
+        "sk": "Kobky",
+        "uk": "Підземелля",
+        "ru": "Подземелье",
+        "tr": "Zindan",
+        "zh": "地下城"
+      },
+      "tagline": {
+        "pl": "przygoda z miotłą i kluczami",
+        "en": "broom, keys and a guardian",
+        "de": "Besen, Schlüssel und ein Wächter",
+        "fr": "balai, clés et un gardien",
+        "es": "escoba, llaves y un guardián",
+        "it": "scopa, chiavi e un guardiano",
+        "pt": "vassoura, chaves e um guardião",
+        "nl": "bezem, sleutels en een bewaker",
+        "cs": "koště, klíče a strážce",
+        "sk": "metla, kľúče a strážca",
+        "uk": "мітла, ключі й вартовий",
+        "ru": "метла, ключи и страж",
+        "tr": "süpürge, anahtarlar ve bir muhafız",
+        "zh": "扫帚、钥匙与守卫"
+      },
+      "description": {
+        "pl": "Czarownica Paker schodzi do lochów. Oczyść pokoje z potworów, znajdź klucz w skrzyni i pokonaj strażnika na każdym poziomie.",
+        "en": "The Paker witch descends into the dungeon. Clear rooms of monsters, find the key in a chest and defeat the guardian on every level.",
+        "de": "Die Paker-Hexe steigt ins Verlies hinab. Säubere Räume von Monstern, finde den Schlüssel in einer Truhe und besiege den Wächter.",
+        "fr": "La sorcière Paker descend dans le donjon. Videz les salles de leurs monstres, trouvez la clé dans un coffre et battez le gardien.",
+        "es": "La bruja Paker baja a la mazmorra. Limpia las salas de monstruos, encuentra la llave en un cofre y vence al guardián.",
+        "it": "La strega Paker scende nelle segrete. Libera le stanze dai mostri, trova la chiave in uno scrigno e sconfiggi il guardiano.",
+        "pt": "A bruxa Paker desce à masmorra. Limpe as salas de monstros, ache a chave num baú e derrote o guardião.",
+        "nl": "De Paker-heks daalt af in de kerker. Ruim kamers vol monsters op, vind de sleutel in een kist en versla de bewaker.",
+        "cs": "Čarodějnice Paker sestupuje do kobek. Vyčistěte místnosti od příšer, najděte klíč v truhle a porazte strážce.",
+        "sk": "Čarodejnica Paker zostupuje do kobiek. Vyčistite miestnosti od príšer, nájdite kľúč v truhlici a porazte strážcu.",
+        "uk": "Відьма Пакер спускається в підземелля. Очищайте кімнати від монстрів, знайдіть ключ у скрині й здолайте вартового.",
+        "ru": "Ведьма Пакер спускается в подземелье. Очищайте комнаты от монстров, найдите ключ в сундуке и победите стража.",
+        "tr": "Paker cadısı zindana iniyor. Odaları canavarlardan temizleyin, sandıkta anahtarı bulun ve muhafızı yenin.",
+        "zh": "Paker 女巫深入地下城。清除房间里的怪物,在宝箱中找到钥匙,击败每层的守卫。"
+      },
+      "game": "lochy",
+      "web": "https://jkusa87-art.github.io/gry/#lochy",
+      "icon": "https://jkusa87-art.github.io/gry/img/lochy.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "bomby",
+      "name": "Bomby",
+      "nameEn": "Bombs",
+      "names": {
+        "pl": "Bomby",
+        "en": "Bombs",
+        "de": "Bomben",
+        "fr": "Bombes",
+        "es": "Bombas",
+        "it": "Bombe",
+        "pt": "Bombas",
+        "nl": "Bommen",
+        "cs": "Bomby",
+        "sk": "Bomby",
+        "uk": "Бомби",
+        "ru": "Бомбы",
+        "tr": "Bombalar",
+        "zh": "炸弹人"
+      },
+      "tagline": {
+        "pl": "wysadzaj skrzynie i wrogów",
+        "en": "blast crates and enemies",
+        "de": "sprenge Kisten und Gegner",
+        "fr": "fais exploser caisses et ennemis",
+        "es": "vuela cajas y enemigos",
+        "it": "fai saltare casse e nemici",
+        "pt": "exploda caixas e inimigos",
+        "nl": "blaas kisten en vijanden op",
+        "cs": "vyhazuj bedny a nepřátele do vzduchu",
+        "sk": "vyhadzuj debny a nepriateľov do vzduchu",
+        "uk": "підривай ящики та ворогів",
+        "ru": "взрывай ящики и врагов",
+        "tr": "sandıkları ve düşmanları havaya uçur",
+        "zh": "炸毁箱子和敌人"
+      },
+      "description": {
+        "pl": "Czarownica Paker rozsadza skrzynie. Podkładaj bomby, pokonuj wrogów, odkryj ukryte wyjście i zbieraj ulepszenia: dodatkowe bomby, większy zasięg i szybkość.",
+        "en": "The Paker witch blows up crates. Drop bombs, defeat enemies, uncover the hidden exit and collect upgrades: extra bombs, bigger blasts and speed.",
+        "de": "Die Paker-Hexe sprengt Kisten. Lege Bomben, besiege Gegner, finde den versteckten Ausgang und sammle Upgrades: mehr Bomben, größere Reichweite und Tempo.",
+        "fr": "La sorcière Paker fait exploser des caisses. Posez des bombes, battez les ennemis, trouvez la sortie cachée et ramassez des bonus : bombes, portée et vitesse.",
+        "es": "La bruja Paker vuela cajas. Coloca bombas, derrota enemigos, descubre la salida oculta y recoge mejoras: más bombas, mayor alcance y velocidad.",
+        "it": "La strega Paker fa saltare le casse. Piazza bombe, sconfiggi i nemici, scopri l’uscita nascosta e raccogli potenziamenti: più bombe, raggio e velocità.",
+        "pt": "A bruxa Paker explode caixas. Coloque bombas, derrote inimigos, descubra a saída escondida e colete melhorias: mais bombas, alcance e velocidade.",
+        "nl": "De Paker-heks blaast kisten op. Leg bommen, versla vijanden, ontdek de verborgen uitgang en verzamel upgrades: extra bommen, groter bereik en snelheid.",
+        "cs": "Čarodějnice Paker vyhazuje bedny do vzduchu. Pokládejte bomby, porazte nepřátele, objevte skrytý východ a sbírejte vylepšení: více bomb, větší dosah a rychlost.",
+        "sk": "Čarodejnica Paker vyhadzuje debny do vzduchu. Pokladajte bomby, poraďte nepriateľov, objavte skrytý východ a zbierajte vylepšenia: viac bômb, väčší dosah a rýchlosť.",
+        "uk": "Відьма Пакер підриває ящики. Закладайте бомби, перемагайте ворогів, знайдіть приховані двері й збирайте покращення: більше бомб, радіус і швидкість.",
+        "ru": "Ведьма Пакер взрывает ящики. Закладывайте бомбы, побеждайте врагов, найдите скрытый выход и собирайте улучшения: больше бомб, радиус и скорость.",
+        "tr": "Paker cadısı sandıkları havaya uçuruyor. Bomba bırakın, düşmanları yenin, gizli çıkışı bulun ve bomba sayısı, menzil ve hız geliştirmelerini toplayın.",
+        "zh": "Paker 女巫炸毁箱子。放置炸弹、击败敌人、找到隐藏的出口,并收集更多炸弹、更大范围和更快速度的升级。"
+      },
+      "game": "bomby",
+      "web": "https://jkusa87-art.github.io/gry/#bomby",
+      "icon": "https://jkusa87-art.github.io/gry/img/bomby.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "wieze",
+      "name": "Wieże",
+      "nameEn": "Towers",
+      "names": {
+        "pl": "Wieże",
+        "en": "Towers",
+        "de": "Türme",
+        "fr": "Tours",
+        "es": "Torres",
+        "it": "Torri",
+        "pt": "Torres",
+        "nl": "Torens",
+        "cs": "Věže",
+        "sk": "Veže",
+        "uk": "Вежі",
+        "ru": "Башни",
+        "tr": "Kuleler",
+        "zh": "塔防"
+      },
+      "tagline": {
+        "pl": "obroń portal przed robotami",
+        "en": "defend the portal from robots",
+        "de": "verteidige das Portal gegen Roboter",
+        "fr": "défends le portail contre les robots",
+        "es": "defiende el portal de los robots",
+        "it": "difendi il portale dai robot",
+        "pt": "defenda o portal dos robôs",
+        "nl": "verdedig het portaal tegen robots",
+        "cs": "braň portál před roboty",
+        "sk": "bráň portál pred robotmi",
+        "uk": "захисти портал від роботів",
+        "ru": "защити портал от роботов",
+        "tr": "portalı robotlardan koru",
+        "zh": "保卫传送门,抵御机器人"
+      },
+      "description": {
+        "pl": "Czarownica Paker broni portalu. Stawiaj magiczne wieże przy ścieżce, ulepszaj je i odeprzyj 15 fal robotów z szefami na czele.",
+        "en": "The Paker witch defends the portal. Build magic towers along the path, upgrade them and hold off 15 waves of robots, bosses included.",
+        "de": "Die Paker-Hexe verteidigt das Portal. Baue Zaubertürme am Weg, rüste sie auf und wehre 15 Roboterwellen samt Bossen ab.",
+        "fr": "La sorcière Paker défend le portail. Bâtissez des tours magiques le long du chemin, améliorez-les et repoussez 15 vagues de robots et leurs boss.",
+        "es": "La bruja Paker defiende el portal. Construye torres mágicas junto al camino, mejóralas y resiste 15 oleadas de robots, con jefes incluidos.",
+        "it": "La strega Paker difende il portale. Costruisci torri magiche lungo il sentiero, potenziale e respingi 15 ondate di robot, boss compresi.",
+        "pt": "A bruxa Paker defende o portal. Construa torres mágicas ao longo do caminho, melhore-as e resista a 15 ondas de robôs, com chefes incluídos.",
+        "nl": "De Paker-heks verdedigt het portaal. Bouw magische torens langs het pad, upgrade ze en sla 15 robotgolven af, inclusief bazen.",
+        "cs": "Čarodějnice Paker brání portál. Stavte kouzelné věže podél cesty, vylepšujte je a odražte 15 vln robotů včetně bossů.",
+        "sk": "Čarodejnica Paker bráni portál. Stavajte čarovné veže pozdĺž cesty, vylepšujte ich a odrazte 15 vĺn robotov vrátane bossov.",
+        "uk": "Відьма Пакер захищає портал. Будуйте чарівні вежі вздовж стежки, покращуйте їх і відіб’йте 15 хвиль роботів разом із босами.",
+        "ru": "Ведьма Пакер защищает портал. Стройте волшебные башни вдоль тропы, улучшайте их и отразите 15 волн роботов, включая боссов.",
+        "tr": "Paker cadısı portalı koruyor. Yol boyunca sihirli kuleler kurun, geliştirin ve patronlar dahil 15 robot dalgasını püskürtün.",
+        "zh": "Paker 女巫守卫传送门。沿路建造魔法塔并升级,抵御 15 波机器人进攻,其中包括首领。"
+      },
+      "game": "wieze",
+      "web": "https://jkusa87-art.github.io/gry/#wieze",
+      "icon": "https://jkusa87-art.github.io/gry/img/wieze.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "miotla",
+      "name": "Lot na miotle",
+      "nameEn": "Broom Flight",
+      "names": {
+        "pl": "Lot na miotle",
+        "en": "Broom Flight",
+        "de": "Besenflug",
+        "fr": "Vol en balai",
+        "es": "Vuelo en escoba",
+        "it": "Volo sulla scopa",
+        "pt": "Voo de vassoura",
+        "nl": "Bezemvlucht",
+        "cs": "Let na koštěti",
+        "sk": "Let na metle",
+        "uk": "Політ на мітлі",
+        "ru": "Полёт на метле",
+        "tr": "Süpürge Uçuşu",
+        "zh": "扫帚飞行"
+      },
+      "tagline": {
+        "pl": "zbieraj gwiazdki, omijaj przeszkody",
+        "en": "collect stars, dodge obstacles",
+        "de": "sammle Sterne und umfliege Hindernisse",
+        "fr": "ramasse des étoiles, évite les obstacles",
+        "es": "recoge estrellas y esquiva obstáculos",
+        "it": "raccogli stelle, schiva gli ostacoli",
+        "pt": "colete estrelas e desvie dos obstáculos",
+        "nl": "verzamel sterren, ontwijk obstakels",
+        "cs": "sbírej hvězdičky, vyhýbej se překážkám",
+        "sk": "zbieraj hviezdičky, vyhýbaj sa prekážkam",
+        "uk": "збирай зірки, оминай перешкоди",
+        "ru": "собирай звёзды, облетай препятствия",
+        "tr": "yıldız topla, engellerden kaç",
+        "zh": "收集星星,躲避障碍"
+      },
+      "description": {
+        "pl": "Czarownica Paker leci na miotle przez nocne niebo. Zbieraj gwiazdki, omijaj wieże, nietoperze i burze, a po zebraniu 12 gwiazdek użyj magicznego pędu.",
+        "en": "The Paker witch flies her broom through the night sky. Collect stars, dodge towers, bats and storms, and unleash a magic rush after 12 stars.",
+        "de": "Die Paker-Hexe fliegt auf ihrem Besen durch den Nachthimmel. Sammle Sterne, umfliege Türme, Fledermäuse und Gewitter und starte nach 12 Sternen den Zauberrausch.",
+        "fr": "La sorcière Paker traverse le ciel nocturne sur son balai. Ramassez des étoiles, évitez tours, chauves-souris et orages, et lancez l’élan magique après 12 étoiles.",
+        "es": "La bruja Paker vuela en su escoba por el cielo nocturno. Recoge estrellas, esquiva torres, murciélagos y tormentas y lanza el impulso mágico tras 12 estrellas.",
+        "it": "La strega Paker vola sulla scopa nel cielo notturno. Raccogli stelle, schiva torri, pipistrelli e temporali e scatena lo slancio magico dopo 12 stelle.",
+        "pt": "A bruxa Paker voa na vassoura pelo céu noturno. Colete estrelas, desvie de torres, morcegos e tempestades e use o impulso mágico após 12 estrelas.",
+        "nl": "De Paker-heks vliegt op haar bezem door de nachtelijke hemel. Verzamel sterren, ontwijk torens, vleermuizen en onweer en gebruik na 12 sterren de magische versnelling.",
+        "cs": "Čarodějnice Paker letí na koštěti nočním nebem. Sbírejte hvězdičky, vyhýbejte se věžím, netopýrům a bouřím a po 12 hvězdičkách použijte kouzelný trysk.",
+        "sk": "Čarodejnica Paker letí na metle nočnou oblohou. Zbierajte hviezdičky, vyhýbajte sa vežiam, netopierom a búrkam a po 12 hviezdičkách použite čarovný zášvih.",
+        "uk": "Відьма Пакер летить на мітлі нічним небом. Збирайте зірки, облітайте вежі, кажанів і грози, а після 12 зірок вмикайте чарівний ривок.",
+        "ru": "Ведьма Пакер летит на метле сквозь ночное небо. Собирайте звёзды, облетайте башни, летучих мышей и грозы, а после 12 звёзд включайте волшебный рывок.",
+        "tr": "Paker cadısı süpürgesiyle gece gökyüzünde uçuyor. Yıldız toplayın, kulelerden, yarasalardan ve fırtınalardan kaçın, 12 yıldızdan sonra sihirli hızı kullanın.",
+        "zh": "Paker 女巫骑着扫帚飞越夜空。收集星星,躲避高塔、蝙蝠和雷暴,集满 12 颗星后可释放魔法冲刺。"
+      },
+      "game": "miotla",
+      "web": "https://jkusa87-art.github.io/gry/#miotla",
+      "icon": "https://jkusa87-art.github.io/gry/img/miotla.png",
+      "category": "rozrywka",
+      "group": {
+        "pl": "Zręcznościowe",
+        "en": "Arcade",
+        "de": "Arcade",
+        "fr": "Arcade",
+        "es": "Arcade",
+        "it": "Arcade",
+        "pt": "Arcade",
+        "nl": "Arcade",
+        "cs": "Akční hry",
+        "sk": "Akčné hry",
+        "uk": "Аркади",
+        "ru": "Аркады",
+        "tr": "Arcade",
+        "zh": "街机游戏"
+      },
+      "section": "rozrywka"
+    },
+    {
+      "id": "imei",
+      "name": "Sprawdź IMEI i numer seryjny by Paker",
+      "nameEn": "IMEI and Serial Number Check by Paker",
+      "names": {
+        "pl": "Sprawdź IMEI i numer seryjny by Paker",
+        "en": "IMEI and Serial Number Check by Paker",
+        "de": "IMEI- und Seriennummern-Prüfung by Paker",
+        "fr": "Vérification IMEI et n° de série by Paker",
+        "es": "Comprobar IMEI y n.º de serie by Paker",
+        "it": "Verifica IMEI e numero di serie by Paker",
+        "pt": "Verificar IMEI e número de série by Paker",
+        "nl": "IMEI- en serienummercontrole by Paker",
+        "cs": "Kontrola IMEI a sériového čísla by Paker",
+        "sk": "Kontrola IMEI a sériového čísla by Paker",
+        "uk": "Перевірка IMEI та серійного номера by Paker",
+        "ru": "Проверка IMEI и серийного номера by Paker",
+        "tr": "IMEI ve Seri No Sorgulama by Paker",
+        "zh": "IMEI 与序列号查询 by Paker"
+      },
+      "tagline": {
+        "pl": "telefon i tablet po IMEI, laptop po numerze seryjnym, sterowniki",
+        "en": "phone and tablet by IMEI, laptop by serial number, drivers",
+        "de": "Handy und Tablet per IMEI, Laptop per Seriennummer, Treiber",
+        "fr": "téléphone et tablette par IMEI, portable par numéro de série, pilotes",
+        "es": "teléfono y tableta por IMEI, portátil por número de serie, controladores",
+        "it": "telefono e tablet da IMEI, portatile da numero di serie, driver",
+        "pt": "telemóvel e tablet pelo IMEI, portátil pelo número de série, controladores",
+        "nl": "telefoon en tablet via IMEI, laptop via serienummer, stuurprogramma's",
+        "cs": "telefon a tablet podle IMEI, notebook podle sériového čísla, ovladače",
+        "sk": "telefón a tablet podľa IMEI, notebook podľa sériového čísla, ovládače",
+        "uk": "телефон і планшет за IMEI, ноутбук за серійним номером, драйвери",
+        "ru": "телефон и планшет по IMEI, ноутбук по серийному номеру, драйверы",
+        "tr": "IMEI ile telefon ve tablet, seri numarası ile dizüstü, sürücüler",
+        "zh": "按 IMEI 查手机和平板,按序列号查笔记本,驱动程序"
+      },
+      "description": {
+        "pl": "Sprawdza telefon po numerze IMEI: model, producent, zdjęcie, parametry, system i rynek, oraz komputer po numerze seryjnym: producent, kraj i data produkcji, odnośniki do gwarancji. Numer sam odczyta ze zdjęcia naklejki.",
+        "en": "Checks a phone by its IMEI – model, maker, picture, specs, system and market – and a computer by its serial number – maker, country and date of production, warranty links. It reads the number from a photo of the sticker.",
+        "de": "Prüft ein Handy per IMEI – Modell, Hersteller, Bild, Daten, System und Markt – und einen Computer per Seriennummer – Hersteller, Land und Datum der Herstellung, Garantie-Links. Liest die Nummer vom Foto des Aufklebers.",
+        "fr": "Vérifie un téléphone par son IMEI – modèle, fabricant, photo, caractéristiques, système et marché – et un ordinateur par son numéro de série – fabricant, pays et date de fabrication, liens de garantie. Lit le numéro sur la photo de l’étiquette.",
+        "es": "Comprueba un teléfono por su IMEI – modelo, fabricante, foto, especificaciones, sistema y mercado – y un ordenador por su número de serie – fabricante, país y fecha de fabricación, enlaces de garantía. Lee el número de la foto de la etiqueta.",
+        "it": "Verifica un telefono dall’IMEI – modello, produttore, foto, caratteristiche, sistema e mercato – e un computer dal numero di serie – produttore, paese e data di produzione, link alla garanzia. Legge il numero dalla foto dell’etichetta.",
+        "pt": "Verifica um telemóvel pelo IMEI – modelo, fabricante, foto, especificações, sistema e mercado – e um computador pelo número de série – fabricante, país e data de fabrico, ligações de garantia. Lê o número a partir da foto da etiqueta.",
+        "nl": "Controleert een telefoon via het IMEI – model, fabrikant, foto, specificaties, systeem en markt – en een computer via het serienummer – fabrikant, land en datum van productie, garantielinks. Leest het nummer van een foto van de sticker.",
+        "cs": "Ověří telefon podle IMEI – model, výrobce, fotka, parametry, systém a trh – a počítač podle sériového čísla – výrobce, země a datum výroby, odkazy na záruku. Číslo přečte z fotky štítku.",
+        "sk": "Overí telefón podľa IMEI – model, výrobca, fotka, parametre, systém a trh – a počítač podľa sériového čísla – výrobca, krajina a dátum výroby, odkazy na záruku. Číslo prečíta z fotky štítku.",
+        "uk": "Перевіряє телефон за IMEI – модель, виробник, фото, характеристики, система й ринок – і комп’ютер за серійним номером – виробник, країна та дата виготовлення, посилання на гарантію. Читає номер із фото наліпки.",
+        "ru": "Проверяет телефон по IMEI – модель, производитель, фото, характеристики, система и рынок – и компьютер по серийному номеру – производитель, страна и дата производства, ссылки на гарантию. Читает номер с фото наклейки.",
+        "tr": "Telefonu IMEI ile – model, üretici, resim, özellikler, sistem ve pazar – bilgisayarı seri numarasıyla – üretici, üretim ülkesi ve tarihi, garanti bağlantıları – sorgular. Numarayı etiket fotoğrafından okur.",
+        "zh": "按 IMEI 查询手机:型号、制造商、图片、参数、系统和市场;按序列号查询电脑:制造商、生产国家和日期、保修链接。可从标签照片中识别号码。"
+      },
+      "about": {
+        "pl": "Sprawdza telefon po numerze IMEI: model, producent, zdjęcie, parametry, system i rynek, oraz komputer po numerze seryjnym: producent, kraj i data produkcji, odnośniki do gwarancji. Numer sam odczyta ze zdjęcia naklejki.",
+        "en": "Checks a phone by its IMEI – model, maker, picture, specs, system and market – and a computer by its serial number – maker, country and date of production, warranty links. It reads the number from a photo of the sticker.",
+        "de": "Prüft ein Handy per IMEI – Modell, Hersteller, Bild, Daten, System und Markt – und einen Computer per Seriennummer – Hersteller, Land und Datum der Herstellung, Garantie-Links. Liest die Nummer vom Foto des Aufklebers.",
+        "fr": "Vérifie un téléphone par son IMEI – modèle, fabricant, photo, caractéristiques, système et marché – et un ordinateur par son numéro de série – fabricant, pays et date de fabrication, liens de garantie. Lit le numéro sur la photo de l’étiquette.",
+        "es": "Comprueba un teléfono por su IMEI – modelo, fabricante, foto, especificaciones, sistema y mercado – y un ordenador por su número de serie – fabricante, país y fecha de fabricación, enlaces de garantía. Lee el número de la foto de la etiqueta.",
+        "it": "Verifica un telefono dall’IMEI – modello, produttore, foto, caratteristiche, sistema e mercato – e un computer dal numero di serie – produttore, paese e data di produzione, link alla garanzia. Legge il numero dalla foto dell’etichetta.",
+        "pt": "Verifica um telemóvel pelo IMEI – modelo, fabricante, foto, especificações, sistema e mercado – e um computador pelo número de série – fabricante, país e data de fabrico, ligações de garantia. Lê o número a partir da foto da etiqueta.",
+        "nl": "Controleert een telefoon via het IMEI – model, fabrikant, foto, specificaties, systeem en markt – en een computer via het serienummer – fabrikant, land en datum van productie, garantielinks. Leest het nummer van een foto van de sticker.",
+        "cs": "Ověří telefon podle IMEI – model, výrobce, fotka, parametry, systém a trh – a počítač podle sériového čísla – výrobce, země a datum výroby, odkazy na záruku. Číslo přečte z fotky štítku.",
+        "sk": "Overí telefón podľa IMEI – model, výrobca, fotka, parametre, systém a trh – a počítač podľa sériového čísla – výrobca, krajina a dátum výroby, odkazy na záruku. Číslo prečíta z fotky štítku.",
+        "uk": "Перевіряє телефон за IMEI – модель, виробник, фото, характеристики, система й ринок – і комп’ютер за серійним номером – виробник, країна та дата виготовлення, посилання на гарантію. Читає номер із фото наліпки.",
+        "ru": "Проверяет телефон по IMEI – модель, производитель, фото, характеристики, система и рынок – и компьютер по серийному номеру – производитель, страна и дата производства, ссылки на гарантию. Читает номер с фото наклейки.",
+        "tr": "Telefonu IMEI ile – model, üretici, resim, özellikler, sistem ve pazar – bilgisayarı seri numarasıyla – üretici, üretim ülkesi ve tarihi, garanti bağlantıları – sorgular. Numarayı etiket fotoğrafından okur.",
+        "zh": "按 IMEI 查询手机:型号、制造商、图片、参数、系统和市场;按序列号查询电脑:制造商、生产国家和日期、保修链接。可从标签照片中识别号码。"
+      },
+      "platforms": {
+        "pl": "Windows · Android · Linux · przeglądarka",
+        "en": "Windows · Android · Linux · web",
+        "de": "Windows · Android · Linux · Web",
+        "fr": "Windows · Android · Linux · Web",
+        "es": "Windows · Android · Linux · web",
+        "it": "Windows · Android · Linux · web",
+        "pt": "Windows · Android · Linux · web",
+        "nl": "Windows · Android · Linux · web",
+        "cs": "Windows · Android · Linux · web",
+        "sk": "Windows · Android · Linux · web",
+        "uk": "Windows · Android · Linux · веб",
+        "ru": "Windows · Android · Linux · веб",
+        "tr": "Windows · Android · Linux · web",
+        "zh": "Windows · Android · Linux · 网页版"
+      },
+      "repo": "jkusa87-art/IMEI-by-Paker",
+      "asset": "IMEI-Windows.exe",
+      "downloads": {
+        "linux": "IMEI-Linux.AppImage"
+      },
+      "silentArgs": "/S",
+      "uninstallKey": "PakerIMEI",
+      "exe": "IMEI by Paker.exe",
+      "icon": "https://jkusa87-art.github.io/img/imei.png?v=2",
+      "anim": "https://jkusa87-art.github.io/img/imei-anim.webp?v=2",
+      "page": "https://jkusa87-art.github.io/IMEI-by-Paker/",
+      "web": "https://jkusa87-art.github.io/IMEI-by-Paker/",
+      "category": "narzedzia",
+      "android": {
+        "package": "io.github.jkusa87art.imei",
+        "asset": "IMEI-Android.apk"
+      },
+      "section": "bezpieczenstwo"
     }
   ]
 }
