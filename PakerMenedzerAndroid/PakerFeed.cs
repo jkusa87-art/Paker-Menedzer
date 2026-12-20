@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using Paker.Security;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -45,14 +46,23 @@ internal static class PakerFeed
     {
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 300_000 };
+            using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 300_000 };
             var json = await http.GetStringAsync(Site + "banners.json").ConfigureAwait(false);
             var items = Parse(json, platform, me);
             if (items == null) return false;
             Directory.CreateDirectory(dir);
             foreach (var path in items.SelectMany(i => new[] { i.Icon, i.Image }).Where(p => p.Length > 0).Distinct().Take(40))
             {
-                try { File.WriteAllBytes(Path.Combine(dir, Name(path)), await http.GetByteArrayAsync(Site + path).ConfigureAwait(false)); }
+                try
+                {
+                    if (!SafeLinks.IsPublisherImage(Site + path)) continue;
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    using var response = await http.GetAsync(Site + path, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+                    response.EnsureSuccessStatusCode();
+                    var bytes = await ReleaseIntegrity.ReadBoundedAsync(response.Content, 300_000, timeout.Token).ConfigureAwait(false);
+                    if (SafeLinks.IsImagePayload(response.Content.Headers.ContentType?.MediaType, bytes))
+                        File.WriteAllBytes(Path.Combine(dir, Name(path)), bytes);
+                }
                 catch { }
             }
             File.WriteAllText(Path.Combine(dir, "banners.json"), json);
@@ -105,6 +115,7 @@ internal static class PakerFeed
     private static string Own(string url)
     {
         if (url.StartsWith(Site, StringComparison.Ordinal)) url = url.Substring(Site.Length);
-        return url.Contains("://") || url.Contains("..") ? "" : url.TrimStart('/');
+        var path = url.TrimStart('/');
+        return SafeLinks.IsPublisherImage(Site + path) ? path : "";
     }
 }
