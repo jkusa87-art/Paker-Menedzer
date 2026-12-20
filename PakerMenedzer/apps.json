@@ -6107,6 +6107,85 @@
         "asset": "IMEI-Android.apk"
       },
       "section": "bezpieczenstwo"
+    },
+    {
+      "id": "termo-s0-40",
+      "name": "Termo S0-40",
+      "nameEn": "Termo S0-40",
+      "names": {
+        "pl": "Termo S0-40",
+        "en": "Termo S0-40",
+        "de": "Termo S0-40",
+        "fr": "Termo S0-40",
+        "es": "Termo S0-40",
+        "it": "Termo S0-40",
+        "pt": "Termo S0-40",
+        "nl": "Termo S0-40",
+        "cs": "Termo S0-40",
+        "sk": "Termo S0-40",
+        "uk": "Termo S0-40",
+        "ru": "Termo S0-40",
+        "tr": "Termo S0-40",
+        "zh": "Termo S0-40"
+      },
+      "tagline": {
+        "pl": "Kamera termowizyjna USB",
+        "en": "USB thermal camera",
+        "de": "USB-Wärmebildkamera",
+        "fr": "Caméra thermique USB",
+        "es": "Cámara térmica USB",
+        "it": "Termocamera USB",
+        "pt": "Câmara térmica USB",
+        "nl": "USB-warmtebeeldcamera",
+        "cs": "USB termokamera",
+        "sk": "USB termokamera",
+        "uk": "USB-тепловізор",
+        "ru": "USB-тепловизор",
+        "tr": "USB termal kamera",
+        "zh": "USB 热像仪"
+      },
+      "description": {
+        "pl": "Obsługa kamery termowizyjnej USB InfiRay S0-40 (QianLi Super Cam X): obraz na żywo, pomiary temperatury i zapis zdjęć. Wersja Windows jest przenośnym archiwum ZIP.",
+        "en": "USB thermal camera support for InfiRay S0-40 (QianLi Super Cam X): live view, temperature measurements and image capture. The Windows version is a portable ZIP archive.",
+        "de": "Unterstützung für die USB-Wärmebildkamera InfiRay S0-40 (QianLi Super Cam X): Livebild, Temperaturmessung und Bildaufnahme. Windows-Version als portables ZIP-Archiv.",
+        "fr": "Prise en charge de la caméra thermique USB InfiRay S0-40 (QianLi Super Cam X) : image en direct, mesure de température et capture. Version Windows au format ZIP portable.",
+        "es": "Compatibilidad con la cámara térmica USB InfiRay S0-40 (QianLi Super Cam X): vista en directo, medición de temperatura y captura de imágenes. Versión Windows en ZIP portátil.",
+        "it": "Supporto per la termocamera USB InfiRay S0-40 (QianLi Super Cam X): vista dal vivo, misurazione della temperatura e acquisizione di immagini. Versione Windows in ZIP portatile.",
+        "pt": "Suporte para a câmara térmica USB InfiRay S0-40 (QianLi Super Cam X): imagem ao vivo, medição de temperatura e captura de imagens. Versão Windows em ZIP portátil.",
+        "nl": "Ondersteuning voor InfiRay S0-40 (QianLi Super Cam X): livebeeld, temperatuurmeting en beeldopname. Windows-versie als draagbaar ZIP-archief.",
+        "cs": "Podpora USB termokamery InfiRay S0-40 (QianLi Super Cam X): živý obraz, měření teploty a snímky. Verze Windows je přenosný archiv ZIP.",
+        "sk": "Podpora USB termokamery InfiRay S0-40 (QianLi Super Cam X): živý obraz, meranie teploty a snímky. Verzia Windows je prenosný archív ZIP.",
+        "uk": "Підтримка USB-тепловізора InfiRay S0-40 (QianLi Super Cam X): зображення наживо, вимірювання температури та знімки. Версія Windows — портативний архів ZIP.",
+        "ru": "Поддержка USB-тепловизора InfiRay S0-40 (QianLi Super Cam X): изображение в реальном времени, измерение температуры и снимки. Версия Windows — портативный ZIP-архив.",
+        "tr": "InfiRay S0-40 (QianLi Super Cam X) USB termal kamera desteği: canlı görüntü, sıcaklık ölçümü ve görüntü yakalama. Windows sürümü taşınabilir ZIP arşividir.",
+        "zh": "支持 InfiRay S0-40（QianLi Super Cam X）USB 热像仪：实时画面、温度测量和图像保存。Windows 版为便携式 ZIP 压缩包。"
+      },
+      "repo": "jkusa87-art/termo-s0-40",
+      "category": "narzedzia",
+      "section": "narzedzia",
+      "android": {
+        "package": "pl.termo.s040",
+        "asset": "TermoS040-{version}.apk"
+      },
+      "downloads": {
+        "windows": "TermoS040-{version}-windows.zip"
+      },
+      "platforms": {
+        "pl": "Windows (ZIP) · Android 12+ (ARM64)",
+        "en": "Windows (ZIP) · Android 12+ (ARM64)",
+        "de": "Windows (ZIP) · Android 12+ (ARM64)",
+        "fr": "Windows (ZIP) · Android 12+ (ARM64)",
+        "es": "Windows (ZIP) · Android 12+ (ARM64)",
+        "it": "Windows (ZIP) · Android 12+ (ARM64)",
+        "pt": "Windows (ZIP) · Android 12+ (ARM64)",
+        "nl": "Windows (ZIP) · Android 12+ (ARM64)",
+        "cs": "Windows (ZIP) · Android 12+ (ARM64)",
+        "sk": "Windows (ZIP) · Android 12+ (ARM64)",
+        "uk": "Windows (ZIP) · Android 12+ (ARM64)",
+        "ru": "Windows (ZIP) · Android 12+ (ARM64)",
+        "tr": "Windows (ZIP) · Android 12+ (ARM64)",
+        "zh": "Windows (ZIP) · Android 12+ (ARM64)"
+      }
     }
   ]
 }
