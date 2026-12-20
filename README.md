@@ -60,3 +60,31 @@ Licencja: GNU GPL v3.
 ## Standard
 
 Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
+
+
+## Paker Intelligence Engine / Smart Scan
+
+Windows: Ustawienia → Smart Scan. Android: przycisk Smart Scan. W obu wersjach
+skan jest uruchamiany wyłącznie po zgodzie. Rozpoznawanie wielu profili działa na
+lokalnych regułach i znanych możliwościach aplikacji, nie na historii użycia ani
+treści plików. Nie wysyła ani nie zapisuje wyników. Profile można zmienić przed
+wyświetleniem listy. Android rozpoznaje jedynie pakiety widoczne zgodnie z
+ograniczeniami systemu; Windows odczytuje wpisy rejestru deinstalacji.
+Niewykryty program nie oznacza pewności jego braku. Smart Install wymaga wyboru
+i akceptacji listy, korzysta z istniejącej weryfikacji instalatorów i zgody systemowej.
+Smart Scan jedynie informuje o budżecie pamięci, CPU i wolnym miejscu – nie certyfikuje
+zgodności sprzętowej. Aktualizacje działają jak wcześniej.
+
+EN: Smart Scan uses opt-in local registry/visible-package inventory and a shared
+rule-based engine. Multiple suggested profiles are editable. A missing capability
+is not proof that no app exists; unknown or unpublished apps are never auto-installed.
+The user selects and confirms each batch. No new Android permissions or AI API.
+
+SDK contract: `Shared/IntelligenceEngine.cs` (version 1) consumes platform-neutral
+`SmartApp` and `SmartHardware` records; the engine is a local recommendation
+component, not a remote LLM. A catalogue entry can optionally declare
+`smartCapabilities` (array of known capability IDs; unknown values are ignored).
+Do not label media players as video editors or infer that a tool is insecure
+or unused from the app inventory. External programs are detection signals;
+third-party installation, usage monitoring, migration and repair automation
+are outside this version.

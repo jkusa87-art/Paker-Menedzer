@@ -15,7 +15,7 @@ namespace PakerMenedzer.Droid;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
                            ConfigChanges.UiMode | ConfigChanges.Density)]
-public class MainActivity : Activity
+public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
@@ -122,6 +122,7 @@ public class MainActivity : Activity
         _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
         var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy && !_loading) _ = LoadAsync(false); });
         _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
+        _actions.AddView(Ui.Btn(this, "Smart Scan", false, ShowSmartScan, !_busy && !_loading), Ui.Lp(0, Ui.Dp(this, 40), 0.9f, 2, 0, 0, 0, this));
     }
 
     private void CycleTheme()

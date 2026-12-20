@@ -10,7 +10,7 @@
     <AssemblyName>PakerMenedzer</AssemblyName>
     <ApplicationIcon>menedzer.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.2.15</Version>
+    <Version>1.2.16</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Company>Paker</Company>
     <Description>Menedżer aplikacji Paker – instaluje i aktualizuje programy z rodziny Paker</Description>
@@ -31,5 +31,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+    <Compile Include="../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" />
   </ItemGroup>
 </Project>
