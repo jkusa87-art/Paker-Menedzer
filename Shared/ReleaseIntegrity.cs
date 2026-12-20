@@ -5,6 +5,17 @@ using System.Text.RegularExpressions;
 
 namespace Paker.Security;
 
+/// <summary>Fixed, trusted catalogue endpoints in priority order, without redirects.</summary>
+public static class DistributionEndpoints
+{
+    public const string Catalog = "https://pakersoft.com/apps.json";
+    public const string CatalogMirror = "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json";
+    public const string LegacyCatalog = "https://jkusa87-art.github.io/apps.json";
+
+    public static IReadOnlyList<string> CatalogSources { get; } =
+        Array.AsReadOnly(new[] { Catalog, CatalogMirror, LegacyCatalog });
+}
+
 /// <summary>Validation and download of exact GitHub release assets. No dependency on UI/OS.</summary>
 public static class ReleaseIntegrity
 {
