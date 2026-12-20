@@ -38,8 +38,8 @@ public sealed partial class MainForm
     {
         if (busy || rows.Count == 0) return;
         var consent = MessageBox.Show(this, SText(
-            "Przeanalizować lokalnie listę zainstalowanych programów i parametry sprzętu? Dane nie są wysyłane ani zapisywane. Nie czytamy plików. Nic nie zostanie zainstalowane bez osobnego potwierdzenia.",
-            "Analyze installed programs and hardware locally? Results are not transmitted or saved. Files are not read. No installation without separate confirmation."),
+            "Przeanalizować lokalnie listę zainstalowanych programów i parametry sprzętu? Wyniki nie są wysyłane ani zapisywane; profil można zapisać osobno. Nie czytamy plików. Nic nie zostanie zainstalowane bez osobnego potwierdzenia.",
+            "Analyze installed programs and hardware locally? Results are not transmitted or saved; profiles may be saved separately. Files are not read. No installation without separate confirmation."),
             "Paker Smart Scan", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (consent != DialogResult.Yes) return;
         var external = IntelligenceEngine.ExternalCapabilities(ScanNames(), false);
@@ -52,12 +52,14 @@ public sealed partial class MainForm
         using var profiles = new Form { Text = "Paker Smart Scan", Width = 680, Height = 470, StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Ink, MinimizeBox = false, MaximizeBox = false };
         var intro = new Label { Dock = DockStyle.Top, Height = 95, Padding = new Padding(12), Text = IntelligenceEngine.HardwareSummary(hw, SmartPl)+"\n"+SText("Wybierz wszystkie dziedziny pracy. Podpowiedzi opierają się na wykrytych narzędziach, nie na historii użycia.", "Select all your work areas. Suggestions use detected tools, not usage history.") };
         var choices = new CheckedListBox { Dock = DockStyle.Fill, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
-        foreach(var p in IntelligenceEngine.Profiles) choices.Items.Add(SmartPl?p.Pl:p.En, inferred.Contains(p.Id));
+        foreach(var p in IntelligenceEngine.Profiles) choices.Items.Add(SmartPl?p.Pl:p.En, (smartProfiles.Length>0?smartProfiles.Contains(p.Id):inferred.Contains(p.Id)));
         var next = new Button { Dock = DockStyle.Bottom, Height = 48, Text = SText("Pokaż rekomendacje", "Show recommendations"), DialogResult = DialogResult.OK };
         Style(next, true);
-        profiles.Controls.Add(choices); profiles.Controls.Add(intro); profiles.Controls.Add(next);
+        var persist=new CheckBox{Dock=DockStyle.Bottom,Height=42,Text=SText("Zapamiętaj tylko wybrane profile na tym urządzeniu","Remember only selected profiles on this device"),Checked=ReadSmartProfiles().Length>0};
+        profiles.Controls.Add(choices); profiles.Controls.Add(intro); profiles.Controls.Add(persist); profiles.Controls.Add(next);
         if(profiles.ShowDialog(this)!=DialogResult.OK) return;
         var selected=choices.CheckedIndices.Cast<int>().Select(i=>IntelligenceEngine.Profiles[i].Id).ToArray();
+        SetSmartProfiles(selected,persist.Checked);
         if(selected.Length==0) return;
         var recs=IntelligenceEngine.Recommend(apps, selected, external);
         var ready=recs.Where(r=>r.Installable).ToArray();

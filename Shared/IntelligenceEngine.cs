@@ -157,3 +157,75 @@ public static class IntelligenceEngine
             (LowStorage(h)?(pl?" | Mało wolnego miejsca":" | Low storage"):"");
     }
 }
+
+// Versioned local workspace contract. Only catalogue IDs can cross device boundaries.
+public static class SmartWorkspace
+{
+    public const int PackFormat = 1;
+    public const int MaxPackBytes = 32768;
+    public const int MaxApps = 200;
+
+    public static string[] ProfileIds(IEnumerable<string> ids)
+    {
+        var selected = ids.ToHashSet(StringComparer.Ordinal);
+        return IntelligenceEngine.Profiles.Where(p=>selected.Contains(p.Id)).Select(p=>p.Id).ToArray();
+    }
+    public static SmartApp[] PersonalCatalog(IEnumerable<SmartApp> apps, IEnumerable<string> profiles, string? query = null)
+    {
+        var needs = IntelligenceEngine.Needs(ProfileIds(profiles)).ToHashSet(StringComparer.Ordinal);
+        var term = (query ?? "").Trim();
+        return apps.Select(a=>(App:a,Score:IntelligenceEngine.Capabilities(a).Count(needs.Contains)))
+            .Where(x=>x.Score>0 && (term.Length==0 || x.App.Title.Contains(term,StringComparison.CurrentCultureIgnoreCase) || x.App.Id.Contains(term,StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(x=>x.Score).ThenBy(x=>x.App.Installed).ThenByDescending(x=>x.App.Ready)
+            .ThenBy(x=>x.App.Title,StringComparer.CurrentCultureIgnoreCase).ThenBy(x=>x.App.Id,StringComparer.Ordinal)
+            .Select(x=>x.App).ToArray();
+    }
+    private static bool ValidId(string? value) => Paker.Security.ReleaseIntegrity.IsId(value);
+    public static byte[] EncodePack(IEnumerable<string> ids)
+    {
+        var list=ids.ToArray();
+        if(list.Length==0 || list.Length>MaxApps || list.Any(id=>!ValidId(id)) || list.Distinct(StringComparer.Ordinal).Count()!=list.Length)
+            throw new InvalidDataException("Invalid catalogue ID list.");
+        var data=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {format=PackFormat,apps=list});
+        if(data.Length>MaxPackBytes) throw new InvalidDataException("Pack too large.");
+        return data;
+    }
+    public static string[] DecodePack(byte[] data)
+    {
+        if(data.Length==0 || data.Length>MaxPackBytes) throw new InvalidDataException("Invalid pack size.");
+        try
+        {
+            using var doc=System.Text.Json.JsonDocument.Parse(data,new System.Text.Json.JsonDocumentOptions{MaxDepth=4});
+            var root=doc.RootElement;
+            if(root.ValueKind!=System.Text.Json.JsonValueKind.Object) throw new InvalidDataException("Invalid pack.");
+            var fields=root.EnumerateObject().Select(p=>p.Name).ToArray();
+            if(fields.Length!=2 || fields.Distinct(StringComparer.Ordinal).Count()!=2 || !fields.Contains("format") || !fields.Contains("apps")
+                || !root.GetProperty("format").TryGetInt32(out var v) || v!=PackFormat) throw new InvalidDataException("Unsupported pack format.");
+            var apps=root.GetProperty("apps");
+            if(apps.ValueKind!=System.Text.Json.JsonValueKind.Array || apps.GetArrayLength()==0 || apps.GetArrayLength()>MaxApps)
+                throw new InvalidDataException("Invalid pack app list.");
+            var ids=apps.EnumerateArray().Select(e=>e.ValueKind==System.Text.Json.JsonValueKind.String?e.GetString():null).ToArray();
+            if(ids.Any(id=>!ValidId(id)) || ids.Distinct(StringComparer.Ordinal).Count()!=ids.Length) throw new InvalidDataException("Invalid catalogue IDs.");
+            return ids.Select(id=>id!).ToArray();
+        }
+        catch(System.Text.Json.JsonException e){throw new InvalidDataException("Invalid pack JSON.",e);}
+        catch(InvalidOperationException e){throw new InvalidDataException("Invalid pack value.",e);}
+    }
+    public static byte[] ReadPack(Stream stream)
+    {
+        using var buffer = new MemoryStream();
+        var chunk=new byte[4096];
+        int n;
+        while((n=stream.Read(chunk,0,Math.Min(chunk.Length,MaxPackBytes+1-(int)buffer.Length)))>0)
+        {
+            buffer.Write(chunk,0,n);
+            if(buffer.Length>MaxPackBytes) throw new InvalidDataException("Pack too large.");
+        }
+        return buffer.ToArray();
+    }
+    public static SmartApp[] ResolvePack(IEnumerable<string> ids, IEnumerable<SmartApp> catalog)
+    {
+        var selected = ids.Where(ValidId).ToHashSet(StringComparer.Ordinal);
+        return catalog.Where(a=>selected.Contains(a.Id) && !a.Installed && a.Ready).DistinctBy(a=>a.Id).ToArray();
+    }
+}

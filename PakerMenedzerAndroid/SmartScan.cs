@@ -15,8 +15,8 @@ public partial class MainActivity
     {
         if (_loading || _cat.Apps.Count==0) return;
         SmartDialog().SetTitle("Paker Smart Scan")!.SetMessage(SText(
-            "Czy zezwalasz na lokalną analizę widocznych aplikacji i sprzętu? Android nie udostępnia pełnej listy. Nie odczytujemy plików ani historii użycia; wyniki nie są zapisywane ani wysyłane.",
-            "Allow local analysis of visible apps and hardware? Android does not expose a complete inventory. Files and usage history are not read; results are not saved or sent."))!
+            "Czy zezwalasz na lokalną analizę widocznych aplikacji i sprzętu? Android nie udostępnia pełnej listy. Nie odczytujemy plików ani historii użycia; wyniki nie są zapisywane ani wysyłane; profile można zapisać osobno.",
+            "Allow local analysis of visible apps and hardware? Android does not expose a complete inventory. Files and usage history are not read; results are not saved or sent; profiles may be saved separately."))!
             .SetNegativeButton(L.S("cancel"),(_,_)=>{})!.SetPositiveButton(L.S("ok"),(_,_)=>SmartProfiles())!.Show();
     }
     private SmartApp[] SmartApps() => _cat.Apps.Where(a=>a.Android!=null).Select(a=>
@@ -37,7 +37,7 @@ public partial class MainActivity
         var external=IntelligenceEngine.ExternalCapabilities(names,true);
         var inferred=IntelligenceEngine.Infer(SmartApps(),external).ToHashSet();
         var profiles=IntelligenceEngine.Profiles;
-        var selected=profiles.Select(p=>inferred.Contains(p.Id)).ToArray();
+        var selected=profiles.Select(p=>_smartProfiles.Length>0?_smartProfiles.Contains(p.Id):inferred.Contains(p.Id)).ToArray();
         long memory=-1,free=-1;
         try { var info=new ActivityManager.MemoryInfo(); ((ActivityManager)GetSystemService(ActivityService)!).GetMemoryInfo(info); memory=info.TotalMem; } catch { }
         try { free=new StatFs(FilesDir!.AbsolutePath).AvailableBytes; } catch { }
@@ -45,7 +45,7 @@ public partial class MainActivity
         SmartDialog().SetTitle(IntelligenceEngine.HardwareSummary(hw,SmartPl))!
             .SetMultiChoiceItems(profiles.Select(p=>SmartPl?p.Pl:p.En).ToArray(),selected,(_,e)=>selected[e.Which]=e.IsChecked)!
             .SetNegativeButton(L.S("cancel"),(_,_)=>{})!
-            .SetPositiveButton(SText("Rekomendacje","Recommendations"),(_,_)=>SmartReview(profiles.Where((p,i)=>selected[i]).Select(p=>p.Id).ToArray(),external))!.Show();
+            .SetPositiveButton(SText("Rekomendacje","Recommendations"),(_,_)=>ChooseProfileStorage(profiles.Where((p,i)=>selected[i]).Select(p=>p.Id).ToArray(),external))!.Show();
     }
     private void SmartReview(string[] profiles,HashSet<string> external)
     {

@@ -80,6 +80,25 @@ Check(IntelligenceEngine.Capabilities(new SmartApp("paker","Paker",true,true,fal
 Check(IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,100)) && !IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,-1)),"low storage gate and unknown distinction");
 Check(IntelligenceEngine.Alternatives(new[]{"video-edit"},false,false).Contains("Shotcut"),"video editing gap has informational alternative");
 
+Check(SmartWorkspace.ProfileIds(new[]{"video","office","video","unknown"}).SequenceEqual(new[]{"office","video"}),"workspace validates selected profiles");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"office"}).Select(a=>a.Id).ToHashSet().SetEquals(new[]{"office","pdf-editor"}),"personal catalogue filters profile without changing ordinary catalogue");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"video"}).First().Id=="future","personal catalogue ranks multiple capabilities first");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"office"},"PDF").Single().Id=="pdf-editor","personal catalogue query");
+Check(SmartWorkspace.PersonalCatalog(smart,Array.Empty<string>()).Length==0,"no profile no personalized catalogue");
+var pack=SmartWorkspace.EncodePack(new[]{"office","pdf-editor","unknown"});
+Check(SmartWorkspace.DecodePack(pack).SequenceEqual(new[]{"office","pdf-editor","unknown"}),"migration pack roundtrip with IDs only");
+Check(SmartWorkspace.ResolvePack(SmartWorkspace.DecodePack(pack),smart).Single().Id=="pdf-editor","migration resolves current catalogue and skips installed and unknown");
+Check(SmartWorkspace.ResolvePack(new[]{"no-release"},smart).Length==0,"migration skips unavailable releases");
+Reject(()=>SmartWorkspace.EncodePack(new[]{"office","office"}),"migration rejects duplicate export");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":2,\"apps\":[\"office\"]}")),"migration rejects unknown format");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"office\"],\"url\":\"https://example.com\"}")),"migration rejects URLs and extra fields");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"../office\"]}")),"migration rejects traversal");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"office\",\"office\"]}")),"migration rejects duplicate IDs");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"format\":1,\"apps\":[\"office\"]}")),"migration rejects duplicate fields");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":\"1\",\"apps\":[\"office\"]}")),"migration rejects nonnumeric format");
+Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"migration rejects oversized input");
+Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
+
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");
 Reject(() => ReleaseIntegrity.ReadAsset(Metadata(null), repo, tag, name, ".exe"), "missing digest");
