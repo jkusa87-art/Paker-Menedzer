@@ -1,4 +1,5 @@
 using System.Text;
+using Paker.Security;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -18,6 +19,7 @@ namespace PakerMenedzer.Droid;
 public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
+    private const string BetaCategory = "#security-beta";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
 
     private Catalog _cat = new();
@@ -318,6 +320,11 @@ public partial class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
+            if (_query.Length == 0 && _tab == BetaCategory)
+            {
+                RenderSecurityBeta();
+                return;
+            }
             if (_query.Length == 0 && _tab == PackCategory)
             {
                 RenderPakerPack();
@@ -341,7 +348,10 @@ public partial class MainActivity : Activity
             }
             var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab :
                 Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
-            if (apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
+            var betaMatch = _query.Length > 0 && Paker.CatalogFilter.Matches(_query,
+                SecurityBetaTitle(), "beta Android", "Ochrona AI Security by Paker");
+            if (betaMatch) RenderSecurityBeta();
+            if (!betaMatch && apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
             foreach (var a in apps) _list.AddView(Row(a));
         });
@@ -593,7 +603,7 @@ public partial class MainActivity : Activity
     /// <summary>Pobiera .apk z wydania i otwiera instalator systemu; czeka, aż instalacja naprawdę się zakończy
     /// (a nie tylko na powrót do Menedżera), żeby przy „Aktualizuj wszystko” kolejna aplikacja ruszała dopiero po poprzedniej.
     /// false = nie udało się albo użytkownik anulował.</summary>
-    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null, string? expectedTag = null)
+    private async Task<bool> InstallFromAsync(string repo, string? asset, string title, string expectedPackage, string? progressNote = null, string? expectedTag = null, bool securityBeta = false)
     {
         if (!Installer.CanInstall(this))
         {
@@ -618,7 +628,10 @@ public partial class MainActivity : Activity
         dlg.Show();
         try
         {
-            var done = await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, (p, _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; }), cts.Token, expectedTag);
+            void Progress(int p, string _) => RunOnUiThread(() => { bar.Indeterminate = false; bar.Progress = p; });
+            var done = securityBeta
+                ? await Installer.DownloadSecurityBetaAsync(this, title, Progress, cts.Token)
+                : await Installer.DownloadAndInstallAsync(this, repo, asset, title, expectedPackage, Progress, cts.Token, expectedTag);
             dlg.Dismiss();
             if (done == null)
             {
@@ -644,6 +657,53 @@ public partial class MainActivity : Activity
         var time = limit.RetryAt.ToLocalTime().AddMinutes(1).ToString("HH:mm");
         Info(title, L.Pick($"GitHub ograniczył liczbę zapytań. Spróbuj ponownie po {time}.",
             $"GitHub request limit reached. Try again after {time}."));
+    }
+
+    private static string SecurityBetaTitle() => L.Pick("Ochrona AI by Paker (beta)", "AI Security by Paker (beta)");
+
+    private void RenderSecurityBeta()
+    {
+        var code = Installer.InstalledVersionCode(this, SecurityAndroidBeta.Package);
+        var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        card.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
+        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
+        card.AddView(Ui.Label(this, SecurityBetaTitle(), 18, Ui.Ink, true));
+        card.AddView(Ui.Label(this, SecurityAndroidBeta.VersionName, 13, Ui.Muted));
+        card.AddView(Ui.Label(this, L.Pick(
+            "Wersja przedpremierowa. Lokalny skaner plików SHA-256 i narzędzia antyoszustwowe. Brak ClamAV i ochrony w czasie rzeczywistym; aktualizacje podpisanej bazy plików są nieaktywne. Pozostaw Play Protect włączony.",
+            "Pre-release. Local SHA-256 file scanner and anti-scam tools. No ClamAV or real-time protection; signed file feed updates are inactive. Keep Play Protect enabled."), 14, Ui.Ink));
+        if (code.HasValue)
+            card.AddView(Ui.Btn(this, L.S("open"), false, () => Installer.Launch(this, SecurityAndroidBeta.Package)));
+        if (!code.HasValue || code.Value < SecurityAndroidBeta.VersionCode)
+        {
+            card.AddView(Ui.Btn(this, code.HasValue ? L.Pick("Aktualizuj betę","Update beta") : L.Pick("Zainstaluj betę","Install beta"),
+                true, ConfirmSecurityBeta, !_busy && !_loading));
+        }
+        else card.AddView(Ui.Label(this, L.Pick("Zainstalowano tę lub nowszą wersję.", "This or a newer version is installed."), 13, Ui.Muted));
+        card.AddView(Ui.Btn(this, L.Pick("Wydanie i kod źródłowy", "Release and source code"), false,
+            () => OpenUrl("https://github.com/" + SecurityAndroidBeta.Repo + "/releases/tag/" + SecurityAndroidBeta.Tag)));
+        _list.AddView(card, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 5, 0, 5, this));
+    }
+
+    private void ConfirmSecurityBeta()
+    {
+        if (_busy || _loading) return;
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
+            .SetTitle(SecurityBetaTitle())!
+            .SetMessage(L.Pick("Czy chcesz zainstalować podpisaną wersję beta? To skaner pomocniczy, nie pełny antywirus. Nie wyłączaj Play Protect. Android poprosi o osobną zgodę na instalację.",
+                "Install the signed beta? This is a supplementary scanner, not a full antivirus. Keep Play Protect enabled. Android will request separate installation approval."))!
+            .SetPositiveButton(L.S("ok"), (_, _) => _ = InstallSecurityBetaAsync())!
+            .SetNegativeButton(L.S("cancel"), (_, _) => { })!.Show();
+    }
+
+    private async Task InstallSecurityBetaAsync()
+    {
+        if (_busy || _loading) return;
+        var installed = Installer.InstalledVersionCode(this, SecurityAndroidBeta.Package);
+        if (installed.HasValue && installed.Value >= SecurityAndroidBeta.VersionCode) return;
+        _busy = true; BuildActions(); Render();
+        try { await InstallFromAsync(SecurityAndroidBeta.Repo, SecurityAndroidBeta.Name, SecurityBetaTitle(), SecurityAndroidBeta.Package, securityBeta: true); }
+        finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
     }
 
     private async Task InstallOneAsync(AppEntry a)

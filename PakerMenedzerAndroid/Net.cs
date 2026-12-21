@@ -64,6 +64,15 @@ public static class Net
         catch { return false; }
     }
 
+    // Only the explicit beta screen calls this. No latest-tag/index fallback.
+    public static async Task<ReleaseIntegrity.Asset> SecurityBetaAsync(CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, SecurityAndroidBeta.MetadataUrl);
+        req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+        using var response = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        return SecurityAndroidBeta.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(response, ct));
+    }
+
     private static readonly AndroidReleases Releases = new(NoRedirect);
 
     public static Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null) =>
