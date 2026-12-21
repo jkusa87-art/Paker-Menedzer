@@ -12,8 +12,8 @@
     <ApplicationId>io.github.jkusa87art.pakermenedzer</ApplicationId>
     <ApplicationTitle>Menedżer Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.1.14 -> 1.1.14 / 10114) -->
-    <ApplicationDisplayVersion>1.2.24</ApplicationDisplayVersion>
-    <ApplicationVersion>10224</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.25</ApplicationDisplayVersion>
+    <ApplicationVersion>10225</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/Paker-Menedzer</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
@@ -40,4 +40,5 @@
     <Compile Include="../Shared/ApprovedPngMotion.cs" Link="ApprovedPngMotion.cs" />
     <Compile Include="../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/CatalogFilter.cs" Link="CatalogFilter.cs" /></ItemGroup>
 </Project>

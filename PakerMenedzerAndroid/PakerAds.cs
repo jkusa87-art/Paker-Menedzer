@@ -40,7 +40,7 @@ internal static class PakerAds
         bar.SetGravity(GravityFlags.Center);
         bar.SetMinimumHeight(Dp(48));
         bar.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
-        bar.SetBackgroundColor(Color.White);
+        bar.SetBackgroundColor(Ui.Card);
         bar.Click += (_, _) =>
         {
             try { a.StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(url))); } catch { }
@@ -83,7 +83,7 @@ internal static class PakerAds
                 bar.AddView(image, new LinearLayout.LayoutParams(Dp(32), Dp(32)) { RightMargin = Dp(8) });
             }
 
-            var ink = Color.ParseColor("#1d1d1f");
+            var ink = Ui.Ink;
             TextView Label(string value)
             {
                 var t = new TextView(a) { Text = value };
@@ -95,6 +95,7 @@ internal static class PakerAds
             }
             var title = Label(item.TitleFor(lang));
             title.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
+            title.SetMaxWidth(a.Resources!.DisplayMetrics!.WidthPixels / 3);
             bar.AddView(title);
             var tagline = Label(text);
             tagline.Alpha = 0.7f;
@@ -105,7 +106,7 @@ internal static class PakerAds
             open.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
             var round = new GradientDrawable();
             round.SetCornerRadius(Dp(20));
-            round.SetStroke(Dp(2), Color.ParseColor("#f08a24"));
+            round.SetStroke(Dp(2), Ui.Accent);
             open.Background = round;
             bar.AddView(open);
         }
