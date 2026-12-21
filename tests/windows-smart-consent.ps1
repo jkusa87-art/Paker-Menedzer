@@ -1,5 +1,6 @@
 # Only the published Manager is installed, never a catalogue app.
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable hosted Windows CI only' }
 $install = Join-Path $env:LOCALAPPDATA 'Programs\Paker Menedzer'
 $exe = Join-Path $install 'PakerMenedzer.exe'
@@ -17,7 +18,8 @@ $sha = 'daa990966054707f4ad61e22efa166c2fefae332d0980b07d482c287ddec3bc5'
 Invoke-WebRequest -UseBasicParsing -Uri ($base+'SHA256SUMS.txt') -OutFile $sums
 if ((Get-FileHash $sums -Algorithm SHA256).Hash -ne '3d692168dabdcc7d8289ff5148dd1ec1f350db23c045c6f9683794edcf7696b6') { throw 'Checksum file changed' }
 if ((Get-Content $sums -Raw).Trim() -ne "$sha  $name") { throw 'Published checksum disagrees' }
-Invoke-WebRequest -UseBasicParsing -Uri ($base+$name) -OutFile $setup
+& curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --output $setup ($base+$name)
+if ($LASTEXITCODE -ne 0) { throw 'Preview download failed' }
 if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $sha) { throw 'Installer changed' }
 Write-Host 'PASS: public preview installer and SHA256SUMS hashes agree'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
