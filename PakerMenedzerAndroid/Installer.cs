@@ -1,4 +1,5 @@
 using Android.App;
+using Paker.Security;
 using Android.Content;
 using Android.Content.PM;
 using Android.Provider;
@@ -37,6 +38,18 @@ public static class Installer
         catch { return null; }
     }
 
+    public static long? InstalledVersionCode(Context c, string package)
+    {
+        try
+        {
+#pragma warning disable CA1422, CS0618
+            var info = c.PackageManager!.GetPackageInfo(package, 0);
+            return info == null ? null : OperatingSystem.IsAndroidVersionAtLeast(28) ? info.LongVersionCode : info.VersionCode;
+#pragma warning restore CA1422, CS0618
+        }
+        catch { return null; }
+    }
+
     public static bool Launch(Context c, string package)
     {
         var i = c.PackageManager!.GetLaunchIntentForPackage(package);
@@ -67,6 +80,17 @@ public static class Installer
         var apk = await Net.FindApkAsync(repo, asset, ct, expectedTag);
         if (apk == null) return null;
 
+        return await InstallVerifiedAssetAsync(a, apk, title, expectedPackage, progress, ct, false);
+    }
+
+    public static async Task<Task<bool>?> DownloadSecurityBetaAsync(Activity a, string title, Action<int, string> progress, CancellationToken ct)
+    {
+        var apk = await Net.SecurityBetaAsync(ct);
+        return await InstallVerifiedAssetAsync(a, apk, title, SecurityAndroidBeta.Package, progress, ct, true);
+    }
+
+    private static async Task<Task<bool>?> InstallVerifiedAssetAsync(Activity a, ReleaseIntegrity.Asset apk, string title, string expectedPackage, Action<int, string> progress, CancellationToken ct, bool beta)
+    {
         var dir = new Java.IO.File(a.CacheDir, "update/" + Guid.NewGuid().ToString("N"));
         dir.Mkdirs();
         var file = new Java.IO.File(dir, apk.Name);
@@ -74,7 +98,7 @@ public static class Installer
         try
         {
             await Net.DownloadAsync(apk, file.AbsolutePath, rep, ct);
-            VerifyPackage(a, file.AbsolutePath!, expectedPackage, apk.Tag);
+            VerifyPackage(a, file.AbsolutePath!, expectedPackage, apk.Tag, beta);
             ct.ThrowIfCancellationRequested();
             // Always use Android's installer with required user interaction. Never retry
             // via a different installation route after a security restriction or failure.
@@ -83,7 +107,7 @@ public static class Installer
         finally { file.Delete(); dir.Delete(); }
     }
 
-    private static void VerifyPackage(Context c, string path, string expectedPackage, string tag)
+    private static void VerifyPackage(Context c, string path, string expectedPackage, string tag, bool beta)
     {
         var pm = c.PackageManager!;
         var flags = OperatingSystem.IsAndroidVersionAtLeast(28)
@@ -93,7 +117,7 @@ public static class Installer
         if (info?.PackageName != expectedPackage)
             throw new IOException(L.Pick("Pobrano APK innej aplikacji.", "Downloaded APK belongs to another application."));
         var releaseVersion = Net.ParseVersion(tag);
-        if (releaseVersion == null || Net.ParseVersion(info.VersionName) != releaseVersion)
+        if (!beta && (releaseVersion == null || Net.ParseVersion(info.VersionName) != releaseVersion))
             throw new IOException(L.Pick("Wersja APK nie zgadza się z wydaniem.", "APK version does not match the release."));
         PackageInfo? installed = null;
         try { installed = pm.GetPackageInfo(expectedPackage, flags); }
@@ -106,6 +130,9 @@ public static class Installer
                 .OrderBy(x => x, StringComparer.Ordinal).ToArray() ?? Array.Empty<string>();
         }
         var incoming = Signers(info);
+        long incomingCode = OperatingSystem.IsAndroidVersionAtLeast(28) ? info.LongVersionCode : info.VersionCode;
+        if (beta && !SecurityAndroidBeta.MatchesIdentity(info.PackageName, info.VersionName, incomingCode, incoming))
+            throw new IOException(L.Pick("Niezgodna tożsamość podpisanej wersji beta.", "Signed beta identity mismatch."));
         if (incoming.Length == 0)
             throw new IOException(L.Pick("APK nie ma poprawnego podpisu.", "APK has no valid signing certificate."));
         if (installed != null)
