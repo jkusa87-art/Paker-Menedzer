@@ -30,6 +30,7 @@ public partial class MainActivity : Activity
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy, _loading, _foreground;
+    private AppEntry? _pendingPdfDefaults;
     private string _query = "";
     private EditText _search = null!;
     private bool _dark;
@@ -74,6 +75,7 @@ public partial class MainActivity : Activity
         _foreground = true;
         PresentPakerPack();
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
+        PresentPdfDefaults();
     }
 
     protected override void OnPause()
@@ -491,6 +493,8 @@ public partial class MainActivity : Activity
             }
             else Add(Ui.Btn(this, L.S("open"), true, () => Installer.Launch(this, a.Android!.Package)));
             if (!string.IsNullOrEmpty(a.Web)) Add(Ui.Btn(this, L.S("online"), false, () => OpenUrl(a.Web!)));
+            if (inst != null && PdfDefaults.IsAvailable(this, a))
+                Add(Ui.Btn(this, PdfDefaultText.SetDefault, false, () => ShowPdfDefaults(a), !_busy));
             if (inst != null) Add(Ui.Btn(this, L.S("uninstall"), false, () => ConfirmUninstall(a)));
             return;
         }
@@ -709,9 +713,39 @@ public partial class MainActivity : Activity
     private async Task InstallOneAsync(AppEntry a)
     {
         if (_busy || _loading || !_latest.TryGetValue(a.Id, out var selected) || selected.tag == null || _building.Contains(a.Id)) return;
+        var freshPdf = PdfDefaults.IsReviewed(a) && Installer.InstalledVersionCode(this, a.Android!.Package) == null;
         _busy = true; BuildActions(); Render();
-        try { await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, expectedTag: selected.tag); }
+        try
+        {
+            var installed = await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, expectedTag: selected.tag);
+            if (installed && freshPdf && PdfDefaults.IsAvailable(this, a)) _pendingPdfDefaults = a;
+        }
         finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
+        PresentPdfDefaults();
+    }
+
+    private void PresentPdfDefaults()
+    {
+        if (!_foreground || _busy || IsFinishing || IsDestroyed || _pendingPdfDefaults is not { } a) return;
+        _pendingPdfDefaults = null;
+        ShowPdfDefaults(a);
+    }
+
+    private void ShowPdfDefaults(AppEntry a)
+    {
+        if (_busy || IsFinishing || IsDestroyed || !PdfDefaults.IsAvailable(this, a)) return;
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
+            .SetTitle(PdfDefaultText.SetDefault + " · " + a.Title)!
+            .SetMessage(PdfDefaultText.Help)!
+            .SetPositiveButton(PdfDefaultText.TestPdf, (_, _) =>
+            {
+                if (!PdfDefaults.OpenSample(this, a)) Info(PdfDefaultText.SetDefault, PdfDefaultText.Unavailable);
+            })!
+            .SetNeutralButton(PdfDefaultText.Settings, (_, _) =>
+            {
+                if (!PdfDefaults.OpenSettings(this)) Info(PdfDefaultText.SetDefault, PdfDefaultText.Unavailable);
+            })!
+            .SetNegativeButton(L.S("later"), (_, _) => { })!.Show();
     }
 
     /// <summary>Aktualizuje po kolei: następna aplikacja zaczyna się pobierać dopiero, gdy poprzednia skończy się instalować.</summary>
@@ -791,3 +825,4 @@ public partial class MainActivity : Activity
             .Show();
     }
 }
+
