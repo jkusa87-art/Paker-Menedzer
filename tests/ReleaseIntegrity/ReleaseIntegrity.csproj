@@ -9,4 +9,5 @@
   <ItemGroup><Compile Include="../../Shared/CatalogFilter.cs" Link="CatalogFilter.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Shared/SmartUsage.cs" Link="SmartUsage.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../../Shared/CrashSummary.cs" /></ItemGroup>
 </Project>

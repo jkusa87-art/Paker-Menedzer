@@ -139,6 +139,16 @@ public sealed partial class MainForm : Form
             import.Click += async (_, _) => await ImportSmartPackAsync(); gmenu.Items.Add(import);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
             gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://pakersoft.com/") { UseShellExecute = true }); } catch { } };
+            var smartExtra0 = new ToolStripMenuItem("Paker Assistant") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
+            smartExtra0.Click += (_,_)=>ShowAssistant(); gmenu.Items.Add(smartExtra0);
+            var smartExtra1 = new ToolStripMenuItem("Smart Hardware / Repair") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
+            smartExtra1.Click += (_,_)=>ShowHardwareAndRepair(); gmenu.Items.Add(smartExtra1);
+            var smartExtra2 = new ToolStripMenuItem("Smart Cleanup") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
+            smartExtra2.Click += (_,_)=>ShowCleanupReview(); gmenu.Items.Add(smartExtra2);
+            var smartExtra3 = new ToolStripMenuItem("Smart Repair") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
+            smartExtra3.Click += async (_,_)=>await ShowRepairReviewAsync(); gmenu.Items.Add(smartExtra3);
+            var smartExtra4 = new ToolStripMenuItem("Smart Portable") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
+            smartExtra4.Click += async (_,_)=>await ShowPortableAsync(); gmenu.Items.Add(smartExtra4);
             gmenu.Items.Add(gsite);
             gmenu.Closed += (_, _) => BeginInvoke(new Action(gmenu.Dispose));
             gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
@@ -283,9 +293,23 @@ public sealed partial class MainForm : Form
         catch (Exception e) { if (file != null) Net.TryDeleteDownload(file); SetStatus(L.S("failed", App.Repo, Friendly(e))); return false; }
     }
 
+    private bool assistantSnapshotReady;
+    private void ShowAssistant()
+    {
+        if (MessageBox.Show(this, SText("Udostępnić lokalnemu asystentowi kopię katalogu, wykryte wersje i wybrane profile? Bez wysyłania danych i bez nowego skanowania.", "Share the catalogue snapshot, detected versions and selected profiles with the local assistant? No data transmission or new scan."), "Paker Assistant", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        bool ready = !busy && assistantSnapshotReady;
+        var snapshot = ready ? rows.Select(r => new Paker.Assistant.Catalogue.CatalogEntry(r.App.Id, r.App.Title, r.Inst?.Version?.ToString(), r.Latest?.ToString(), r.NeedsUpdate)).ToArray() : Array.Empty<Paker.Assistant.Catalogue.CatalogEntry>();
+        // Recommendations in this assistant are advice, not a hardware check or authorization to install.
+        var appSnapshot = ready ? Paker.Intelligence.SmartFeedback.Filter(SmartApps(),HiddenSuggestions()) : Array.Empty<Paker.Intelligence.SmartApp>();
+        var assistant = new Paker.Assistant.Catalogue.CatalogAssistant(L.Lang, snapshot, ready, appSnapshot, smartProfiles);
+        using var dialog = new AssistantForm(assistant, L.Lang, Bg, Surface, Ink, Line);
+        dialog.ShowDialog(this);
+    }
+
     private async Task RefreshAsync()
     {
         if (busy) return;
+        assistantSnapshotReady = false;
         SetBusy(true);
         SetStatus(L.S("checking"));
         try
@@ -315,6 +339,7 @@ public sealed partial class MainForm : Form
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));
+            assistantSnapshotReady=true;
             var offline = programs.All(r => r.Latest == null);
             SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : programs.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }
