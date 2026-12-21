@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.24",
+    "tag_name": "v1.2.25",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 23910625,
-        "digest": "sha256:983896e4a01e495561525856c78ead06f7074082cef9ae57b7dc587668232aac",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.24/Paker-Menedzer-Android.apk"
+        "size": 23988449,
+        "digest": "sha256:c75c4ee90e03b53995da99ec175bf43943725f3a78c51d63fc29718157026902",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.25/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.28",
+    "tag_name": "v0.65.29",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 4981678,
-        "digest": "sha256:46f1dba305f1420df68bfe2452047721b0dbf051996ea6623986cfeb5d6e76d9",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.28/Office-Android.apk"
+        "size": 4990248,
+        "digest": "sha256:a04b17c68d1823376617ce4f1e6c7021dac3a62f76fa54f2ee85e63097ed4183",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.29/Office-Android.apk"
       }
     ]
   },
