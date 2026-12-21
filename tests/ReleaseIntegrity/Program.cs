@@ -118,6 +118,14 @@ Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":\"1\",\
 Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"migration rejects oversized input");
 Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
 {
+    var migratedIds = SmartWorkspace.DecodePack(SmartWorkspace.EncodePack(new[]{ "office", "recorder", "pdf-editor", "no-release" }));
+    var visiblePack = SmartWorkspace.ResolvePack(migratedIds, SmartFeedback.Filter(smart, new[]{ "pdf-editor" }));
+    Check(visiblePack.Select(a => a.Id).SequenceEqual(new[]{ "recorder" }),
+        "Windows migration respects hidden suggestions, installed and unavailable apps");
+    Check(SmartWorkspace.ResolvePack(migratedIds, SmartFeedback.Filter(smart, Array.Empty<string>()))
+        .Select(a => a.Id).ToHashSet().SetEquals(new[]{ "recorder", "pdf-editor" }),
+        "Resetting hidden suggestions restores eligible pack entries");
+
     // Same pure adapter called from the Android document picker. Only IDs from
     // an SDK pack and apps checked by the Android host may reach the review.
     var androidPackIds = PakerMenedzer.Droid.SmartPackReview.Read(new MemoryStream(
