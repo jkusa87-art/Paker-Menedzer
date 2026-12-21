@@ -353,7 +353,7 @@ public sealed class MainForm : Form
 
     // ───────── lista programów (wiersze) ─────────
     private int RowWidth => Math.Max(Px(300), list.ClientSize.Width - list.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
-    private int CardWidth => RowWidth / Math.Clamp(RowWidth / Px(430), 1, 4) - Px(12);
+    private int CardWidth => RowWidth / Math.Clamp(RowWidth / Px(410), 1, 4) - Px(12);
 
     private void FitRows()
     {
