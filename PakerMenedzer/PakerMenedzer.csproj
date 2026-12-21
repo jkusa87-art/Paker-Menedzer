@@ -14,7 +14,7 @@
     <Product>Menedżer aplikacji Paker</Product>
     <Company>Paker</Company>
     <Description>Menedżer aplikacji Paker – instaluje i aktualizuje programy z rodziny Paker</Description>
-    <Copyright>Copyright © 2026 jkusa87-art – licencja GPL v3</Copyright>
+    <Copyright>Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3</Copyright>
     <!-- jeden plik .exe, bez wymogu instalowania .NET -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

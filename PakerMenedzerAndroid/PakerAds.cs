@@ -1,4 +1,4 @@
-// Paker – wspólny baner na dole aplikacji. GPL-3.0, (C) 2026 jkusa87-art
+// Paker – wspólny baner na dole aplikacji. GPL-3.0, (C) 2026 PakerSoft (pakersoft.com)
 // Lista i grafiki: banners.json na stronie (PakerFeed.cs), bez internetu lista wbudowana. Bez śledzenia.
 using Android.App;
 using Android.Content;
