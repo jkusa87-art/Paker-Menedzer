@@ -1,0 +1,25 @@
+name: Intelligence 1.3.13 · direct upgrade of published assets
+on:
+  push:
+    branches: ['qa/direct-upgrade-1.3.13']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [silent, wizard]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stable to published preview without an intermediate build
+        shell: pwsh
+        run: ./tests/direct-upgrade.ps1 -Mode '${{ matrix.mode }}'
