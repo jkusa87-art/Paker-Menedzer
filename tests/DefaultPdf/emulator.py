@@ -6,7 +6,11 @@ READER = 'io.github.jkusa87art.pakerreader'
 COMPETITOR = 'test.paker.ps012'
 
 def adb(*args):
-    return subprocess.check_output(['adb', *args], text=True, stderr=subprocess.STDOUT)
+    try:
+        return subprocess.check_output(['adb', *args], text=True, stderr=subprocess.STDOUT, timeout=120)
+    except subprocess.CalledProcessError as e:
+        print(f'ADB command failed: {e.cmd!r}\n{e.output}', flush=True)
+        raise
 
 def shell(*args):
     return adb('shell', *args)
@@ -41,7 +45,12 @@ def start_manager():
     # Avoid injecting random launcher events. Start the regular exported
     # launcher Activity via the official MAIN/LAUNCHER intent, then require
     # the actual Manager process and search control in the foreground.
-    print(shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',MANAGER), flush=True)
+    resolved = shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER',MANAGER)
+    print('Resolved Manager launcher:', resolved, flush=True)
+    components = [line.strip() for line in resolved.splitlines() if line.strip().startswith(MANAGER+'/')]
+    if len(components) != 1:
+        raise AssertionError('Expected exactly one installed Manager launcher activity')
+    print(shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',components[0]), flush=True)
     current(MANAGER)
     wait_node(lambda n:n.get('package')==MANAGER and n.get('class')=='android.widget.EditText','Manager search')
 
@@ -72,8 +81,19 @@ try:
     # Let the initial system launcher and packages settle before testing.
     time.sleep(20)
     for fixture in sys.argv[1:4]:
-        print(adb('install',fixture), flush=True)
-    print('Fixtures installed; launching Manager',flush=True)
+        result = adb('install',fixture)
+        print(result, flush=True)
+        if 'Success' not in result:
+            raise AssertionError('Fixture installation did not report success')
+    for pkg in (MANAGER, READER, COMPETITOR):
+        installed = shell('pm','path',pkg)
+        if not installed.startswith('package:'):
+            raise AssertionError('Missing installed fixture: '+pkg)
+    # Boot completion property can precede Launcher startup. Require its real
+    # home UI rather than proceeding under a system ANR dialog.
+    wait_node(lambda n:n.get('package')=='com.android.launcher3' and n.get('resource-id')=='com.android.launcher3:id/workspace',
+              'settled AOSP launcher', timeout=120)
+    print('Fixtures installed and home ready; launching Manager',flush=True)
     start_manager(); search_reader()
     tap('Later'); current(MANAGER) # skip without launching or setting anything
     sample()
