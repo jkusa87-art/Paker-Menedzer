@@ -24,7 +24,7 @@ jobs:
       - name: Compile Manager debug (no production signing key)
         run: |
           dotnet workload install android
-          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug -p:RuntimeIdentifiers=android-x64
+          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug -p:EmbedAssembliesIntoApk=true
           find PakerMenedzerAndroid/bin/Debug -name '*-Signed.apk' -print | tee "$RUNNER_TEMP/manager-apks.txt"
           test "$(wc -l < "$RUNNER_TEMP/manager-apks.txt")" -eq 1
           cp "$(cat "$RUNNER_TEMP/manager-apks.txt")" "$RUNNER_TEMP/manager.apk"
