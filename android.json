@@ -35,23 +35,23 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.9",
+    "tag_name": "v0.11.10",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.9.apk",
+        "name": "PDFReader-0.11.10.apk",
         "state": "uploaded",
         "size": 20190955,
-        "digest": "sha256:c2ddc97cd8b24136515c7c5e468d9b3698ed310a8996afdc2e7a4370a30c3d8f",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.9/PDFReader-0.11.9.apk"
+        "digest": "sha256:bb9f403fafd07ef0e018681f3f58bf19b90409b2bf734b1b25f4a1a39d0c0ec7",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.10/PDFReader-0.11.10.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
         "size": 20190955,
-        "digest": "sha256:c2ddc97cd8b24136515c7c5e468d9b3698ed310a8996afdc2e7a4370a30c3d8f",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.9/PDFReader-Android.apk"
+        "digest": "sha256:bb9f403fafd07ef0e018681f3f58bf19b90409b2bf734b1b25f4a1a39d0c0ec7",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.10/PDFReader-Android.apk"
       }
     ]
   },
@@ -203,30 +203,30 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.2",
+    "tag_name": "v1.9.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5218493,
-        "digest": "sha256:f32ade7567288b9298fc6645ae8ddf061db8912bbc4f44bee28a01037d116c83",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.2/Radio-Android.apk"
+        "size": 5218761,
+        "digest": "sha256:ba470e366782c007b742895d124e72fa98e682eb3331beb94bb3a8244af92731",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.3/Radio-Android.apk"
       }
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v1.11.1",
+    "tag_name": "v2.0.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 1059783,
-        "digest": "sha256:085e90ead0a20abe82bbf25e0c00712cf6cd318acfa890564c98c2106659e565",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v1.11.1/Video-Android.apk"
+        "size": 1059875,
+        "digest": "sha256:26dfb6063e172e51c1a587d4cb423f599ca7d19e4e131f4e96a190232f486f28",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.0.0/Video-Android.apk"
       }
     ]
   },
