@@ -64,6 +64,7 @@ public partial class MainActivity
     {
         var cats=_cat.Categories.Where(c=>_cat.Apps.Any(a=>a.Category==c.Id)).ToList();
         if(_smartProfiles.Length>0) cats.Insert(0,new Category{Id=SmartCategory,Name=new(){["pl"]="Dla mnie",["en"]="For me"}});
+        if(_packSelection.Length>0) cats.Insert(0,new Category{Id=PackCategory,Name=new(){["pl"]="Zestaw",["en"]="Pack"}});
         return cats;
     }
     private List<AppEntry> PersonalApps()
