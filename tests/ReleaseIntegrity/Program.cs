@@ -140,6 +140,23 @@ Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxP
         "Android document rejects extra instructions");
     Reject(() => PakerMenedzer.Droid.SmartPackReview.Read(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes + 1])),
         "Android document limits bytes before parsing");
+    var reader = new PakerMenedzer.Droid.SmartPackReader();
+    using var gate = new ManualResetEventSlim(false);
+    var delayed = reader.ReadAsync(() =>
+    {
+        if (!gate.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+        return new MemoryStream(SmartWorkspace.EncodePack(new[]{ "office" }));
+    });
+    try
+    {
+        try { await delayed.WaitAsync(TimeSpan.FromMilliseconds(20)); throw new Exception("Stalled provider was not bounded"); }
+        catch (TimeoutException) { Check(reader.IsBusy, "Android timeout keeps provider read locked"); }
+        Reject(() => reader.ReadAsync(() => new MemoryStream()), "Android denies overlapping provider reads");
+    }
+    finally { gate.Set(); }
+    Check((await delayed).Single() == "office" && !reader.IsBusy, "Android releases slot after provider closes");
+    await RejectAsync(() => reader.ReadAsync(() => new MemoryStream()), "Android rejects malformed provider data");
+    Check(!reader.IsBusy, "Android reader recovers from malformed data");
 }
 
 var hardware=new SmartHardwareFacts(8L*1024*1024*1024,8,"x64",50L*1024*1024*1024);

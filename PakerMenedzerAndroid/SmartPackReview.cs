@@ -24,3 +24,26 @@ internal static class SmartPackReview
             .Select(a => a with { Ready = false }).ToArray();
     }
 }
+
+// A time limit stops the UI waiting, but an Android provider may still be reading.
+// Keep a single slot until the underlying stream has actually closed.
+internal sealed class SmartPackReader
+{
+    private int _reading;
+    internal bool IsBusy => Volatile.Read(ref _reading) != 0;
+
+    internal Task<string[]> ReadAsync(Func<Stream> open)
+    {
+        if (Interlocked.CompareExchange(ref _reading, 1, 0) != 0)
+            throw new InvalidDataException("A provider read is already in progress.");
+        return Task.Run(() =>
+        {
+            try
+            {
+                using var stream = open();
+                return SmartPackReview.Read(stream);
+            }
+            finally { Interlocked.Exchange(ref _reading, 0); }
+        });
+    }
+}
