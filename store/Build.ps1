@@ -3,6 +3,10 @@ Set-Location "$PSScriptRoot\.."
 $stage = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path "$stage\Assets" | Out-Null
 $project = 'PakerMenedzer\PakerMenedzer.csproj'
+$source = "$stage-src"
+python "$PSScriptRoot\stage.py" $source
+if ($LASTEXITCODE -ne 0) { throw 'Store resource staging failed' }
+$project = Join-Path $source $project
 $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
 [xml]$manifest = Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw -Encoding utf8
 $manifest.Package.Identity.Version = "$version.0"
