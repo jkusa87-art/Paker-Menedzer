@@ -131,6 +131,8 @@ public sealed partial class MainForm : Form
             reset.Click += (_, _) => SetSmartProfiles(Array.Empty<string>(),false); gmenu.Items.Add(reset);
             var resetHidden = new ToolStripMenuItem(SText("Resetuj ukryte rekomendacje","Reset hidden recommendations")) { Enabled = !busy };
             resetHidden.Click += (_, _) => { SaveHiddenSuggestions(Array.Empty<string>()); BuildTiles(); UpdateAllButton(); }; gmenu.Items.Add(resetHidden);
+            var usage = new ToolStripMenuItem("Smart Usage") { Enabled = !busy };
+            usage.Click += (_,_)=>ShowUsage(); gmenu.Items.Add(usage);
             var export = new ToolStripMenuItem(SText("Eksportuj zestaw aplikacji", "Export app pack")) { Enabled = !busy };
             export.Click += (_, _) => ExportSmartPack(); gmenu.Items.Add(export);
             var import = new ToolStripMenuItem(SText("Importuj zestaw aplikacji", "Import app pack")) { Enabled = !busy };
@@ -193,6 +195,7 @@ public sealed partial class MainForm : Form
         progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, 9, 0, 0);
         foot.Controls.Add(chkAuto, 0, 0); foot.SetColumnSpan(chkAuto, 2);
         foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
+        foot.Controls.Add(usageIndicator,0,2); foot.SetColumnSpan(usageIndicator,2); InitUsage();
 
         list.Padding = new Padding(16, 4, 16, 8);
         list.Resize += (_, _) => FitRows();

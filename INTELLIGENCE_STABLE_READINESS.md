@@ -11,3 +11,7 @@ Before production:
 - [ ] Android issue #4: independent security review, Google appeal outcome, actual signed update with Play Protect enabled; no workaround. Do not claim that compile/CI success resolves reputation checks.
 
 No change to version tag, branch main or release channel is made by this staging PR. Windows previews remain independently published from their QA chain; do not merge the entire preview branch into stable without source reconciliation.
+
+## Smart Usage staged next step
+
+Windows-only, default off and not enabled automatically after restart. User explicitly starts a session lasting until stop or close, with a persistent stop control/window caption. Every five seconds, check only the foreground process of the current interactive session on the default desktop with recent input, map exact allowlisted names to capability categories, ignore gaps/switches/idle/unknown signals. Save only coarse UTC daily totals (seconds and sample count), not executable names, window titles, files, raw event timestamps, app launch counts or input content. 7/30/90-day report; old aggregates are pruned on read/write/startup. Explicitly confirm use of last-30-day totals as a hint in Smart Scan; never silently install, uninstall, or treat historical use as current availability. Local data is removable, no network/analytics. No new Android usage permissions while review is pending. Android remains read-only with inventory/selected profiles, not time tracking. Estimates require Windows UI/manual tests including lock, suspend, denial, reset, and restart.

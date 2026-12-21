@@ -75,14 +75,15 @@ public sealed partial class MainForm
         var facts=ReadHardwareFacts();
         var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
         var apps = SmartApps().Select(a=>HardwareFit(byId[a.Id],facts)==SmartFit.Mismatch?a with {Ready=false}:a).ToArray();
-        var inferred = IntelligenceEngine.Infer(apps, external).Concat(IntelligenceEngine.InferActiveProfiles(active)).ToHashSet();
+        var usageProfiles=AskUsageProfiles();
+        var inferred = IntelligenceEngine.Infer(apps, external).Concat(IntelligenceEngine.InferActiveProfiles(active)).Concat(usageProfiles).ToHashSet();
         long free = -1;
         try { free = new DriveInfo(Path.GetPathRoot(App.DataDir)!).AvailableFreeSpace; } catch { }
         var hw = new SmartHardware(Environment.ProcessorCount, facts.PhysicalMemoryBytes, free);
         using var profiles = new Form { Text = "Paker Smart Scan", Width = 680, Height = 470, StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Ink, MinimizeBox = false, MaximizeBox = false };
-        var intro = new Label { Dock = DockStyle.Top, Height = 95, Padding = new Padding(12), Text = IntelligenceEngine.HardwareSummary(hw, SmartPl)+"\n"+SText("Wybierz wszystkie dziedziny pracy. Podpowiedzi uwzględniają wykryte i aktualnie otwarte narzędzia, nie historię użycia.", "Select all your work areas. Suggestions use detected and currently open tools, not usage history.") };
+        var intro = new Label { Dock = DockStyle.Top, Height = 95, Padding = new Padding(12), Text = IntelligenceEngine.HardwareSummary(hw, SmartPl)+"\n"+SText("Wybierz dziedziny pracy. Podpowiedzi uwzględniają wykryte narzędzia i, tylko za zgodą, lokalne statystyki.", "Select work areas. Suggestions use detected tools and, only with consent, local usage totals.") };
         var choices = new CheckedListBox { Dock = DockStyle.Fill, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
-        foreach(var p in IntelligenceEngine.Profiles) choices.Items.Add(SmartPl?p.Pl:p.En, (smartProfiles.Length>0?smartProfiles.Contains(p.Id):inferred.Contains(p.Id)));
+        foreach(var p in IntelligenceEngine.Profiles) choices.Items.Add(SmartPl?p.Pl:p.En, (smartProfiles.Length>0?smartProfiles.Contains(p.Id)||usageProfiles.Contains(p.Id):inferred.Contains(p.Id)));
         var next = new Button { Dock = DockStyle.Bottom, Height = 48, Text = SText("Pokaż rekomendacje", "Show recommendations"), DialogResult = DialogResult.OK };
         Style(next, true);
         var persist=new CheckBox{Dock=DockStyle.Bottom,Height=42,Text=SText("Zapamiętaj tylko wybrane profile na tym urządzeniu","Remember only selected profiles on this device"),Checked=ReadSmartProfiles().Length>0};

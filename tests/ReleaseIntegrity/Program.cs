@@ -181,6 +181,42 @@ Check(SmartPortable.Name("another/Paker","v1.8.16")==null && SmartPortable.Name(
 
 }
 
+{
+    var today=new DateOnly(2026,12,21);
+    Check(SmartUsage.MapTool("WINWORD")=="documents" && SmartUsage.MapTool("PakerReader")=="pdf-read","known allowlisted tool signals");
+    Check(SmartUsage.MapTool("C:/winword.exe")==null && SmartUsage.MapTool("winword-copy")==null && SmartUsage.MapTool("private")==null,"unknown names and paths not collected");
+    Check(SmartUsage.ObservedSeconds("documents","documents",today,today,5)==5,"consecutive active observations count estimated seconds");
+    Check(SmartUsage.ObservedSeconds("documents","pdf-read",today,today,5)==0 && SmartUsage.ObservedSeconds("documents",null,today,today,5)==0,"switch/idle observation counts no time");
+    Check(SmartUsage.ObservedSeconds("documents","documents",today,today,61)==0 && SmartUsage.ObservedSeconds("documents","documents",today,today,1)==0 && SmartUsage.ObservedSeconds("documents","documents",today,today,double.NaN)==0,"long gaps, rapid samples and invalid durations rejected");
+    Check(SmartUsage.ObservedSeconds("documents","documents",today.AddDays(-1),today,5)==0,"cross-day interval not assigned");
+    var rows=new[]{
+        new UsageDay(today.AddDays(-6),"documents",60,12),
+        new UsageDay(today.AddDays(-29),"documents",120,24),
+        new UsageDay(today.AddDays(-89),"pdf-read",60,12),
+        new UsageDay(today.AddDays(-90),"documents",600,120),
+        new UsageDay(today.AddDays(1),"documents",600,120),
+        new UsageDay(today,"C:/private.txt",60,12),
+        new UsageDay(today,"documents",999999,10)
+    };
+    var normalized=SmartUsage.Normalize(rows,today);
+    Check(normalized.Length==3,"retention excludes expired, future, unknown and invalid values");
+    Check(SmartUsage.Summarize(rows,today,7).Single().Seconds==60,"7-day boundary");
+    Check(SmartUsage.Summarize(rows,today,30).Single().Days==2 && SmartUsage.Summarize(rows,today,30).Single().Seconds==180,"30-day duration and active-day frequency");
+    Check(SmartUsage.Summarize(rows,today,90).Length==2,"90-day boundary");
+    Check(SmartUsage.SuggestProfiles(rows,today).SequenceEqual(new[]{"office"}),"optional history suggests office profile without installation claim");
+    Check(SmartUsage.SuggestProfiles(new[]{new UsageDay(today,"documents",5,1)},today).Length==0,"avoid inference from one sample");
+    var recorded=SmartUsage.Record(SmartUsage.Record(normalized,today,"pdf-read",5),today,"pdf-read",5);
+    Check(recorded.Single(r=>r.Day==today).Seconds==10 && recorded.Single(r=>r.Day==today).Samples==2,"aggregate only counts same category day");
+    Check(SmartUsage.Record(recorded,today,"private-name",5).SequenceEqual(recorded),"unknown category ignored");
+    var capped=new[]{new UsageDay(today,"documents",86400,17280)};
+    Check(SmartUsage.Record(capped,today,"pdf-read",5).SequenceEqual(capped),"cap daily elapsed time");
+    var encoded=SmartUsage.Encode(recorded,today);
+    Check(SmartUsage.Decode(encoded,today).SequenceEqual(recorded),"bounded aggregate serialization roundtrip");
+    Check(!Encoding.UTF8.GetString(SmartUsage.Encode(rows,today)).Contains("private"),"serialized data excludes raw paths");
+    Reject(()=>SmartUsage.Decode(new byte[SmartUsage.MaxFileBytes+1],today),"oversized usage file rejected");
+    Reject(()=>SmartUsage.Decode(Encoding.UTF8.GetBytes("invalid"),today),"invalid stats file rejected");
+}
+
 Check(DistributionEndpoints.CatalogSources.SequenceEqual(new[] {
     "https://pakersoft.com/apps.json",
     "https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/main/apps.json",
