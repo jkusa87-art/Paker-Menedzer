@@ -5,6 +5,7 @@ namespace Paker.Intelligence;
 // Coarse, local daily capability aggregates only. No raw executables, paths, titles, timestamps or file contents.
 public sealed record UsageDay(DateOnly Day,string Capability,int Seconds,int Samples);
 public sealed record UsageTotal(string Capability,int Seconds,int Samples,int Days);
+public sealed record UsagePreference(string ProfileId,int ActiveDays,int RecentSeconds,int TotalSeconds);
 public static class SmartUsage
 {
     public const int RetentionDays=90;
@@ -29,9 +30,10 @@ public static class SmartUsage
     {
         var first=today.AddDays(-(RetentionDays-1));
         return rows.Where(r=>r!=null && r.Day>=first && r.Day<=today && ValidCapability(r.Capability)
-                && r.Seconds>0 && r.Seconds<=86400 && r.Samples>0 && r.Samples<=17280 && r.Samples<=r.Seconds)
+                && r.Seconds>0 && r.Seconds<=86400 && r.Samples>0 && r.Samples<=17280 && r.Seconds>=4*r.Samples && r.Seconds<=10*r.Samples)
             .GroupBy(r=>(r.Day,r.Capability))
             .Select(g=>g.OrderByDescending(r=>r.Seconds).ThenByDescending(r=>r.Samples).First())
+            .GroupBy(r=>r.Day).Where(g=>g.Sum(r=>(long)r.Seconds)<=86400).SelectMany(g=>g)
             .OrderBy(r=>r.Day).ThenBy(r=>r.Capability,StringComparer.Ordinal).ToArray();
     }
     // Count only consecutive observations of the same recognized capability (not launches).
@@ -60,6 +62,21 @@ public static class SmartUsage
     // Only suggest a profile after a modest amount of evidence; never infer installation or replacement.
     public static string[] SuggestProfiles(IEnumerable<UsageDay> rows,DateOnly today,int days=30)
         => IntelligenceEngine.InferActiveProfiles(Summarize(rows,today,days).Where(r=>r.Seconds>=60).Select(r=>r.Capability));
+    // Rank evidence, not people. Explainable thresholds: repeat activity on distinct days or
+    // five recent minutes. No persisted scores or automatic profile selection.
+    public static UsagePreference[] Preferences(IEnumerable<UsageDay> rows,DateOnly today)
+    {
+        var recent=Normalize(rows,today).Where(r=>r.Day>=today.AddDays(-29)).ToArray();
+        return IntelligenceEngine.Profiles.Select(p=>{
+            var evidence=recent.Where(r=>IntelligenceEngine.InferActiveProfiles(new[]{r.Capability}).Contains(p.Id)).ToArray();
+            int days=evidence.Select(r=>r.Day).Distinct().Count();
+            int total=evidence.Sum(r=>r.Seconds);
+            int last7=evidence.Where(r=>r.Day>=today.AddDays(-6)).Sum(r=>r.Seconds);
+            return new UsagePreference(p.Id,days,last7,total);
+        }).Where(p=>(p.ActiveDays>=2 && p.TotalSeconds>=60 && p.RecentSeconds>=4) || p.RecentSeconds>=300)
+          .OrderByDescending(p=>p.ActiveDays).ThenByDescending(p=>p.RecentSeconds)
+          .ThenByDescending(p=>p.TotalSeconds).ThenBy(p=>p.ProfileId,StringComparer.Ordinal).ToArray();
+    }
     public static byte[] Encode(IEnumerable<UsageDay> rows,DateOnly today)
     {
         byte[] bytes=JsonSerializer.SerializeToUtf8Bytes(Normalize(rows,today));
