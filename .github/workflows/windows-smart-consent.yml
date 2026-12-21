@@ -1,0 +1,17 @@
+name: Published 1.3.13 Windows consent checks
+on:
+  push:
+    branches: ['qa/windows-smart-consent-1.3.13']
+permissions:
+  contents: read
+jobs:
+  consent:
+    runs-on: windows-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test consent with Windows UI Automation on the pinned public EXE
+        shell: powershell
+        run: ./tests/windows-smart-consent.ps1
