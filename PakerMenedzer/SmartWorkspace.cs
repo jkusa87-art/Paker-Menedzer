@@ -75,19 +75,21 @@ public sealed partial class MainForm
             foreach(var r in rows.Where(r=>!r.App.NoInstall && !r.App.Portable && !string.IsNullOrWhiteSpace(r.App.UninstallKey))) r.Inst=Registry2.Find(r.App.UninstallKey);
             var facts=ReadHardwareFacts();
             var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
-            var candidates=SmartWorkspace.ResolvePack(ids,SmartApps().Select(a=>HardwareFit(byId[a.Id],facts)==SmartFit.Mismatch?a with {Ready=false}:a));
+            var candidates=SmartWorkspace.ResolvePack(ids,SmartFeedback.Filter(SmartApps(),HiddenSuggestions()).Select(a=>HardwareFit(byId[a.Id],facts)==SmartFit.Mismatch?a with {Ready=false}:a));
             var skipped=ids.Except(candidates.Select(a=>a.Id),StringComparer.Ordinal).Count();
             using var dialog=new Form{Text="Smart Migration – "+SText("sprawdź zestaw","review pack"),Width=650,Height=470,StartPosition=FormStartPosition.CenterParent,BackColor=Bg,ForeColor=Ink};
-            var warning=new Label{Dock=DockStyle.Top,Height=95,Padding=new Padding(12),Text=SText("Pominięto zainstalowane, niedostępne i nieznane pozycje: ","Skipped installed, unavailable and unknown items: ")+skipped+"\n"+SText("Zaznacz programy do pobrania wyłącznie z bieżącego katalogu. Zestaw nie może wskazywać adresów ani poleceń.","Select apps to download only from the current catalogue. A pack cannot specify URLs or commands.")};
+            var warning=new Label{Dock=DockStyle.Top,Height=95,Padding=new Padding(12),Text=SText("Pominięto zainstalowane, ukryte, niedostępne lub niezgodne pozycje: ","Skipped installed, hidden, unavailable or incompatible entries: ")+skipped+"\n"+SText("Zaznacz programy do pobrania wyłącznie z bieżącego katalogu. Zestaw nie może wskazywać adresów ani poleceń.","Select apps to download only from the current catalogue. A pack cannot specify URLs or commands.")};
             var checks=new CheckedListBox{Dock=DockStyle.Fill,CheckOnClick=true,BackColor=Surface,ForeColor=Ink};
             foreach(var app in candidates) checks.Items.Add(app.Title+" | "+HardwareLabel(byId[app.Id],facts),false);
-            var go=new Button{Dock=DockStyle.Bottom,Height=48,Text=SText("Sprawdź i instaluj wybrane","Review and install selected"),DialogResult=DialogResult.OK,Enabled=candidates.Length>0};
+            var go=new Button{Dock=DockStyle.Bottom,Height=48,Text=SText("Sprawdź i instaluj wybrane","Review and install selected"),DialogResult=DialogResult.OK,Enabled=false};
+            checks.ItemCheck+=(_,e)=>go.Enabled=e.NewValue==CheckState.Checked || checks.CheckedIndices.Cast<int>().Any(i=>i!=e.Index);
             Style(go,true);dialog.Controls.Add(checks);dialog.Controls.Add(warning);dialog.Controls.Add(go);
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;
             var selected=checks.CheckedIndices.Cast<int>().Select(i=>candidates[i].Id).ToHashSet();
             // Revalidate after review; never execute anything in an imported file.
             var checkedFacts=ReadHardwareFacts();
-            var todo=rows.Where(r=>HardwareFit(r,checkedFacts)!=SmartFit.Mismatch && selected.Contains(r.App.Id) && !r.App.NoInstall && !r.App.Portable && !string.IsNullOrWhiteSpace(r.App.UninstallKey) && Registry2.Find(r.App.UninstallKey)==null && r.Tag!=null && r.Latest!=null && !r.Building && !r.BadRelease).ToArray();
+            var hidden=HiddenSuggestions().ToHashSet(StringComparer.Ordinal);
+            var todo=rows.Where(r=>selected.Contains(r.App.Id) && !hidden.Contains(r.App.Id) && HardwareFit(r,checkedFacts)!=SmartFit.Mismatch && !r.App.NoInstall && !r.App.Portable && !string.IsNullOrWhiteSpace(r.App.UninstallKey) && Registry2.Find(r.App.UninstallKey)==null && r.Tag!=null && r.Latest!=null && !r.Building && !r.BadRelease).ToArray();
             if(todo.Length==0) return;
             long free=-1;
             try{free=new DriveInfo(Path.GetPathRoot(App.DataDir)!).AvailableFreeSpace;}catch{}
