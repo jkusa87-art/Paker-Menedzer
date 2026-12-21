@@ -35,6 +35,18 @@ jobs:
           java-version: '17'
       - name: Check both production signatures, permissions, identities and packaged catalogue
         run: bash tests/qa-check-1.3.13.sh
+      - uses: actions/checkout@v4
+        with:
+          repository: jkusa87-art/File-Manager-AI-by-Paker
+          ref: a6b08dd95b7f35224c62975bd77e6123dbf3a963
+          path: file-manager
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Build debug File Manager and native pack exporter test from reviewed RC2
+        run: gradle -p file-manager/android assembleDebug assembleDebugAndroidTest
       - name: Allow this ephemeral runner to use KVM
         run: |
           sudo chgrp "$(id -gn)" /dev/kvm
