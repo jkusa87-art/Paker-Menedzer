@@ -34,6 +34,8 @@ public sealed class AppEntry
     [JsonPropertyName("web")] public string? Web { get; set; }
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
+    [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
+    [JsonPropertyName("smartRequirements")] public Paker.Intelligence.SmartPlatformRequirements? SmartRequirements { get; set; }
     [JsonPropertyName("android")] public AndroidInfo? Android { get; set; }
 
     /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>

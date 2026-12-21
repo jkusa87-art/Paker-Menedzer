@@ -37,6 +37,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+    <Compile Include="../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" />
     <Compile Include="../Shared/ApprovedPngMotion.cs" Link="ApprovedPngMotion.cs" />
     <Compile Include="../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" />
   </ItemGroup>
