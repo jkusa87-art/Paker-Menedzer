@@ -1,4 +1,4 @@
-name: PS-012 Android PDF defaults
+name: PS-012 Android file defaults
 on:
   pull_request:
     paths:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [reader-once, competitor-update, fresh-install, editor-once]
+        scenario: [reader-once, competitor-update, fresh-install, editor-once, zip-once, rar-once, zip-always, rar-always]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -32,7 +32,7 @@ jobs:
           find PakerMenedzerAndroid/bin/Debug -name '*-Signed.apk' -print | tee "$RUNNER_TEMP/manager-apks.txt"
           test "$(wc -l < "$RUNNER_TEMP/manager-apks.txt")" -eq 1
           cp "$(cat "$RUNNER_TEMP/manager-apks.txt")" "$RUNNER_TEMP/manager.apk"
-      - name: Verify published PDF handler fixture
+      - name: Verify published file handler fixture
         env:
           SCENARIO: ${{ matrix.scenario }}
         run: |
@@ -40,7 +40,13 @@ jobs:
           repo=PDF-Reader-by-Paker
           asset=PDFReader-Android.apk
           package=io.github.jkusa87art.pakerreader
-          if [ "$SCENARIO" = editor-once ]; then
+          if [[ "$SCENARIO" = zip-* || "$SCENARIO" = rar-* ]]; then
+            repo=Paker
+            asset=Paker-Android.apk
+            package=io.github.jkusa87art.paker
+            fixture='v1.8.19'
+            digest='d19966395469f01975dd57ca55d0cfb7a174f8c7928b481c3643a39e25a6a82b'
+          elif [ "$SCENARIO" = editor-once ]; then
             repo=PDF-Editor-by-Paker
             asset=PDFEditor-Android.apk
             package=io.github.jkusa87art.pakereditor
@@ -61,7 +67,7 @@ jobs:
           "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/reader.apk" | tee "$RUNNER_TEMP/reader-certs.txt"
           ! grep -qi 'Android Debug' "$RUNNER_TEMP/reader-certs.txt"
           "$bt/aapt" dump badging "$RUNNER_TEMP/reader.apk" | grep -F "package: name='$package'"
-      - name: Build competing PDF test application
+      - name: Build competing file test application
         run: bash tests/DefaultPdf/build-fixture.sh "$RUNNER_TEMP/ps012-fixture"
       - name: Enable KVM for disposable emulator
         run: |

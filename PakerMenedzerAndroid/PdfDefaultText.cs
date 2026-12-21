@@ -1,6 +1,6 @@
 namespace PakerMenedzer.Droid;
 
-internal static class PdfDefaultText
+internal static class FileDefaultText
 {
     // Same 14 supported languages and order as L.Codes; no remote strings.
     private static string Text(params string[] values)
@@ -38,6 +38,10 @@ internal static class PdfDefaultText
         "Менеджер не меняет приложение по умолчанию. Откройте безопасный тестовый PDF. Если Android предложит выбор, выберите приложение и Всегда, если доступно. Если откроется другое приложение, найдите его в настройках приложений Android, найдите Открывать по умолчанию и сбросьте соответствие, если система предлагает такую возможность. Названия и доступность зависят от устройства. Вернитесь и попробуйте снова. Этот шаг можно пропустить.",
         "Yönetici varsayılan uygulamayı değiştirmez. Güvenli bir örnek PDF açın. Android seçim sunarsa uygulamayı ve varsa Her zaman seçeneğini seçin. Başka bir uygulama açılırsa onu Android uygulama ayarlarında bulun, Varsayılan olarak aç seçeneğini arayın ve sistem izin veriyorsa varsayılan eşleştirmeyi temizleyin. Adlar ve kullanılabilirlik cihaza göre değişir. Geri dönüp tekrar deneyin. Bu adımı atlayabilirsiniz.",
         "管理器不会更改默认应用。请打开安全的示例 PDF。如果 Android 提供选择，请选择应用，并在可用时选择始终。如果打开了其他应用，请在 Android 应用设置中找到它，查找默认打开，并在系统提供该选项时清除默认关联。名称和可用性因设备而异。返回后重试。您可以跳过此步骤。");
+
+    // Display the named fixed sample format in the already localized workflow.
+    internal static string TestFile(FileDefaults.Sample sample) => TestPdf.Replace("PDF", sample.Format);
+    internal static string HelpFor(FileDefaults.Sample sample) => Help.Replace("PDF", sample.Format);
 
     internal static string Unavailable => Text(
         "Nie udało się otworzyć pliku lub ustawień. Wybierz ustawienia aplikacji ręcznie.", "Could not open the file or settings. Open app settings manually.",
