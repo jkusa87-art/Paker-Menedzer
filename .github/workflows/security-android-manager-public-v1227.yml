@@ -1,0 +1,172 @@
+name: Public Manager 1.2.27 security beta acceptance
+on:
+  push:
+    branches: [security-android-manager-public-v1227]
+    paths: [".github/workflows/security-android-manager-public-v1227.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: f6fb2dbc781da9109befd9a9eb675ca3608aa7bf
+      - name: Verify the exact public stable Manager release, assets and signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/latest.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/security-v0.20.0-beta.1" > "$RUNNER_TEMP/beta.json"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v1.2.27"
+          curl --fail --location --retry 2 "$base/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          curl --fail --location --retry 2 "$base/Paker-Menedzer-Android.apk" -o "$RUNNER_TEMP/manager.apk"
+          python3 - <<'PY'
+          import json,hashlib,os,re
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          release=json.loads((root/"latest.json").read_text())
+          assert release["tag_name"]=="v1.2.27" and not release["draft"] and not release["prerelease"]
+          beta=json.loads((root/"beta.json").read_text())
+          assert beta["tag_name"]=="security-v0.20.0-beta.1" and beta["prerelease"] and not beta["draft"]
+          expected={"Paker-Menedzer-Android.apk","Paker-Menedzer-Windows.exe","PakerMenedzer-Setup-1.2.27.exe"}
+          assets={a["name"]:a for a in release["assets"]}
+          assert set(assets)==expected|{"SHA256SUMS.txt"}
+          assert all(a["size"]>0 for a in assets.values())
+          sums={}
+          for line in (root/"SHA256SUMS.txt").read_text().splitlines():
+              sha,name=line.split()
+              assert re.fullmatch(r"[a-f0-9]{64}",sha) and name not in sums
+              sums[name]=sha
+          assert set(sums)==expected
+          for name,sha in sums.items():
+              assert assets[name]["digest"]=="sha256:"+sha
+          assert sums["Paker-Menedzer-Windows.exe"]==sums["PakerMenedzer-Setup-1.2.27.exe"]
+          assert hashlib.sha256((root/"manager.apk").read_bytes()).hexdigest()==sums["Paker-Menedzer-Android.apk"]
+          print("PAKER_PUBLIC_STABLE_RELEASE_METADATA_PASS",sums)
+          PY
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" --install "build-tools;35.0.0"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/manager.apk" | tee "$RUNNER_TEMP/cert.txt"
+          test "$(grep -c 'certificate SHA-256 digest:' "$RUNNER_TEMP/cert.txt")" -eq 1
+          grep -F 'certificate SHA-256 digest: 41cfeca5c189ed0f0ecea3f90f7b012234dab2f45ddd4f7878f026061ae8f03e' "$RUNNER_TEMP/cert.txt"
+          "$bt/aapt" dump badging "$RUNNER_TEMP/manager.apk" | grep -F "package: name='io.github.jkusa87art.pakermenedzer' versionCode='10227' versionName='1.2.27'"
+          echo "PAKER_PUBLIC_MANAGER_SIGNER_PASS"
+      - name: Retrieve exact predecessor, not a rebuilt or re-signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/17438252200/zip" -o "$RUNNER_TEMP/rc22.zip"
+          echo "ee455162fd7db916de924192fa433e5ce2fd1f0b1174501444451c6776618a21  $RUNNER_TEMP/rc22.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/rc22.zip" Ochrona-AI-by-Paker-Android-RC22-TEST.apk > "$RUNNER_TEMP/previous.apk"
+          echo "7384e3f67fc51a0aec7dddecb132bfb43a2fdbe7dba9e325216d520db8c3bc4c  $RUNNER_TEMP/previous.apk" | sha256sum --check
+      - name: Test beta search, explicit consent, real system upgrade and reopening
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$sdk/avdmanager" create avd --force --name paker-beta --path "$ANDROID_AVD_HOME/paker-beta.avd" --package "system-images;android-35;google_apis;x86_64"
+          test -e /dev/kvm
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd paker-beta -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -accel on > /tmp/paker-emulator.log 2>&1 &
+          trap 'adb logcat -d -s AndroidRuntime monodroid DOTNET | tail -100 || true; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true; adb emu kill || true; tail -30 /tmp/paker-emulator.log' EXIT
+          adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb install "$RUNNER_TEMP/previous.apk"
+          adb install "$RUNNER_TEMP/manager.apk"
+          # Install the exact public signed Manager; resolve its launcher.
+          component="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER io.github.jkusa87art.pakermenedzer | tr -d '\r' | tail -1)"
+          [[ "$component" == io.github.jkusa87art.pakermenedzer/* ]]
+          adb shell am start -W -n "$component" | tee /tmp/manager-start.txt
+          grep -F 'Status: ok' /tmp/manager-start.txt
+          sleep 3
+          adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
+          python3 - <<'PY'
+          import subprocess,time,re,xml.etree.ElementTree as ET
+          pkg="io.github.jkusa87art.security"
+          manager="io.github.jkusa87art.pakermenedzer"
+          def adb(*args):
+              return subprocess.check_output(["adb",*args],text=True,timeout=30)
+          def nodes():
+              adb("shell","uiautomator","dump","/sdcard/paker-beta.xml")
+              raw=adb("shell","cat","/sdcard/paker-beta.xml")
+              return list(ET.fromstring(raw).iter("node"))
+          def find(predicate,seconds=75):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      ns=nodes()
+                      for node in ns:
+                          if predicate(node.attrib): return node.attrib
+                  except (subprocess.SubprocessError,ET.ParseError): pass
+                  time.sleep(2)
+              try:
+                  print("Sanitized synthetic UI text:",[n.attrib.get("text") for n in nodes() if n.attrib.get("text")])
+              except Exception: pass
+              raise AssertionError("Expected emulator control absent")
+          def click(a):
+              x1,y1,x2,y2=map(int,re.findall(r'\d+',a["bounds"]))
+              adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+          def text(options,package=None,enabled=True,seconds=75):
+              return find(lambda a: a.get("text","").strip().casefold() in options and
+                          (package is None or a.get("package")==package) and
+                          (not enabled or a.get("enabled")=="true"),seconds)
+          def code():
+              return int(re.search(r"versionCode=(\d+)",adb("shell","dumpsys","package",pkg)).group(1))
+          assert code()==22
+          assert int(re.search(r'versionCode=(\d+)',adb('shell','dumpsys','package',manager)).group(1))==10227
+          search=find(lambda a: a.get("class")=="android.widget.EditText" and a.get("package")==manager)
+          click(search)
+          adb("shell","input","text","Ochrona%sAI")
+          adb("shell","input","keyevent","4")
+          update={"update beta","aktualizuj betę"}
+          # The beta remains separate from ordinary batch update actions.
+          click(text(update,manager,seconds=150))
+          text({"ai security by paker (beta)","ochrona ai by paker (beta)"},manager)
+          click(text({"cancel","anuluj"},manager))
+          assert code()==22
+          click(text(update,manager))
+          click(text({"ok"},manager))
+          # The app must request source permission explicitly. Only this disposable
+          # test emulator is configured, via Android Settings and UI consent.
+          text({"one permission","jedno pozwolenie"},manager)
+          click(text({"ok"},manager))
+          # Android 35 Settings is Compose; the switch need not be exposed as
+          # android.widget.Switch. Use the actual visible permission row.
+          def source_allowed():
+              return bool(re.search(r"REQUEST_INSTALL_PACKAGES:\s*allow\b",adb("shell","appops","get",manager,"REQUEST_INSTALL_PACKAGES")))
+          assert not source_allowed(), "unexpected prior permission"
+          click(text({"allow from this source","zezwól z tego źródła"}, "com.android.settings"))
+          end=time.monotonic()+15
+          while time.monotonic()<end and not source_allowed(): time.sleep(1)
+          assert source_allowed(), "explicit Settings consent did not grant source permission"
+          assert code()==22
+          print("PAKER_SETTINGS_CONSENT_PASS", flush=True)
+          adb("shell","input","keyevent","4")
+          click(text(update,manager))
+          click(text({"ok"},manager))
+          # A new PackageInstaller session must wait for real user confirmation.
+          # Never accept a Play Protect warning or an unrelated permission dialog.
+          system_packages={"com.android.packageinstaller","com.google.android.packageinstaller","com.android.permissioncontroller","com.google.android.permissioncontroller"}
+          confirm=find(lambda a: a.get("package") in system_packages and a.get("text","").strip().casefold() in {"update","install","aktualizuj","zainstaluj"} and a.get("enabled")=="true",120)
+          assert code()==22, "upgrade occurred before system confirmation"
+          click(confirm)
+          end=time.monotonic()+90
+          while time.monotonic()<end and code()!=25: time.sleep(2)
+          assert code()==25
+          adb("shell","am","start","-W","-n",pkg+"/.MainActivity")
+          print("PAKER_PUBLIC_MANAGER_SECURITY_BETA_UI_PASS: search, cancellation, Settings consent, exact public APK, real Android confirmation, signed version 22 to 25")
+          PY
