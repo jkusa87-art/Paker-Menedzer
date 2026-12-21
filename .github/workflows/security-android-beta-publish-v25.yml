@@ -1,0 +1,227 @@
+name: Publish reviewed Android Security beta RC25
+on:
+  push:
+    branches: [security-android-beta-publish-v25]
+    paths: [".github/workflows/security-android-beta-publish-v25.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: security-android-beta-publish-v25
+  cancel-in-progress: false
+env:
+  SOURCE_ARCHIVE: ai-security/development/AI-Security-by-Paker-development-source.zip
+  SOURCE_SHA256: ff29b502fd379c71996a8855c7cb43435833eb1343a4bc12f7bb87363987e53a
+  RC_PATCH: ai-security/development/Ochrona-AI-beta1-release-candidate-v5.diff
+  RC_SHA256: 5c0d618076809b46de58cd1e7c7b833b75e9590130d5026522e808bf4e1e4781
+  PILOT_PATCH: ai-security/development/Ochrona-AI-beta1-auto-setup-v7.diff
+  PILOT_SHA256: 4780d19f22bfef2b82dc2ad39ff2b21634a6e4fe62b911c75584464b9a6e4f74
+  UI_PATCH: ai-security/development/Ochrona-AI-beta1-android-ui-v8.diff
+  UI_SHA256: 755ac32644e5e0cdf480929a830a5cc3c0569f3f5102b5a9d8875b1da4d30554
+  CERT_PATCH: ai-security/development/Ochrona-AI-beta1-android-cert-v9.diff
+  CERT_SHA256: a2384de964b79cdae5909595128fc095adefd87011d3ef715b68d12c331c47a8
+  UPGRADE_PATCH: ai-security/development/Ochrona-AI-beta1-android-upgrade-v10.diff
+  UPGRADE_SHA256: 998c21e36e5aa42c5a8b2eaca8a63a6f84e6bcb4c8bfd5ddfe22cf0e27692875
+jobs:
+  publish-beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: security-v0.20.0-beta.1
+      APK: Ochrona-AI-by-Paker-Android.apk
+      APK_HASH: 199a311e63e06be70c1ed6bd48103c25794d42ff37cdd6d8846d8d99aadb81a0
+      PIN: 41cfeca5c189ed0f0ecea3f90f7b012234dab2f45ddd4f7878f026061ae8f03e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: jkusa87-art/jkusa87-art.github.io
+          ref: 2585c04acb1eb78eb01adb9be1f92d8397d29900
+          persist-credentials: false
+      - name: Validate source archive and extract
+        run: |
+          set -euo pipefail
+          echo "$SOURCE_SHA256  $SOURCE_ARCHIVE" | sha256sum --check
+          echo "$RC_SHA256  $RC_PATCH" | sha256sum --check
+          echo "$PILOT_SHA256  $PILOT_PATCH" | sha256sum --check
+          echo "$UI_SHA256  $UI_PATCH" | sha256sum --check
+          echo "$CERT_SHA256  $CERT_PATCH" | sha256sum --check
+          python3 -m zipfile -e "$SOURCE_ARCHIVE" build-input
+          git -C build-input/AI-Security-by-Paker init -q
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$RC_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$RC_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$PILOT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$PILOT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$UI_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$UI_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$CERT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$CERT_PATCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==255 and digest=='bd2f2254e5052d9699d374bb0a39f4ea3e49435502736a782031dd2de4f4bf17',(len(files),digest)
+          print('Verified exact candidate tree',digest)
+          PY
+      - name: Preserve validated baseline and apply update
+        run: |
+          set -euo pipefail
+          echo "$UPGRADE_SHA256  $UPGRADE_PATCH" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$UPGRADE_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$UPGRADE_PATCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==257 and digest=='743d9733890aade91bb8a3a160e5f7432d891cf0057a27a0159dd5531756d980',(len(files),digest)
+          print('Verified exact upgrade tree',digest)
+          PY
+      - name: Verify and apply historical indicator patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-seed-v11.diff"
+          echo "f57136b48d6a97f5e564d45cfe01fe8dc10762ecfc7b05defd1676cc10381bf1  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==260 and digest=='7c1979d1286de95ce03129eb2e8e75698b67f378a0fb89d582056e20c105f8b1',(len(files),digest)
+          print('Verified exact historical indicator candidate',digest)
+          PY
+      - name: Verify and apply private hash storage patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-hash-store-v12.diff"
+          echo "3c47c37055cccfe8db8e3712d11c9eea436128b1b9ad652f0a4bc9c1062b6bbb  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==271 and digest=='6231faaeb03a819719fdf45cbb371898a851e01c0dfb52eadc700f86a4ec2651',(len(files),digest)
+          print('Verified exact persistent hash candidate',digest)
+          PY
+      - name: Verify and apply authenticated feed patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-signed-feed-v13.diff"
+          echo "0abb1e77b45088255be641247b9e5fe648be5d53d2e6514f3d6230fdd4ed3f15  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==281 and digest=='b6ae1f74627b82447da1198bda4e2d2be659e7d548ef949c354da48fcee3c555',(len(files),digest)
+          print('Verified exact signed feed candidate',digest)
+          PY
+      - name: Validate previously signed artifact, exact prior test run, and source
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50812231419" > "$RUNNER_TEMP/rc25-run.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          run=json.loads((Path(os.environ["RUNNER_TEMP"])/"rc25-run.json").read_text())
+          assert run["head_sha"]=="cfe5f1eb83da7e7ac9fbce29517e82cffd42b35f"
+          assert run["status"]=="completed" and run["conclusion"]=="success"
+          PY
+          curl --fail --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/17442423992/zip" -o "$RUNNER_TEMP/rc25.zip"
+          echo "491f98bcc6cb70fabcb19ec4361f4259e9f1cfac97757bab9d6a0a0d1bef3353  $RUNNER_TEMP/rc25.zip" | sha256sum --check
+          mkdir dist
+          python3 - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          root=Path("build-input/AI-Security-by-Paker")
+          files=sorted(p for p in root.rglob("*") if p.is_file() and ".git" not in p.relative_to(root).parts)
+          assert len(files)==281 and (root/"LICENSE.txt").is_file()
+          with ZipFile("dist/AI-Security-by-Paker-0.20.0-beta.1-source.zip","w",ZIP_DEFLATED) as z:
+              for p in files: z.write(p,"AI-Security-by-Paker/"+p.relative_to(root).as_posix())
+          with ZipFile(Path(os.environ["RUNNER_TEMP"])/"rc25.zip") as z:
+              file="Ochrona-AI-by-Paker-Android-RC25-TEST.apk"
+              assert z.namelist().count(file)==1 and z.getinfo(file).file_size==295945
+              data=z.read(file)
+          assert hashlib.sha256(data).hexdigest()==os.environ["APK_HASH"]
+          (Path("dist")/os.environ["APK"]).write_bytes(data)
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "dist/$APK" > "$RUNNER_TEMP/cert.txt"
+          test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/cert.txt")" = 1
+          grep -Fx "Signer #1 certificate SHA-256 digest: $PIN" "$RUNNER_TEMP/cert.txt"
+          "$tools/aapt" dump badging "dist/$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='io.github.jkusa87art.security' versionCode='25' versionName='0.20.0-beta.1'" "$RUNNER_TEMP/badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          "$tools/aapt" dump permissions "dist/$APK" > "$RUNNER_TEMP/permissions.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          p=set(re.findall(r"uses-permission: name='([^']+)'",(Path(os.environ["RUNNER_TEMP"])/"permissions.txt").read_text()))
+          assert p=={"android.permission.INTERNET"},p
+          PY
+          (cd dist; sha256sum *.apk *.zip > SHA256SUMS.txt)
+      - name: Create isolated prerelease with source and verify before publication
+        run: |
+          set -euo pipefail
+          # Never make this beta latest, overwrite an existing version or change stable catalogues.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Existing beta must be audited; refusing overwrite"
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          **Android — kontrolowana publiczna beta / controlled public beta**
+
+          Ochrona AI by Paker 0.20.0-beta.1, kod wersji 25.
+          Lokalny skaner SHA-256, analiza linków, CERT Polska po zgodzie, analiza wiadomości, Tryb Seniora i generator haseł.
+          To narzędzie pomocnicze, nie pełny antywirus; Android nie ma ClamAV ani ochrony w czasie rzeczywistym. Historyczne wskaźniki plików są ograniczone; aktualizacje podpisanej bazy PHF1 nieaktywne. Pozostaw Play Protect włączony.
+          APK jest identyczny z podpisanym RC25: API 35 (91 kontroli), rzeczywista aktualizacja RC22 → RC25 w emulatorze i zgłoszona przez właściciela aktualizacja na fizycznym telefonie bez usunięcia poprzedniej aplikacji. Niezależny audyt skuteczności i pełne fizyczne testy wszystkich funkcji pozostają do wykonania.
+          Oddzielny kanał beta; nie jest częścią automatycznej aktualizacji stabilnej. Windows nie jest objęty tym wydaniem.
+          
+          Local supplementary SHA-256 scanner and anti-scam tools, not full antivirus. No ClamAV or real-time protection on Android; signed file-feed updates are inactive. Keep Play Protect enabled. Independent efficacy and complete physical-device regression remain outstanding. Not a stable or Windows release.
+          
+          GPL-3.0: odpowiadający kod źródłowy / corresponding source code included in the ZIP. SHA-256 checksums included.
+          EOF
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Ochrona AI by Paker — Android 0.20.0-beta.1" --notes-file notes.md
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\")" > "$RUNNER_TEMP/draft.json"
+          python3 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          release=json.loads((Path(os.environ["RUNNER_TEMP"])/"draft.json").read_text())
+          assert release["tag_name"]==os.environ["TAG"] and release["draft"] and release["prerelease"]
+          files={p.name:p for p in Path("dist").iterdir()}
+          assert len(release["assets"])==len(files)==3
+          for a in release["assets"]:
+              p=files[a["name"]]
+              assert a["size"]==p.stat().st_size and a["state"]=="uploaded"
+              assert a["digest"]=="sha256:"+hashlib.sha256(p.read_bytes()).hexdigest()
+          PY
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/published.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ["RUNNER_TEMP"])/"published.json").read_text())
+          assert r["tag_name"]==os.environ["TAG"] and not r["draft"] and r["prerelease"]
+          a=[x for x in r["assets"] if x["name"]==os.environ["APK"]]
+          assert len(a)==1 and a[0]["digest"]=="sha256:"+os.environ["APK_HASH"] and a[0]["size"]==295945
+          print("PAKER_SECURITY_BETA_PUBLIC_METADATA_PASS")
+          PY
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$latest"
+          curl --fail --location --retry 2 "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK" -o "$RUNNER_TEMP/public.apk"
+          echo "$APK_HASH  $RUNNER_TEMP/public.apk" | sha256sum --check
+          echo "PAKER_SECURITY_ANDROID_BETA_PUBLISHED: public APK verified; stable Manager release unchanged"
