@@ -12,12 +12,19 @@ public partial class MainActivity
     private readonly HashSet<string> _packAssets = new(StringComparer.Ordinal);
     private string[] _packSelection = Array.Empty<string>();
     private string[]? _packPending;
+    private static readonly SmartPackReader PackReader = new();
     private bool _packPicking, _packReading;
     private string PackTitle => SText("Zestaw Paker", "Paker pack");
 
     private void PickPakerPack()
     {
         if (_packPicking || _packReading) return;
+        if (PackReader.IsBusy)
+        {
+            Info(PackTitle, SText("System wciąż odczytuje poprzedni plik. Spróbuj później.",
+                "The system is still reading the previous file. Try again later."));
+            return;
+        }
         if (_busy || _loading || !_checked) { Info(PackTitle, L.S("checking")); return; }
         SmartDialog().SetTitle(PackTitle)!.SetMessage(SText(
             "Wybierz plik .pakerpack.json (do 32 KiB). Porównamy identyfikatory z katalogiem, widocznymi aplikacjami i wymaganiami sprzętowymi. Wybór pozostaje w tej sesji. Bez instalacji i wysyłania zestawu.",
@@ -66,11 +73,8 @@ public partial class MainActivity
         try
         {
             var resolver = ApplicationContext!.ContentResolver!;
-            _packPending = await Task.Run(() =>
-            {
-                using var stream = resolver.OpenInputStream(uri) ?? throw new IOException();
-                return SmartPackReview.Read(stream);
-            }).WaitAsync(TimeSpan.FromSeconds(15));
+            var read = PackReader.ReadAsync(() => resolver.OpenInputStream(uri) ?? throw new IOException());
+            _packPending = await read.WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch { _packPending = Array.Empty<string>(); }
         finally { _packReading = false; }
