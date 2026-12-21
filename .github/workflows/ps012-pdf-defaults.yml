@@ -1,0 +1,80 @@
+name: PS-012 Android PDF defaults
+on:
+  pull_request:
+    paths:
+      - 'PakerMenedzerAndroid/**'
+      - 'tests/DefaultPdf/**'
+      - '.github/workflows/ps012-pdf-defaults.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-pdf-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [reader-once, competitor-update, fresh-install, editor-once]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile Manager debug (no production signing key)
+        run: |
+          dotnet workload install android
+          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug -p:EmbedAssembliesIntoApk=true
+          find PakerMenedzerAndroid/bin/Debug -name '*-Signed.apk' -print | tee "$RUNNER_TEMP/manager-apks.txt"
+          test "$(wc -l < "$RUNNER_TEMP/manager-apks.txt")" -eq 1
+          cp "$(cat "$RUNNER_TEMP/manager-apks.txt")" "$RUNNER_TEMP/manager.apk"
+      - name: Verify published PDF handler fixture
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          set -euo pipefail
+          repo=PDF-Reader-by-Paker
+          asset=PDFReader-Android.apk
+          package=io.github.jkusa87art.pakerreader
+          if [ "$SCENARIO" = editor-once ]; then
+            repo=PDF-Editor-by-Paker
+            asset=PDFEditor-Android.apk
+            package=io.github.jkusa87art.pakereditor
+            fixture='v0.20.12'
+            digest='561ea971b1f779850dbb6ce4356a1d0aff30fe21473e7bd0b5fd8ca60f7fe68c'
+          elif [ "$SCENARIO" = competitor-update ]; then
+            # A genuinely older, production-signed package. The Manager must
+            # perform the update via its actual current stable release flow.
+            fixture='v0.11.10'
+            digest='bb9f403fafd07ef0e018681f3f58bf19b90409b2bf734b1b25f4a1a39d0c0ec7'
+          else
+            fixture='v0.11.11'
+            digest='273be980f657674d9ef34158df6d18d182a11f3667ff1ac115da6e23dc6bf9ef'
+          fi
+          curl --fail --location --retry 3 "https://github.com/jkusa87-art/$repo/releases/download/$fixture/$asset" --output "$RUNNER_TEMP/reader.apk"
+          echo "$digest  $RUNNER_TEMP/reader.apk" | sha256sum -c -
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/reader.apk" | tee "$RUNNER_TEMP/reader-certs.txt"
+          ! grep -qi 'Android Debug' "$RUNNER_TEMP/reader-certs.txt"
+          "$bt/aapt" dump badging "$RUNNER_TEMP/reader.apk" | grep -F "package: name='$package'"
+      - name: Build competing PDF test application
+        run: bash tests/DefaultPdf/build-fixture.sh "$RUNNER_TEMP/ps012-fixture"
+      - name: Enable KVM for disposable emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: API 35 native resolver / competing handler test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -feature -Vulkan
+          script: python3 tests/DefaultPdf/emulator.py "$RUNNER_TEMP/manager.apk" "$RUNNER_TEMP/reader.apk" "$RUNNER_TEMP/ps012-fixture/competitor.apk" "${{ matrix.scenario }}"
