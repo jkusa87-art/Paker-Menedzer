@@ -1,0 +1,17 @@
+name: Published 1.3.13 Windows recognition checks
+on:
+  push:
+    branches: ['qa/windows-smart-recognition-1.3.13']
+permissions:
+  contents: read
+jobs:
+  recognition:
+    runs-on: windows-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test real tool recognition with Windows UI Automation on the pinned public EXE
+        shell: powershell
+        run: ./tests/windows-smart-recognition.ps1
