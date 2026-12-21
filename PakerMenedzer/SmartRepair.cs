@@ -108,11 +108,21 @@ public sealed partial class MainForm
             installer=await Net.DownloadAsync(r.App.Repo,tag,name,new Progress<double>(p=>SetStatus(SText("Pobieranie zweryfikowanego instalatora…","Downloading verified installer…"),p)));
             if(!StillEligible())throw new InvalidOperationException(SText("Stan zmienił się. Instalator nie został uruchomiony.","State changed. Installer was not started."));
             SetStatus(SText("Instalator – wykonaj jego instrukcje…","Installer – follow its instructions…"));
+            var oldTarget=ShortcutTarget(r,Registry2.Find(r.App.UninstallKey));
             exit=await Setup.RunAsync(installer,"");
             r.Inst=Registry2.Find(r.App.UninstallKey);
             bool confirmed=SmartRepair.RepairConfirmed(exit,expected,r.Inst?.Version,ProbeRegisteredExe(r,r.Inst));
             result=confirmed?SText("Potwierdzono oczekiwaną wersję i obecność EXE. Nie wykonano testu działania programu.","Expected version and EXE presence confirmed. Application operation was not tested."):
                 SText("Nie potwierdzono naprawy. Kod instalatora: ","Repair not confirmed. Installer exit: ")+(exit?.ToString()??"?");
+            if(confirmed)
+            {
+                try
+                {
+                    var target=ShortcutTarget(r,r.Inst) ?? throw new IOException("Executable path not confirmed.");
+                    DesktopShortcuts.Ensure(r.App.Id,r.App.Name,target,oldTarget);
+                }
+                catch(Exception e){result+="\n"+SText("Nie utworzono skrótu: ","Shortcut could not be created: ")+Friendly(e);}
+            }
             if(exit==0 && r.Inst?.Version!=null && r.Inst.Version<expected){r.BadRelease=true;Registry2.SetBadTag(r.App.Id,tag);}
         }catch(Exception e){result=SText("Naprawa przerwana: ","Repair stopped: ")+Friendly(e);}
         finally{

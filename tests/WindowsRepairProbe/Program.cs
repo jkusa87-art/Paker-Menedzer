@@ -36,3 +36,34 @@ try {
   Directory.Delete(file);
 } finally { Directory.Delete(root,true); }
 Console.WriteLine($"PASS: {count} Windows filesystem probe checks");
+
+var shortcutRoot=Path.Combine(Path.GetTempPath(),"paker-shortcuts-qa-"+Guid.NewGuid().ToString("N"));
+var desktop=Path.Combine(shortcutRoot,"desktop");
+var common=Path.Combine(shortcutRoot,"common");
+Directory.CreateDirectory(desktop);
+Directory.CreateDirectory(common);
+try {
+  var target=Path.Combine(shortcutRoot,"one.exe");
+  var next=Path.Combine(shortcutRoot,"two.exe");
+  File.WriteAllText(target,"fixture never executed");
+  File.WriteAllText(next,"fixture never executed");
+  DesktopShortcuts.Ensure("fixture","Test Paker",target,null,desktop,common);
+  Check(File.Exists(Path.Combine(desktop,"Test Paker.lnk")),"desktop shortcut created");
+  DesktopShortcuts.Ensure("fixture","Test Paker",target,null,desktop,common);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==1,"repeated install does not duplicate");
+  DesktopShortcuts.Ensure("fixture","Test Paker",next,target,desktop,common);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==1,"portable update reuses owned shortcut");
+  DesktopShortcuts.RemoveOwned("fixture",next,desktop);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"updated target confirmed and owned link removed");
+  DesktopShortcuts.Ensure("other","Test Paker",target,null,common,desktop);
+  DesktopShortcuts.Ensure("fixture","Test Paker",target,null,desktop,common);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"existing public desktop link reused");
+  DesktopShortcuts.Ensure("fixture","Test Paker",next,null,desktop,common);
+  Check(File.Exists(Path.Combine(desktop,"Test Paker (fixture).lnk")),"unrelated name collision preserved");
+  DesktopShortcuts.RemoveOwned("fixture",target,common);
+  Check(Directory.GetFiles(common,"*.lnk").Length==1,"foreign owned link preserved");
+  bool rejected=false;
+  try { DesktopShortcuts.Ensure("fixture","Missing",Path.Combine(shortcutRoot,"missing.exe"),null,desktop,common); }
+  catch(IOException) { rejected=true; }
+  Check(rejected,"missing EXE rejected");
+} finally { Directory.Delete(shortcutRoot,true); }
