@@ -46,6 +46,21 @@ jobs:
             console.log(repo,tag_name,assets.length);
           }
           if(!releases[process.env.GITHUB_REPOSITORY] || !releases['jkusa87-art/PDF-Reader-by-Paker']) throw Error('Incomplete index');
+          // Check the actual filename used by the Manager, including versioned installers.
+          for(const app of catalog.apps.filter(a=>a.android)){
+            const repo = app.android.repo || app.repo;
+            const release = releases[repo];
+            if(!release){
+              console.warn('::warning::No verified stable APK for '+repo);
+              continue;
+            }
+            const asset = app.android.asset.replaceAll('{version}',release.tag_name.replace(/^v/i,''));
+            if(!release.assets.some(a=>a.name===asset)){
+              console.warn('::warning::Missing catalog APK for '+repo+' '+release.tag_name);
+              continue;
+            }
+            console.log('CATALOG_APK',app.id,release.tag_name,asset);
+          }
           fs.writeFileSync('android.json',JSON.stringify(releases,null,2)+'\n');
           JS
       - uses: actions/upload-artifact@v4
