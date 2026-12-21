@@ -623,6 +623,14 @@ public sealed partial class MainForm : Form
         return found == null ? null : new Installed(Net.ParseVersion(found.Tag), found.Executable, null);
     }
 
+    private static string? ShortcutTarget(Row r, Installed? inst)
+    {
+        if (inst?.ExePath is not { Length: > 0 } path) return null;
+        if (r.App.Portable) return File.Exists(path) ? path : null; // PortableZip.Find validates the path.
+        if (ProbeRegisteredExe(r, inst) != true) return null;
+        return Directory.Exists(path) ? Path.Combine(path, r.App.Exe) : path;
+    }
+
     private async Task UninstallAsync(Row r)
     {
         if (r.Inst == null || (!r.App.Portable && string.IsNullOrEmpty(r.Inst.UninstallCmd))) return;
@@ -632,10 +640,12 @@ public sealed partial class MainForm : Form
             : L.S("confirmUninstall", r.App.Name);
         if (MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         SetBusy(true);
+        var oldTarget = ShortcutTarget(r, r.Inst);
         try
         {
             if (r.App.Portable) await Task.Run(() => PortableZip.Remove(Path.Combine(App.DataDir, "portable", "termo-s0-40")));
-            else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); await Setup.RunAsync(exe, args); }
+            else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); if (await Setup.RunAsync(exe, args) != 0) throw new IOException(L.Pick("Dezinstalacja nie powiodła się.", "Uninstall did not succeed.")); }
+            if (oldTarget != null && FindInstalled(r.App) == null) DesktopShortcuts.RemoveOwned(r.App.Id, oldTarget);
             SetStatus(L.S("done"));
         }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
@@ -664,6 +674,7 @@ public sealed partial class MainForm : Form
             {
                 if (r.Tag == null) continue;
                 int? exit = null;
+                var oldTarget = ShortcutTarget(r, FindInstalled(r.App));
                 string? file = null;
                 try
                 {
@@ -690,6 +701,15 @@ public sealed partial class MainForm : Form
                 }
                 else if (exit==0 && !Paker.Intelligence.SmartRepair.InstalledVersionConfirmed(exit,r.Latest,r.Inst?.Version))
                     errors.Add(SText("Instalator zakończył pracę, ale nie potwierdzono wersji: ","Installer exited, but installed version was not confirmed: ")+r.App.Title);
+                else if (exit == 0)
+                {
+                    try
+                    {
+                        var target = ShortcutTarget(r, r.Inst) ?? throw new IOException(L.Pick("Nie potwierdzono ścieżki EXE.", "Executable path not confirmed."));
+                        DesktopShortcuts.Ensure(r.App.Id, r.App.Name, target, oldTarget);
+                    }
+                    catch (Exception e) { errors.Add(r.App.Title + ": " + L.Pick("Zainstalowano, ale nie utworzono skrótu: ", "Installed, but shortcut could not be created: ") + Friendly(e)); }
+                }
                 if (r.Badge is { IsDisposed: false }) r.Badge.Visible = false;
             }
         }
