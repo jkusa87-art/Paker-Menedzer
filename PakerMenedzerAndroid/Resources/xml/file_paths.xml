@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
   <cache-path name="update" path="update/" />
+  <!-- Only the dedicated, synthetic sample; never a user's files. -->
+  <cache-path name="default_samples" path="default_samples/" />
 </paths>
