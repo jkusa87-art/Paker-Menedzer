@@ -1,0 +1,78 @@
+name: Test Manager screens
+on:
+  push:
+    branches: ['ui-check-*']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Prepare virtual device
+        run: |
+          set -eu
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpulse0 libnss3 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 libxkbcommon0 libxkbcommon-x11-0 libgl1 libxrandr2 libxrender1 libxdamage1 libxfixes3 imagemagick
+          df -h /
+          sudo chmod 666 /dev/kvm
+          timeout 240 sdkmanager 'emulator' 'platform-tools' 'system-images;android-34;default;x86_64' > /dev/null
+          echo no | avdmanager create avd -f -n test -d pixel_5 -p "$ANDROID_AVD_HOME/test.avd" -k 'system-images;android-34;default;x86_64'
+      - name: Test on clean Android emulator
+        run: |
+          set -eu
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          trap 'tail -25 /tmp/emu.log; adb -e emu kill || true' EXIT
+          adb start-server
+          emulator -version
+          avdmanager list avd
+          avdfile=$(find "$HOME" -name test.ini -path '*/avd/*' -print -quit)
+          test -n "$avdfile"
+          export ANDROID_AVD_HOME="$(dirname "$avdfile")"
+          emulator -list-avds
+          df -h /
+          emulator -avd test -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 -cores 2 -partition-size 2048 > /tmp/emu.log 2>&1 &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          timeout 140 adb wait-for-device
+          for i in {1..100}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi; sleep 2; done
+          adb shell wm size 720x1520
+          adb shell wm density 320
+          adb shell input keyevent 82
+          for i in {1..36}; do
+            if curl -fsSL "https://api.github.com/repos/jkusa87-art/Paker-Menedzer/releases/tags/v1.2.25" -o release.json && jq -e '.draft==false and .prerelease==false' release.json; then break; fi
+            sleep 10
+          done
+          digest=$(jq -er '.assets[]|select(.name=="Paker-Menedzer-Android.apk")|.digest' release.json)
+          curl -fsSL "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.25/Paker-Menedzer-Android.apk" -o test.apk
+          echo "${digest#sha256:}  test.apk" | sha256sum -c
+          adb install test.apk
+          pkg=io.github.jkusa87art.pakermenedzer
+          adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief "$pkg" | tail -1 | tr -d '\r')"
+          sleep 12
+          adb shell pidof "$pkg" || (adb logcat -d -b crash; exit 1)
+          adb shell uiautomator dump /sdcard/screen.xml
+          adb shell cat /sdcard/screen.xml | head -c 1700 || true
+          for mode in no yes; do
+            adb shell cmd uimode night "$mode"
+            sleep 4
+            adb exec-out screencap -p > phone.png
+            if command -v convert; then convert phone.png -resize 360x760 phone.jpg; else ffmpeg -loglevel error -y -i phone.png -vf scale=360:760 -q:v 3 phone.jpg; fi
+            base64 -w 3000 phone.jpg | sed "s/^/PHONE$mode:/"
+          done
+          adb shell input tap 150 100
+          adb shell input text PDF
+          sleep 2
+          adb shell uiautomator dump /sdcard/search.xml
+          adb shell cat /sdcard/search.xml | grep -q 'text="PDF"'
+          adb shell pidof "$pkg"
