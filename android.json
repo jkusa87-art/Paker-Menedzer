@@ -189,16 +189,16 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.1.2",
+    "tag_name": "v2.3.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 4945438,
-        "digest": "sha256:69a5cac6266c590ba2ebe57bab629a06088394e231cf809c646d2df2de55475c",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.1.2/IPTV-Android.apk"
+        "size": 4951916,
+        "digest": "sha256:e699f8b2ff1259aa3dfeab462417e0846f1e5f87863f4f09cf8bfc24e5f0aea7",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.3.0/IPTV-Android.apk"
       }
     ]
   },
