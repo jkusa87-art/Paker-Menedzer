@@ -124,7 +124,7 @@ public sealed partial class MainForm : Form
             var gmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink };
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
-            gmenu.Items.Add(gauto);
+            if (!StoreChannel.Active) gmenu.Items.Add(gauto);
             var smart = new ToolStripMenuItem("Smart Scan") { BackColor = Surface, ForeColor = Ink, Enabled = !busy };
             smart.Click += async (_, _) => await SmartScanAsync(); gmenu.Items.Add(smart);
             var reset = new ToolStripMenuItem(SText("Usuń zapisany profil", "Reset saved profile")) { Enabled = !busy };
@@ -203,6 +203,7 @@ public sealed partial class MainForm : Form
         foot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
         chkAuto.CheckedChanged += (_, _) => Registry2.AutoUpdate = chkAuto.Checked;
         progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, 9, 0, 0);
+        chkAuto.Visible = !StoreChannel.Active;
         foot.Controls.Add(chkAuto, 0, 0); foot.SetColumnSpan(chkAuto, 2);
         foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
         foot.Controls.Add(usageIndicator,0,2); foot.SetColumnSpan(usageIndicator,2); InitUsage();
@@ -270,9 +271,9 @@ public sealed partial class MainForm : Form
     // ───────── start: aktualizacja Menedżera, katalog, automatyczne aktualizacje ─────────
     private async Task StartAsync()
     {
-        if (!startedByUpdate && await SelfUpdateAsync()) return;
+        if (!StoreChannel.Active && !startedByUpdate && await SelfUpdateAsync()) return;
         await RefreshAsync();
-        if (chkAuto.Checked && rows.Any(r => r.NeedsUpdate)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate).ToList());
+        if (!StoreChannel.Active && chkAuto.Checked && rows.Any(r => r.NeedsUpdate)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate).ToList());
     }
 
     private async Task<bool> SelfUpdateAsync()
@@ -334,6 +335,13 @@ public sealed partial class MainForm : Form
             var webOnly = rows.Where(r => r.App.NoInstall).ToList();
             _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
+            if (StoreChannel.Active)
+            {
+                _ = Task.WhenAll(programs.Select(LoadIconAsync));
+                assistantSnapshotReady = true;
+                SetStatus(CatalogStore.FromWeb ? L.Pick("Instalacje i aktualizacje przez Microsoft Store", "Install and update through Microsoft Store") : L.S("catalogOffline"));
+                return;
+            }
             var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag && r.Inst?.Version != null && v != null && v > r.Inst.Version; }
             await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
@@ -362,6 +370,7 @@ public sealed partial class MainForm : Form
     private void UpdateAllButton()
     {
         if(!Searching && currentCat==SmartCategory){btnAll.Text="Smart Scan";btnAll.Enabled=!busy;return;}
+        if (StoreChannel.Active) { btnAll.Text = "Smart Scan"; btnAll.Enabled = !busy; return; }
         var upd = rows.Any(r => r.NeedsUpdate);
         var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null && !r.Building);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
@@ -519,6 +528,12 @@ public sealed partial class MainForm : Form
         r.BtnMain.Click += async (_, _) =>
         {
             if (busy) return;
+            if (StoreChannel.Active && r.Inst == null)
+            {
+                try { StoreChannel.Open(r.App.Id); }
+                catch { SetStatus(L.Pick("Nie można otworzyć Microsoft Store.", "Cannot open Microsoft Store.")); }
+                return;
+            }
             if (r.NeedsUpdate || r.Inst == null) await RunInstallsAsync(new[] { r });
             else Launch(r);
         };
@@ -556,6 +571,17 @@ public sealed partial class MainForm : Form
     {
         if (r.BtnMain == null || r.BtnMain.IsDisposed) return;
         var inst = r.Inst;
+        if (StoreChannel.Active && !r.App.NoInstall)
+        {
+            bool listed = StoreChannel.Product(r.App.Id) != null;
+            r.BtnUninstall.Enabled = false;
+            r.BtnMain.Text = inst != null ? L.S("open") : listed ? "Store" : "—";
+            r.BtnMain.Enabled = !busy && (inst != null || listed);
+            r.Status.ForeColor = Muted;
+            r.Status.Text = inst != null ? L.Pick("Zainstalowano", "Installed") : listed ? "Microsoft Store" :
+                L.Pick("Brak wersji w Microsoft Store", "No Microsoft Store listing");
+            return;
+        }
         r.BtnMain.Text = r.NeedsUpdate ? L.S("update") : inst != null ? L.S("open") : L.S("install");
         r.BtnUninstall.Enabled = inst != null && (r.App.Portable || inst.UninstallCmd is { Length: > 0 }) && !busy;
         r.BtnMain.Enabled = !busy && (inst != null || (r.Latest != null && !r.Building));
@@ -619,7 +645,7 @@ public sealed partial class MainForm : Form
 
     private async Task InstallAllAsync()
     {
-        if(!Searching && currentCat==SmartCategory){await SmartScanAsync();return;}
+        if(StoreChannel.Active || (!Searching && currentCat==SmartCategory)){await SmartScanAsync();return;}
         // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
         var todo = rows.Where(r => r.NeedsUpdate).ToList();
         if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null && !r.Building).ToList();
@@ -628,6 +654,7 @@ public sealed partial class MainForm : Form
 
     private async Task RunInstallsAsync(IEnumerable<Row> todo)
     {
+        if (StoreChannel.Active) { SetStatus("Microsoft Store"); return; }
         if (busy) { SetStatus(L.S("busy")); return; }
         SetBusy(true);
         var errors = new List<string>();
