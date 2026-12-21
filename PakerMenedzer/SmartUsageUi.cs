@@ -144,6 +144,18 @@ public sealed partial class MainForm
         // History cannot silently affect the scan: user explicitly authorizes this optional input each time.
         if(!usageTimer.Enabled && !File.Exists(UsagePath))return Array.Empty<string>();
         if(MessageBox.Show(this,SText("Uwzględnić lokalne podsumowanie ostatnich 30 dni jako dodatkową wskazówkę do wyboru profili?","Include the local last-30-day summary as an additional profile hint?"),"Smart Usage",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return Array.Empty<string>();
-        try{return SmartUsage.SuggestProfiles(UsageForReview(),UsageToday);}catch{return Array.Empty<string>();}
+        try
+        {
+            var evidence=SmartUsage.Preferences(UsageForReview(),UsageToday);
+            if(evidence.Length==0)return Array.Empty<string>();
+            var summary=string.Join("\r\n",evidence.Select(e=>{
+                var profile=IntelligenceEngine.Profiles.Single(p=>p.Id==e.ProfileId);
+                return (SmartPl?profile.Pl:profile.En)+": "+e.ActiveDays+SText(" dni / "," days / ")+(e.RecentSeconds/60d).ToString("F1")+SText(" min (7 dni)"," min (7 days)");
+            }));
+            return MessageBox.Show(this,SText("Dopasowania na podstawie aktywności (szacunki):\r\n","Activity-based hints (estimates):\r\n")+summary+
+                SText("\r\n\r\nUwzględnić te podpowiedzi w edytowalnym wyborze profili?","\r\n\r\nInclude these hints in the editable profile selection?"),"Smart Usage",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes
+                ? evidence.Select(e=>e.ProfileId).ToArray() : Array.Empty<string>();
+        }
+        catch{return Array.Empty<string>();}
     }
 }

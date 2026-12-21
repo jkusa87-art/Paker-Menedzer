@@ -205,6 +205,14 @@ Check(SmartPortable.Name("another/Paker","v1.8.16")==null && SmartPortable.Name(
     Check(SmartUsage.Summarize(rows,today,90).Length==2,"90-day boundary");
     Check(SmartUsage.SuggestProfiles(rows,today).SequenceEqual(new[]{"office"}),"optional history suggests office profile without installation claim");
     Check(SmartUsage.SuggestProfiles(new[]{new UsageDay(today,"documents",5,1)},today).Length==0,"avoid inference from one sample");
+    Check(SmartUsage.Preferences(rows,today).Single() == new UsagePreference("office",2,60,180),"explainable recurring preference");
+    Check(SmartUsage.Preferences(new[]{new UsageDay(today,"documents",60,12)},today).Length==0,"one short session is not a recurring preference");
+    Check(SmartUsage.Preferences(new[]{new UsageDay(today,"documents",300,60)},today).Single().RecentSeconds==300,"five recent minutes trigger a hint");
+    Check(SmartUsage.Preferences(new[]{new UsageDay(today.AddDays(-8),"documents",600,120),new UsageDay(today.AddDays(-9),"documents",600,120)},today).Length==0,"stale history does not generate hints");
+    Check(SmartUsage.Preferences(new[]{new UsageDay(today,"documents",30,6),new UsageDay(today,"pdf-read",30,6)},today).Length==0,"multiple categories on same day not treated as repeated days");
+    Check(SmartUsage.Normalize(new[]{new UsageDay(today,"documents",86400,17280),new UsageDay(today,"pdf-read",5,1)},today).Length==0,"impossible daily totals discarded");
+    Check(SmartUsage.Normalize(new[]{new UsageDay(today,"documents",60,1)},today).Length==0,"impossible per-sample duration discarded");
+    Check(typeof(SmartUsage).Assembly.GetName().Name=="Paker.Sdk" && typeof(ReleaseIntegrity).Assembly==typeof(SmartUsage).Assembly,"shared SDK library used by consumers");
     var recorded=SmartUsage.Record(SmartUsage.Record(normalized,today,"pdf-read",5),today,"pdf-read",5);
     Check(recorded.Single(r=>r.Day==today).Seconds==10 && recorded.Single(r=>r.Day==today).Samples==2,"aggregate only counts same category day");
     Check(SmartUsage.Record(recorded,today,"private-name",5).SequenceEqual(recorded),"unknown category ignored");
