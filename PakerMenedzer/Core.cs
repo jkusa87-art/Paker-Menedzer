@@ -307,6 +307,7 @@ public static class Setup
     /// <summary>Uruchamia instalator po cichu i czeka. Instalatory wymagające administratora same poproszą o zgodę (UAC).</summary>
     public static async Task<int> RunAsync(string path, string args)
     {
+        if (StoreChannel.Active) throw new InvalidOperationException("Microsoft Store");
         var psi = new ProcessStartInfo(path, args) { UseShellExecute = true };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Process.Start");
         await p.WaitForExitAsync();
