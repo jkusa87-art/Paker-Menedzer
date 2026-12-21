@@ -1,0 +1,77 @@
+name: Android release index
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Wydanie]
+    types: [completed]
+  push:
+    branches: [main, fix/android-release-index-124]
+    paths: ['.github/workflows/android-index.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-release-index
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Collect exact stable APK metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const gh = path => JSON.parse(require('node:child_process').execFileSync('gh',['api',path],{encoding:'utf8'}));
+          const catalog = JSON.parse(Buffer.from(gh('repos/jkusa87-art/jkusa87-art.github.io/contents/apps.json?ref=main').content,'base64'));
+          const repos = new Set([process.env.GITHUB_REPOSITORY]);
+          for(const app of catalog.apps) if(app.android) repos.add(app.android.repo || app.repo);
+          const releases = {};
+          for(const repo of repos){
+            if(!/^jkusa87-art\/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(repo)) throw Error('Invalid repo');
+            let release;
+            try { release = gh('repos/'+repo+'/releases/latest'); }
+            catch(err){ if(err.stdout?.includes('Not Found')) continue; throw err; }
+            const {tag_name,draft,prerelease} = release;
+            if(draft!==false || prerelease!==false || !/^v?\d+\.\d+(\.\d+){0,2}$/i.test(tag_name)) continue;
+            const assets = release.assets.filter(a=>/\.apk$/i.test(a.name))
+              .map(({name,state,size,digest,browser_download_url})=>({name,state,size,digest,browser_download_url}));
+            if(!assets.length || assets.some(a=>a.state!=='uploaded'||!Number.isSafeInteger(a.size)||a.size<=0||
+              !/^sha256:[0-9a-f]{64}$/i.test(a.digest)||!/^[a-z0-9][a-z0-9_.-]{0,199}$/i.test(a.name)||
+              a.browser_download_url!=='https://github.com/'+repo+'/releases/download/'+tag_name+'/'+a.name)) continue;
+            releases[repo]={tag_name,draft,prerelease,assets};
+            console.log(repo,tag_name,assets.length);
+          }
+          if(!releases[process.env.GITHUB_REPOSITORY] || !releases['jkusa87-art/PDF-Reader-by-Paker']) throw Error('Incomplete index');
+          fs.writeFileSync('android.json',JSON.stringify(releases,null,2)+'\n');
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-index
+          path: android.json
+  publish:
+    needs: collect
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-index
+      - name: Update isolated metadata branch only when changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint="repos/$GITHUB_REPOSITORY/contents/android.json"
+          args=()
+          if gh api "$endpoint?ref=apk-index" > previous.json; then
+            jq -r .content previous.json | base64 -d > previous.data
+            if cmp -s previous.data android.json; then exit 0; fi
+            args=(-f "sha=$(jq -r .sha previous.json)")
+          fi
+          gh api --method PUT "$endpoint" -f branch=apk-index -f message="Refresh stable APK metadata" -f "content=$(base64 -w0 android.json)" "${args[@]}" --silent
