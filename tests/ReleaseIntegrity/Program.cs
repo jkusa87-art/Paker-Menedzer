@@ -117,6 +117,30 @@ Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"for
 Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":\"1\",\"apps\":[\"office\"]}")),"migration rejects nonnumeric format");
 Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"migration rejects oversized input");
 Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
+{
+    // Same pure adapter called from the Android document picker. Only IDs from
+    // an SDK pack and apps checked by the Android host may reach the review.
+    var androidPackIds = PakerMenedzer.Droid.SmartPackReview.Read(new MemoryStream(
+        Encoding.UTF8.GetBytes("""{"format":1,"apps":["office","pdf-editor","recorder","disk-tools","unknown","partition-tools","no-release"]}""")));
+    var checkedAssets = new HashSet<string>(StringComparer.Ordinal)
+        { "office", "pdf-editor", "recorder", "disk-tools", "partition-tools" };
+    var host = smart.Select(a => a with { Ready = false }).ToArray();
+    SmartApp[] Preview(string[] profiles) => PakerMenedzer.Droid.SmartPackReview.Resolve(
+        androidPackIds, host, checkedAssets, new[] { "partition-tools" }, profiles,
+        app => app.Id == "disk-tools" ? SmartFit.Mismatch : SmartFit.Unknown);
+    var reviewed = Preview(Array.Empty<string>());
+    Check(reviewed.Select(a => a.Id).ToHashSet().SetEquals(new[]{ "pdf-editor", "recorder" }),
+        "Android review skips installed, hidden, mismatched, unavailable and unknown IDs");
+    Check(reviewed.All(a => !a.Ready), "Android import never turns recommendations into installable rows");
+    Check(Preview(new[]{ "office" }).Single().Id == "pdf-editor", "Android review can filter by saved profiles");
+    checkedAssets.Remove("pdf-editor");
+    Check(Preview(new[]{ "office" }).Length == 0, "Android review rechecks withdrawn assets");
+    Reject(() => PakerMenedzer.Droid.SmartPackReview.Read(new MemoryStream(
+        Encoding.UTF8.GetBytes("""{"format":1,"apps":["office"],"command":"run"}"""))),
+        "Android document rejects extra instructions");
+    Reject(() => PakerMenedzer.Droid.SmartPackReview.Read(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes + 1])),
+        "Android document limits bytes before parsing");
+}
 
 var hardware=new SmartHardwareFacts(8L*1024*1024*1024,8,"x64",50L*1024*1024*1024);
 var winBuild=SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Windows.exe");
