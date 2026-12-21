@@ -20,3 +20,10 @@ jobs:
           name: Manager-MSIX
           path: out/*.msix
           if-no-files-found: error
+      - shell: pwsh
+        run: ./store/Smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Manager-UI
+          path: out/manager-*.png
+          if-no-files-found: error
