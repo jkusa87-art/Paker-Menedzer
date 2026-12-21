@@ -4,9 +4,14 @@ import re, subprocess, sys, time, xml.etree.ElementTree as ET
 MANAGER = 'io.github.jkusa87art.pakermenedzer'
 READER = 'io.github.jkusa87art.pakerreader'
 EDITOR = 'io.github.jkusa87art.pakereditor'
-TARGET = EDITOR if sys.argv[4] == 'editor-once' else READER
-TARGET_LABEL = 'PDF Editor' if TARGET == EDITOR else 'PDF Reader'
+ARCHIVER = 'io.github.jkusa87art.paker'
+SCENARIO = sys.argv[4]
+ARCHIVE = SCENARIO.startswith(('zip-', 'rar-'))
+FORMAT = SCENARIO.split('-')[0].upper() if ARCHIVE else 'PDF'
+TARGET = ARCHIVER if ARCHIVE else EDITOR if SCENARIO == 'editor-once' else READER
+TARGET_LABEL = 'Paker' if ARCHIVE else 'PDF Editor' if TARGET == EDITOR else 'PDF Reader'
 TARGET_NAME = TARGET_LABEL + ' by Paker'
+COMPETITOR_LABEL = 'PS012 archive competitor' if ARCHIVE else 'PS012 PDF competitor'
 COMPETITOR = 'test.paker.ps012'
 
 def adb(*args):
@@ -98,7 +103,9 @@ def search_reader():
 
 def sample():
     tap('Set as default')
-    tap('Open sample PDF')
+    if ARCHIVE:
+        tap('Open sample '+FORMAT)  # format choice
+    tap('Open sample '+FORMAT)  # localized guidance / launch
 
 INSTALLERS = {'com.android.packageinstaller','com.google.android.packageinstaller',
               'com.android.permissioncontroller','com.google.android.permissioncontroller'}
@@ -242,7 +249,7 @@ try:
     shell('input','keyevent','KEYCODE_HOME')
     time.sleep(2)
     scenario = sys.argv[4]
-    if scenario not in ('reader-once','competitor-update','fresh-install','editor-once'):
+    if scenario not in ('reader-once','competitor-update','fresh-install','editor-once','zip-once','rar-once','zip-always','rar-always'):
         raise AssertionError('Unknown scenario: '+scenario)
     print('Independent clean-emulator scenario:',scenario,flush=True)
     # The fresh-install case deliberately keeps Reader absent until the
@@ -267,7 +274,37 @@ try:
     always = lambda n: enabled_label(n,'Always',{'android','com.android.intentresolver'})
     opened = lambda n: n.get('package')==COMPETITOR and node_match(n,'PDF_READ_OK')
 
-    if scenario=='fresh-install':
+    if ARCHIVE:
+        # The card offers separate ZIP and RAR sample actions. Cancel before
+        # launch, then cancel the actual Android resolver.
+        search_reader(); tap('Later'); current(MANAGER)
+        sample()
+        wait_node(lambda n:node_match(n,COMPETITOR_LABEL),'competing archive handler')
+        shell('input','keyevent','4'); current(MANAGER)
+        sample()
+        # Real test fixture or real signed Paker, not an explicit launch.
+        wait_node(lambda n:node_match(n,'Paker'),'archive handler offered by resolver')
+        if scenario.endswith('-once'):
+            tap('Paker'); tap('Just once'); current(ARCHIVER)
+            wait_node(lambda n:n.get('package')==ARCHIVER and 'Paker-example.'+FORMAT.lower() in n.get('text',''),'actual opened archive filename')
+            wait_node(lambda n:n.get('package')==ARCHIVER and node_match(n,'paker-sample.txt'),'actual listed archive entry')
+            print('PASS: native archive resolver cancel and Paker Just once listed file content for '+FORMAT,flush=True)
+            # Paker may already hold the archive, but Android must still
+            # offer the native resolver after its explicit Just once choice.
+            start_manager(); sample()
+            wait_node(lambda n:node_match(n,COMPETITOR_LABEL),'resolver still available after archive Just once')
+            shell('input','keyevent','4'); current(MANAGER)
+            print('PASS: archive Just once did not establish a default',flush=True)
+        else:
+            tap(COMPETITOR_LABEL); click_node(wait_node(always,'explicit enabled native Always'))
+            current(COMPETITOR)
+            archive_ok=lambda n:n.get('package')==COMPETITOR and node_match(n,FORMAT+'_READ_OK')
+            wait_node(archive_ok,'actual fixed archive SHA and read-only content grant')
+            start_manager(); sample(); current(COMPETITOR)
+            wait_node(archive_ok,'existing competing archive default preserved')
+            print('PASS: explicit native Always and subsequent ordinary VIEW preserved competing '+FORMAT+' handler and exact read-only content',flush=True)
+
+    elif scenario=='fresh-install':
         assert reader_version() is None, 'Reader must be absent before fresh install'
         begin_install('Install',True)
         system_tap('Cancel',INSTALLERS)
