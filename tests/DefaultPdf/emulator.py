@@ -106,8 +106,23 @@ try:
     shell('input','keyevent','4'); current(MANAGER) # cancel native resolver
     sample(); tap('PDF Reader by Paker'); tap('Just once');
     current(READER); wait_node(lambda n:node_match(n,'/ 1'),'PDF Reader rendered one page',timeout=90)
-    start_manager(); sample(); tap('PS012 PDF competitor'); tap('Always');
-    current(COMPETITOR); wait_node(lambda n:node_match(n,'PDF_READ_OK'),'actual synthetic PDF and read-only content grant')
+    print('PASS: native resolver cancel and Reader Just once rendered one page', flush=True)
+    start_manager(); sample(); tap('PS012 PDF competitor')
+    # AOSP can directly open an alternative handler once when the previously
+    # used app is highlighted. That is NOT an Always selection. Require an
+    # actual enabled native Always button, reopening the sample if the
+    # competitor was launched by the first tap.
+    always = lambda n: node_match(n,'Always') and n.get('enabled')=='true' and n.get('package') in ('android','com.android.intentresolver')
+    opened = lambda n: n.get('package')==COMPETITOR and node_match(n,'PDF_READ_OK')
+    outcome = wait_node(lambda n: always(n) or opened(n),'native Always or one-time competitor read')
+    if opened(outcome):
+        current(COMPETITOR)
+        print('Competitor opened once by alternative choice; require explicit Always on next invocation', flush=True)
+        start_manager(); sample()
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competitor offered again by native resolver')
+        outcome = wait_node(always,'explicit enabled native Always for last-used competitor')
+    click_node(outcome)
+    current(COMPETITOR); wait_node(opened,'actual synthetic PDF and read-only content grant after Always')
     start_manager(); sample()
     current(COMPETITOR); wait_node(lambda n:node_match(n,'PDF_READ_OK'),'existing default preserved')
     print('PASS: skip, native resolver cancel, actual Reader one-page render, explicit Always selection, existing competing default, read-only PDF grant')
