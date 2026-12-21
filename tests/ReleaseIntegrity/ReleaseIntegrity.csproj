@@ -11,4 +11,7 @@
   
 
   <ItemGroup><ProjectReference Include="../../sdk/Paker.Sdk/Paker.Sdk.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../PakerMenedzerAndroid/SmartPackReview.cs" Link="SmartPackReview.cs" />
+  </ItemGroup>
 </Project>

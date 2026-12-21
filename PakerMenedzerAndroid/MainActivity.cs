@@ -70,6 +70,7 @@ public partial class MainActivity : Activity
     {
         base.OnResume();
         _foreground = true;
+        PresentPakerPack();
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
     }
 
@@ -180,7 +181,7 @@ public partial class MainActivity : Activity
 
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString), "Smart Scan", SText("Usuń zapisany profil","Reset saved profile"), SText("Resetuj ukryte rekomendacje","Reset hidden recommendations"), "Smart Hardware / Repair", "Paker Assistant" };
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString), "Smart Scan", SText("Usuń zapisany profil","Reset saved profile"), SText("Resetuj ukryte rekomendacje","Reset hidden recommendations"), "Smart Hardware / Repair", "Paker Assistant", SText("Wczytaj zestaw Paker","Import Paker pack") };
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
@@ -193,6 +194,7 @@ public partial class MainActivity : Activity
                 case 6: if(!_busy && !_loading) SaveHiddenSuggestions(Array.Empty<string>()); break;
                 case 7: if(!_busy && !_loading) ShowSmartDiagnostics(); break;
                 case 8: if(!_busy && !_loading) ShowCatalogAssistant(); break;
+                case 9: PickPakerPack(); break;
             }
         })!.Show();
     }
@@ -224,6 +226,7 @@ public partial class MainActivity : Activity
         try {
         _checked = false;
         _latest.Clear();
+        _packAssets.Clear();
         _building.Clear();
         _icons.Clear();
         SetNote(L.S("checking"));
@@ -241,6 +244,7 @@ public partial class MainActivity : Activity
             _installed.TryGetValue(a.Id, out var inst);
             if (inst != null && l.v <= inst) return;
             if (!await Net.AssetReadyAsync(a.ReleaseRepo, l.tag, a.Android!.Asset)) lock (_building) _building.Add(a.Id);
+            else lock (_packAssets) _packAssets.Add(a.Id);
         }));
         _checked = true;
         var anyOk = apps.Any(a => _latest.TryGetValue(a.Id, out var l) && l.v != null);
@@ -314,6 +318,11 @@ public partial class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
+            if (_query.Length == 0 && _tab == PackCategory)
+            {
+                RenderPakerPack();
+                return;
+            }
             // The new Smart tab is informational only; existing ordinary catalogue paths are unchanged.
             if(_query.Length==0 && _tab==SmartCategory)
             {
