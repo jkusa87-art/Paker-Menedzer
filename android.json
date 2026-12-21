@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.31",
+    "tag_name": "v0.65.33",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 4997336,
-        "digest": "sha256:12c9d7eec33fd2f47079af820126889873336a5397fbbd006d6c46d384fd2d88",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.31/Office-Android.apk"
+        "size": 5019105,
+        "digest": "sha256:8a87d9e505047ee6baf70caeb51152446492d5e29e7e93d5e19800e10b4185c2",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.33/Office-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/IMEI-by-Paker": {
-    "tag_name": "v1.2.5",
+    "tag_name": "v1.2.6",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IMEI-Android.apk",
         "state": "uploaded",
-        "size": 11361345,
-        "digest": "sha256:3fb7a3622ed91d1d53151aaef8ce7c8c2c340ff8da36e03c064be7bd80d1d317",
-        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.2.5/IMEI-Android.apk"
+        "size": 11366631,
+        "digest": "sha256:571025fe4f990a3c8dae7e9f0ca0e06a2035994c2f7c6a7c961d8b3a49fa3b15",
+        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.2.6/IMEI-Android.apk"
       }
     ]
   },
