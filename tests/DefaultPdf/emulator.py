@@ -3,6 +3,10 @@ import re, subprocess, sys, time, xml.etree.ElementTree as ET
 
 MANAGER = 'io.github.jkusa87art.pakermenedzer'
 READER = 'io.github.jkusa87art.pakerreader'
+EDITOR = 'io.github.jkusa87art.pakereditor'
+TARGET = EDITOR if sys.argv[4] == 'editor-once' else READER
+TARGET_LABEL = 'PDF Editor' if TARGET == EDITOR else 'PDF Reader'
+TARGET_NAME = TARGET_LABEL + ' by Paker'
 COMPETITOR = 'test.paker.ps012'
 
 def adb(*args):
@@ -56,11 +60,11 @@ def start_manager():
 
 def filter_reader():
     search=wait_node(lambda n:n.get('package')==MANAGER and n.get('class')=='android.widget.EditText','search')
-    if search.get('text','').strip() != 'PDF Reader':
+    if search.get('text','').strip() != TARGET_LABEL:
         click_node(search)
-        shell('input','text','PDF%sReader')
+        shell('input','text',TARGET_LABEL.replace(' ','%s'))
         shell('input','keyevent','4') # dismiss keyboard
-    wait_node(lambda n:n.get('package')==MANAGER and node_match(n,'PDF Reader by Paker'),'filtered Reader card')
+    wait_node(lambda n:n.get('package')==MANAGER and node_match(n,TARGET_NAME),'filtered PDF-handler card')
 
 def enabled_label(n, label, packages):
     return node_match(n,label) and n.get('package') in packages and n.get('enabled')=='true' and n.get('bounds')!='[0,0][0,0]'
@@ -73,7 +77,7 @@ def card_action(label):
         root=dump()
         parents={child:parent for parent in root.iter() for child in parent}
         for title in root.iter('node'):
-            if title.get('package')!=MANAGER or not node_match(title,'PDF Reader by Paker'):
+            if title.get('package')!=MANAGER or not node_match(title,TARGET_NAME):
                 continue
             parent=parents.get(title)
             while parent is not None:
@@ -86,7 +90,7 @@ def card_action(label):
                 parent=parents.get(parent)
         shell('input','swipe','500','1500','500','500','500')
         time.sleep(1)
-    raise AssertionError('Did not find enabled Reader card action '+label)
+    raise AssertionError('Did not find enabled PDF-handler card action '+label)
 
 def search_reader():
     filter_reader()
@@ -238,7 +242,7 @@ try:
     shell('input','keyevent','KEYCODE_HOME')
     time.sleep(2)
     scenario = sys.argv[4]
-    if scenario not in ('reader-once','competitor-update','fresh-install'):
+    if scenario not in ('reader-once','competitor-update','fresh-install','editor-once'):
         raise AssertionError('Unknown scenario: '+scenario)
     print('Independent clean-emulator scenario:',scenario,flush=True)
     # The fresh-install case deliberately keeps Reader absent until the
@@ -250,7 +254,7 @@ try:
         print(result, flush=True)
         if 'Success' not in result:
             raise AssertionError('Fixture installation did not report success')
-    for pkg in (MANAGER, COMPETITOR) if scenario=='fresh-install' else (MANAGER, READER, COMPETITOR):
+    for pkg in (MANAGER, COMPETITOR) if scenario=='fresh-install' else (MANAGER, TARGET, COMPETITOR):
         installed = shell('pm','path',pkg)
         if not installed.startswith('package:'):
             raise AssertionError('Missing installed fixture: '+pkg)
@@ -297,6 +301,31 @@ try:
         wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'resolver again after Just once')
         shell('input','keyevent','4'); current(MANAGER)
         print('PASS: Just once did not establish a default',flush=True)
+
+    elif scenario=='editor-once':
+        # The allowlist includes Editor separately. Verify its own card and
+        # actual PDF ACTION_VIEW receiver, not simply a source manifest match.
+        search_reader(); tap('Later'); current(MANAGER)
+        sample()
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler offered alongside Editor')
+        tap(TARGET_NAME); tap('Just once'); current(EDITOR)
+        end=time.monotonic()+120
+        while time.monotonic()<end:
+            nodes=[n for n in dump().iter('node') if n.get('package')==EDITOR]
+            titles=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
+            title=any('Paker-example.pdf' in t for t in titles)
+            pages=any('Page 1 of 1' in t for t in titles)
+            if title and pages:
+                current(EDITOR)
+                break
+            time.sleep(1)
+        else:
+            raise AssertionError('Expected Editor sample filename and one-page state')
+        print('PASS: Editor own Manager card and real native resolver opened the sample PDF (one page)',flush=True)
+        start_manager(); sample()
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'resolver again after Editor Just once')
+        shell('input','keyevent','4'); current(MANAGER)
+        print('PASS: Editor Just once did not establish a default',flush=True)
 
     elif scenario=='competitor-update':
         previous=reader_version()
