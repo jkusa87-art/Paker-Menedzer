@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet workload install android
-          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug
+          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug -p:EmbedAssembliesIntoApk=true -p:AndroidUseSharedRuntime=false
           find PakerMenedzerAndroid/bin/Debug -name '*-Signed.apk' | tee "$RUNNER_TEMP/manager-paths.txt"
           test "$(wc -l < "$RUNNER_TEMP/manager-paths.txt")" -eq 1
           cp "$(cat "$RUNNER_TEMP/manager-paths.txt")" "$RUNNER_TEMP/manager.apk"
@@ -52,13 +52,20 @@ jobs:
           test -e /dev/kvm
           sudo chown "$(id -u):$(id -g)" /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd paker-beta -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -accel on > /tmp/paker-emulator.log 2>&1 &
-          trap 'adb emu kill || true; tail -50 /tmp/paker-emulator.log' EXIT
+          trap 'adb logcat -d -s AndroidRuntime monodroid DOTNET | tail -100 || true; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true; adb emu kill || true; tail -30 /tmp/paker-emulator.log' EXIT
           adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell input keyevent 82
           adb install "$RUNNER_TEMP/previous.apk"
           adb install "$RUNNER_TEMP/manager.apk"
-          adb shell monkey -p io.github.jkusa87art.pakermenedzer -c android.intent.category.LAUNCHER 1
+          # Install a self-contained Debug APK, not a fast-deploy shell. Resolve
+          # actual generated .NET Android activity instead of monkey gestures.
+          component="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER io.github.jkusa87art.pakermenedzer | tr -d '\r' | tail -1)"
+          [[ "$component" == io.github.jkusa87art.pakermenedzer/* ]]
+          adb shell am start -W -n "$component" | tee /tmp/manager-start.txt
+          grep -F 'Status: ok' /tmp/manager-start.txt
+          sleep 3
+          adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
           python3 - <<'PY'
           import subprocess,time,re,xml.etree.ElementTree as ET
           pkg="io.github.jkusa87art.security"
