@@ -1,4 +1,5 @@
 using Paker.Security;
+using Paker.Intelligence;
 using System.Net;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -30,6 +31,154 @@ async Task RejectAsync(Func<Task> act, string description)
 {
     try { await act(); } catch (InvalidDataException) { Check(true, description); return; }
     throw new Exception("FAIL: " + description);
+}
+
+{
+var smart = new[] {
+    new SmartApp("office","Office",true,true,false),
+    new SmartApp("pdf-editor","PDF editor",false,true,false),
+    new SmartApp("disk-tools","Disk",false,true,false),
+    new SmartApp("partition-tools","Partition",false,true,false),
+    new SmartApp("recorder","Recorder",false,true,false),
+    new SmartApp("no-release","Not published",false,false,false,new[]{"photo-edit","unknown"}),
+    new SmartApp("future","Future editor",false,true,false,new[]{"video-edit","audio-edit"})
+};
+var external = IntelligenceEngine.ExternalCapabilities(new[]{"Microsoft Office 2024","DiskGenius"},false);
+Check(external.SetEquals(new[]{"documents","partition"}),"local inventory capability mapping");
+Check(IntelligenceEngine.ExternalCapabilities(new[]{"com.adobe.reader","com.adobe.reader.fake"},true).SetEquals(new[]{"pdf-read"}),"Android exact package match");
+Check(IntelligenceEngine.Infer(smart,external).Contains("office") && IntelligenceEngine.Infer(smart,external).Contains("service"),"multi-profile inference");
+Check(IntelligenceEngine.RunningCapabilities(new[]{"WINWORD","vlc","vlc-helper","C:/vlc.exe","unrecognized"}).SetEquals(new[]{"documents","video-play"}),"exact running tool rules ignore paths and lookalikes");
+Check(IntelligenceEngine.InferActiveProfiles(new[]{"pdf-read","video-play"}).SequenceEqual(new[]{"office","video"}),"active PDF and video tools suggest distinct profiles");
+Check(IntelligenceEngine.InferActiveProfiles(Array.Empty<string>()).Length==0,"no activity profile without signal");
+Check(IntelligenceEngine.RunningCapabilities(Array.Empty<string>()).Count==0,"no active tool evidence does not invent activity");
+Check(SmartFeedback.Normalize(new[]{"pdf-editor","pdf-editor","../private","https://example.com","office"}).SequenceEqual(new[]{"office","pdf-editor"}),"local feedback only valid distinct IDs");
+Check(SmartFeedback.Filter(smart,new[]{"office","pdf-editor"}).Any(a=>a.Id=="office") && !SmartFeedback.Filter(smart,new[]{"office","pdf-editor"}).Any(a=>a.Id=="pdf-editor"),"hidden suggestions exclude new candidates but preserve coverage of installed apps");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"service"},external).Select(a=>a.Id).SequenceEqual(new[]{"partition-tools"}),"existing external capability receives separate optional Paker alternative");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"office"},external).Length==0,"never offer installed app as alternative");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"video"},external).Length==0,"no alternatives unrelated to selected needs");
+var officeRecs=IntelligenceEngine.Recommend(smart,new[]{"office"},external);
+Check(officeRecs.Select(r=>r.App.Id).SequenceEqual(new[]{"pdf-editor"}),"office recommends missing relevant app only");
+var combined = IntelligenceEngine.Recommend(smart,new[]{"office","service","video"},external);
+Check(combined.Any(r=>r.App.Id=="disk-tools") && combined.Any(r=>r.App.Id=="future") && !combined.Any(r=>r.App.Id=="partition-tools"),"mixed profile skips existing equivalent");
+Check(combined.Count(r=>r.App.Id=="future")==1,"one application fills multiple capabilities");
+Check(IntelligenceEngine.Recommend(smart,new[]{"photo"},external).Single().Installable==false,"unavailable release never installable");
+Check(IntelligenceEngine.Unfilled(smart,new[]{"photo"},external).Contains("photo-edit"),"unavailable capability shown");
+var mixedReadiness = new[]{
+    new SmartApp("future-suite","Future suite",false,false,false,new[]{"video-edit","audio-edit"}),
+    new SmartApp("ready-audio","Ready audio",false,true,false,new[]{"audio-edit"})
+};
+var mixedRecs = IntelligenceEngine.Recommend(mixedReadiness,new[]{"video"},Array.Empty<string>());
+Check(mixedRecs.Length==2 && mixedRecs[0].App.Id=="ready-audio" && mixedRecs[0].Installable &&
+    mixedRecs[1].App.Id=="future-suite" && !mixedRecs[1].Installable,"available recommendation not masked by unavailable suite");
+Check(IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<string>()).Contains("video-edit") &&
+    !IntelligenceEngine.Unfilled(mixedReadiness,new[]{"video"},Array.Empty<string>()).Contains("audio-edit"),"available and unavailable capabilities remain distinct");
+var reversedRecs = IntelligenceEngine.Recommend(mixedReadiness.Reverse(),new[]{"video"},Array.Empty<string>());
+Check(reversedRecs.SequenceEqual(mixedRecs),"recommendations independent of catalog ordering");
+var suiteCandidates=new[]{
+    new SmartApp("a-video","Video",false,true,false,new[]{"video-edit"}),
+    new SmartApp("b-audio","Audio",false,true,false,new[]{"audio-edit"}),
+    new SmartApp("z-suite","Media suite",false,true,false,new[]{"video-edit","audio-edit"}),
+    new SmartApp("unrelated","Unrelated",false,true,false,new[]{"documents","pdf-read","pdf-edit"})
+};
+var compact=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},Array.Empty<string>());
+Check(compact.Length==1 && compact[0].App.Id=="z-suite","multi-capability suite avoids redundant installs");
+Check(IntelligenceEngine.Recommend(suiteCandidates.Reverse(),new[]{"video"},Array.Empty<string>()).SequenceEqual(compact),"suite selection stable across catalog order");
+var existingAudio=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},new[]{"audio-edit"});
+Check(existingAudio.Length==1 && existingAudio[0].App.Id=="a-video","already covered capability does not increase recommendation score");
+var noNeed=IntelligenceEngine.Recommend(suiteCandidates,new[]{"video"},new[]{"video-edit","audio-edit"});
+Check(noNeed.Length==0,"irrelevant capabilities never inflate scores");
+Check(IntelligenceEngine.ProfileCapabilityLabels(suiteCandidates[2],new[]{"video"},false)=="video editing, audio editing","recommendation lists both matching capabilities in English");
+Check(IntelligenceEngine.ProfileCapabilityLabels(suiteCandidates[2],new[]{"video"},true)=="montaż wideo, edycja dźwięku","recommendation lists both matching capabilities in Polish");
+
+
+Check(IntelligenceEngine.Recommend(smart,Array.Empty<string>(),external).Length==0,"no selected profile no suggestions");
+Check(IntelligenceEngine.Capabilities(smart[5]).SequenceEqual(new[]{"photo-edit"}),"unknown catalog capabilities ignored");
+Check(!IntelligenceEngine.Infer(Array.Empty<SmartApp>(),Array.Empty<string>()).Any(),"empty inventory no invented profile");
+
+Check(IntelligenceEngine.Capabilities(new SmartApp("paker","Paker",true,true,false)).SequenceEqual(new[]{"archive"}),"archiver is not a file manager");
+Check(IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,100)) && !IntelligenceEngine.LowStorage(new SmartHardware(2,1000000000,-1)),"low storage gate and unknown distinction");
+Check(IntelligenceEngine.Alternatives(new[]{"video-edit"},false,false).Contains("Shotcut"),"video editing gap has informational alternative");
+
+Check(SmartWorkspace.ProfileIds(new[]{"video","office","video","unknown"}).SequenceEqual(new[]{"office","video"}),"workspace validates selected profiles");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"office"}).Select(a=>a.Id).ToHashSet().SetEquals(new[]{"office","pdf-editor"}),"personal catalogue filters profile without changing ordinary catalogue");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"video"}).First().Id=="future","personal catalogue ranks multiple capabilities first");
+Check(SmartWorkspace.PersonalCatalog(smart,new[]{"office"},"PDF").Single().Id=="pdf-editor","personal catalogue query");
+Check(SmartWorkspace.PersonalCatalog(smart,Array.Empty<string>()).Length==0,"no profile no personalized catalogue");
+var pack=SmartWorkspace.EncodePack(new[]{"office","pdf-editor","unknown"});
+Check(SmartWorkspace.DecodePack(pack).SequenceEqual(new[]{"office","pdf-editor","unknown"}),"migration pack roundtrip with IDs only");
+Check(SmartWorkspace.ResolvePack(SmartWorkspace.DecodePack(pack),smart).Single().Id=="pdf-editor","migration resolves current catalogue and skips installed and unknown");
+Check(SmartWorkspace.ResolvePack(new[]{"no-release"},smart).Length==0,"migration skips unavailable releases");
+Reject(()=>SmartWorkspace.EncodePack(new[]{"office","office"}),"migration rejects duplicate export");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":2,\"apps\":[\"office\"]}")),"migration rejects unknown format");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"office\"],\"url\":\"https://example.com\"}")),"migration rejects URLs and extra fields");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"../office\"]}")),"migration rejects traversal");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"apps\":[\"office\",\"office\"]}")),"migration rejects duplicate IDs");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":1,\"format\":1,\"apps\":[\"office\"]}")),"migration rejects duplicate fields");
+Reject(()=>SmartWorkspace.DecodePack(Encoding.UTF8.GetBytes("{\"format\":\"1\",\"apps\":[\"office\"]}")),"migration rejects nonnumeric format");
+Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"migration rejects oversized input");
+Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
+
+var hardware=new SmartHardwareFacts(8L*1024*1024*1024,8,"x64",50L*1024*1024*1024);
+var winBuild=SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Windows.exe");
+Check(winBuild?.Commit=="4dd520d66dd02ef73ee04f1d6aca7b2e46b7b1f5","exact source-bound Windows evidence");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.17","Paker-Windows.exe")==null,"unknown new version");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Other.exe")==null,"no asset substitution");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Other","v1.8.16","Paker-Windows.exe")==null,"no repo substitution");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware)==SmartFit.MeetsDeclared,"x64 release architecture");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware with {Architecture="x86"})==SmartFit.Mismatch,"32bit Windows cannot use x64");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware with {Architecture="arm64"})==SmartFit.Unknown,"ARM64 emulation unknown");
+var androidBuild=SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Android.apk","io.github.jkusa87art.paker");
+Check(androidBuild?.MinAndroidApi==26,"Android API source requirement");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Android.apk","wrong.package")==null,"wrong package rejected");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=25,AndroidAbis=new[]{"arm64-v8a"}})==SmartFit.Mismatch,"Android API too old");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34,AndroidAbis=new[]{"x86"}})==SmartFit.Mismatch,"unsupported Android ABI");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34,AndroidAbis=new[]{"arm64-v8a","armeabi-v7a"}})==SmartFit.MeetsDeclared,"supported ABI/API");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34})==SmartFit.Unknown,"missing ABI unknown");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidAbis=new[]{"arm64-v8a"}})==SmartFit.Unknown,"missing API unknown");
+Check(SmartReleaseRequirements.Combine(new SmartRequirements{MinRamMiB=999999},winBuild,hardware)==SmartFit.Mismatch,"catalogue RAM mismatch preserved");
+Check(SmartReleaseRequirements.Combine(null,null,hardware)==SmartFit.Unknown,"unverified requirements unknown");
+Check(SmartReleaseRequirements.AssessBuild(SmartReleaseRequirements.Find("jkusa87-art/WiFi-Scanner-by-Paker","v1.1.15","WiFiScanner-Android.apk","io.github.jkusa87art.wifiscanner"),hardware with {AndroidApi=24})==SmartFit.MeetsDeclared,"Gradle min API only");
+Check(SmartDiagnostics.Assess(null,hardware)==SmartFit.Unknown,"missing requirements unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements(),hardware)==SmartFit.Unknown,"empty requirements unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=8192,MinLogicalProcessors=8,Architectures=new[]{"x64"}},hardware)==SmartFit.MeetsDeclared,"declared checks satisfied");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=8193},hardware)==SmartFit.Mismatch,"RAM mismatch");
+Check(SmartDiagnostics.Assess(new SmartRequirements{Architectures=new[]{"arm64"}},hardware)==SmartFit.Mismatch,"architecture mismatch");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=4096},hardware with {PhysicalMemoryBytes=-1})==SmartFit.Unknown,"unavailable RAM unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinLogicalProcessors=0},hardware)==SmartFit.Unknown,"invalid CPU requirement unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{Architectures=new[]{"invalid"}},hardware)==SmartFit.Unknown,"invalid architecture unknown");
+Check(SmartDiagnostics.Assess(new SmartRequirements{MinLogicalProcessors=16,MinRamMiB=4096},hardware with {PhysicalMemoryBytes=-1})==SmartFit.Mismatch,"known mismatch dominates unknown");
+var overlapping=new[]{new SmartApp("office","A",true,true,false),new SmartApp("alt","B",true,true,false,new[]{"documents"}),new SmartApp("other","C",false,true,false,new[]{"documents"})};
+Check(SmartDiagnostics.Overlaps(overlapping).Single().Apps.Length==2,"review overlaps only installed distinct apps");
+var v1=new Version(1,0);var v2=new Version(2,0);const long space=1024L*1024*1024;
+Check(SmartRepair.Decide(v1,v1,false,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.Reinstall,"missing registered EXE reinstall");
+Check(SmartRepair.Decide(v1,v2,true,true,false,SmartFit.MeetsDeclared,space).Action==SmartRepairAction.Update,"older version update");
+Check(SmartRepair.Decide(v2,v1,false,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"no downgrade");
+Check(SmartRepair.Decide(v1,v1,null,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"unknown path not repair");
+Check(SmartRepair.Decide(null,v1,false,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"unknown installed version");
+Check(SmartRepair.Decide(v1,null,false,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"unknown published version");
+Check(SmartRepair.Decide(v1,v1,false,false,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"release unavailable");
+Check(SmartRepair.Decide(v1,v1,false,true,true,SmartFit.Unknown,space).Action==SmartRepairAction.None,"failed release not retried");
+Check(SmartRepair.Decide(v1,v1,false,true,false,SmartFit.Mismatch,space).Action==SmartRepairAction.None,"known hardware mismatch");
+Check(SmartRepair.Decide(v1,v1,false,true,false,SmartFit.Unknown,-1).Action==SmartRepairAction.None,"unknown storage");
+Check(SmartRepair.Decide(v1,v1,false,true,false,SmartFit.Unknown,1).Action==SmartRepairAction.None,"low storage");
+Check(SmartRepair.Decide(v1,v1,true,true,false,SmartFit.Unknown,space).Action==SmartRepairAction.None,"no problem, no repair");
+Check(!SmartRepair.InstalledVersionConfirmed(0,v1,null),"exit zero without version not a success");
+Check(!SmartRepair.InstalledVersionConfirmed(0,v2,v1),"old version not a success");
+Check(!SmartRepair.InstalledVersionConfirmed(1,v1,v1),"failed exit not a success");
+Check(SmartRepair.InstalledVersionConfirmed(0,v1,v1),"expected version confirmed");
+Check(!SmartRepair.RepairConfirmed(0,v1,v1,false),"missing exe not repaired");
+Check(!SmartRepair.RepairConfirmed(0,v1,v1,null),"unknown exe not repaired");
+Check(!SmartRepair.RepairConfirmed(0,v1,v2,true),"unexpected version not repair confirmation");
+Check(SmartRepair.RepairConfirmed(0,v1,v1,true),"version and exe confirmed");
+Check(SmartDiagnostics.RepairState(true,false,false,true,false)=="path-not-confirmed","repair plan flags unconfirmed path");
+Check(SmartDiagnostics.RepairState(true,null,false,true,false)=="check-manually","repair unknown not confirmed");
+Check(SmartDiagnostics.RepairState(true,true,true,true,false)=="update-available","repair plan suggests available update");
+Check(SmartDiagnostics.RepairState(true,true,true,true,true)=="previous-update-failed","repair failed update detected");
+Check(SmartPortable.Name("jkusa87-art/Paker","v1.8.16")=="Paker-1.8.16-przenosny.zip","known official archive name");
+Check(SmartPortable.Name("jkusa87-art/PDF-Reader-by-Paker","v0.11.7")=="PDFReader-0.11.7-przenosny.zip","PDF reader archive");
+Check(SmartPortable.Name("jkusa87-art/Paker","v1.8.16-preview")==null,"portable rejects unstable tag");
+Check(SmartPortable.Name("another/Paker","v1.8.16")==null && SmartPortable.Name("jkusa87-art/Office-by-Paker","v0.65.7")==null,"no archive guessing");
+
 }
 
 Check(DistributionEndpoints.CatalogSources.SequenceEqual(new[] {

@@ -7,7 +7,7 @@ namespace PakerMenedzer;
 /// <summary>
 /// Katalog programów z wyszukiwaniem i responsywną siatką kart.
 /// </summary>
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     internal static readonly Color Accent = Color.FromArgb(249, 115, 22);
     internal static readonly Color OnAccent = Color.FromArgb(17, 11, 4);
@@ -125,6 +125,16 @@ public sealed class MainForm : Form
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
             gmenu.Items.Add(gauto);
+            var smart = new ToolStripMenuItem("Smart Scan") { BackColor = Surface, ForeColor = Ink, Enabled = !busy };
+            smart.Click += async (_, _) => await SmartScanAsync(); gmenu.Items.Add(smart);
+            var reset = new ToolStripMenuItem(SText("Usuń zapisany profil", "Reset saved profile")) { Enabled = !busy };
+            reset.Click += (_, _) => SetSmartProfiles(Array.Empty<string>(),false); gmenu.Items.Add(reset);
+            var resetHidden = new ToolStripMenuItem(SText("Resetuj ukryte rekomendacje","Reset hidden recommendations")) { Enabled = !busy };
+            resetHidden.Click += (_, _) => { SaveHiddenSuggestions(Array.Empty<string>()); BuildTiles(); UpdateAllButton(); }; gmenu.Items.Add(resetHidden);
+            var export = new ToolStripMenuItem(SText("Eksportuj zestaw aplikacji", "Export app pack")) { Enabled = !busy };
+            export.Click += (_, _) => ExportSmartPack(); gmenu.Items.Add(export);
+            var import = new ToolStripMenuItem(SText("Importuj zestaw aplikacji", "Import app pack")) { Enabled = !busy };
+            import.Click += async (_, _) => await ImportSmartPackAsync(); gmenu.Items.Add(import);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
             gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://pakersoft.com/") { UseShellExecute = true }); } catch { } };
             gmenu.Items.Add(gsite);
@@ -281,7 +291,8 @@ public sealed class MainForm : Form
             if (catalog.Categories.Count == 0) catalog.Categories.Add(new Category { Id = "", Name = new() { ["pl"] = L.S("catAll"), ["en"] = L.S("catAll") } });
             foreach (var a in catalog.Apps)
                 if (!catalog.Categories.Any(c => c.Id == a.Category)) a.Category = catalog.Categories[0].Id;
-            if (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat)) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
+            if(currentCat==null && smartProfiles.Length>0) currentCat=SmartCategory;
+            if (currentCat != SmartCategory && (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat))) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
 
             var seen = Registry2.Seen;
             bool firstRun = seen.Count == 0;
@@ -317,11 +328,12 @@ public sealed class MainForm : Form
     }
 
     private bool Searching => !string.IsNullOrWhiteSpace(search.Text);
-    private IEnumerable<Row> VisibleRows => rows.Where(r => !Searching ? r.App.Category == currentCat :
+    private IEnumerable<Row> VisibleRows => !Searching && currentCat==SmartCategory ? PersonalRows() : rows.Where(r => !Searching ? r.App.Category == currentCat :
         Paker.CatalogFilter.Matches(search.Text, r.App.Title, r.App.Text(r.App.Tagline), r.App.Text(r.App.Description)));
 
     private void UpdateAllButton()
     {
+        if(!Searching && currentCat==SmartCategory){btnAll.Text="Smart Scan";btnAll.Enabled=!busy;return;}
         var upd = rows.Any(r => r.NeedsUpdate);
         var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null && !r.Building);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
@@ -333,7 +345,7 @@ public sealed class MainForm : Form
     {
         tabs.SuspendLayout();
         foreach (var old in tabs.Controls.Cast<Control>().ToArray()) old.Dispose();
-        foreach (var c in catalog.Categories.Where(c => rows.Any(r => r.App.Category == c.Id)))
+        foreach (var c in DisplayCategories())
         {
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
@@ -579,6 +591,7 @@ public sealed class MainForm : Form
 
     private async Task InstallAllAsync()
     {
+        if(!Searching && currentCat==SmartCategory){await SmartScanAsync();return;}
         // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
         var todo = rows.Where(r => r.NeedsUpdate).ToList();
         if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null && !r.Building).ToList();
@@ -620,6 +633,8 @@ public sealed class MainForm : Form
                     Registry2.SetBadTag(r.App.Id, r.Tag);
                     errors.Add(L.S("badRelease", r.App.Name, r.Latest!, r.Inst!.Version!));
                 }
+                else if (exit==0 && !Paker.Intelligence.SmartRepair.InstalledVersionConfirmed(exit,r.Latest,r.Inst?.Version))
+                    errors.Add(SText("Instalator zakończył pracę, ale nie potwierdzono wersji: ","Installer exited, but installed version was not confirmed: ")+r.App.Title);
                 if (r.Badge is { IsDisposed: false }) r.Badge.Visible = false;
             }
         }
