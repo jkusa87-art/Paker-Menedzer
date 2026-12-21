@@ -152,9 +152,18 @@ public sealed class MainForm : Form
         btnRefresh.Margin = Padding.Empty;
         Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
         acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
-        var field = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(12, 9, 12, 8),
+        var field = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Surface, Padding = new Padding(38, 10, 12, 8),
             Margin = new Padding(0, 0, 16, 0), MinimumSize = new Size(160, 40) };
-        field.Paint += (_, e) => Outline(field, e.Graphics, search.Focused ? Notice : Line);
+        field.Paint += (_, e) =>
+        {
+            Outline(field, e.Graphics, search.Focused ? Notice : Line);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Muted, Px(2));
+            int cy = field.Height / 2;
+            e.Graphics.DrawEllipse(pen, Px(12), cy - Px(8), Px(12), Px(12));
+            e.Graphics.DrawLine(pen, Px(22), cy + Px(2), Px(28), cy + Px(8));
+        };
+        field.Click += (_, _) => search.Focus();
         search.Dock = DockStyle.Top;
         search.GotFocus += (_, _) => field.Invalidate();
         search.LostFocus += (_, _) => field.Invalidate();
@@ -179,6 +188,7 @@ public sealed class MainForm : Form
         list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
         PakerAds.Attach(this, "menedzer"); // baner z programami Paker
+        ActiveControl = btnRefresh;
         Shown += async (_, _) => await StartAsync();
     }
 
