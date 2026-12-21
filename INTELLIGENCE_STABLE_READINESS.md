@@ -1,6 +1,6 @@
 # Intelligence production integration — staging
 
-Base: stable 1.2.25 commit 9761a199964f1eaa870cc8f048fc628b918d9ba5. The preview chain diverged before later stable fixes. This staging PR intentionally ports the shared engine, Windows Smart Scan/Profile/Catalog/Migration, local dismiss/reset and version confirmation onto that exact stable base. It preserves current catalog design, approved animation, verified ZIP extraction, existing stable download validation and all Android source/updater/signing code. It does not activate any Android APK path in the preview chain or release an APK.
+Base: stable 1.2.25 commit 9761a199964f1eaa870cc8f048fc628b918d9ba5. The preview chain diverged before later stable fixes. This staging PR intentionally ports the shared engine, Windows Smart Scan/Profile/Catalog/Migration, local dismiss/reset and version confirmation onto that exact stable base. It preserves current catalog design, approved animation, verified ZIP extraction, existing stable download validation and existing Android updater/signing code. Adds Android opt-in read-only Smart Scan/Profile/Catalog/Hardware with no new permissions or installation route; existing ordinary catalogue remains unchanged. It does not activate any Android APK path in the preview chain or release an APK.
 
 Before production:
 

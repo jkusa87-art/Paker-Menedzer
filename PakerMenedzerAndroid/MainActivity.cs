@@ -15,7 +15,7 @@ namespace PakerMenedzer.Droid;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
                            ConfigChanges.UiMode | ConfigChanges.Density)]
-public class MainActivity : Activity
+public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
@@ -46,6 +46,7 @@ public class MainActivity : Activity
         var dark = PakerBar.IsDark(this);
         SetTheme(dark ? Resource.Style.PakerThemeDark : Resource.Style.PakerTheme);
         base.OnCreate(savedInstanceState);
+        _smartProfiles=ReadSmartProfiles();
         _dark = dark;
         Ui.Init(dark);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
@@ -179,7 +180,7 @@ public class MainActivity : Activity
 
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString) };
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString), "Smart Scan", SText("Usuń zapisany profil","Reset saved profile"), SText("Resetuj ukryte rekomendacje","Reset hidden recommendations"), "Smart Hardware / Repair" };
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
@@ -187,6 +188,10 @@ public class MainActivity : Activity
                 case 0: Feedback(); break;
                 case 1: OpenUrl("https://jkusa87-art.github.io/"); break;
                 case 2: CycleTheme(); break;
+                case 4: if(!_busy && !_loading) ShowSmartScan(); break;
+                case 5: if(!_busy && !_loading) ApplySmartProfiles(Array.Empty<string>(),false); break;
+                case 6: if(!_busy && !_loading) SaveHiddenSuggestions(Array.Empty<string>()); break;
+                case 7: if(!_busy && !_loading) ShowSmartDiagnostics(); break;
             }
         })!.Show();
     }
@@ -272,7 +277,7 @@ public class MainActivity : Activity
     }
 
     // ───────── zakładki i lista ─────────
-    private List<Category> Tabs() => _cat.Categories.Where(c => _cat.Apps.Any(a => a.Category == c.Id)).ToList();
+    private List<Category> Tabs() => DisplayCategories();
 
     private void BuildTabs()
     {
@@ -308,6 +313,22 @@ public class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
+            // The new Smart tab is informational only; existing ordinary catalogue paths are unchanged.
+            if(_query.Length==0 && _tab==SmartCategory)
+            {
+                _list.AddView(Ui.Label(this,SText("Rekomendacje lokalne — Smart Scan nie instaluje APK.","Local recommendations — Smart Scan does not install APKs."),15,Ui.Muted));
+                _list.AddView(Ui.Btn(this,"Smart Scan",false,()=>{if(!_busy && !_loading)ShowSmartScan();}));
+                foreach(var item in PersonalApps())
+                {
+                    var card=new LinearLayout(this){Orientation=Orientation.Vertical};
+                    card.Background=Ui.Round(this,Ui.Card,16,Ui.Line);
+                    card.SetPadding(Ui.Dp(this,14),Ui.Dp(this,10),Ui.Dp(this,14),Ui.Dp(this,10));
+                    card.AddView(Ui.Label(this,item.Title,16,Ui.Ink,true));
+                    card.AddView(Ui.Label(this,item.Text(item.Tagline),13,Ui.Muted));
+                    _list.AddView(card,Ui.Lp(ViewGroup.LayoutParams.MatchParent,ViewGroup.LayoutParams.WrapContent,0,0,4,0,4,this));
+                }
+                return;
+            }
             var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab :
                 Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
             if (apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
