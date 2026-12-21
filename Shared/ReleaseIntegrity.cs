@@ -347,3 +347,43 @@ public sealed class AndroidReleases(HttpClient client)
         finally { gate.Release(); }
     }
 }
+
+/// <summary>One explicitly selected Android beta. Never used by stable lookup or batch installs.
+/// Pin exact artifact bytes and signer until a reviewed newer beta is shipped.</summary>
+public static class SecurityAndroidBeta
+{
+    public const string Repo = "jkusa87-art/Paker-Menedzer";
+    public const string Tag = "security-v0.20.0-beta.1";
+    public const string Package = "io.github.jkusa87art.security";
+    public const string VersionName = "0.20.0-beta.1";
+    public const long VersionCode = 25;
+    public const string Name = "Ochrona-AI-by-Paker-Android.apk";
+    public const long Size = 295945;
+    public const string Sha256 = "199a311e63e06be70c1ed6bd48103c25794d42ff37cdd6d8846d8d99aadb81a0";
+    public const string Certificate = "41cfeca5c189ed0f0ecea3f90f7b012234dab2f45ddd4f7878f026061ae8f03e";
+    public const string MetadataUrl = "https://api.github.com/repos/" + Repo + "/releases/tags/" + Tag;
+    public const string DownloadUrl = "https://github.com/" + Repo + "/releases/download/" + Tag + "/" + Name;
+
+    public static bool MatchesIdentity(string? package, string? version, long code, IReadOnlyList<string> signers) =>
+        package == Package && version == VersionName && code == VersionCode && signers.Count == 1 &&
+        string.Equals(signers[0], Certificate, StringComparison.OrdinalIgnoreCase);
+
+    public static ReleaseIntegrity.Asset ReadAsset(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.GetProperty("tag_name").GetString() != Tag ||
+            root.GetProperty("draft").GetBoolean() || !root.GetProperty("prerelease").GetBoolean())
+            throw new InvalidDataException("Expected public Security Android beta.");
+        var candidates = root.GetProperty("assets").EnumerateArray()
+            .Where(a => a.GetProperty("name").GetString() == Name).ToArray();
+        if (candidates.Length != 1) throw new InvalidDataException("Expected exactly one pinned beta APK.");
+        var asset = candidates[0];
+        if (asset.GetProperty("state").GetString() != "uploaded" ||
+            asset.GetProperty("browser_download_url").GetString() != DownloadUrl ||
+            asset.GetProperty("size").GetInt64() != Size ||
+            !string.Equals(asset.GetProperty("digest").GetString(), "sha256:" + Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Beta APK metadata does not match the reviewed release.");
+        return new ReleaseIntegrity.Asset(new Uri(DownloadUrl), Name, Size, Sha256, Tag);
+    }
+}

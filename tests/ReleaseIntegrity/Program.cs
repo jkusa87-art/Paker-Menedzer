@@ -33,6 +33,35 @@ async Task RejectAsync(Func<Task> act, string description)
     throw new Exception("FAIL: " + description);
 }
 
+
+{
+    string BetaMeta(bool prerelease = true, bool draft = false, string? digest = null, long size = SecurityAndroidBeta.Size,
+        string? url = null, string? actualTag = null, bool duplicate = false)
+    {
+        var item = new { name = SecurityAndroidBeta.Name, state = "uploaded", size,
+            digest = digest ?? "sha256:" + SecurityAndroidBeta.Sha256, browser_download_url = url ?? SecurityAndroidBeta.DownloadUrl };
+        return JsonSerializer.Serialize(new { tag_name = actualTag ?? SecurityAndroidBeta.Tag, prerelease, draft,
+            assets = duplicate ? new[] { item, item } : new[] { item } });
+    }
+    var beta = SecurityAndroidBeta.ReadAsset(BetaMeta());
+    Check(beta.Sha256 == SecurityAndroidBeta.Sha256 && beta.Size == SecurityAndroidBeta.Size && beta.Url.AbsoluteUri == SecurityAndroidBeta.DownloadUrl, "explicit beta exact pinned artifact");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(prerelease:false)), "beta refuses stable release");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(draft:true)), "beta refuses draft");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(digest:"sha256:" + new string('0',64))), "beta refuses changed SHA256");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(size:1)), "beta refuses changed size");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(url:"https://github.com/other/other/a.apk")), "beta refuses changed URL");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(actualTag:"v1.2.26")), "beta refuses unrelated release tag");
+    Reject(() => SecurityAndroidBeta.ReadAsset(BetaMeta(duplicate:true)), "beta refuses duplicate assets");
+    Check(!ReleaseIntegrity.IsTag(SecurityAndroidBeta.Tag), "beta tag excluded from ordinary stable lookup");
+    Reject(() => ReleaseIntegrity.ReadAsset(BetaMeta(),SecurityAndroidBeta.Repo,null,SecurityAndroidBeta.Name,".apk"), "stable reader excludes beta");
+    Check(SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package,SecurityAndroidBeta.VersionName,25,new[]{SecurityAndroidBeta.Certificate.ToUpperInvariant()}),"beta accepts exact identity");
+    Check(!SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package,SecurityAndroidBeta.VersionName,24,new[]{SecurityAndroidBeta.Certificate}),"beta rejects downgrade");
+    Check(!SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package,"0.20.0",25,new[]{SecurityAndroidBeta.Certificate}),"beta requires exact suffix");
+    Check(!SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package+".pilot",SecurityAndroidBeta.VersionName,25,new[]{SecurityAndroidBeta.Certificate}),"beta rejects pilot");
+    Check(!SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package,SecurityAndroidBeta.VersionName,25,new[]{new string('0',64)}),"beta rejects wrong signer");
+    Check(!SecurityAndroidBeta.MatchesIdentity(SecurityAndroidBeta.Package,SecurityAndroidBeta.VersionName,25,new[]{SecurityAndroidBeta.Certificate,SecurityAndroidBeta.Certificate}),"beta rejects multiple signers");
+}
+
 {
 var smart = new[] {
     new SmartApp("office","Office",true,true,false),
