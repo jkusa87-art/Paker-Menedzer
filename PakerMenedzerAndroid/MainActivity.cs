@@ -550,8 +550,16 @@ public class MainActivity : Activity
             return finished == done && done.Result;
         }
         catch (System.OperationCanceledException) { dlg.Dismiss(); return false; }
+        catch (Paker.Security.ReleaseLimitException limit) { dlg.Dismiss(); ShowLimit(title, limit); return false; }
         catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e.Message)); return false; }
         finally { if (progressNote != null) SetNote(""); }
+    }
+
+    private void ShowLimit(string title, Paker.Security.ReleaseLimitException limit)
+    {
+        var time = limit.RetryAt.ToLocalTime().AddMinutes(1).ToString("HH:mm");
+        Info(title, L.Pick($"GitHub ograniczył liczbę zapytań. Spróbuj ponownie po {time}.",
+            $"GitHub request limit reached. Try again after {time}."));
     }
 
     private async Task InstallOneAsync(AppEntry a)
@@ -605,6 +613,7 @@ public class MainActivity : Activity
                 .SetNegativeButton(L.S("later"), (_, _) => { })!
                 .Show());
         }
+        catch (Paker.Security.ReleaseLimitException limit) { if (manual) ShowLimit(L.S("checkSelf"), limit); }
         catch { if (manual) Info(L.S("checkSelf"), L.S("noNet")); }
     }
 
