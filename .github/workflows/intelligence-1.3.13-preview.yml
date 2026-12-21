@@ -1,0 +1,85 @@
+name: Intelligence 1.3.13 preview
+on:
+  push:
+    branches: ['qa/intelligence-1.3.13']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify crash report and release integrity contracts
+        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
+      - name: Verify assistant contract
+        run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
+      - name: Windows repair probe
+        run: dotnet run --project tests/WindowsRepairProbe/WindowsRepairProbe.csproj -c Release
+      - name: Build Windows preview
+        run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish -p:Version=1.3.13
+      - name: Build installer
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=1.3.13 /DSRCDIR=..\publish installer\menedzer.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Verify upgrade from pinned stable and published preview, preserve data and preferences
+        shell: pwsh
+        run: ./tests/test-intelligence-upgrade-1.3.13.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-1.3.13
+          path: installer/PakerMenedzer-Setup-1.3.13.exe
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Keep production Android installer and permissions unchanged
+        run: |
+          test "$(git hash-object PakerMenedzerAndroid/AndroidManifest.xml)" = bc84588ad90168507b24acedb0c107f493aa7da0
+          test "$(git hash-object PakerMenedzerAndroid/Installer.cs)" = e0caf68305c72aed15f22da8ab52de90ba8c9d77
+      - run: |
+          dotnet workload install android
+          dotnet build PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Debug
+  preview:
+    needs: [verify, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.3.13-preview.1
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-1.3.13
+          path: preview
+      - name: Publish only the validated Windows preview
+        run: |
+          set -euo pipefail
+          file=PakerMenedzer-Setup-1.3.13.exe
+          test -s "preview/$file"
+          test "$(find preview -type f | wc -l)" -eq 1
+          (cd preview && sha256sum "$file" > SHA256SUMS.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Preview exists; refusing to overwrite"; exit 1
+          fi
+          test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = v1.2.25
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/qa%2Fintelligence-1.3.13" --jq .commit.sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" "preview/$file" preview/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Menedżer Paker 1.3.13 — Windows Preview" --notes "Windows 1.3.13 • Smart Migration respects hidden suggestions when importing application packs and rechecks them before installation. Selection starts empty. SHA-256 checksums included. This is a technical preview without a production Authenticode signature. Compatible with PakerSoft.Intelligence 0.1.0-preview.1. Automated checks cover SDK contracts, installer upgrade, preference retention, repair and removal. Android compiled only. No APK or change to stable updates."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,tagName --jq '.isDraft == false and .isPrerelease == true' | grep -Fx true
+          test "$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" = v1.2.25
+
