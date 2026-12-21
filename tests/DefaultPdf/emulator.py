@@ -38,8 +38,12 @@ def tap(label, timeout=90):
 
 def start_manager():
     # Existing main launcher, no private/debug Activity or synthetic production entrypoint.
-    shell('monkey','-p',MANAGER,'-c','android.intent.category.LAUNCHER','1')
-    wait_node(lambda n:n.get('class')=='android.widget.EditText','search')
+    # Avoid injecting random launcher events. Start the regular exported
+    # launcher Activity via the official MAIN/LAUNCHER intent, then require
+    # the actual Manager process and search control in the foreground.
+    print(shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',MANAGER), flush=True)
+    current(MANAGER)
+    wait_node(lambda n:n.get('package')==MANAGER and n.get('class')=='android.widget.EditText','Manager search')
 
 def search_reader():
     click_node(wait_node(lambda n:n.get('class')=='android.widget.EditText','search'))
@@ -65,7 +69,11 @@ def current(pkg):
 
 try:
     shell('input','keyevent','82')
-    adb('install',sys.argv[1]); adb('install',sys.argv[2]); adb('install',sys.argv[3]);
+    # Let the initial system launcher and packages settle before testing.
+    time.sleep(20)
+    for fixture in sys.argv[1:4]:
+        print(adb('install',fixture), flush=True)
+    print('Fixtures installed; launching Manager',flush=True)
     start_manager(); search_reader()
     tap('Later'); current(MANAGER) # skip without launching or setting anything
     sample()
@@ -80,6 +88,7 @@ try:
     print('PASS: skip, native resolver cancel, actual Reader one-page render, explicit Always selection, existing competing default, read-only PDF grant')
 except Exception:
     print(shell('dumpsys','activity','activities'))
+    print(shell('logcat','-d','-s','AndroidRuntime','ActivityManager'))
     try: print(ET.tostring(dump(),encoding='unicode'))
     except Exception: pass
     raise

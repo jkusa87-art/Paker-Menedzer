@@ -20,7 +20,7 @@ Only the two review-confirmed PDF packages appear in the stage-1 allowlist, and 
 
 ## Test gates
 
-Workflow `PS-012 Android PDF defaults` builds an unsigned-for-production Manager Debug APK, verifies the published tagged Reader APK by SHA-256/signature/package, builds a disposable competitor and exercises the real API 35 resolver on a hosted emulator. The competitor independently reads the sample and checks a content URI, read grant, and lack of write grant. Test harness uses ADB only to install disposable emulator fixtures and tap normal UI; no preferred-app state changes through shell, permissions escalation, or device-owner setup.
+Workflow `PS-012 Android PDF defaults` builds an unsigned-for-production Manager Debug APK, verifies the published tagged Reader APK by SHA-256/signature/package, builds a disposable competitor and exercises the real API 35 resolver on a hosted AOSP API 35 emulator. The first run's Google APIs image stopped at a system Pixel Launcher ANR before the Manager search control appeared; the neutral AOSP image and direct MAIN/LAUNCHER start avoid depending on that launcher, without changing any association assertion. The competitor independently reads the sample and checks a content URI, read grant, and lack of write grant. Test harness uses ADB only to install disposable emulator fixtures and tap normal UI; no preferred-app state changes through shell, permissions escalation, or device-owner setup.
 
 Before merging/release, also test the end-to-end Manager install callback and verify the hosted run (a PR/check is not evidence that the gate passed). On emulator or phone:
 
