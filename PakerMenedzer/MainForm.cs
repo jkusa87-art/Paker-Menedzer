@@ -77,7 +77,7 @@ public sealed partial class MainForm : Form
         if (Icon != null) logo.Image = new Icon(Icon, 256, 256).ToBitmap();
         var titles = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Left };
         titles.Controls.Add(new Label { Text = L.S("title"), AutoSize = true, Font = new Font("Segoe UI Semibold", 16F) });
-        titles.Controls.Add(new Label { Text = L.S("subtitle") + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
+        titles.Controls.Add(new Label { Text = (StoreChannel.Active ? L.Pick("Katalog aplikacji PakerSoft", "PakerSoft app catalog") : L.S("subtitle")) + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
         var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Notice, ActiveLinkColor = Notice, VisitedLinkColor = Notice };
         site.LinkClicked += (_, _) => OpenUrl("https://pakersoft.com/");
         // wybór języka i motywu: dwa małe okrągłe przyciski (flaga języka, ikona motywu); zmiana uruchamia Menedżera ponownie
@@ -574,6 +574,7 @@ public sealed partial class MainForm : Form
         if (StoreChannel.Active && !r.App.NoInstall)
         {
             bool listed = StoreChannel.Product(r.App.Id) != null;
+            r.BtnUninstall.Visible = false;
             r.BtnUninstall.Enabled = false;
             r.BtnMain.Text = inst != null ? L.S("open") : listed ? "Store" : "—";
             r.BtnMain.Enabled = !busy && (inst != null || listed);
