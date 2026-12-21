@@ -7,4 +7,7 @@
   </PropertyGroup>
   <ItemGroup><Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" /><Compile Include="../../Shared/ApprovedPngMotion.cs" Link="ApprovedPngMotion.cs" /><Compile Include="../../Shared/PortableZip.cs" Link="PortableZip.cs" /><Compile Include="../../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Shared/CatalogFilter.cs" Link="CatalogFilter.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Shared/SmartUsage.cs" Link="SmartUsage.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../../Shared/CrashSummary.cs" /></ItemGroup>
 </Project>

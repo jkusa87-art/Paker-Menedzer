@@ -31,6 +31,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+    <Compile Include="../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" />
+    <Compile Include="../Shared/AssistantController.cs" Link="AssistantController.cs" />
+    <Compile Include="../Shared/AssistantWords.cs" Link="AssistantWords.cs" />
+    <Compile Include="../Shared/CatalogAssistant.cs" Link="CatalogAssistant.cs" />
+    <Compile Include="../Shared/ConnectStatus.cs" Link="ConnectStatus.cs" />
+    <Compile Include="../Shared/CrashSummary.cs" Link="CrashSummary.cs" />
+    <Compile Include="../Shared/SmartUsage.cs" Link="SmartUsage.cs" />
     <Compile Include="../Shared/ApprovedPngMotion.cs" Link="ApprovedPngMotion.cs" />
     <Compile Include="../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" />
     <Compile Include="../Shared/PortableZip.cs" Link="PortableZip.cs" />
