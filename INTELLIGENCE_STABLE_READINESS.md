@@ -18,3 +18,10 @@ Windows-only, default off and not enabled automatically after restart. User expl
 ## Additional stable integrations
 
 Local catalogue assistant (Windows + Android), report-only hardware and cleanup review, Windows repair review for non-portable apps using existing verified installer flow with separate consent, verified ZIP save without execution, optional minimal Windows crash category report. No Android installer or manifest changes. Local assistant sees only an explicitly shared snapshot (not usage history) and respects hidden recommendations. CI includes assistant contracts and Windows filesystem repair probe.
+
+## Verified release candidates, 21 December 2026
+
+- [Windows direct upgrades](https://github.com/jkusa87-art/Paker-Menedzer/actions/runs/50776838521) from stable 1.2.25 to 1.3.13 Preview passed in the English wizard and silent mode, with registry, shortcuts, synthetic preferences, repair and uninstall checks. This preview has no production Authenticode signature.
+- [Test build](https://github.com/jkusa87-art/Paker-Menedzer/actions/runs/50780209339) from 3164a57 produced an Android APK with the production signing identity. Its SHA-256 is `07386d71d2a539f1a026a487a743c2a2ef8f25a16cf2613d3658758d88bd7f4d`. It is only an Actions test artifact.
+- [Android 15 upgrade](https://github.com/jkusa87-art/Paker-Menedzer/actions/runs/50780861316) checked both signatures against the pinned 1.2.25 APK, versionCode 10225 → 10313, no additional permission declarations, three new catalogue capabilities, native startup on both versions, equal UID and firstInstallTime after an in-place upgrade, and cancellation of Smart Scan.
+- Keep the shared stable channel on 1.2.25 until the outstanding device, security and distribution checks above are complete. An emulator cannot attest to Play Protect on a real phone. A future stable version should have a code above 10313 so testers retain the update path.
