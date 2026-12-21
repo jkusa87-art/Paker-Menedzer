@@ -1,4 +1,4 @@
-// Paker – wspólny baner na dole programu. GPL-3.0, (C) 2026 jkusa87-art
+// Paker – wspólny baner na dole programu. GPL-3.0, (C) 2026 PakerSoft (pakersoft.com)
 // Lista wbudowana w program; jedna pozycja na uruchomienie, bez animacji i śledzenia.
 using System.Diagnostics;
 using System.Drawing.Drawing2D;

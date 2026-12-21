@@ -1,4 +1,4 @@
-// Paker – lista i grafiki banerów z jednego miejsca (banners.json na stronie). GPL-3.0, (C) 2026 jkusa87-art
+// Paker – lista i grafiki banerów z jednego miejsca (banners.json na stronie). GPL-3.0, (C) 2026 PakerSoft (pakersoft.com)
 // Najpierw to, co jest w pamięci (bez internetu lista wbudowana), w tle świeża kopia. Bez danych o użytkowniku.
 using System;
 using System.Collections.Generic;

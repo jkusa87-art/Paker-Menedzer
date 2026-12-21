@@ -25,7 +25,7 @@ VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "Instalator Menedżera aplikacji Paker"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "Copyright © 2026 jkusa87-art – licencja GPL v3"
+VIAddVersionKey "LegalCopyright" "Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3"
 VIAddVersionKey "CompanyName" "Paker"
 
 !include "MUI2.nsh"
@@ -267,7 +267,7 @@ Section "Menedżer" SEC_MAIN
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "$(T_ARPNAME)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Jacek Kusa"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "pakersoft.com"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "URLInfoAbout" "https://jkusa87-art.github.io/"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Odinstaluj.exe"'
