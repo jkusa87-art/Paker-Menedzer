@@ -1,7 +1,7 @@
-name: Android 1.2.25 to 1.3.13 · signed upgrade and opt-in
+name: Android profile storage, alternatives and reset
 on:
   push:
-    branches: ['qa/android-upgrade-1.3.13']
+    branches: ['qa/android-profiles-1.3.13']
 permissions:
   contents: read
   actions: read
