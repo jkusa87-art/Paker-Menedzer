@@ -34,7 +34,10 @@ function Check-Installed([string]$version) {
 $old = Get-Pinned 'https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.25/PakerMenedzer-Setup-1.2.25.exe' '652a2f0066f693660dbe4d516419a82846e3b299638230df985f3f5bb31cff02' 'old.exe'
 $candidate = Get-Pinned 'https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.3.13-preview.1/PakerMenedzer-Setup-1.3.13.exe' 'daa990966054707f4ad61e22efa166c2fefae332d0980b07d482c287ddec3bc5' 'preview13.exe'
 Install-And-Check $old '1.2.25'
-New-Item -Path $settings -Force | Out-Null
+# New-Item -Force would overwrite the installer's existing key.
+$initialLanguage = (Get-ItemProperty -LiteralPath $settings -Name InstallerLanguage).InstallerLanguage
+Write-Host "Initial installer language $initialLanguage"
+if ($initialLanguage -ne '1033') { throw 'Expected English test environment' }
 New-ItemProperty -Path $settings -Name AutoUpdate -Value 0 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $settings -Name Theme -Value 'dark' -PropertyType String -Force | Out-Null
 New-Item -ItemType Directory -Path $dataPath -Force | Out-Null
@@ -42,11 +45,11 @@ $marker = Join-Path $dataPath 'QA-data-marker.txt'
 Set-Content -LiteralPath $marker -Value 'paker-qa-sentinel'
 function Check-Settings {
     $value = Get-ItemProperty -Path $settings
-    if ($value.AutoUpdate -ne 0 -or $value.Theme -ne 'dark') { throw 'Settings lost' }
+    if ($value.InstallerLanguage -ne $initialLanguage -or $value.AutoUpdate -ne 0 -or $value.Theme -ne 'dark') { throw 'Settings lost' }
     if ((Get-Content -LiteralPath $marker -Raw).Trim() -ne 'paker-qa-sentinel') { throw 'Data marker lost' }
     Write-Host 'PASS: existing settings and synthetic data preserved'
 }
-if ((Get-ItemProperty -Path $settings).InstallerLanguage -ne '1033') { throw 'Expected English test environment' }
+if ((Get-ItemProperty -Path $settings).InstallerLanguage -ne $initialLanguage) { throw 'Fixture changed the installer language' }
 Check-Settings
 # Seed only synthetic preference IDs on the disposable VM to test upgrade retention.
 New-ItemProperty -Path $settings -Name SmartProfiles -Value 'office;video' -PropertyType String -Force | Out-Null
