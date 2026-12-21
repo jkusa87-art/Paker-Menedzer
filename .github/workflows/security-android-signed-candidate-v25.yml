@@ -1,0 +1,321 @@
+name: Ochrona AI Android signed release candidate 25 (test only)
+on:
+  push:
+    branches: [security-android-signed-candidate-v25]
+    paths:
+      - ".github/workflows/security-android-signed-candidate.yml"
+permissions:
+  contents: read
+concurrency:
+  group: security-android-signed-candidate-v25
+  cancel-in-progress: false
+env:
+  SOURCE_ARCHIVE: ai-security/development/AI-Security-by-Paker-development-source.zip
+  SOURCE_SHA256: ff29b502fd379c71996a8855c7cb43435833eb1343a4bc12f7bb87363987e53a
+  RC_PATCH: ai-security/development/Ochrona-AI-beta1-release-candidate-v5.diff
+  RC_SHA256: 5c0d618076809b46de58cd1e7c7b833b75e9590130d5026522e808bf4e1e4781
+  PILOT_PATCH: ai-security/development/Ochrona-AI-beta1-auto-setup-v7.diff
+  PILOT_SHA256: 4780d19f22bfef2b82dc2ad39ff2b21634a6e4fe62b911c75584464b9a6e4f74
+  UI_PATCH: ai-security/development/Ochrona-AI-beta1-android-ui-v8.diff
+  UI_SHA256: 755ac32644e5e0cdf480929a830a5cc3c0569f3f5102b5a9d8875b1da4d30554
+  CERT_PATCH: ai-security/development/Ochrona-AI-beta1-android-cert-v9.diff
+  CERT_SHA256: a2384de964b79cdae5909595128fc095adefd87011d3ef715b68d12c331c47a8
+  UPGRADE_PATCH: ai-security/development/Ochrona-AI-beta1-android-upgrade-v10.diff
+  UPGRADE_SHA256: 998c21e36e5aa42c5a8b2eaca8a63a6f84e6bcb4c8bfd5ddfe22cf0e27692875
+jobs:
+  build:
+    name: Verify pinned sources and build unsigned production candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: jkusa87-art/jkusa87-art.github.io
+          ref: 2585c04acb1eb78eb01adb9be1f92d8397d29900
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+      - name: Validate source archive and extract
+        run: |
+          set -euo pipefail
+          echo "$SOURCE_SHA256  $SOURCE_ARCHIVE" | sha256sum --check
+          echo "$RC_SHA256  $RC_PATCH" | sha256sum --check
+          echo "$PILOT_SHA256  $PILOT_PATCH" | sha256sum --check
+          echo "$UI_SHA256  $UI_PATCH" | sha256sum --check
+          echo "$CERT_SHA256  $CERT_PATCH" | sha256sum --check
+          python3 -m zipfile -e "$SOURCE_ARCHIVE" build-input
+          git -C build-input/AI-Security-by-Paker init -q
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$RC_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$RC_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$PILOT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$PILOT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$UI_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$UI_PATCH"
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$CERT_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$CERT_PATCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==255 and digest=='bd2f2254e5052d9699d374bb0a39f4ea3e49435502736a782031dd2de4f4bf17',(len(files),digest)
+          print('Verified exact candidate tree',digest)
+          PY
+      - name: Preserve validated baseline and apply update
+        run: |
+          set -euo pipefail
+          echo "$UPGRADE_SHA256  $UPGRADE_PATCH" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$UPGRADE_PATCH"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$UPGRADE_PATCH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==257 and digest=='743d9733890aade91bb8a3a160e5f7432d891cf0057a27a0159dd5531756d980',(len(files),digest)
+          print('Verified exact upgrade tree',digest)
+          PY
+      - name: Verify and apply historical indicator patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-seed-v11.diff"
+          echo "f57136b48d6a97f5e564d45cfe01fe8dc10762ecfc7b05defd1676cc10381bf1  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==260 and digest=='7c1979d1286de95ce03129eb2e8e75698b67f378a0fb89d582056e20c105f8b1',(len(files),digest)
+          print('Verified exact historical indicator candidate',digest)
+          PY
+      - name: Verify and apply private hash storage patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-hash-store-v12.diff"
+          echo "3c47c37055cccfe8db8e3712d11c9eea436128b1b9ad652f0a4bc9c1062b6bbb  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==271 and digest=='6231faaeb03a819719fdf45cbb371898a851e01c0dfb52eadc700f86a4ec2651',(len(files),digest)
+          print('Verified exact persistent hash candidate',digest)
+          PY
+      - name: Verify and apply authenticated feed patch
+        run: |
+          set -euo pipefail
+          patch="ai-security/development/Ochrona-AI-beta1-android-signed-feed-v13.diff"
+          echo "0abb1e77b45088255be641247b9e5fe648be5d53d2e6514f3d6230fdd4ed3f15  $patch" | sha256sum --check
+          git -C build-input/AI-Security-by-Paker apply --check "$GITHUB_WORKSPACE/$patch"
+          git -C build-input/AI-Security-by-Paker apply "$GITHUB_WORKSPACE/$patch"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('build-input/AI-Security-by-Paker')
+          files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file() and '.git' not in p.relative_to(root).parts)
+          digest=hashlib.sha256(b''.join(('AI-Security-by-Paker/'+f).encode()+b'\0'+hashlib.sha256((root/f).read_bytes()).digest() for f in files)).hexdigest()
+          assert len(files)==281 and digest=='b6ae1f74627b82447da1198bda4e2d2be659e7d548ef949c354da48fcee3c555',(len(files),digest)
+          print('Verified exact signed feed candidate',digest)
+          PY
+      - name: Check Android contract and build unsigned release APK
+        run: |
+          set -euo pipefail
+          (cd build-input/AI-Security-by-Paker; python3 -m unittest discover -s tests -p 'test_android*py' -v)
+          (cd build-input/AI-Security-by-Paker/android; gradle --no-daemon :app:assembleRelease :app:lintRelease)
+          mkdir -p unsigned-candidate
+          cp build-input/AI-Security-by-Paker/android/app/build/outputs/apk/release/app-release-unsigned.apk unsigned-candidate/candidate-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          for file in unsigned-candidate/*.apk; do
+            if "$tools/apksigner" verify "$file" >/dev/null 2>&1; then
+              echo "::error::Input must be unsigned"; exit 1
+            fi
+          done
+          (cd unsigned-candidate; sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-unsigned-rc25
+          path: unsigned-candidate/
+          if-no-files-found: error
+          retention-days: 1
+  sign-and-test:
+    name: Verify family certificate, sign controlled RC, test actual upgrade
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+    env:
+      PIN: 41cfeca5c189ed0f0ecea3f90f7b012234dab2f45ddd4f7878f026061ae8f03e
+      PACKAGE: io.github.jkusa87art.security
+    steps:
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: security-unsigned-rc25
+          path: unsigned-candidate
+      - name: Verify input identity and published Paker Manager certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          (cd unsigned-candidate; sha256sum --check SHA256SUMS.txt)
+          test "$(find unsigned-candidate -type f | wc -l)" = 2
+          for pair in candidate:25; do
+            name="${pair%:*}"; version="${pair#*:}"; apk="unsigned-candidate/$name-unsigned.apk"
+            test -s "$apk"
+            if "$tools/apksigner" verify "$apk" >/dev/null 2>&1; then exit 1; fi
+            "$tools/aapt" dump badging "$apk" > "$name-badging.txt"
+            grep -F "package: name='$PACKAGE' versionCode='$version' versionName='0.20.0-beta.1'" "$name-badging.txt"
+            if grep -q '^application-debuggable' "$name-badging.txt"; then exit 1; fi
+            "$tools/aapt" dump permissions "$apk" > "$name-permissions.txt"
+            python3 -c 'from pathlib import Path; import re,sys; p=set(re.findall(r"uses-permission: name=\x27([^\x27]+)\x27",Path(sys.argv[1]).read_text())); assert p=={"android.permission.INTERNET"},p' "$name-permissions.txt"
+          done
+          curl --fail --location --retry 2 'https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.25/Paker-Menedzer-Android.apk' -o "$RUNNER_TEMP/manager-reference.apk"
+          echo "c75c4ee90e03b53995da99ec175bf43943725f3a78c51d63fc29718157026902  $RUNNER_TEMP/manager-reference.apk" | sha256sum --check
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/manager-reference.apk" > "$RUNNER_TEMP/manager-cert.txt"
+          test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/manager-cert.txt")" = 1
+          grep -Fx "Signer #1 certificate SHA-256 digest: $PIN" "$RUNNER_TEMP/manager-cert.txt"
+      - name: Retrieve exact retained RC22 test APK without resigning
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/security-signed"
+          curl --fail --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/17438252200/zip" -o "$RUNNER_TEMP/rc22.zip"
+          echo "ee455162fd7db916de924192fa433e5ce2fd1f0b1174501444451c6776618a21  $RUNNER_TEMP/rc22.zip" | sha256sum --check
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import os,hashlib
+          root=Path(os.environ["RUNNER_TEMP"])
+          with ZipFile(root/"rc22.zip") as archive:
+              file="Ochrona-AI-by-Paker-Android-RC22-TEST.apk"
+              assert archive.namelist().count(file)==1
+              info=archive.getinfo(file)
+              assert 0<info.file_size<10*1024*1024
+              data=archive.read(info)
+          assert hashlib.sha256(data).hexdigest()=="7384e3f67fc51a0aec7dddecb132bfb43a2fdbe7dba9e325216d520db8c3bc4c"
+          (root/"security-signed/previous.apk").write_bytes(data)
+          PY
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/security-signed/previous.apk" > "$RUNNER_TEMP/security-signed/previous-cert.txt"
+          test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/security-signed/previous-cert.txt")" = 1
+          grep -Fx "Signer #1 certificate SHA-256 digest: $PIN" "$RUNNER_TEMP/security-signed/previous-cert.txt"
+          "$tools/aapt" dump badging "$RUNNER_TEMP/security-signed/previous.apk" | grep -F "package: name='$PACKAGE' versionCode='22' versionName='0.20.0-beta.1'"
+      - name: Sign new candidate with existing family identity only; destroy private material before tests
+        shell: bash
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KS" || -z "$PAKER_KS_PASS" ]]; then echo "::error::Existing Paker production signing identity unavailable"; exit 1; fi
+          umask 077
+          dir="$(mktemp -d "$RUNNER_TEMP/security-key.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s' "$KS" | base64 -d > "$dir/key.ks"
+          keytool -exportcert -alias paker -keystore "$dir/key.ks" -storepass:env PAKER_KS_PASS -file "$dir/public.der" >/dev/null 2>&1
+          test "$(sha256sum "$dir/public.der" | cut -d' ' -f1)" = "$PIN"
+          unset KS
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p "$RUNNER_TEMP/security-signed"
+          for name in candidate; do
+            "$tools/zipalign" -f -p 4 "unsigned-candidate/$name-unsigned.apk" "$dir/$name-aligned.apk"
+            "$tools/apksigner" sign --ks "$dir/key.ks" --ks-key-alias paker --ks-pass env:PAKER_KS_PASS --key-pass env:PAKER_KS_PASS --out "$RUNNER_TEMP/security-signed/$name.apk" "$dir/$name-aligned.apk"
+            "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/security-signed/$name.apk" > "$RUNNER_TEMP/security-signed/$name-cert.txt"
+            test "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/security-signed/$name-cert.txt")" = 1
+            grep -Fx "Signer #1 certificate SHA-256 digest: $PIN" "$RUNNER_TEMP/security-signed/$name-cert.txt"
+          done
+          echo "New candidate verified against the independently pinned family certificate. RC22 bytes unchanged."
+      - name: Install signed predecessor, update in place and verify persisted consent decision
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          adb version
+          # AVD creation and emulator must use exactly the same configuration directory.
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$sdk/avdmanager" create avd --force --name paker-security --path "$ANDROID_AVD_HOME/paker-security.avd" --package "system-images;android-35;google_apis;x86_64"
+          "$sdk/avdmanager" list avd
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee /tmp/paker-avds.txt
+          grep -Fx paker-security /tmp/paker-avds.txt
+          test -f "$ANDROID_AVD_HOME/paker-security.ini"
+          test -f "$ANDROID_AVD_HOME/paker-security.avd/config.ini"
+          test -e /dev/kvm
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd paker-security -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics -accel on > /tmp/paker-emulator.log 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; tail -80 /tmp/paker-emulator.log' EXIT
+          for i in $(seq 1 60); do
+            kill -0 "$emu_pid" || { echo "::error::Emulator process stopped before boot"; exit 1; }
+            if adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device$'; then break; fi
+            sleep 5
+          done
+          adb devices
+          adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device$'
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          pkg="$PACKAGE"
+          dst="$RUNNER_TEMP/security-signed"
+          adb install "$dst/previous.apk"
+          adb shell am start -W -n "$pkg/.MainActivity" | grep -F 'Status: ok'
+          sleep 3
+          adb shell uiautomator dump /sdcard/paker-rc.xml
+          adb pull /sdcard/paker-rc.xml /tmp/paker-rc.xml
+          grep -F 'Enable CERT Polska warning list' /tmp/paker-rc.xml
+          adb shell input keyevent 4
+          sleep 2
+          adb shell am force-stop "$pkg"
+          adb install -r "$dst/candidate.apk"
+          adb shell dumpsys package "$pkg" | grep -F 'versionCode=25'
+          adb shell am start -W -n "$pkg/.MainActivity" | grep -F 'Status: ok'
+          sleep 3
+          adb shell uiautomator dump /sdcard/paker-rc.xml
+          adb pull /sdcard/paker-rc.xml /tmp/paker-rc.xml
+          grep -F 'AI Security by Paker' /tmp/paker-rc.xml
+          if grep -F 'Enable CERT Polska warning list' /tmp/paker-rc.xml; then exit 1; fi
+          echo 'PAKER_SIGNED_RC_UPGRADE_PASS: exact retained RC22 to RC25, family certificate and consent decision retained'
+          adb uninstall "$pkg"
+      - name: Package verified signed candidate only, no old APK and no private key
+        run: |
+          set -euo pipefail
+          mkdir -p rc25
+          cp "$RUNNER_TEMP/security-signed/candidate.apk" rc25/Ochrona-AI-by-Paker-Android-RC25-TEST.apk
+          cp "$RUNNER_TEMP/security-signed/candidate-cert.txt" rc25/
+          cp candidate-badging.txt candidate-permissions.txt rc25/
+          (cd rc25; sha256sum *.apk > SHA256SUMS.txt)
+          printf '%s\n' 'SIGNED RELEASE CANDIDATE TEST ONLY. Separate production package ID, no stable catalogue publication. Update from exact signed RC22 verified in emulator. Previous separately signed .pilot is not an update target. Keep Play Protect active.' > rc25/TEST-ONLY.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-signed-rc25-test-only
+          path: rc25/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove signed regression baseline and other temporary files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/rc22.zip" "$RUNNER_TEMP/security-signed" "$RUNNER_TEMP/manager-reference.apk" "$RUNNER_TEMP/manager-cert.txt"
