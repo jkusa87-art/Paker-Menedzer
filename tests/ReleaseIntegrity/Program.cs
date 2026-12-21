@@ -439,6 +439,8 @@ Check(Paker.CatalogFilter.Matches("lacze pdf", "Łącze", "PDF"), "Catalog searc
 Check(!Paker.CatalogFilter.Matches("PDF CAD", "PDF Reader"), "All search terms must match");
 Check(Paker.CatalogFilter.Label("xx") == Paker.CatalogFilter.Label("en"), "Search uses English fallback");
 Check(Paker.CatalogFilter.Matches("測試", "中文測試"), "Search preserves Chinese");
+var crash = Paker.Security.CrashSummary.Build(new Version(1,2,25),new IOException("PRIVATE path C:/secret.txt"));
+Check(crash.Contains("\"category\":\"io\"") && !crash.Contains("PRIVATE") && !crash.Contains("secret.txt"),"minimal crash report excludes exception contents");
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
