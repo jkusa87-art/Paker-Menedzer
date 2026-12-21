@@ -256,3 +256,94 @@ public static class ReleaseIntegrity
         }
     }
 }
+
+public sealed class ReleaseLimitException(DateTimeOffset retryAt) : IOException("GitHub rate limit")
+{
+    public DateTimeOffset RetryAt { get; } = retryAt;
+}
+
+/// <summary>One read per batch. Only a live, independently selected tag can use the index.</summary>
+public sealed class AndroidReleases(HttpClient client)
+{
+    private const string Index = "https://raw.githubusercontent.com/jkusa87-art/Paker-Menedzer/apk-index/android.json";
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private string? snapshot;
+    private DateTimeOffset expires, retryAt;
+
+    private async Task<string?> SnapshotAsync(CancellationToken ct)
+    {
+        if (DateTimeOffset.UtcNow < expires) return snapshot;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        try
+        {
+            using var response = await client.GetAsync(Index, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            var bytes = await ReleaseIntegrity.ReadBoundedAsync(response.EnsureSuccessStatusCode().Content, 512 * 1024, timeout.Token);
+            snapshot = System.Text.Encoding.UTF8.GetString(bytes);
+            expires = DateTimeOffset.UtcNow.AddMinutes(5);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
+        {
+            snapshot = null;
+            expires = DateTimeOffset.UtcNow.AddSeconds(30);
+        }
+        return snapshot;
+    }
+
+    public async Task<ReleaseIntegrity.Asset?> FindAsync(string repo, string? asset, CancellationToken ct, string? tag)
+    {
+        if (!ReleaseIntegrity.IsRepo(repo) || (tag != null && !ReleaseIntegrity.IsTag(tag)) ||
+            (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetTemplate(asset, ".apk")))
+            throw new InvalidDataException("Invalid repository, tag or APK name.");
+        await gate.WaitAsync(ct);
+        try
+        {
+            if (tag != null && await SnapshotAsync(ct) is string index)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(index);
+                    if (doc.RootElement.TryGetProperty(repo, out var item) && item.GetProperty("tag_name").GetString() == tag)
+                    {
+                        var name = string.IsNullOrEmpty(asset) ? null : ReleaseIntegrity.ResolveAsset(asset, tag, ".apk");
+                        var match = ReleaseIntegrity.ReadAsset(item.GetRawText(), repo, tag, name, ".apk");
+                        if (match != null) return match;
+                    }
+                }
+                catch (Exception e) when (e is JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException or FormatException)
+                {
+                    // Ignore unusable metadata. The independent API path performs the same checks.
+                }
+            }
+            if (DateTimeOffset.UtcNow < retryAt) throw new ReleaseLimitException(retryAt);
+            var endpoint = tag == null ? "latest" : "tags/" + Uri.EscapeDataString(tag);
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (resp.StatusCode == HttpStatusCode.NotFound) return null;
+            if (resp.StatusCode == HttpStatusCode.TooManyRequests ||
+                (resp.StatusCode == HttpStatusCode.Forbidden &&
+                (resp.Headers.RetryAfter != null || resp.Headers.TryGetValues("X-RateLimit-Remaining", out var left) && left.Contains("0") ||
+                 resp.ReasonPhrase?.Contains("rate limit", StringComparison.OrdinalIgnoreCase) == true)))
+            {
+                var now = DateTimeOffset.UtcNow;
+                retryAt = resp.Headers.RetryAfter?.Date ?? now.Add(resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1));
+                if (resp.Headers.TryGetValues("X-RateLimit-Reset", out var times) &&
+                    long.TryParse(times.FirstOrDefault(), out var seconds) && seconds is > 0 and < 253402300800 &&
+                    DateTimeOffset.FromUnixTimeSeconds(seconds) > retryAt)
+                    retryAt = DateTimeOffset.FromUnixTimeSeconds(seconds);
+                throw new ReleaseLimitException(retryAt);
+            }
+            var json = await ReleaseIntegrity.ReadJsonAsync(resp, ct);
+            if (!string.IsNullOrEmpty(asset))
+            {
+                using var doc = JsonDocument.Parse(json);
+                var actual = doc.RootElement.GetProperty("tag_name").GetString();
+                if (!ReleaseIntegrity.IsTag(actual)) throw new InvalidDataException("Invalid release tag.");
+                asset = ReleaseIntegrity.ResolveAsset(asset, actual!, ".apk");
+            }
+            return ReleaseIntegrity.ReadAsset(json, repo, tag, string.IsNullOrEmpty(asset) ? null : asset, ".apk");
+        }
+        finally { gate.Release(); }
+    }
+}

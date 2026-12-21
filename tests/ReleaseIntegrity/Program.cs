@@ -214,6 +214,42 @@ var feedback = FeedbackLink.Build("paker-menedzer", "1.2.19", "Android", "pl");
 Check(feedback == "https://jkusa87-art.github.io/feedback/index.html#lang=pl&app=paker-menedzer&version=1.2.19&platform=Android", "feedback fixed origin and allowlisted context");
 Check(FeedbackLink.Build("x&body=secret", "1.2\n", "device serial", "de") == "https://jkusa87-art.github.io/feedback/index.html#lang=en", "feedback rejects injection and unknown platform");
 Check(FeedbackLink.Build("pdf-reader", null, null, "en") == "https://jkusa87-art.github.io/feedback/index.html#lang=en&app=pdf-reader", "feedback for other apps does not guess version or platform");
+{
+    const string apkName = "Sample.apk";
+    var valid = Metadata("sha256:" + hash, filename: apkName);
+    var indexJson = "{\"" + repo + "\":" + valid + "}";
+    int reads = 0, calls = 0;
+    using var limited = new HttpClient(new FakeHandler(req =>
+    {
+        if (req.RequestUri!.Host == "raw.githubusercontent.com")
+        {
+            reads++;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(indexJson) };
+        }
+        calls++;
+        var result = new HttpResponseMessage(HttpStatusCode.Forbidden);
+        result.Headers.Add("X-RateLimit-Remaining", "0");
+        result.Headers.Add("X-RateLimit-Reset", DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds().ToString());
+        return result;
+    }));
+    var android = new AndroidReleases(limited);
+    for (int attempt = 0; attempt < 2; attempt++)
+    {
+        try { await android.FindAsync(repo, apkName, default, "v9.9.9"); throw new Exception("Stale tag accepted"); }
+        catch (ReleaseLimitException e) { Check(e.RetryAt > DateTimeOffset.UtcNow.AddMinutes(8), "403 respects reset"); }
+    }
+    for (int i = 0; i < 8; i++)
+        Check((await android.FindAsync(repo, apkName, default, tag))?.Sha256 == hash, "verified APK during API cooldown");
+    Check(reads == 1 && calls == 1, "one snapshot and no repeated rate-limited calls");
+    using var fallback = new HttpClient(new FakeHandler(req => new HttpResponseMessage(HttpStatusCode.OK) {
+        Content = new StringContent(req.RequestUri!.Host == "raw.githubusercontent.com" ? indexJson.Replace(hash, "bad") : valid)
+    }));
+    Check((await new AndroidReleases(fallback).FindAsync(repo, apkName, default, tag))?.Sha256 == hash, "bad index falls back to validated API");
+    using var broken = new HttpClient(new FakeHandler(req => new HttpResponseMessage(HttpStatusCode.OK) {
+        Content = new StringContent((req.RequestUri!.Host == "raw.githubusercontent.com" ? indexJson : valid).Replace(hash, "bad"))
+    }));
+    await RejectAsync(async () => { await new AndroidReleases(broken).FindAsync(repo, apkName, default, tag); }, "reject bad digests from both sources");
+}
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
