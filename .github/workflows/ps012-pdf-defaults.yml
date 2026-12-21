@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [reader-once, competitor-update, fresh-install]
+        scenario: [reader-once, competitor-update, fresh-install, editor-once]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -32,12 +32,21 @@ jobs:
           find PakerMenedzerAndroid/bin/Debug -name '*-Signed.apk' -print | tee "$RUNNER_TEMP/manager-apks.txt"
           test "$(wc -l < "$RUNNER_TEMP/manager-apks.txt")" -eq 1
           cp "$(cat "$RUNNER_TEMP/manager-apks.txt")" "$RUNNER_TEMP/manager.apk"
-      - name: Verify published PDF Reader fixture
+      - name: Verify published PDF handler fixture
         env:
           SCENARIO: ${{ matrix.scenario }}
         run: |
           set -euo pipefail
-          if [ "$SCENARIO" = competitor-update ]; then
+          repo=PDF-Reader-by-Paker
+          asset=PDFReader-Android.apk
+          package=io.github.jkusa87art.pakerreader
+          if [ "$SCENARIO" = editor-once ]; then
+            repo=PDF-Editor-by-Paker
+            asset=PDFEditor-Android.apk
+            package=io.github.jkusa87art.pakereditor
+            fixture='v0.20.12'
+            digest='561ea971b1f779850dbb6ce4356a1d0aff30fe21473e7bd0b5fd8ca60f7fe68c'
+          elif [ "$SCENARIO" = competitor-update ]; then
             # A genuinely older, production-signed package. The Manager must
             # perform the update via its actual current stable release flow.
             fixture='v0.11.10'
@@ -46,12 +55,12 @@ jobs:
             fixture='v0.11.11'
             digest='273be980f657674d9ef34158df6d18d182a11f3667ff1ac115da6e23dc6bf9ef'
           fi
-          curl --fail --location --retry 3 "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/$fixture/PDFReader-Android.apk" --output "$RUNNER_TEMP/reader.apk"
+          curl --fail --location --retry 3 "https://github.com/jkusa87-art/$repo/releases/download/$fixture/$asset" --output "$RUNNER_TEMP/reader.apk"
           echo "$digest  $RUNNER_TEMP/reader.apk" | sha256sum -c -
           bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/reader.apk" | tee "$RUNNER_TEMP/reader-certs.txt"
           ! grep -qi 'Android Debug' "$RUNNER_TEMP/reader-certs.txt"
-          "$bt/aapt" dump badging "$RUNNER_TEMP/reader.apk" | grep -F "package: name='io.github.jkusa87art.pakerreader'"
+          "$bt/aapt" dump badging "$RUNNER_TEMP/reader.apk" | grep -F "package: name='$package'"
       - name: Build competing PDF test application
         run: bash tests/DefaultPdf/build-fixture.sh "$RUNNER_TEMP/ps012-fixture"
       - name: Enable KVM for disposable emulator
