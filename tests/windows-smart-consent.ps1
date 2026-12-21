@@ -44,6 +44,10 @@ public static class ConsentProbe {
     [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr hwnd,int id);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd,int index);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent,Callback callback,IntPtr data);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr w,int msg,IntPtr len,StringBuilder text,int flags,int timeout,out IntPtr result);
+    [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr w,ref Point p);
+    struct Point {public int x,y;}
     static int processId;
     static IntPtr main;
     static bool Ours(IntPtr hwnd) {
@@ -94,32 +98,49 @@ public static class ConsentProbe {
     }
     static void Invoke(AutomationElement el) {
         if(el.Current.ProcessId!=processId || !el.Current.IsEnabled)throw new Exception("Unexpected action target");
+        IntPtr handle=(IntPtr)el.Current.NativeWindowHandle;
+        if(handle!=IntPtr.Zero && Ours(handle)){Post(handle,0xf5);return;}
         var action=(InvokePattern)el.GetCurrentPattern(InvokePattern.Pattern);
         // Modal actions may not return until their dialog has closed.
         Task.Run(()=>action.Invoke());
     }
     static void Menu(string label) {
+        Console.WriteLine("Opening Settings > "+label);
         var button=Control(main,"Settings");
         var gear=(IntPtr)button.Current.NativeWindowHandle;
         Post(gear,0x100,32); Post(gear,0x101,32);
+        Thread.Sleep(350);
+        IntPtr menu=IntPtr.Zero;
         AutomationElement item=null;
         Wait("Settings > "+label,delegate {
             foreach(var w in Windows()){
                 if(w==main)continue;
+                var cls=new StringBuilder(160);GetClassName(w,cls,cls.Capacity);
+                if(!cls.ToString().StartsWith("WindowsForms10."))continue;
+                menu=w;
                 item=Find(w,label);
                 if(item!=null && item.Current.ControlType==ControlType.MenuItem)return true;
             }
             return false;
         });
-        Invoke(item);
+        Console.WriteLine("Located "+label);
+        var rect=item.Current.BoundingRectangle;
+        var point=new Point{x=(int)(rect.Left+rect.Width/2),y=(int)(rect.Top+rect.Height/2)};
+        if(rect.IsEmpty || !ScreenToClient(menu,ref point)||!Ours(menu))throw new Exception("Invalid menu target");
+        var coords=(IntPtr)((point.y<<16)|point.x);
+        if(!PostMessage(menu,0x200,IntPtr.Zero,coords) || !PostMessage(menu,0x201,(IntPtr)1,coords) || !PostMessage(menu,0x202,IntPtr.Zero,coords))throw new Exception("Menu click failed");
     }
     static void Consent(string caption,string prefix,bool accept) {
         var box=Window(caption,true);
         var yes=GetDlgItem(box,6);var no=GetDlgItem(box,7);
         Wait("Yes/No, default No",()=>Ours(yes)&&Ours(no)&&(GetWindowLong(no,-16)&15)==1);
         bool described=false;
-        foreach(AutomationElement el in AutomationElement.FromHandle(box).FindAll(TreeScope.Descendants,Condition.TrueCondition))
-            if(el.Current.Name.StartsWith(prefix,StringComparison.Ordinal))described=true;
+        EnumChildWindows(box,delegate(IntPtr h,IntPtr l){
+            var b=new StringBuilder(600);IntPtr result;
+            if(Ours(h)) SendMessageTimeout(h,13,(IntPtr)b.Capacity,b,2,1000,out result);
+            if(b.ToString().StartsWith(prefix,StringComparison.Ordinal))described=true;
+            return true;
+        },IntPtr.Zero);
         if(!described)throw new Exception("Unexpected consent text in "+caption);
         Post(accept?yes:no,0xf5);
         Wait("close consent",()=>!Ours(box));
@@ -182,7 +203,7 @@ New-ItemProperty -Path $prefs -Name AutoUpdate -Value 0 -PropertyType DWord -For
 New-ItemProperty -Path $prefs -Name Language -Value 'en' -PropertyType String -Force | Out-Null
 $proc = Start-Process -FilePath $exe -ArgumentList '--updated' -PassThru
 try {
-    [ConsentProbe]::Run($proc.Id)
+    try { [ConsentProbe]::Run($proc.Id) } catch { Write-Host $_.Exception.InnerException.StackTrace; throw }
     if (!$proc.WaitForExit(15000) -or $proc.ExitCode -ne 0) { throw 'Manager failed to exit cleanly' }
     $values = Get-ItemProperty $prefs
     if ($values.SmartProfiles -or $values.SmartHiddenApps -or $values.AutoUpdate -ne 0) { throw 'Unexpected stored preferences' }
