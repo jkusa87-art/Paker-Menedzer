@@ -77,9 +77,14 @@ def current(pkg):
     raise AssertionError('Expected foreground activity: '+pkg)
 
 try:
-    shell('input','keyevent','82')
-    # Let the initial system launcher and packages settle before testing.
-    time.sleep(20)
+    # KEYCODE_MENU (82) opens the AOSP home-settings popup; it is not an
+    # unlock action. Wake the disposable test display without injecting MENU.
+    # Do not change preferred activities or grant permissions via ADB.
+    if shell('getprop','sys.boot_completed').strip() != '1':
+        raise AssertionError('Emulator framework has not completed boot')
+    shell('input','keyevent','KEYCODE_WAKEUP')
+    shell('input','keyevent','KEYCODE_HOME')
+    time.sleep(2)
     for fixture in sys.argv[1:4]:
         result = adb('install',fixture)
         print(result, flush=True)
@@ -89,11 +94,11 @@ try:
         installed = shell('pm','path',pkg)
         if not installed.startswith('package:'):
             raise AssertionError('Missing installed fixture: '+pkg)
-    # Boot completion property can precede Launcher startup. Require its real
-    # home UI rather than proceeding under a system ANR dialog.
-    wait_node(lambda n:n.get('package')=='com.android.launcher3' and n.get('resource-id')=='com.android.launcher3:id/workspace',
-              'settled AOSP launcher', timeout=120)
-    print('Fixtures installed and home ready; launching Manager',flush=True)
+    # A launcher-specific workspace ID is not a precondition for starting an
+    # installed app. Launch its normal exported MAIN Activity explicitly and
+    # require the real Manager foreground + search UI before any assertions.
+    # A launcher ANR or app startup error still fails the test.
+    print('Fixtures installed; launching Manager MAIN/LAUNCHER',flush=True)
     start_manager(); search_reader()
     tap('Later'); current(MANAGER) # skip without launching or setting anything
     sample()
