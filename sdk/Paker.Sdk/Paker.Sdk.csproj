@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+    <AssemblyName>Paker.Sdk</AssemblyName>
+    <PackageId>PakerSoft.Intelligence</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>PakerSoft</Authors>
+    <Description>Shared PakerSoft intelligence, catalogue and verified-distribution contracts. No collectors or platform permissions.</Description>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/jkusa87-art/Paker-Menedzer</RepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
+    <Compile Include="../../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" />
+    <Compile Include="../../Shared/SmartUsage.cs" Link="SmartUsage.cs" />
+    <Compile Include="../../Shared/AssistantController.cs" Link="AssistantController.cs" />
+    <Compile Include="../../Shared/AssistantWords.cs" Link="AssistantWords.cs" />
+    <Compile Include="../../Shared/CatalogAssistant.cs" Link="CatalogAssistant.cs" />
+    <Compile Include="../../Shared/ConnectStatus.cs" Link="ConnectStatus.cs" />
+    <Compile Include="../../Shared/CrashSummary.cs" Link="CrashSummary.cs" />
+    <Compile Include="../../Shared/ApprovedPngMotion.cs" Link="ApprovedPngMotion.cs" />
+    <Compile Include="../../Shared/FeedbackLink.cs" Link="FeedbackLink.cs" />
+    <Compile Include="../../Shared/PortableZip.cs" Link="PortableZip.cs" />
+    <Compile Include="../../Shared/CatalogFilter.cs" Link="CatalogFilter.cs" />
+    <None Include="../../LICENSE.txt" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

@@ -21,6 +21,13 @@ jobs:
         run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
       - name: Local assistant contracts
         run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
+      - name: Pack reusable SDK (preview only)
+        run: dotnet pack sdk/Paker.Sdk/Paker.Sdk.csproj -c Release -o "${{ runner.temp }}/paker-sdk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paker-sdk-preview
+          path: ${{ runner.temp }}/paker-sdk/*.nupkg
+          if-no-files-found: error
       - name: Kompilacja Windows
         run: dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release
   android:
