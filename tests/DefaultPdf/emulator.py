@@ -128,14 +128,20 @@ def allow_manager_source():
     current('com.android.settings')
     wait_node(lambda n:n.get('package')=='com.android.settings' and
         'install unknown apps' in n.get('text','').casefold(),'unknown-app source settings')
-    switch=wait_node(lambda n:n.get('package')=='com.android.settings' and
-        n.get('class') in ('android.widget.Switch','android.widget.CompoundButton'),
-        'source permission switch')
+    wait_node(lambda n:n.get('package')=='com.android.settings' and
+        node_match(n,'Paker Manager'),'correct install-source app')
+    # API35 AOSP implements this as a checkable Compose View, not a
+    # Switch widget. Require the exact labelled, enabled, checkable row.
+    def source_row(n):
+        return (n.get('package')=='com.android.settings' and
+            n.get('enabled')=='true' and n.get('checkable')=='true' and
+            n.get('clickable')=='true' and
+            any(node_match(child,'Allow from this source') for child in n.iter('node')))
+    switch=wait_node(source_row,'labelled install-source consent control')
     if switch.get('checked')!='true':
         click_node(switch)
-    wait_node(lambda n:n.get('package')=='com.android.settings' and
-        n.get('class') in ('android.widget.Switch','android.widget.CompoundButton') and
-        n.get('checked')=='true','explicitly enabled install-source consent')
+    wait_node(lambda n:source_row(n) and n.get('checked')=='true',
+        'explicitly enabled install-source consent')
     shell('input','keyevent','4')
     current(MANAGER)
     print('Explicit install-source consent through Android Settings', flush=True)
@@ -183,6 +189,36 @@ def assert_no_pdf_prompt(duration=10):
         if any(n.get('package')==MANAGER and node_match(n,'Open sample PDF') for n in root.iter('node')):
             raise AssertionError('Unexpected automatic PDF guidance after cancelled/update install')
         time.sleep(1)
+
+def assert_reader_render():
+    # The pinned production Reader can offer an update if another stable
+    # release lands mid-CI. If its real version modal is shown, exercise
+    # the user's ordinary Later button, then insist on the actual PDF.
+    end=time.monotonic()+120
+    dismissed=False
+    while time.monotonic()<end:
+        root=dump()
+        nodes=[n for n in root.iter('node') if n.get('package')==READER]
+        for dialog in (n for n in nodes if n.get('class')=='android.app.Dialog'):
+            children=list(dialog.iter('node'))
+            update_title=any(re.fullmatch(r'New version: \d+(?:\.\d+)+',n.get('text',''))
+                for n in children)
+            update_message=any(n.get('text','').startswith('You have version ')
+                and 'ready to download' in n.get('text','') for n in children)
+            later=[n for n in children if enabled_label(n,'Later',{READER}) and n.get('clickable')=='true']
+            if update_title and update_message and len(later)==1 and not dismissed:
+                click_node(later[0])
+                dismissed=True
+                print('Deferred Reader own newer-release dialog via its Later button',flush=True)
+                break
+        else:
+            title=any('Paker-example.pdf' in n.get('text','') for n in nodes)
+            count=any(node_match(n,'/ 1') for n in nodes)
+            if title and count:
+                current(READER)
+                return
+        time.sleep(1)
+    raise AssertionError('Did not find actual sample filename and rendered one-page state in PDF Reader')
 
 def current(pkg):
     end=time.monotonic()+30
@@ -255,7 +291,7 @@ try:
         wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler')
         shell('input','keyevent','4'); current(MANAGER) # cancel native resolver
         sample(); tap('PDF Reader by Paker'); tap('Just once')
-        current(READER); wait_node(lambda n:node_match(n,'/ 1'),'PDF Reader rendered one page',timeout=90)
+        current(READER); assert_reader_render()
         print('PASS: native resolver cancel and Reader Just once rendered one page', flush=True)
         start_manager(); sample()
         wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'resolver again after Just once')
