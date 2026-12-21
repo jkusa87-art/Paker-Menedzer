@@ -3,7 +3,7 @@ on:
   push:
     branches: [security-android-signed-candidate-v25]
     paths:
-      - ".github/workflows/security-android-signed-candidate.yml"
+      - ".github/workflows/security-android-signed-candidate-v25.yml"
 permissions:
   contents: read
 concurrency:
