@@ -193,7 +193,12 @@ public static class ConsentProbe {
         }
         throw new Exception("Home profile not available");
     }
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     static bool ScanHome(bool usageExists) {
+        // This is a separate, one-shot scan after measurement was stopped or skipped.
+        // Return to the Manager to open its menu once 7-Zip has finished showing its window.
+        SetForegroundWindow(main);
+        Thread.Sleep(500);
         Menu("Smart Scan");
         Consent("Paker Smart Scan","Analyze installed programs",true);
         if(usageExists)Consent("Smart Usage","Include the local last-30-day",false);
@@ -234,6 +239,8 @@ public static class ConsentProbe {
                     }
                     Invoke(Control(main,"Usage active "+(char)0x2014+" stop"));CheckInactive();
                 }
+                program.WaitForInputIdle(5000);
+                Thread.Sleep(2000);
                 bool hasData=System.IO.File.Exists(statistics);
                 if(continuouslyActive && !hasData)throw new Exception("No report after sustained eligible foreground activity");
                 if(!eligible && hasData)throw new Exception("Unexpected collection without usage consent");
@@ -246,6 +253,7 @@ public static class ConsentProbe {
                 if(!program.HasExited){program.CloseMainWindow();if(!program.WaitForExit(4000))program.Kill();}
             }
         }
+        Thread.Sleep(1000);
         var restored=ScanHome(System.IO.File.Exists(statistics));
         if(restored!=homeBefore)throw new Exception("Profile did not return to baseline after closing the tool");
         if(!homeBefore)Console.WriteLine("PASS: Home signal disappeared again after closing the real tool");
