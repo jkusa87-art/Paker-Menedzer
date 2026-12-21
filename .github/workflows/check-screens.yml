@@ -1,0 +1,69 @@
+name: Test Manager screens
+on:
+  push:
+    branches: ['ui-check-*']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - shell: pwsh
+        run: |
+          $path='PakerMenedzer/MainForm.cs'
+          $test=@'
+          Shown += async (_, _) => {
+              try {
+                  WindowState=FormWindowState.Normal;
+                  catalog=await CatalogStore.LoadAsync();
+                  foreach(var a in catalog.Apps) rows.Add(new Row {App=a});
+                  await Task.WhenAll(rows.Take(8).Select(LoadIconAsync));
+                  btnRefresh.Focus();
+                  currentCat=catalog.Categories.First().Id;
+                  BuildTabs(); BuildTiles();
+                  await Task.Delay(350);
+                  foreach(var w in new[]{960,1366,1920}){
+                      Size=new Size(w,760); if(w>=1366){ var h=list.Height; list.Dock=DockStyle.None; list.Size=new Size(w-20,h); }
+                      await Task.Delay(250);
+                      var panel=list.Controls.OfType<FlowLayoutPanel>().First();
+                      var cards=panel.Controls.Cast<Control>().ToList();
+                      var first=cards[0];
+                      File.AppendAllText("layout.txt",$"{w} cards {cards.Count}, {first.Bounds}, list {list.Bounds}, grid {panel.Bounds}, columns {cards.Count(c=>c.Top==first.Top)}\n");
+                      if (cards.Count<2 || cards.Any(c=>c.Right>list.ClientSize.Width || c.Height!=first.Height) || list.Height<350 || (w==1366 && cards.Count(c=>c.Top==first.Top)!=3) || (w==1920 && cards.Count(c=>c.Top==first.Top)!=4)) throw new Exception("Card geometry");
+                      using var image=new Bitmap(Width,Height);
+                      DrawToBitmap(image,new Rectangle(0,0,Width,Height));
+                      image.Save($"preview-{w}.png");
+                  }
+                  search.Text="PDF";
+                  await Task.Delay(120);
+                  if(!VisibleRows.Any()||VisibleRows.Any(r=>!Paker.CatalogFilter.Matches("PDF",r.App.Title,r.App.Text(r.App.Tagline),r.App.Text(r.App.Description))))throw new Exception("Search");
+                  search.Text="invalidquery98765";
+                  if(VisibleRows.Any())throw new Exception("Empty results");
+                  search.Clear(); File.AppendAllText("layout.txt","PASS");
+              }catch(Exception e){File.AppendAllText("layout.txt",e.ToString());}
+              finally{Close();}
+          };
+          '@
+          $src=Get-Content $path -Raw
+          $src.Replace('Shown += async (_, _) => await StartAsync();',$test) | Set-Content $path
+          dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release -o smoke
+          if ($LASTEXITCODE) {exit 1}
+          $proc=Start-Process -FilePath .\smoke\PakerMenedzer.exe -WindowStyle Hidden -PassThru
+          if(!$proc.WaitForExit(90000)){throw 'timeout'}
+          Get-Content layout.txt
+          if(Test-Path preview-960.png){
+            Add-Type -AssemblyName System.Drawing
+            $image=[Drawing.Image]::FromFile("$pwd\preview-960.png")
+            $thumb=[Drawing.Bitmap]::new($image,768,608)
+            $thumb.Save("$pwd\preview.jpg",[Drawing.Imaging.ImageFormat]::Jpeg)
+            $data=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\preview.jpg"))
+            for($i=0;$i -lt $data.Length;$i+=3000){Write-Output ("SCREEN64:"+$data.Substring($i,[Math]::Min(3000,$data.Length-$i)))}
+          }
+          if(!(Select-String -Path layout.txt -Pattern 'PASS')){throw 'UI test failed'}
