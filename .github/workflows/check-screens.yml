@@ -1,0 +1,118 @@
+name: Test Manager screens
+on:
+  push:
+    branches: ['ui-check-*']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - shell: pwsh
+        run: |
+          $path='PakerMenedzer/MainForm.cs'
+          $test=@'
+          Shown += async (_, _) => {
+              try {
+                  WindowState=FormWindowState.Normal;
+                  catalog=await CatalogStore.LoadAsync();
+                  foreach(var a in catalog.Apps) rows.Add(new Row {App=a});
+                  currentCat=catalog.Categories.First().Id;
+                  BuildTabs(); BuildTiles();
+                  await Task.Delay(350);
+                  foreach(var w in new[]{960,1366,1920}){
+                      Size=new Size(w,760);
+                      await Task.Delay(250);
+                      var panel=list.Controls.OfType<FlowLayoutPanel>().First();
+                      var cards=panel.Controls.Cast<Control>().ToList();
+                      var first=cards[0];
+                      File.AppendAllText("layout.txt",$"{w} cards {cards.Count}, {first.Bounds}, list {list.Bounds}, grid {panel.Bounds}, columns {cards.Count(c=>c.Top==first.Top)}\n");
+                      if (cards.Count<2 || cards.Any(c=>c.Right>list.ClientSize.Width || c.Height!=first.Height) || list.Height<250) throw new Exception("Card geometry");
+                      using var image=new Bitmap(Width,Height);
+                      DrawToBitmap(image,new Rectangle(0,0,Width,Height));
+                      image.Save($"preview-{w}.png");
+                  }
+                  search.Text="PDF";
+                  await Task.Delay(120);
+                  if(!VisibleRows.Any()||VisibleRows.Any(r=>!Paker.CatalogFilter.Matches("PDF",r.App.Title,r.App.Text(r.App.Tagline),r.App.Text(r.App.Description))))throw new Exception("Search");
+                  search.Text="invalidquery98765";
+                  if(VisibleRows.Any())throw new Exception("Empty results");
+                  search.Clear(); File.AppendAllText("layout.txt","PASS");
+              }catch(Exception e){File.AppendAllText("layout.txt",e.ToString());}
+              finally{Close();}
+          };
+          '@
+          $src=Get-Content $path -Raw
+          $src.Replace('Shown += async (_, _) => await StartAsync();',$test) | Set-Content $path
+          dotnet build PakerMenedzer/PakerMenedzer.csproj -c Release -o smoke
+          if ($LASTEXITCODE) {exit 1}
+          $proc=Start-Process -FilePath .\smoke\PakerMenedzer.exe -WindowStyle Hidden -PassThru
+          if(!$proc.WaitForExit(90000)){throw 'timeout'}
+          Get-Content layout.txt
+          if(Test-Path preview-1366.png){
+            Add-Type -AssemblyName System.Drawing
+            $image=[Drawing.Image]::FromFile("$pwd\preview-1366.png")
+            $thumb=[Drawing.Bitmap]::new($image,820,456)
+            $thumb.Save("$pwd\preview.jpg",[Drawing.Imaging.ImageFormat]::Jpeg)
+            $data=[Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\preview.jpg"))
+            for($i=0;$i -lt $data.Length;$i+=3000){Write-Output ("SCREEN64:"+$data.Substring($i,[Math]::Min(3000,$data.Length-$i)))}
+          }
+          if(!(Select-String -Path layout.txt -Pattern 'PASS')){throw 'UI test failed'}
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          dotnet workload install android
+          dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -p:RuntimeIdentifiers=android-x64 -o smoke
+          ls smoke
+      - name: Test on clean Android emulator
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chmod 666 /dev/kvm
+          sdkmanager 'system-images;android-35;google_apis;x86_64' > /dev/null
+          echo no | avdmanager create avd -n test -k 'system-images;android-35;google_apis;x86_64'
+          emulator -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > /tmp/emu.log 2>&1 &
+          timeout 160 adb wait-for-device
+          for i in {1..100}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi; sleep 2; done
+          adb shell wm size 720x1520
+          adb shell wm density 320
+          adb shell settings put system system_locales pl-PL
+          adb install smoke/*-Signed.apk
+          pkg=io.github.jkusa87art.pakermenedzer
+          adb shell monkey -p "$pkg" 1
+          sleep 12
+          adb shell pidof "$pkg" || (adb logcat -d -b crash; exit 1)
+          adb shell uiautomator dump /sdcard/screen.xml
+          adb shell cat /sdcard/screen.xml | grep -q 'android.widget.EditText'
+          for mode in no yes; do
+            adb shell cmd uimode night "$mode"
+            sleep 4
+            adb exec-out screencap -p > phone.png
+            convert phone.png -resize 360x760 phone.jpg
+            base64 -w 3000 phone.jpg | sed "s/^/PHONE$mode:/"
+          done
+          adb shell input tap 150 100
+          adb shell input text PDF
+          sleep 2
+          adb shell uiautomator dump /sdcard/search.xml
+          adb shell cat /sdcard/search.xml | grep -q 'text="PDF"'
+          adb shell pidof "$pkg"
