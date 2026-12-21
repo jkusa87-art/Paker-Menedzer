@@ -93,7 +93,7 @@ try:
     btn, _ = page("project license", "I Agree", lambda r: any("richedit" in k for _,k,t,i in r))
     click(btn)
     folder = str(Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Paker Menedzer")
-    btn, _ = page("existing directory", "Install", lambda r: any(t.lower()==folder.lower() for _,k,t,i in r if k=="edit"))
+    btn, _ = page("existing directory", "Install", lambda r: any(Path(t)==Path(folder) for _,k,t,i in r if k=="edit"))
     click(btn)
     label = "Run Paker App Manager"
     btn, rows = page("finish", "Finish", lambda r: any(t==label for _,k,t,i in r))
