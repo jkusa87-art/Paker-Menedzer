@@ -1,0 +1,71 @@
+name: Test Manager screens
+on:
+  push:
+    branches: ['ui-check-*']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          dotnet workload install android
+          dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -p:RuntimeIdentifiers=android-x64 -o smoke
+          ls smoke
+      - name: Prepare virtual device
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          df -h /
+          sudo chmod 666 /dev/kvm
+          timeout 240 sdkmanager 'emulator' 'platform-tools' 'system-images;android-34;default;x86_64' > /dev/null
+          echo no | avdmanager create avd -n test -k 'system-images;android-34;default;x86_64'
+      - name: Test on clean Android emulator
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          trap 'tail -25 /tmp/emu.log; adb -e emu kill || true' EXIT
+          adb start-server
+          emulator -version
+          emulator -list-avds
+          df -h /
+          emulator -avd test -no-boot-anim -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 -cores 2 -partition-size 2048 > /tmp/emu.log 2>&1 &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          timeout 140 adb wait-for-device
+          for i in {1..100}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi; sleep 2; done
+          adb shell wm size 720x1520
+          adb shell wm density 320
+          adb shell input keyevent 82
+          adb install smoke/*-Signed.apk
+          pkg=io.github.jkusa87art.pakermenedzer
+          adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief "$pkg" | tail -1 | tr -d '\r')"
+          sleep 12
+          adb shell pidof "$pkg" || (adb logcat -d -b crash; exit 1)
+          adb shell uiautomator dump /sdcard/screen.xml
+          adb shell cat /sdcard/screen.xml | head -c 1700 || true
+          for mode in no yes; do
+            adb shell cmd uimode night "$mode"
+            sleep 4
+            adb exec-out screencap -p > phone.png
+            if command -v convert; then convert phone.png -resize 360x760 phone.jpg; else ffmpeg -loglevel error -y -i phone.png -vf scale=360:760 -q:v 3 phone.jpg; fi
+            base64 -w 3000 phone.jpg | sed "s/^/PHONE$mode:/"
+          done
+          adb shell input tap 150 100
+          adb shell input text PDF
+          sleep 2
+          adb shell uiautomator dump /sdcard/search.xml
+          adb shell cat /sdcard/search.xml | grep -q 'text="PDF"'
+          adb shell pidof "$pkg"
