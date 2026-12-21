@@ -11,7 +11,11 @@ permissions:
 jobs:
   android-pdf-emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [reader-once, competitor-update, fresh-install]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -29,10 +33,21 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/manager-apks.txt")" -eq 1
           cp "$(cat "$RUNNER_TEMP/manager-apks.txt")" "$RUNNER_TEMP/manager.apk"
       - name: Verify published PDF Reader fixture
+        env:
+          SCENARIO: ${{ matrix.scenario }}
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 'https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.11/PDFReader-Android.apk' --output "$RUNNER_TEMP/reader.apk"
-          echo "273be980f657674d9ef34158df6d18d182a11f3667ff1ac115da6e23dc6bf9ef  $RUNNER_TEMP/reader.apk" | sha256sum -c -
+          if [ "$SCENARIO" = competitor-update ]; then
+            # A genuinely older, production-signed package. The Manager must
+            # perform the update via its actual current stable release flow.
+            fixture='v0.11.10'
+            digest='bb9f403fafd07ef0e018681f3f58bf19b90409b2bf734b1b25f4a1a39d0c0ec7'
+          else
+            fixture='v0.11.11'
+            digest='273be980f657674d9ef34158df6d18d182a11f3667ff1ac115da6e23dc6bf9ef'
+          fi
+          curl --fail --location --retry 3 "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/$fixture/PDFReader-Android.apk" --output "$RUNNER_TEMP/reader.apk"
+          echo "$digest  $RUNNER_TEMP/reader.apk" | sha256sum -c -
           bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/reader.apk" | tee "$RUNNER_TEMP/reader-certs.txt"
           ! grep -qi 'Android Debug' "$RUNNER_TEMP/reader-certs.txt"
@@ -52,4 +67,5 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 tests/DefaultPdf/emulator.py "$RUNNER_TEMP/manager.apk" "$RUNNER_TEMP/reader.apk" "$RUNNER_TEMP/ps012-fixture/competitor.apk"
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -camera-back none -feature -Vulkan
+          script: python3 tests/DefaultPdf/emulator.py "$RUNNER_TEMP/manager.apk" "$RUNNER_TEMP/reader.apk" "$RUNNER_TEMP/ps012-fixture/competitor.apk" "${{ matrix.scenario }}"

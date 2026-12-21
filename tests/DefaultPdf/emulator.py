@@ -54,19 +54,135 @@ def start_manager():
     current(MANAGER)
     wait_node(lambda n:n.get('package')==MANAGER and n.get('class')=='android.widget.EditText','Manager search')
 
+def filter_reader():
+    search=wait_node(lambda n:n.get('package')==MANAGER and n.get('class')=='android.widget.EditText','search')
+    if search.get('text','').strip() != 'PDF Reader':
+        click_node(search)
+        shell('input','text','PDF%sReader')
+        shell('input','keyevent','4') # dismiss keyboard
+    wait_node(lambda n:n.get('package')==MANAGER and node_match(n,'PDF Reader by Paker'),'filtered Reader card')
+
+def enabled_label(n, label, packages):
+    return node_match(n,label) and n.get('package') in packages and n.get('enabled')=='true' and n.get('bounds')!='[0,0][0,0]'
+
+def card_action(label):
+    # Require the action on the filtered Reader card, not Manager self-update,
+    # an unrelated app or an independently developed security-beta card.
+    end=time.monotonic()+120
+    while time.monotonic()<end:
+        root=dump()
+        parents={child:parent for parent in root.iter() for child in parent}
+        for title in root.iter('node'):
+            if title.get('package')!=MANAGER or not node_match(title,'PDF Reader by Paker'):
+                continue
+            parent=parents.get(title)
+            while parent is not None:
+                hits=[n for n in parent.iter('node') if enabled_label(n,label,{MANAGER})]
+                if len(hits)==1:
+                    click_node(hits[0]); return
+                # The nearest ancestor containing action buttons is the card;
+                # don't climb into the full catalogue or Manager toolbar.
+                if any(n.get('class')=='android.widget.Button' for n in parent.iter('node')): break
+                parent=parents.get(parent)
+        shell('input','swipe','500','1500','500','500','500')
+        time.sleep(1)
+    raise AssertionError('Did not find enabled Reader card action '+label)
+
 def search_reader():
-    click_node(wait_node(lambda n:n.get('class')=='android.widget.EditText','search'))
-    shell('input','text','PDF%sReader')
-    shell('input','keyevent','4') # dismiss keyboard
-    for _ in range(5):
-        try:
-            tap('Set as default',timeout=6); return
-        except AssertionError: shell('input','swipe','500','1500','500','500','500')
-    tap('Set as default')
+    filter_reader()
+    card_action('Set as default')
 
 def sample():
     tap('Set as default')
     tap('Open sample PDF')
+
+INSTALLERS = {'com.android.packageinstaller','com.google.android.packageinstaller',
+              'com.android.permissioncontroller','com.google.android.permissioncontroller'}
+SETTINGS = {'com.android.settings'}
+
+def system_tap(label, pkgs, timeout=150):
+    click_node(wait_node(lambda n:enabled_label(n,label,pkgs),'system '+label,timeout))
+
+def reader_version():
+    try:
+        paths=shell('pm','path',READER).strip()
+    except subprocess.CalledProcessError:
+        return None
+    if not paths.startswith('package:'): return None
+    result=re.search(r'^\s*versionCode=(\d+)\b',shell('dumpsys','package',READER),flags=re.M)
+    if not result: raise AssertionError('Installed Reader without versionCode')
+    return int(result.group(1))
+
+def wait_version(check, desc, timeout=180):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        value=reader_version()
+        if check(value): return value
+        time.sleep(2)
+    raise AssertionError('Reader version assertion failed: '+desc)
+
+def allow_manager_source():
+    # The disposable emulator's actual Settings switch and user-facing
+    # explanation are used. No appops/pm grant/reset/preferred activity shell.
+    system_tap('OK',{MANAGER})
+    current('com.android.settings')
+    wait_node(lambda n:n.get('package')=='com.android.settings' and
+        'install unknown apps' in n.get('text','').casefold(),'unknown-app source settings')
+    switch=wait_node(lambda n:n.get('package')=='com.android.settings' and
+        n.get('class') in ('android.widget.Switch','android.widget.CompoundButton'),
+        'source permission switch')
+    if switch.get('checked')!='true':
+        click_node(switch)
+    wait_node(lambda n:n.get('package')=='com.android.settings' and
+        n.get('class') in ('android.widget.Switch','android.widget.CompoundButton') and
+        n.get('checked')=='true','explicitly enabled install-source consent')
+    shell('input','keyevent','4')
+    current(MANAGER)
+    print('Explicit install-source consent through Android Settings', flush=True)
+
+def installer_action(n, fresh):
+    labels=('Install',) if fresh else ('Update','Install')
+    return any(enabled_label(n,label,INSTALLERS) for label in labels)
+
+def confirm_install(fresh):
+    click_node(wait_node(lambda n:installer_action(n,fresh),'actual system installer confirmation',timeout=240))
+
+def begin_install(label, fresh):
+    filter_reader()
+    card_action(label)
+    # First attempt on a pristine Manager must ask for unknown-app-source
+    # consent. If already enabled (or returning for retry), require the
+    # real installer confirmation, never assume a tap completed installation.
+    decision=wait_node(lambda n:enabled_label(n,'OK',{MANAGER}) or
+        installer_action(n,fresh),
+        'Manager permission instruction or actual installer confirmation',timeout=240)
+    if decision.get('package')==MANAGER:
+        allow_manager_source()
+        card_action(label)
+        wait_node(lambda n:installer_action(n,fresh),
+            'actual installer confirmation after consent',timeout=240)
+    print('Actual system installer confirmation displayed for Reader',flush=True)
+
+def installer_return():
+    # Package Installer can either close a completed session or present Done.
+    end=time.monotonic()+180
+    while time.monotonic()<end:
+        root=dump()
+        for n in root.iter('node'):
+            if enabled_label(n,'Done',INSTALLERS):
+                click_node(n); current(MANAGER); return
+        if any(n.get('package')==MANAGER for n in root.iter('node')):
+            current(MANAGER); return
+        time.sleep(2)
+    raise AssertionError('Installer did not return to Manager')
+
+def assert_no_pdf_prompt(duration=10):
+    end=time.monotonic()+duration
+    while time.monotonic()<end:
+        root=dump()
+        if any(n.get('package')==MANAGER and node_match(n,'Open sample PDF') for n in root.iter('node')):
+            raise AssertionError('Unexpected automatic PDF guidance after cancelled/update install')
+        time.sleep(1)
 
 def current(pkg):
     end=time.monotonic()+30
@@ -85,12 +201,20 @@ try:
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('input','keyevent','KEYCODE_HOME')
     time.sleep(2)
-    for fixture in sys.argv[1:4]:
+    scenario = sys.argv[4]
+    if scenario not in ('reader-once','competitor-update','fresh-install'):
+        raise AssertionError('Unknown scenario: '+scenario)
+    print('Independent clean-emulator scenario:',scenario,flush=True)
+    # The fresh-install case deliberately keeps Reader absent until the
+    # production Manager installer confirms success through ordinary UI.
+    fixtures = [sys.argv[1], sys.argv[3]]
+    if scenario != 'fresh-install': fixtures.append(sys.argv[2])
+    for fixture in fixtures:
         result = adb('install',fixture)
         print(result, flush=True)
         if 'Success' not in result:
             raise AssertionError('Fixture installation did not report success')
-    for pkg in (MANAGER, READER, COMPETITOR):
+    for pkg in (MANAGER, COMPETITOR) if scenario=='fresh-install' else (MANAGER, READER, COMPETITOR):
         installed = shell('pm','path',pkg)
         if not installed.startswith('package:'):
             raise AssertionError('Missing installed fixture: '+pkg)
@@ -99,33 +223,72 @@ try:
     # require the real Manager foreground + search UI before any assertions.
     # A launcher ANR or app startup error still fails the test.
     print('Fixtures installed; launching Manager MAIN/LAUNCHER',flush=True)
-    start_manager(); search_reader()
-    tap('Later'); current(MANAGER) # skip without launching or setting anything
-    sample()
-    wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler')
-    shell('input','keyevent','4'); current(MANAGER) # cancel native resolver
-    sample(); tap('PDF Reader by Paker'); tap('Just once');
-    current(READER); wait_node(lambda n:node_match(n,'/ 1'),'PDF Reader rendered one page',timeout=90)
-    print('PASS: native resolver cancel and Reader Just once rendered one page', flush=True)
-    start_manager(); sample(); tap('PS012 PDF competitor')
-    # AOSP can directly open an alternative handler once when the previously
-    # used app is highlighted. That is NOT an Always selection. Require an
-    # actual enabled native Always button, reopening the sample if the
-    # competitor was launched by the first tap.
-    always = lambda n: node_match(n,'Always') and n.get('enabled')=='true' and n.get('package') in ('android','com.android.intentresolver')
+    start_manager()
+    always = lambda n: enabled_label(n,'Always',{'android','com.android.intentresolver'})
     opened = lambda n: n.get('package')==COMPETITOR and node_match(n,'PDF_READ_OK')
-    outcome = wait_node(lambda n: always(n) or opened(n),'native Always or one-time competitor read')
-    if opened(outcome):
-        current(COMPETITOR)
-        print('Competitor opened once by alternative choice; require explicit Always on next invocation', flush=True)
+
+    if scenario=='fresh-install':
+        assert reader_version() is None, 'Reader must be absent before fresh install'
+        begin_install('Install',True)
+        system_tap('Cancel',INSTALLERS)
+        installer_return()
+        assert reader_version() is None, 'Cancelled system installer must not install Reader'
+        assert_no_pdf_prompt()
+        print('PASS: actual Manager installer cancel preserved absent package, no guidance',flush=True)
+        begin_install('Install',True)
+        confirm_install(True)
+        wait_version(lambda v:v is not None and v>=1111,'fresh stable PDF Reader installed')
+        installer_return()
+        wait_node(lambda n:enabled_label(n,'Open sample PDF',{MANAGER}),
+            'fresh install success callback opened optional PDF guidance')
+        tap('Later'); current(MANAGER)
+        filter_reader()
+        card_action('Set as default'); tap('Open sample PDF')
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing resolver after optional skip')
+        shell('input','keyevent','4'); current(MANAGER)
+        print('PASS: real fresh install callback, Later, native resolver remained available',flush=True)
+
+    elif scenario=='reader-once':
+        search_reader()
+        tap('Later'); current(MANAGER) # skip without launching or setting anything
+        sample()
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler')
+        shell('input','keyevent','4'); current(MANAGER) # cancel native resolver
+        sample(); tap('PDF Reader by Paker'); tap('Just once')
+        current(READER); wait_node(lambda n:node_match(n,'/ 1'),'PDF Reader rendered one page',timeout=90)
+        print('PASS: native resolver cancel and Reader Just once rendered one page', flush=True)
         start_manager(); sample()
-        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competitor offered again by native resolver')
-        outcome = wait_node(always,'explicit enabled native Always for last-used competitor')
-    click_node(outcome)
-    current(COMPETITOR); wait_node(opened,'actual synthetic PDF and read-only content grant after Always')
-    start_manager(); sample()
-    current(COMPETITOR); wait_node(lambda n:node_match(n,'PDF_READ_OK'),'existing default preserved')
-    print('PASS: skip, native resolver cancel, actual Reader one-page render, explicit Always selection, existing competing default, read-only PDF grant')
+        wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'resolver again after Just once')
+        shell('input','keyevent','4'); current(MANAGER)
+        print('PASS: Just once did not establish a default',flush=True)
+
+    elif scenario=='competitor-update':
+        previous=reader_version()
+        assert previous==1110,'Pinned previous Reader versionCode 1110 required for an actual update'
+        search_reader(); tap('Later'); current(MANAGER)
+        sample()
+        # Separate clean emulator: no previous last-used Reader selection.
+        # Selecting the alternative after Reader Just once on the same
+        # emulator can auto-launch it once while Always remains tied to Reader.
+        wait_node(lambda n:node_match(n,'PDF Reader by Paker'),'Reader offered')
+        tap('PS012 PDF competitor')
+        choice=wait_node(always,'explicit enabled native Always for fresh competitor selection')
+        print('Native Always button enabled after initial competitor selection',flush=True)
+        click_node(choice)
+        current(COMPETITOR); wait_node(opened,'actual synthetic PDF and read-only content grant after Always')
+        start_manager(); sample()
+        current(COMPETITOR); wait_node(opened,'existing competing default preserved')
+        print('PASS: explicit native Always and subsequent ordinary VIEW opened competing PDF handler',flush=True)
+        start_manager()
+        begin_install('Update',False)
+        confirm_install(False)
+        upgraded=wait_version(lambda v:v is not None and v>previous,'actual Reader upgrade versionCode')
+        installer_return(); assert_no_pdf_prompt()
+        print('Actual Reader package upgrade:',previous,'->',upgraded,flush=True)
+        filter_reader()
+        card_action('Set as default'); tap('Open sample PDF')
+        current(COMPETITOR); wait_node(opened,'existing competing default preserved after actual Manager update')
+        print('PASS: actual Manager update did not prompt or overwrite existing competing default',flush=True)
 except Exception:
     print(shell('dumpsys','activity','activities'))
     print(shell('logcat','-d','-s','AndroidRuntime','ActivityManager'))
