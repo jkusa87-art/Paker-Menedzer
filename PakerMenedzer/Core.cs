@@ -214,6 +214,7 @@ public static class CatalogStore
             && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
             && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
             && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
+            && (!StoreChannel.Active || (a.Id != "oko" && a.Game != "oko"))
             && a.Visible
             && (a.NoInstall || a.Portable || (ReleaseIntegrity.IsRepo(a.Repo)
                 && ReleaseIntegrity.IsAssetName(a.Asset.Replace("{version}", "1.0.0"), ".exe")
@@ -339,6 +340,11 @@ public static class Games
 
     public static async Task StartAsync(string id)
     {
+        if (StoreChannel.Active)
+        {
+            if (ReleaseIntegrity.IsId(id) && id != "oko") StartLocal(id);
+            return;
+        }
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
