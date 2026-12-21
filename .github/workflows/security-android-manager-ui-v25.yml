@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 13949a5b382852c6cb328ebcf3157c0eda2954a6
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -115,8 +117,17 @@ jobs:
           # test emulator is configured, via Android Settings and UI consent.
           text({"one permission","jedno pozwolenie"},manager)
           click(text({"ok"},manager))
-          toggle=find(lambda a: a.get("package")=="com.android.settings" and a.get("class")=="android.widget.Switch")
-          if toggle.get("checked")!="true": click(toggle)
+          # Android 35 Settings is Compose; the switch need not be exposed as
+          # android.widget.Switch. Use the actual visible permission row.
+          def source_allowed():
+              return bool(re.search(r"REQUEST_INSTALL_PACKAGES:\s*allow\b",adb("shell","appops","get",manager,"REQUEST_INSTALL_PACKAGES")))
+          assert not source_allowed(), "unexpected prior permission"
+          click(text({"allow from this source","zezwól z tego źródła"}, "com.android.settings"))
+          end=time.monotonic()+15
+          while time.monotonic()<end and not source_allowed(): time.sleep(1)
+          assert source_allowed(), "explicit Settings consent did not grant source permission"
+          assert code()==22
+          print("PAKER_SETTINGS_CONSENT_PASS", flush=True)
           adb("shell","input","keyevent","4")
           click(text(update,manager))
           click(text({"ok"},manager))
