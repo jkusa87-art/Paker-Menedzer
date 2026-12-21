@@ -126,3 +126,7 @@ Windows: po zgodzie lokalny przegląd zarejestrowanych wersji i ścieżek EXE (t
 - Lokalne preferencje: jawne ukrycie wybranych rekomendacji, reset w oknie Smart Scan; tylko maks. 200 identyfikatorów katalogu. Ukrywanie dotyczy Smart Scan i Dla mnie, nie zwykłych kategorii. Android zapisuje preferencje w katalogu wyłączonym z backupu.
 - Android: nadal katalog tylko do odczytu, rozpoznawanie widocznych zainstalowanych pakietów, bez statystyk historii użycia i bez nowych uprawnień. Nie publikujemy APK. Windows Preview nie zmienia stable/latest.
 - SDK: wspólny silnik dodaje `RunningCapabilities`, `PakerAlternatives` i `SmartFeedback`. Menedżer plików może integrować te neutralne reguły bez dostępu do danych osobowych; nie jest częścią tego repozytorium.
+
+### Smart Intelligence 1.3.10 — release candidate preview
+
+Windows: consent, local preference save and installation confirmations default to No. Hidden recommendations can now be cleared from Settings without running another scan. Android: same independent reset; saved profiles migrate from legacy preferences to NoBackupFilesDir (previous device backups cannot be retroactively erased). No new Android permissions and no APK publication. Windows hosted release QA verifies the actual stable 1.2.25 and previous 1.3.9 preview assets by pinned SHA-256, then upgrades to the candidate and checks registered/executable version, existing settings and synthetic data before launch and uninstall. This does not substitute for manual UI/device testing or production Android review.
