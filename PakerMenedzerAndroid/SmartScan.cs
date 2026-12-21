@@ -47,6 +47,32 @@ public partial class MainActivity
             .SetNegativeButton(L.S("cancel"),(_,_)=>{})!
             .SetPositiveButton(SText("Rekomendacje","Recommendations"),(_,_)=>ChooseProfileStorage(profiles.Where((p,i)=>selected[i]).Select(p=>p.Id).ToArray(),external))!.Show();
     }
+    private string HiddenFile => Path.Combine(NoBackupFilesDir!.AbsolutePath,"smart-hidden-apps.txt");
+    private string[] HiddenSuggestions()
+    {
+        try { var info=new FileInfo(HiddenFile); return info.Exists && info.Length<=32768 ? SmartFeedback.Normalize(File.ReadAllLines(HiddenFile)) : Array.Empty<string>(); }
+        catch { return Array.Empty<string>(); }
+    }
+    private void SaveHiddenSuggestions(IEnumerable<string> ids)
+    {
+        try
+        {
+            var valid=SmartFeedback.Normalize(ids);
+            if(valid.Length==0) { File.Delete(HiddenFile); File.Delete(HiddenFile+".tmp"); }
+            else { File.WriteAllLines(HiddenFile+".tmp",valid); File.Move(HiddenFile+".tmp",HiddenFile,true); }
+            Render();
+        }
+        catch { Info("Smart Scan",SText("Nie można zapisać preferencji.","Could not save preferences.")); }
+    }
+    private void HideSmartApps(SmartApp[] apps)
+    {
+        if(apps.Length==0)return;
+        var selected=new bool[apps.Length];
+        SmartDialog().SetTitle(SText("Ukryj rekomendacje: zapisz tylko ID lokalnie","Hide recommendations: save IDs locally"))!
+            .SetMultiChoiceItems(apps.Select(a=>a.Title).ToArray(),selected,(_,e)=>selected[e.Which]=e.IsChecked)!
+            .SetNegativeButton(L.S("cancel"),(_,_)=>{})!
+            .SetPositiveButton(SText("Zapisz lokalnie","Save locally"),(_,_)=>SaveHiddenSuggestions(HiddenSuggestions().Concat(apps.Where((a,i)=>selected[i]).Select(a=>a.Id))))!.Show();
+    }
     private void SmartReview(string[] profiles,HashSet<string> external)
     {
         if(_loading || profiles.Length==0) return;
@@ -54,16 +80,22 @@ public partial class MainActivity
         var facts=ReadHardwareFacts();
         var byId=_cat.Apps.ToDictionary(a=>a.Id,StringComparer.Ordinal);
         // Keep installed capabilities, but do not recommend a known incompatible new app.
-        var apps=SmartApps().Where(a=>a.Installed || HardwareFit(byId[a.Id],facts)!=SmartFit.Mismatch).ToArray();
+        var apps=SmartFeedback.Filter(SmartApps().Where(a=>a.Installed || HardwareFit(byId[a.Id],facts)!=SmartFit.Mismatch),HiddenSuggestions());
         var recs=IntelligenceEngine.Recommend(apps,profiles,external);
         var covered=IntelligenceEngine.Covered(apps,external);
         covered.UnionWith(recs.SelectMany(r=>IntelligenceEngine.Capabilities(r.App)));
         var missing=IntelligenceEngine.Needs(profiles).Where(n=>!covered.Contains(n));
         var recommended=string.Join("\n",recs.Select(r=>r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,profiles,SmartPl)+" | "+HardwareLabel(byId[r.App.Id],facts)));
-        Info(SText("Dopasowane aplikacje","Recommended apps"),
+        var alternatives=IntelligenceEngine.PakerAlternatives(apps,profiles,external).Where(a=>!recs.Any(r=>r.App.Id==a.Id)).ToArray();
+        var presented=recs.Select(r=>r.App).Concat(alternatives).ToArray();
+        SmartDialog().SetTitle(SText("Dopasowane aplikacje","Recommended apps"))!.SetMessage(
             (recommended.Length>0?recommended:SText("Brak nowych rekomendacji.","No new recommendations."))+
-            "\n\n"+SText("Brak dopasowania: ","No catalog match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
+            "\n\n"+SText("Opcjonalne alternatywy Paker: ","Optional Paker alternatives: ")+string.Join(", ",alternatives.Select(a=>a.Title+" | "+HardwareLabel(byId[a.Id],facts)))+
+            "\n\n"+SText("Brak nieukrytego dopasowania: ","No non-hidden catalog match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+
             "\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,true,SmartPl)+
-            "\n\n"+SText("Tryb tylko do odczytu. Instalacja APK nie jest dostępna.","Read-only mode. APK installation is unavailable."));
+            "\n\n"+SText("Tryb tylko do odczytu. Instalacja APK nie jest dostępna.","Read-only mode. APK installation is unavailable."))!
+            .SetPositiveButton(L.S("ok"),(_,_)=>{})!
+            .SetNeutralButton(SText("Ukryj wybrane","Hide selected"),(_,_)=>HideSmartApps(presented))!
+            .SetNegativeButton(SText("Reset ukrytych","Reset hidden"),(_,_)=>SaveHiddenSuggestions(Array.Empty<string>()))!.Show();
     }
 }
