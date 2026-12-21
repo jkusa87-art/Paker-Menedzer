@@ -64,28 +64,10 @@ public static class Net
         catch { return false; }
     }
 
-    /// <summary>Szuka pliku .apk w najnowszym wydaniu (API GitHuba; wywoływane dopiero przy instalacji).</summary>
-    public static async Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null)
-    {
-        if (!ReleaseIntegrity.IsRepo(repo) || (expectedTag != null && !ReleaseIntegrity.IsTag(expectedTag)) || (!string.IsNullOrEmpty(asset) && !ReleaseIntegrity.IsAssetTemplate(asset, ".apk")))
-            throw new InvalidDataException("Invalid repository or APK name.");
-        var endpoint = expectedTag == null ? "latest" : "tags/" + Uri.EscapeDataString(expectedTag);
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");
-        req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-        resp.EnsureSuccessStatusCode();
-        var json = await ReleaseIntegrity.ReadJsonAsync(resp, ct);
-        if (!string.IsNullOrEmpty(asset))
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-            var actualTag = doc.RootElement.GetProperty("tag_name").GetString();
-            if (!ReleaseIntegrity.IsTag(actualTag)) throw new InvalidDataException("Invalid release tag.");
-            asset = ReleaseIntegrity.ResolveAsset(asset, actualTag!, ".apk");
-        }
-        return ReleaseIntegrity.ReadAsset(json, repo, expectedTag,
-            string.IsNullOrEmpty(asset) ? null : asset, ".apk");
-    }
+    private static readonly AndroidReleases Releases = new(NoRedirect);
+
+    public static Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null) =>
+        Releases.FindAsync(repo, asset, ct, expectedTag);
 
     public static Task DownloadAsync(ReleaseIntegrity.Asset asset, string path, IProgress<int>? progress, CancellationToken ct) =>
         ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, new Progress<double>(p => progress?.Report((int)(p * 100))), ct);
