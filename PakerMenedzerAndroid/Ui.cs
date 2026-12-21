@@ -10,23 +10,26 @@ namespace PakerMenedzer.Droid;
 /// <summary>Kolory i drobne pomocniki do budowania interfejsu w kodzie (bez plików układu).</summary>
 internal static class Ui
 {
-    public static Color Bg = Color.ParseColor("#F6F1E7");
+    public static readonly Color OnAccent = Color.ParseColor("#110B04");
+    public static Color Notice = Color.ParseColor("#9A3412");
+    public static Color Bg = Color.ParseColor("#F8FAFC");
     public static Color Card = Color.White;
-    public static Color Ink = Color.ParseColor("#2B2B30");
-    public static Color Muted = Color.ParseColor("#6B6B73");
-    public static Color Accent = Color.ParseColor("#E8751A");
-    public static Color Line = Color.ParseColor("#E3DCCD");
-    public static Color Good = Color.ParseColor("#2E7D32");
+    public static Color Ink = Color.ParseColor("#0F172A");
+    public static Color Muted = Color.ParseColor("#475569");
+    public static Color Accent = Color.ParseColor("#F97316");
+    public static Color Line = Color.ParseColor("#E2E8F0");
+    public static Color Good = Color.ParseColor("#166534");
 
     /// <summary>Ustawia paletę jasną albo ciemną (przed zbudowaniem ekranu).</summary>
     public static void Init(bool dark)
     {
-        Bg = Color.ParseColor(dark ? "#17171A" : "#F6F1E7");
-        Card = Color.ParseColor(dark ? "#242428" : "#FFFFFF");
-        Ink = Color.ParseColor(dark ? "#ECECEF" : "#2B2B30");
-        Muted = Color.ParseColor(dark ? "#A5A5AD" : "#6B6B73");
-        Line = Color.ParseColor(dark ? "#3A3A40" : "#E3DCCD");
-        Good = Color.ParseColor(dark ? "#66BB6A" : "#2E7D32");
+        Notice = Color.ParseColor(dark ? "#FDBA74" : "#9A3412");
+        Bg = Color.ParseColor(dark ? "#020617" : "#F8FAFC");
+        Card = Color.ParseColor(dark ? "#0F172A" : "#FFFFFF");
+        Ink = Color.ParseColor(dark ? "#F8FAFC" : "#0F172A");
+        Muted = Color.ParseColor(dark ? "#CBD5E1" : "#475569");
+        Line = Color.ParseColor(dark ? "#1E293B" : "#E2E8F0");
+        Good = Color.ParseColor(dark ? "#86EFAC" : "#166534");
     }
 
     public static int Dp(Context c, float v) => (int)TypedValue.ApplyDimension(ComplexUnitType.Dip, v, c.Resources!.DisplayMetrics);
@@ -54,11 +57,12 @@ internal static class Ui
         var b = new Button(c) { Text = text, Enabled = enabled };
         b.SetAllCaps(false);
         b.SetTextSize(ComplexUnitType.Sp, 13);
-        b.SetSingleLine(true);
-        b.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
+        b.SetSingleLine(false);
+        b.Gravity = GravityFlags.Center;
+        b.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
         b.StateListAnimator = null;
-        b.SetPadding(Dp(c, 10), 0, Dp(c, 10), 0);
-        b.SetMinHeight(0); b.SetMinimumHeight(0);
+        b.SetPadding(Dp(c, 8), Dp(c, 7), Dp(c, 8), Dp(c, 7));
+        b.SetMinHeight(Dp(c, 44)); b.SetMinimumHeight(Dp(c, 44));
         b.SetMinWidth(0); b.SetMinimumWidth(0);
         if (!enabled)
         {
@@ -68,13 +72,15 @@ internal static class Ui
         else if (primary)
         {
             b.Background = Round(c, Accent, 10);
-            b.SetTextColor(Color.White);
+            b.SetTextColor(OnAccent);
         }
         else
         {
             b.Background = Round(c, Card, 10, Line);
             b.SetTextColor(Ink);
         }
+        var ripple = Android.Content.Res.ColorStateList.ValueOf(Color.Argb(42, 127, 127, 127));
+        b.Background = new RippleDrawable(ripple, b.Background, Round(c, Color.White, 10));
         b.Click += (_, _) => onClick();
         return b;
     }

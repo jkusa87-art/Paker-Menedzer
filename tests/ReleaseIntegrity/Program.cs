@@ -250,6 +250,10 @@ Check(FeedbackLink.Build("pdf-reader", null, null, "en") == "https://jkusa87-art
     }));
     await RejectAsync(async () => { await new AndroidReleases(broken).FindAsync(repo, apkName, default, tag); }, "reject bad digests from both sources");
 }
+Check(Paker.CatalogFilter.Matches("lacze pdf", "Łącze", "PDF"), "Catalog search across fields and Polish accents");
+Check(!Paker.CatalogFilter.Matches("PDF CAD", "PDF Reader"), "All search terms must match");
+Check(Paker.CatalogFilter.Label("xx") == Paker.CatalogFilter.Label("en"), "Search uses English fallback");
+Check(Paker.CatalogFilter.Matches("測試", "中文測試"), "Search preserves Chinese");
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
