@@ -5,19 +5,22 @@ using Paker.Security;
 namespace PakerMenedzer;
 
 /// <summary>
-/// Główne okno: zakładki kategorii u góry (np. Biurowe, Sieciowe), pod nimi lista programów (jeden wiersz = jeden program),
-/// po prawej przyciski: Otwórz online, jeden przycisk Aktualizuj / Uruchom / Zainstaluj (zależnie od stanu programu) i Odinstaluj.
+/// Katalog programów z wyszukiwaniem i responsywną siatką kart.
 /// </summary>
 public sealed class MainForm : Form
 {
-    private static readonly Color Accent = Color.FromArgb(240, 138, 36);
+    internal static readonly Color Accent = Color.FromArgb(249, 115, 22);
+    internal static readonly Color OnAccent = Color.FromArgb(17, 11, 4);
     private static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
-    private static readonly Color Bg = Dark ? Color.FromArgb(24, 24, 27) : Color.FromArgb(247, 245, 242);
-    private static readonly Color Surface = Dark ? Color.FromArgb(37, 37, 41) : Color.White;
-    private static readonly Color Line = Dark ? Color.FromArgb(62, 62, 68) : Color.FromArgb(230, 226, 220);
-    private static readonly Color Muted = Dark ? Color.FromArgb(160, 160, 168) : Color.FromArgb(93, 93, 99);
-    private static readonly Color Ink = Dark ? Color.FromArgb(236, 236, 239) : Color.FromArgb(29, 29, 31);
-    private static readonly Color Disabled = Dark ? Color.FromArgb(70, 70, 76) : Color.FromArgb(214, 210, 204);
+    private static readonly Color Bg = Dark ? Color.FromArgb(2, 6, 23) : Color.FromArgb(248, 250, 252);
+    internal static readonly Color Surface = Dark ? Color.FromArgb(15, 23, 42) : Color.White;
+    internal static readonly Color Line = Dark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(226, 232, 240);
+    internal static readonly Color Muted = Dark ? Color.FromArgb(203, 213, 225) : Color.FromArgb(71, 85, 105);
+    internal static readonly Color Ink = Dark ? Color.FromArgb(248, 250, 252) : Color.FromArgb(15, 23, 42);
+    private static readonly Color Notice = Dark ? Color.FromArgb(253, 186, 116) : Color.FromArgb(154, 52, 18);
+    private static readonly Color Disabled = Line;
+    private readonly TextBox search = new() { BackColor = Surface, ForeColor = Ink, BorderStyle = BorderStyle.None,
+        AccessibleName = Paker.CatalogFilter.Label(L.Lang), PlaceholderText = Paker.CatalogFilter.Label(L.Lang) };
 
     private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
     private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
@@ -59,8 +62,8 @@ public sealed class MainForm : Form
         Font = new Font("Segoe UI", 10F);
         BackColor = Bg;
         ForeColor = Ink;
-        MinimumSize = new Size(1000, 460);
-        Size = new Size(1100, 660);
+        MinimumSize = new Size(860, 560);
+        Size = new Size(1220, 780);
         StartPosition = FormStartPosition.CenterScreen;
         WindowState = FormWindowState.Maximized;
         using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("menedzer.ico")) if (s != null) Icon = new Icon(s);
@@ -75,8 +78,8 @@ public sealed class MainForm : Form
         var titles = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Left };
         titles.Controls.Add(new Label { Text = L.S("title"), AutoSize = true, Font = new Font("Segoe UI Semibold", 16F) });
         titles.Controls.Add(new Label { Text = L.S("subtitle") + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
-        var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Accent };
-        site.LinkClicked += (_, _) => OpenUrl("https://jkusa87-art.github.io/");
+        var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Notice, ActiveLinkColor = Notice, VisitedLinkColor = Notice };
+        site.LinkClicked += (_, _) => OpenUrl("https://pakersoft.com/");
         // wybór języka i motywu: dwa małe okrągłe przyciski (flaga języka, ikona motywu); zmiana uruchamia Menedżera ponownie
         var tips = new ToolTip();
         var langBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 8, 6), Picture = PakerFlags.Circle(L.Lang, 64, Muted, Ink), AccessibleName = L.S("language") };
@@ -123,7 +126,7 @@ public sealed class MainForm : Form
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
             gmenu.Items.Add(gauto);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
-            gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://jkusa87-art.github.io/") { UseShellExecute = true }); } catch { } };
+            gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://pakersoft.com/") { UseShellExecute = true }); } catch { } };
             gmenu.Items.Add(gsite);
             gmenu.Closed += (_, _) => BeginInvoke(new Action(gmenu.Dispose));
             gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
@@ -149,7 +152,28 @@ public sealed class MainForm : Form
         btnRefresh.Margin = Padding.Empty;
         Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
         acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
-        bar.Controls.Add(tabs, 0, 0); bar.Controls.Add(acts, 1, 0);
+        var field = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Surface, Padding = new Padding(38, 10, 12, 8),
+            Margin = new Padding(0, 0, 16, 0), MinimumSize = new Size(160, 40) };
+        field.Paint += (_, e) =>
+        {
+            Outline(field, e.Graphics, search.Focused ? Notice : Line);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var pen = new Pen(Muted, Px(2));
+            int cy = field.Height / 2;
+            e.Graphics.DrawEllipse(pen, Px(12), cy - Px(8), Px(12), Px(12));
+            e.Graphics.DrawLine(pen, Px(22), cy + Px(2), Px(28), cy + Px(8));
+        };
+        field.Click += (_, _) => search.Focus();
+        search.Dock = DockStyle.Top;
+        search.GotFocus += (_, _) => field.Invalidate();
+        search.LostFocus += (_, _) => field.Invalidate();
+        search.KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { search.Clear(); e.SuppressKeyPress = true; } };
+        search.TextChanged += (_, _) => { BuildTabs(); BuildTiles(); UpdateAllButton(); };
+        field.Controls.Add(search);
+        bar.Controls.Add(field, 0, 0); bar.Controls.Add(acts, 1, 0);
+        tabs.Dock = DockStyle.Fill;
+        tabs.Padding = new Padding(0, 10, 0, 0);
+        bar.Controls.Add(tabs, 0, 1); bar.SetColumnSpan(tabs, 2);
 
         // stopka
         var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, Padding = new Padding(16, 6, 16, 10), BackColor = Bg };
@@ -164,7 +188,34 @@ public sealed class MainForm : Form
         list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
         PakerAds.Attach(this, "menedzer"); // baner z programami Paker
+        ActiveControl = btnRefresh;
         Shown += async (_, _) => await StartAsync();
+    }
+
+    private static void Outline(Control view, Graphics g, Color color)
+    {
+        if (view.Width < 2 || view.Height < 2) return;
+        using var pen = new Pen(color);
+        g.DrawRectangle(pen, 0, 0, view.Width - 1, view.Height - 1);
+    }
+
+    private static void Round(Control view, int radius)
+    {
+        void Apply()
+        {
+            int w = view.Width, h = view.Height;
+            int d = Math.Min(Math.Min(w, h), radius * 2 * view.DeviceDpi / 96);
+            if (d < 2) return;
+            using var shape = new System.Drawing.Drawing2D.GraphicsPath();
+            shape.AddArc(0, 0, d, d, 180, 90);
+            shape.AddArc(w - d, 0, d, d, 270, 90);
+            shape.AddArc(w - d, h - d, d, d, 0, 90);
+            shape.AddArc(0, h - d, d, d, 90, 90);
+            shape.CloseFigure();
+            view.Region = new Region(shape);
+        }
+        view.SizeChanged += (_, _) => Apply();
+        Apply();
     }
 
     private static void Style(Button b, bool primary)
@@ -176,10 +227,12 @@ public sealed class MainForm : Form
         {
             var on = b.Enabled;
             b.BackColor = !on ? Disabled : primary ? Accent : Surface;
-            b.ForeColor = !on ? Muted : primary ? Color.White : Ink;
+            b.ForeColor = !on ? Muted : primary ? OnAccent : Ink;
             b.FlatAppearance.BorderColor = !on ? Disabled : primary ? Accent : Line;
             b.Cursor = on ? Cursors.Hand : Cursors.Default;
         }
+        Round(b, 8);
+        b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(234, 88, 12) : Line;
         b.EnabledChanged += (_, _) => paint();
         paint();
     }
@@ -263,7 +316,9 @@ public sealed class MainForm : Form
         UpdateAllButton();
     }
 
-    private IEnumerable<Row> VisibleRows => rows.Where(r => r.App.Category == currentCat);
+    private bool Searching => !string.IsNullOrWhiteSpace(search.Text);
+    private IEnumerable<Row> VisibleRows => rows.Where(r => !Searching ? r.App.Category == currentCat :
+        Paker.CatalogFilter.Matches(search.Text, r.App.Title, r.App.Text(r.App.Tagline), r.App.Text(r.App.Description)));
 
     private void UpdateAllButton()
     {
@@ -277,16 +332,17 @@ public sealed class MainForm : Form
     private void BuildTabs()
     {
         tabs.SuspendLayout();
-        tabs.Controls.Clear();
+        foreach (var old in tabs.Controls.Cast<Control>().ToArray()) old.Dispose();
         foreach (var c in catalog.Categories.Where(c => rows.Any(r => r.App.Category == c.Id)))
         {
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
-            var sel = c.Id == currentCat;
-            b.BackColor = sel ? Ink : Surface;
-            b.ForeColor = sel ? Bg : Ink;
-            b.FlatAppearance.BorderColor = sel ? Ink : Line;
-            b.Click += (_, _) => { currentCat = (string)b.Tag!; BuildTabs(); BuildTiles(); UpdateAllButton(); };
+            Round(b, 20);
+            var sel = !Searching && c.Id == currentCat;
+            b.BackColor = sel ? Accent : Line;
+            b.ForeColor = sel ? OnAccent : Ink;
+            b.FlatAppearance.BorderColor = sel ? Accent : Line;
+            b.Click += (_, _) => { currentCat = (string)b.Tag!; if (Searching) { search.Clear(); return; } BuildTabs(); BuildTiles(); UpdateAllButton(); };
             tabs.Controls.Add(b);
         }
         tabs.ResumeLayout();
@@ -296,14 +352,18 @@ public sealed class MainForm : Form
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
 
     // ───────── lista programów (wiersze) ─────────
-    private int RowWidth => Math.Max(Px(300), list.ClientSize.Width - list.Padding.Horizontal - (list.VerticalScroll.Visible ? 0 : 0));
+    private int RowWidth => Math.Max(Px(300), list.ClientSize.Width - list.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
+    private int CardWidth => RowWidth / Math.Clamp(RowWidth / Px(410), 1, 4) - Px(12);
 
     private void FitRows()
     {
-        foreach (Control c in list.Controls)
+        foreach (FlowLayoutPanel grid in list.Controls.OfType<FlowLayoutPanel>())
         {
-            if (c is TableLayoutPanel) c.Width = RowWidth;
-            else if (c is FlowLayoutPanel { Tag: "grid" }) c.MaximumSize = new Size(RowWidth, 0);
+            grid.SuspendLayout();
+            grid.MaximumSize = new Size(RowWidth, 0);
+            if (grid.Tag is "cards")
+                foreach (Control card in grid.Controls) card.Width = CardWidth;
+            grid.ResumeLayout();
         }
     }
 
@@ -320,9 +380,17 @@ public sealed class MainForm : Form
             foreach (var r in visible) grid.Controls.Add(GameTile(r));
             list.Controls.Add(grid);
         }
-        else foreach (var r in visible) list.Controls.Add(RowPanel(r));
+        else if (visible.Count > 0)
+        {
+            var cards = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
+                MaximumSize = new Size(RowWidth, 0), Margin = Padding.Empty, Tag = "cards", BackColor = Bg };
+            cards.SuspendLayout();
+            foreach (var r in visible) cards.Controls.Add(RowPanel(r));
+            cards.ResumeLayout();
+            list.Controls.Add(cards);
+        }
         if (list.Controls.Count == 0)
-            list.Controls.Add(new Label { Text = L.S("soon"), AutoSize = true, ForeColor = Muted, Margin = new Padding(Px(4), Px(16), 0, 0), Font = new Font("Segoe UI", 11F) });
+            list.Controls.Add(new Label { Text = Searching ? Paker.CatalogFilter.Empty(L.Lang) : L.S("soon"), AutoSize = true, ForeColor = Muted, Margin = new Padding(Px(4), Px(16), 0, 0), Font = new Font("Segoe UI", 11F) });
         FitRows();
         list.ResumeLayout();
     }
@@ -331,6 +399,7 @@ public sealed class MainForm : Form
     {
         var game = r.App.Game!;
         var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Surface, Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
+        Round(tile, 12);
         tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
         var icon = new PictureBox { Size = new Size(Px(64), Px(64)), SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Location = new Point((tile.Width - Px(64)) / 2, Px(12)), Cursor = Cursors.Hand };
         var name = new Label { Text = r.App.Title, AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F),
@@ -352,35 +421,43 @@ public sealed class MainForm : Form
     {
         var row = new TableLayoutPanel
         {
-            Width = RowWidth, Height = Px(92), ColumnCount = 4, RowCount = 1, BackColor = Surface,
-            Margin = new Padding(0, 0, 0, Px(8)), Padding = new Padding(Px(12), Px(8), Px(12), Px(8))
+            Width = CardWidth, Height = Px(250), ColumnCount = 2, RowCount = 4, BackColor = Surface,
+            Margin = new Padding(0, 0, Px(12), Px(12)), Padding = new Padding(Px(16))
         };
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(64)));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(170)));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        row.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, row.Width - 1, row.Height - 1); };
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(64)));
+        row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(44)));
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(48)));
+        Round(row, 12);
+        row.Paint += (_, e) => Outline(row, e.Graphics, Line);
         r.Panel = row;
 
         r.Icon = new PictureBox { Size = new Size(Px(52), Px(52)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
 
-        var info = new TableLayoutPanel { ColumnCount = 1, RowCount = 3, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var info = new TableLayoutPanel { ColumnCount = 1, RowCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
         info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         info.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var nameRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-        var name = new Label { Text = r.App.Title, AutoSize = true, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
-        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = Color.White, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
+        info.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(21)));
+        var nameRow = new TableLayoutPanel { ColumnCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var name = new Label { Text = r.App.Title, Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
+        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = OnAccent, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
         nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
         info.Controls.Add(nameRow, 0, 0);
-        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Accent, Font = new Font("Segoe UI Semibold", 9F), Margin = Padding.Empty }, 0, 1);
-        info.Controls.Add(new Label { Text = r.App.Text(r.App.Description), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = Padding.Empty }, 0, 2);
-        info.RowStyles[1] = new RowStyle(SizeType.Absolute, Px(20));
+        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Notice, Font = new Font("Segoe UI Semibold", 9F), Margin = Padding.Empty }, 0, 1);
+        var description = new Label { Text = r.App.Text(r.App.Description), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = new Padding(0, Px(8), 0, 0) };
+        row.Controls.Add(description, 0, 1); row.SetColumnSpan(description, 2);
 
         r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
 
-        var btns = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
+        var btns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+        for (int i = 0; i < 3; i++) btns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 3));
+        row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0);
+        row.Controls.Add(r.Status, 0, 2); row.SetColumnSpan(r.Status, 2);
+        row.Controls.Add(btns, 0, 3); row.SetColumnSpan(btns, 2);
         if (r.App.Game is { } game)
         {
             // gra: jeden przycisk „Graj”, bez instalowania i aktualizowania
@@ -393,8 +470,8 @@ public sealed class MainForm : Form
             }
             foreach (Control c in new Control[] { play, r.Icon, name }) c.Click += (_, _) => start();
             r.Status.ForeColor = Muted; r.Status.Text = L.S("gameStatus");
-            btns.Controls.Add(play);
-            row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
+            play.Dock = DockStyle.Fill; btns.Controls.Add(play, 2, 0);
+
             return row;
         }
         // kolejność: Otwórz online · [Aktualizuj / Uruchom / Zainstaluj] · Odinstaluj
@@ -410,16 +487,19 @@ public sealed class MainForm : Form
         r.BtnWeb.Width = Px(128);
         r.BtnWeb.Enabled = !string.IsNullOrWhiteSpace(r.App.Web);
         r.BtnWeb.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(r.App.Web!) { UseShellExecute = true }); } catch { } };
-        btns.Controls.Add(r.BtnWeb);
-        btns.Controls.Add(r.BtnMain);
+
         r.BtnUninstall = RowButton(L.S("uninstall"), false);
         r.BtnUninstall.Click += async (_, _) => await UninstallAsync(r);
-        r.BtnUninstall.Margin = Padding.Empty;
-        btns.Controls.Add(r.BtnUninstall);
+        foreach (var action in new[] { r.BtnWeb, r.BtnUninstall, r.BtnMain })
+        {
+            action.Dock = DockStyle.Fill;
+            action.Margin = new Padding(0, Px(4), action == r.BtnMain ? 0 : Px(6), 0);
+            btns.Controls.Add(action);
+        }
         WindowsPngMotion.Bind(r.Icon, r.App.Id, r.App.AnimFrames);
         // kliknięcie nazwy lub ikony uruchamia zainstalowany program
         foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
-        row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0); row.Controls.Add(r.Status, 2, 0); row.Controls.Add(btns, 3, 0);
+
         RefreshRow(r);
         return row;
     }
@@ -447,7 +527,7 @@ public sealed class MainForm : Form
         else
         {
             var v = inst.Version?.ToString() ?? "?";
-            r.Status.ForeColor = r.NeedsUpdate || r.BadRelease ? Accent : Muted;
+            r.Status.ForeColor = r.NeedsUpdate || r.BadRelease ? Notice : Muted;
             r.Status.Text = r.BadRelease ? L.S("badVersion", v, r.Latest!) : r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
         }
     }

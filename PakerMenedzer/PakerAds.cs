@@ -72,10 +72,10 @@ internal static class PakerAds
     {
         private const TextFormatFlags Flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine
             | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
-        private static readonly Color Ink = Color.FromArgb(29, 29, 31);
-        private static readonly Color Muted = Color.FromArgb(105, 105, 110);
-        private static readonly Color Line = Color.FromArgb(215, 215, 220);
-        private static readonly Color Accent = Color.FromArgb(240, 138, 36);
+        private static readonly Color Ink = MainForm.Ink;
+        private static readonly Color Muted = MainForm.Muted;
+        private static readonly Color Line = MainForm.Line;
+        private static readonly Color Accent = MainForm.Accent;
 
         private readonly string _open;
         private Image? _picture, _icon;
@@ -89,7 +89,7 @@ internal static class PakerAds
             _open = open;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             SetStyle(ControlStyles.Selectable, false);
-            BackColor = Color.White;
+            BackColor = MainForm.Surface;
             Cursor = Cursors.Hand;
             AccessibleRole = AccessibleRole.Link;
         }
@@ -159,7 +159,7 @@ internal static class PakerAds
                 g.FillPath(fill, path);
                 g.DrawPath(pen, path);
             }
-            TextRenderer.DrawText(g, _open, _bold, box, _hover ? Color.White : Ink, Flags | TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g, _open, _bold, box, _hover ? MainForm.OnAccent : Ink, Flags | TextFormatFlags.HorizontalCenter);
         }
 
         protected override void Dispose(bool disposing)

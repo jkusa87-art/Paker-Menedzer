@@ -28,6 +28,9 @@ public class MainActivity : Activity
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy, _loading, _foreground;
+    private string _query = "";
+    private EditText _search = null!;
+    private bool _dark;
     private string _tab = "";
     private string _note = "";
 
@@ -43,6 +46,7 @@ public class MainActivity : Activity
         var dark = PakerBar.IsDark(this);
         SetTheme(dark ? Resource.Style.PakerThemeDark : Resource.Style.PakerTheme);
         base.OnCreate(savedInstanceState);
+        _dark = dark;
         Ui.Init(dark);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
         BuildShell();
@@ -52,6 +56,13 @@ public class MainActivity : Activity
             Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
         }
         _ = LoadAsync(autoSelfCheck: true);
+    }
+
+    public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        if (!_busy && _dark != PakerBar.IsDark(this)) { Recreate(); return; }
+        if (_list != null) Render();
     }
 
     protected override void OnResume()
@@ -75,20 +86,31 @@ public class MainActivity : Activity
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
 
         // pasek standardu Paker w prawym górnym rogu: ustawienia, tryb, język (od prawej)
-        root.AddView(PakerBar.Build(this, ShowSettings, CycleTheme, ChooseLanguage),
+        var tools = PakerBar.Build(this, ShowSettings, CycleTheme, ChooseLanguage);
+        _search = new EditText(this) { Hint = Paker.CatalogFilter.Label(L.Lang), Background = Ui.Round(this, Ui.Card, 12, Ui.Line) };
+        _search.SetSingleLine(true);
+        _search.SetTextColor(Ui.Ink);
+        _search.SetHintTextColor(Ui.Muted);
+        _search.SetTextSize(Android.Util.ComplexUnitType.Sp, 14);
+        _search.SetPadding(Ui.Dp(this, 12), 0, Ui.Dp(this, 8), 0);
+        _search.ImeOptions = Android.Views.InputMethods.ImeAction.Search;
+        tools.AddView(_search, 0, Ui.Lp(0, Ui.Dp(this, 42), 1f));
+        root.FocusableInTouchMode = true;
+        root.RequestFocus();
+        root.AddView(tools,
             Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 8, 12, 0, this));
 
         // zawsze na górze: sam Menedżer Paker (wersja + sprawdzanie aktualizacji)
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         header.SetGravity(GravityFlags.CenterVertical);
         header.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
-        header.Background = Ui.Round(this, Ui.Card, 16, Ui.Accent);
+        header.Background = Ui.Round(this, Ui.Card, 14, Ui.Line);
         var htxt = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        htxt.AddView(Ui.Label(this, L.S("title"), 20, Ui.Ink, true));
+        htxt.AddView(Ui.Label(this, L.S("title"), 18, Ui.Ink, true));
         htxt.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 13, Ui.Muted));
         header.AddView(htxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
         header.AddView(Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true)),
-            Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, 40), 0, 8, 0, 0, 0, this));
+            Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.62f, 8, 0, 0, 0, this));
         root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
 
         _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -116,6 +138,24 @@ public class MainActivity : Activity
         root.AddView(_scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
         root.AddView(PakerAds.Create(this, "menedzer"), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); // baner z programami Paker, na samym dole
+        _search.TextChanged += (_, _) =>
+        {
+            _query = _search.Text?.Trim() ?? "";
+            header.Visibility = _search.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
+            _actions.Visibility = header.Visibility;
+            BuildTabs();
+            Render();
+            _scroll.ScrollTo(0, 0);
+        };
+        _search.FocusChange += (_, e) =>
+        {
+            header.Visibility = e.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
+            _actions.Visibility = header.Visibility;
+        };
+        _search.EditorAction += (_, e) =>
+        {
+            if (e.ActionId == Android.Views.InputMethods.ImeAction.Search) root.RequestFocus();
+        };
         SetContentView(root);
         root.RequestApplyInsets();
         BuildActions();
@@ -126,9 +166,9 @@ public class MainActivity : Activity
         _actions.RemoveAllViews();
         var n = UpdatableApps().Count;
         var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy && !_loading);
-        _actions.AddView(all, Ui.Lp(0, Ui.Dp(this, 40), 1f, 2, 0, 4, 0, this));
+        _actions.AddView(all, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 4, 0, this));
         var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy && !_loading) _ = LoadAsync(false); });
-        _actions.AddView(refresh, Ui.Lp(0, Ui.Dp(this, 40), 0.7f, 2, 0, 4, 0, this));
+        _actions.AddView(refresh, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.7f, 2, 0, 4, 0, this));
     }
 
     private void CycleTheme()
@@ -245,9 +285,9 @@ public class MainActivity : Activity
             foreach (var c in tabs)
             {
                 var id = c.Id;
-                var on = _tab == id;
+                var on = _query.Length == 0 && _tab == id;
                 var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.TryGetValue("en", out n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
-                var t = Ui.Label(this, name, 15, on ? Color.White : Ui.Ink, on);
+                var t = Ui.Label(this, name, 14, on ? Ui.OnAccent : Ui.Ink, on);
                 t.Gravity = GravityFlags.Center;
                 t.SetSingleLine(true);
                 t.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 10), Ui.Dp(this, 12), Ui.Dp(this, 10));
@@ -256,7 +296,7 @@ public class MainActivity : Activity
                 t.Selected = on;
                 if (on) selected = t;
                 t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
-                t.Click += (_, _) => { if (_tab == id) return; _tab = id; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
+                t.Click += (_, _) => { _search.ClearFocus(); if (_tab == id && _query.Length == 0) return; _tab = id; _search.Text = ""; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
                 _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
             if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - Ui.Dp(this, 12)), 0));
@@ -268,7 +308,9 @@ public class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
-            var apps = _cat.Apps.Where(a => a.Category == _tab).ToList();
+            var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab :
+                Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
+            if (apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
             foreach (var a in apps) _list.AddView(Row(a));
         });
@@ -306,7 +348,7 @@ public class MainActivity : Activity
         name.SetPadding(0, Ui.Dp(this, 6), 0, Ui.Dp(this, 6));
         tile.AddView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         tile.AddView(Ui.Btn(this, L.S("play"), true, () => PlayGame(a.Game!)),
-            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, Ui.Dp(this, 36)));
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         tile.Click += (_, _) => PlayGame(a.Game!);
         tile.LongClick += (_, _) => _ = Pin(a);
         return tile;
@@ -342,7 +384,7 @@ public class MainActivity : Activity
             card.AddView(d);
         }
 
-        var btns = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        var btns = new LinearLayout(this) { Orientation = Orientation.Vertical };
         btns.SetPadding(0, Ui.Dp(this, 10), 0, 0);
         AddButtons(btns, a);
         card.AddView(btns);
@@ -369,7 +411,7 @@ public class MainActivity : Activity
         {
             if (l.v == null) return (L.S("installedOnly", inst.ToString(3)), Ui.Muted);
             if (l.v > inst && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
-            return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Accent) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
+            return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Notice) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
         }
         if (!_checked) return (L.S("checking"), Ui.Muted);
         if (l.v != null && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
@@ -378,7 +420,18 @@ public class MainActivity : Activity
 
     private void AddButtons(LinearLayout row, AppEntry a)
     {
-        void Add(Button b) => row.AddView(b, Ui.Lp(0, Ui.Dp(this, 38), 1f, 0, 0, 6, 0, this));
+        LinearLayout? line = null;
+        var cfg = Resources!.Configuration!;
+        int columns = cfg.ScreenWidthDp >= 650 && cfg.FontScale <= 1.15f ? 4 : cfg.FontScale > 1.35f ? 1 : 2;
+        void Add(Button b)
+        {
+            if (line == null || line.ChildCount >= columns)
+            {
+                line = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                row.AddView(line, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, row.ChildCount == 0 ? 0 : 6, 0, 0, this));
+            }
+            line.AddView(b, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, line.ChildCount == 0 ? 0 : 6, 0, 0, 0, this));
+        }
 
         if (a.Game != null)
         {
