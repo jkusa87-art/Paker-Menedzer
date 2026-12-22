@@ -6,6 +6,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+if (args is ["--windows-beta", var betaFolder])
+{
+    // Real download of the pinned beta from the website; the workflow then installs it on Windows.
+    using var direct = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+    Console.WriteLine(await SecurityWindowsBeta.DownloadAsync(direct, betaFolder, null, default));
+    return;
+}
 const string repo = "jkusa87-art/Paker";
 const string tag = "v1.2.3";
 const string name = "Paker-Windows.exe";
@@ -527,6 +534,32 @@ Check(Paker.CatalogFilter.Label("xx") == Paker.CatalogFilter.Label("en"), "Searc
 Check(Paker.CatalogFilter.Matches("測試", "中文測試"), "Search preserves Chinese");
 var crash = Paker.Security.CrashSummary.Build(new Version(1,2,25),new IOException("PRIVATE path C:/secret.txt"));
 Check(crash.Contains("\"category\":\"io\"") && !crash.Contains("PRIVATE") && !crash.Contains("secret.txt"),"minimal crash report excludes exception contents");
+{
+    var folder = Directory.CreateTempSubdirectory("paker-beta-").FullName;
+    string Pack(string entry, byte[] data, bool extra = false)
+    {
+        var file = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".zip");
+        using var zip = ZipFile.Open(file, ZipArchiveMode.Create);
+        using (var s = zip.CreateEntry(entry).Open()) s.Write(data);
+        if (extra) using (var s = zip.CreateEntry("extra.exe").Open()) s.Write(data);
+        return file;
+    }
+    var setup = SecurityWindowsBeta.Extract(Pack(SecurityWindowsBeta.SetupName, bytes), folder, bytes.Length, hash);
+    Check(Path.GetFileName(setup) == SecurityWindowsBeta.SetupName && File.ReadAllBytes(setup).SequenceEqual(bytes), "Windows beta extracts the exact pinned installer");
+    File.Delete(setup);
+    Reject(() => SecurityWindowsBeta.Extract(Pack(SecurityWindowsBeta.SetupName, bytes), folder, bytes.Length, new string('0', 64)), "Windows beta rejects a changed installer");
+    Check(!File.Exists(setup), "rejected Windows beta installer is removed");
+    Reject(() => SecurityWindowsBeta.Extract(Pack(SecurityWindowsBeta.SetupName, bytes), folder, bytes.Length + 1, hash), "Windows beta rejects a wrong size");
+    Reject(() => SecurityWindowsBeta.Extract(Pack("../" + SecurityWindowsBeta.SetupName, bytes), folder, bytes.Length, hash), "Windows beta rejects path traversal");
+    Reject(() => SecurityWindowsBeta.Extract(Pack(SecurityWindowsBeta.SetupName, bytes, true), folder, bytes.Length, hash), "Windows beta rejects extra files");
+    using var moved = new HttpClient(new FakeHandler(_ => { var r = new HttpResponseMessage(HttpStatusCode.Redirect); r.Headers.Location = new Uri("https://evil.example/a.zip"); return r; }));
+    await RejectAsync(async () => { await SecurityWindowsBeta.DownloadAsync(moved, folder, null, default); }, "Windows beta refuses redirects");
+    using var swapped = new HttpClient(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) }));
+    await RejectAsync(async () => { await SecurityWindowsBeta.DownloadAsync(swapped, folder, null, default); }, "Windows beta refuses a replaced archive");
+    Check(Directory.GetFiles(folder, "*.exe").Length == 0, "no unverified beta installer remains");
+    Check(!ReleaseIntegrity.IsTag(SecurityWindowsBeta.Tag) && ReleaseIntegrity.IsExeName(SecurityWindowsBeta.Exe) && ReleaseIntegrity.IsId(SecurityWindowsBeta.UninstallKey), "Windows beta identity is valid and outside stable lookup");
+    Directory.Delete(folder, true);
+}
 Console.WriteLine($"Passed: {passed}");
 
 sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
