@@ -12,8 +12,8 @@
     <ApplicationId>io.github.jkusa87art.pakermenedzer</ApplicationId>
     <ApplicationTitle>Menedżer Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.1.14 -> 1.1.14 / 10114) -->
-    <ApplicationDisplayVersion>1.3.4</ApplicationDisplayVersion>
-    <ApplicationVersion>10304</ApplicationVersion>
+    <ApplicationDisplayVersion>1.3.5</ApplicationDisplayVersion>
+    <ApplicationVersion>10305</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/Paker-Menedzer</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
@@ -35,5 +35,9 @@
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="ReleaseIntegrity.cs" />
     <Compile Include="../Shared/IntelligenceEngine.cs" Link="IntelligenceEngine.cs" />
+    <Compile Include="../Shared/AssistantController.cs" Link="AssistantController.cs" />
+    <Compile Include="../Shared/AssistantWords.cs" Link="AssistantWords.cs" />
+    <Compile Include="../Shared/CatalogAssistant.cs" Link="CatalogAssistant.cs" />
+    <Compile Include="../Shared/ConnectStatus.cs" Link="ConnectStatus.cs" />
   </ItemGroup>
 </Project>

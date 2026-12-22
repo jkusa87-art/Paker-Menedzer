@@ -138,7 +138,7 @@ public partial class MainActivity : Activity
 
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", InstalledApps.OwnVersionString), SText("Usuń zapisany profil","Reset saved profile"), "Smart Hardware / Repair" };
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", InstalledApps.OwnVersionString), SText("Usuń zapisany profil","Reset saved profile"), "Smart Hardware / Repair", SText("Asystent Paker","Paker Assistant") };
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
@@ -148,6 +148,7 @@ public partial class MainActivity : Activity
                 case 2: CycleTheme(); break;
                 case 4: ApplySmartProfiles(Array.Empty<string>(),false); break;
                 case 5: ShowSmartDiagnostics(); break;
+                case 6: ShowCatalogAssistant(); break;
             }
         })!.Show();
     }
