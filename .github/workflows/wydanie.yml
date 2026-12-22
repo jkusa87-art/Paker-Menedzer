@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Windows: Menu Start by Paker nie dostaje skrótu na pulpicie, a wcześniej utworzony skrót znika. Android: bez zmian w działaniu."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Windows: Ochrona AI by Paker 0.23.1-beta.1 (wersja testowa) – baza wirusów aktualizuje się także po przerwanym pobieraniu, narzędzia w 14 językach, sejf haseł w wyglądzie Paker, zgodna liczba sprawdzonych plików. Android: bez zmian w działaniu."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

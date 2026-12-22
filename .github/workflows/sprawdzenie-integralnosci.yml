@@ -82,16 +82,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Pinned beta download failed' }
           # The previous public beta is installed first: the pinned one must update it.
           $old = Join-Path $env:RUNNER_TEMP 'old.zip'
-          Invoke-WebRequest -Uri 'https://pakersoft.com/ai-security/AI-Security-by-Paker-0.21.0-beta.1-Windows-x64.zip' -OutFile $old
-          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne '8f8cadbc969373555d7b5de74c812b1279477f443ba8d1d72022082a18ab8829') { throw 'Incorrect previous beta' }
+          Invoke-WebRequest -Uri 'https://pakersoft.com/ai-security/AI-Security-by-Paker-0.22.0-beta.1-Windows-x64.zip' -OutFile $old
+          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne 'cabb6eecb768ebdd0dbc4751dc6925f348086f0358061d2b8d3e7a4728e6a487') { throw 'Incorrect previous beta' }
           Expand-Archive $old (Join-Path $env:RUNNER_TEMP 'old')
-          $p = Start-Process -FilePath (Join-Path $env:RUNNER_TEMP 'old/AI-Security-by-Paker-0.21.0-beta.1-Windows-x64.exe') -ArgumentList '/S' -Wait -PassThru
+          $p = Start-Process -FilePath (Join-Path $env:RUNNER_TEMP 'old/AI-Security-by-Paker-0.22.0-beta.1-Windows-x64.exe') -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Previous beta exit code $($p.ExitCode)" }
           $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSecurity'
           $entry = Get-ItemProperty $key
-          if ($entry.DisplayVersion -ne '0.22.0-beta.1') { throw "Unexpected version $($entry.DisplayVersion)" }
+          if ($entry.DisplayVersion -ne '0.23.1-beta.1') { throw "Unexpected version $($entry.DisplayVersion)" }
           $exe = $entry.DisplayIcon.Split(',')[0].Trim('"')
           if ((Split-Path $exe -Leaf) -ne 'AI-Security-by-Paker.exe' -or -not (Test-Path -LiteralPath $exe)) { throw "Missing program: $exe" }
           Start-Process -FilePath $entry.UninstallString.Trim('"') -ArgumentList '/S' -Wait
