@@ -14,23 +14,23 @@
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.19",
+    "tag_name": "v1.8.20",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.19.apk",
+        "name": "Paker-1.8.20.apk",
         "state": "uploaded",
         "size": 25289426,
-        "digest": "sha256:d19966395469f01975dd57ca55d0cfb7a174f8c7928b481c3643a39e25a6a82b",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.19/Paker-1.8.19.apk"
+        "digest": "sha256:44b4955153492d610e93abcd0a62566c895fef9f65eb924823963ef69ed43b19",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.20/Paker-1.8.20.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
         "size": 25289426,
-        "digest": "sha256:d19966395469f01975dd57ca55d0cfb7a174f8c7928b481c3643a39e25a6a82b",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.19/Paker-Android.apk"
+        "digest": "sha256:44b4955153492d610e93abcd0a62566c895fef9f65eb924823963ef69ed43b19",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.20/Paker-Android.apk"
       }
     ]
   },
@@ -217,7 +217,7 @@
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.0.3",
+    "tag_name": "v2.0.4",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -225,8 +225,8 @@
         "name": "Video-Android.apk",
         "state": "uploaded",
         "size": 1061051,
-        "digest": "sha256:d943f8d2faa55316348830c20ec14b1437ff417eed75561e8aa8b05cd29a72d7",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.0.3/Video-Android.apk"
+        "digest": "sha256:fab611563ef0d49b187272794854cc2c42ce27dfc46c7ff17c4cbb7b39dd5b09",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.0.4/Video-Android.apk"
       }
     ]
   },
@@ -259,16 +259,16 @@
     ]
   },
   "jkusa87-art/Screen-Recorder-by-Paker": {
-    "tag_name": "v1.0.1",
+    "tag_name": "v1.1.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Recorder-Android-Paker.apk",
         "state": "uploaded",
-        "size": 1985653,
-        "digest": "sha256:0f89f4beb9a27fbf96070d59b7a924309e0b51c5abed7a3e704b2afa6d6f7c5b",
-        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.0.1/Recorder-Android-Paker.apk"
+        "size": 1998111,
+        "digest": "sha256:d8592f4a785740334504741b8a3d255327284fa793209ff59db52615f2b91738",
+        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.0/Recorder-Android-Paker.apk"
       }
     ]
   },
