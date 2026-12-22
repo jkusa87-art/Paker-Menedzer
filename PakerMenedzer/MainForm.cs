@@ -273,7 +273,7 @@ public sealed partial class MainForm : Form
     {
         if (!StoreChannel.Active && !startedByUpdate && await SelfUpdateAsync()) return;
         await RefreshAsync();
-        if (!StoreChannel.Active && chkAuto.Checked && rows.Any(r => r.NeedsUpdate)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate).ToList());
+        if (!StoreChannel.Active && chkAuto.Checked && rows.Any(r => r.NeedsUpdate && !r.App.PinnedBeta)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate && !r.App.PinnedBeta).ToList());
     }
 
     private async Task<bool> SelfUpdateAsync()
@@ -342,14 +342,16 @@ public sealed partial class MainForm : Form
                 SetStatus(CatalogStore.FromWeb ? L.Pick("Instalacje i aktualizacje przez Microsoft Store", "Install and update through Microsoft Store") : L.S("catalogOffline"));
                 return;
             }
-            var results = await Task.WhenAll(programs.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
+            foreach (var r in programs.Where(r => r.App.PinnedBeta)) { r.Latest = Net.ParseVersion(SecurityWindowsBeta.VersionName); r.Tag = SecurityWindowsBeta.Tag; }
+            var released = programs.Where(r => !r.App.PinnedBeta).ToList();
+            var results = await Task.WhenAll(released.Select(async r => (r, await Net.LatestAsync(r.App.Repo))));
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag && r.Inst?.Version != null && v != null && v > r.Inst.Version; }
-            await Task.WhenAll(programs.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
+            await Task.WhenAll(released.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
             _ = Task.WhenAll(programs.Select(LoadIconAsync));
             assistantSnapshotReady=true;
-            var offline = programs.All(r => r.Latest == null);
-            SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : programs.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
+            var offline = released.All(r => r.Latest == null);
+            SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : released.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
         }
         finally { SetBusy(false); }
     }
@@ -371,8 +373,8 @@ public sealed partial class MainForm : Form
     {
         if(!Searching && currentCat==SmartCategory){btnAll.Text="Smart Scan";btnAll.Enabled=!busy;return;}
         if (StoreChannel.Active) { btnAll.Text = "Smart Scan"; btnAll.Enabled = !busy; return; }
-        var upd = rows.Any(r => r.NeedsUpdate);
-        var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null && !r.Building);
+        var upd = rows.Any(r => r.NeedsUpdate && !r.App.PinnedBeta);
+        var miss = VisibleRows.Any(r => !r.App.PinnedBeta && r.Inst == null && r.Latest != null && !r.Building);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
         btnAll.Enabled = !busy && (upd || miss);
     }
@@ -534,7 +536,11 @@ public sealed partial class MainForm : Form
                 catch { SetStatus(L.Pick("Nie można otworzyć Microsoft Store.", "Cannot open Microsoft Store.")); }
                 return;
             }
-            if (r.NeedsUpdate || r.Inst == null) await RunInstallsAsync(new[] { r });
+            if (r.NeedsUpdate || r.Inst == null)
+            {
+                if (r.App.PinnedBeta && MessageBox.Show(this, L.S("betaConfirm", r.App.Title + " " + SecurityWindowsBeta.VersionName), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+                await RunInstallsAsync(new[] { r });
+            }
             else Launch(r);
         };
         // „Otwórz online” jest zawsze (żeby przyciski były w tym samym miejscu we wszystkich wierszach); bez wersji online – wyszarzony
@@ -589,13 +595,13 @@ public sealed partial class MainForm : Form
         if (inst == null)
         {
             r.Status.ForeColor = Muted;
-            r.Status.Text = r.App.NoInstall ? L.S("webOnlyStatus") : r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
+            r.Status.Text = r.App.PinnedBeta ? L.S("betaReady", SecurityWindowsBeta.VersionName) : r.App.NoInstall ? L.S("webOnlyStatus") : r.Building ? L.S("building", r.Latest) : r.Latest != null ? L.S("notInstalled", r.Latest) : L.S("notInstalledNoNet");
         }
         else
         {
             var v = inst.Version?.ToString() ?? "?";
             r.Status.ForeColor = r.NeedsUpdate || r.BadRelease ? Notice : Muted;
-            r.Status.Text = r.BadRelease ? L.S("badVersion", v, r.Latest!) : r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : L.S("upToDate", v);
+            r.Status.Text = r.BadRelease ? L.S("badVersion", v, r.Latest!) : r.Latest == null ? L.S("installedOnly", v) : r.Building ? L.S("building", r.Latest) : r.NeedsUpdate ? L.S("updateAvail", v, r.Latest) : r.App.PinnedBeta ? L.S("betaInstalled", v) : L.S("upToDate", v);
         }
     }
 
@@ -619,6 +625,7 @@ public sealed partial class MainForm : Form
     private static Installed? FindInstalled(AppEntry a)
     {
         if (a.NoInstall) return null;
+        if (a.PinnedBeta) return Registry2.Find(SecurityWindowsBeta.UninstallKey);
         if (!a.Portable) return Registry2.Find(a.UninstallKey);
         var found = PortableZip.Find(Path.Combine(App.DataDir, "portable", "termo-s0-40"));
         return found == null ? null : new Installed(Net.ParseVersion(found.Tag), found.Executable, null);
@@ -645,7 +652,9 @@ public sealed partial class MainForm : Form
         try
         {
             if (r.App.Portable) await Task.Run(() => PortableZip.Remove(Path.Combine(App.DataDir, "portable", "termo-s0-40")));
-            else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); if (await Setup.RunAsync(exe, args) != 0) throw new IOException(L.Pick("Dezinstalacja nie powiodła się.", "Uninstall did not succeed.")); }
+            else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); if (r.App.PinnedBeta) args = "/S"; if (await Setup.RunAsync(exe, args) != 0) throw new IOException(L.Pick("Dezinstalacja nie powiodła się.", "Uninstall did not succeed.")); }
+            // dezinstalator NSIS kończy pracę w kopii z folderu tymczasowego – chwilę czekamy na zniknięcie wpisu
+            for (int i = 0; r.App.PinnedBeta && i < 60 && FindInstalled(r.App) != null; i++) await Task.Delay(500);
             if (oldTarget != null && FindInstalled(r.App) == null) DesktopShortcuts.RemoveOwned(r.App.Id, oldTarget);
             SetStatus(L.S("done"));
         }
@@ -658,8 +667,8 @@ public sealed partial class MainForm : Form
     {
         if(StoreChannel.Active || (!Searching && currentCat==SmartCategory)){await SmartScanAsync();return;}
         // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
-        var todo = rows.Where(r => r.NeedsUpdate).ToList();
-        if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null && !r.Building).ToList();
+        var todo = rows.Where(r => r.NeedsUpdate && !r.App.PinnedBeta).ToList();
+        if (todo.Count == 0) todo = VisibleRows.Where(r => !r.App.PinnedBeta && r.Inst == null && r.Latest != null && !r.Building).ToList();
         await RunInstallsAsync(todo);
     }
 
@@ -679,8 +688,9 @@ public sealed partial class MainForm : Form
                 string? file = null;
                 try
                 {
-                    var name = ReleaseIntegrity.ResolveAsset(r.App.DownloadTemplate, r.Tag, r.App.DownloadExtension);
-                    file = await Net.DownloadAsync(r.App.Repo, r.Tag, name, new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p)), extension: r.App.DownloadExtension);
+                    var report = new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p));
+                    if (r.App.PinnedBeta) file = await Net.DownloadBetaAsync(report);
+                    else file = await Net.DownloadAsync(r.App.Repo, r.Tag, ReleaseIntegrity.ResolveAsset(r.App.DownloadTemplate, r.Tag, r.App.DownloadExtension), report, extension: r.App.DownloadExtension);
                     SetStatus(L.S("installing", r.App.Name));
                     if (r.App.Portable)
                     {

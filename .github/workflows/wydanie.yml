@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Android: opcjonalny, systemowy wybór domyślnej aplikacji PDF po świeżej instalacji PDF Reader/Editor; ręczne pomijanie i zachowanie istniejących preferencji. Windows: wspólny numer wersji. Ochrona AI pozostaje osobną betą. Inne typy plików będą dodawane po odrębnych testach."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Windows: Ochrona AI by Paker 0.21.0-beta.1 (wersja testowa) ma przycisk Zainstaluj. Menedżer pobiera ją z pakersoft.com, sprawdza rozmiar i SHA-256, a instaluje tylko po potwierdzeniu, nigdy zbiorczo ani automatycznie. Android: wspólny numer wersji."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
