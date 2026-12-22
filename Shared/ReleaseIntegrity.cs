@@ -211,7 +211,11 @@ public static class ReleaseIntegrity
     }
 
     /// <summary>Write a new file, enforce advertised size and SHA-256, remove incomplete output on failure.</summary>
-    public static async Task DownloadAsync(HttpClient client, Asset asset, string path, IProgress<double>? progress, CancellationToken ct)
+    public static Task DownloadAsync(HttpClient client, Asset asset, string path, IProgress<double>? progress, CancellationToken ct) =>
+        SaveAsync(client, asset, path, progress, ct, OpenDownloadAsync);
+
+    internal static async Task SaveAsync(HttpClient client, Asset asset, string path, IProgress<double>? progress, CancellationToken ct,
+        Func<HttpClient, Uri, CancellationToken, Task<HttpResponseMessage>> open)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(30));
@@ -219,7 +223,7 @@ public static class ReleaseIntegrity
         bool created = false;
         try
         {
-            using var response = await OpenDownloadAsync(client, asset.Url, ct);
+            using var response = await open(client, asset.Url, ct);
             if (response.Content.Headers.ContentLength is long length && length != asset.Size)
                 throw new InvalidDataException("Installer size mismatch.");
             await using var src = await response.Content.ReadAsStreamAsync(ct);
@@ -345,6 +349,69 @@ public sealed class AndroidReleases(HttpClient client)
             return ReleaseIntegrity.ReadAsset(json, repo, tag, string.IsNullOrEmpty(asset) ? null : asset, ".apk");
         }
         finally { gate.Release(); }
+    }
+}
+
+/// <summary>One explicitly selected Windows beta, hosted on pakersoft.com. The catalogue only shows it: the address,
+/// bytes and installed identity are pinned here, so a changed catalogue or website file cannot be installed.</summary>
+public static class SecurityWindowsBeta
+{
+    public const string AppId = "security";
+    public const string VersionName = "0.21.0-beta.1";
+    public const string Tag = "ai-security-v" + VersionName;
+    public const string UninstallKey = "PakerSecurity";
+    public const string Exe = "AI-Security-by-Paker.exe";
+    public const string ArchiveName = "AI-Security-by-Paker-" + VersionName + "-Windows-x64.zip";
+    public const long ArchiveSize = 16079307;
+    public const string ArchiveSha256 = "8f8cadbc969373555d7b5de74c812b1279477f443ba8d1d72022082a18ab8829";
+    public const string SetupName = "AI-Security-by-Paker-" + VersionName + "-Windows-x64.exe";
+    public const long SetupSize = 16141839;
+    public const string SetupSha256 = "e745cf5cf948ee920a07687b24a2b8969d413877f0ff8858f077a36939ba119c";
+    public const string DownloadUrl = "https://pakersoft.com/ai-security/" + ArchiveName;
+
+    /// <summary>Downloads the pinned archive into an existing empty folder and returns the verified installer.</summary>
+    public static async Task<string> DownloadAsync(HttpClient client, string folder, IProgress<double>? progress, CancellationToken ct)
+    {
+        var archive = Path.Combine(folder, ArchiveName);
+        await ReleaseIntegrity.SaveAsync(client, new ReleaseIntegrity.Asset(new Uri(DownloadUrl), ArchiveName, ArchiveSize, ArchiveSha256, Tag), archive, progress, ct, OpenAsync);
+        try { return Extract(archive, folder, SetupSize, SetupSha256); }
+        finally { File.Delete(archive); }
+    }
+
+    // The client does not follow redirects; anything but a direct answer from the pinned address is refused.
+    private static async Task<HttpResponseMessage> OpenAsync(HttpClient client, Uri url, CancellationToken ct)
+    {
+        var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (response.StatusCode == HttpStatusCode.OK) return response;
+        using (response) throw new InvalidDataException("Unexpected answer from the beta download address: " + (int)response.StatusCode);
+    }
+
+    public static string Extract(string archive, string folder, long size, string sha256)
+    {
+        var path = Path.Combine(folder, SetupName);
+        using var zip = System.IO.Compression.ZipFile.OpenRead(archive);
+        if (zip.Entries.Count != 1 || zip.Entries[0].FullName != SetupName || zip.Entries[0].Length != size)
+            throw new InvalidDataException("Unexpected contents of the beta archive.");
+        try
+        {
+            using (var src = zip.Entries[0].Open())
+            using (var dst = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var buffer = new byte[81920];
+                long total = 0;
+                int n;
+                while ((n = src.Read(buffer)) != 0)
+                {
+                    if ((total += n) > size) throw new InvalidDataException("Beta installer exceeds the pinned size.");
+                    dst.Write(buffer, 0, n);
+                }
+            }
+            using (var check = File.OpenRead(path))
+                if (check.Length != size || !Convert.ToHexString(SHA256.HashData(check)).Equals(sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Beta installer integrity check failed (size or SHA-256).");
+            return path;
+        }
+        catch { try { File.Delete(path); } catch { } throw; }
     }
 }
 
