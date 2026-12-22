@@ -604,26 +604,18 @@ public sealed partial class MainForm : Form
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
     }
 
-    // ───────── Prześlij uwagi: zrzut okna + dane techniczne, wysyłka przez Gmail lub GitHub ─────────
+    // ───────── Prześlij uwagi: lokalne centrum zgłoszeń, bez automatycznych danych ─────────
     private void OpenFeedback()
     {
-        Bitmap? shot = null;
-        try { shot = new Bitmap(Width, Height); using var g = Graphics.FromImage(shot); g.CopyFromScreen(Location, Point.Empty, Size); }
-        catch { shot?.Dispose(); shot = null; }
-        var targets = new List<(string Name, string Repo)> { (L.S("title"), "jkusa87-art/Paker-Menedzer") };
-        foreach (var r in rows) targets.Add((r.App.Title, r.App.Repo));
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine("- Menedżer: wersja " + App.Version);
-        sb.AppendLine("- System: " + System.Runtime.InteropServices.RuntimeInformation.OSDescription + " (" + (Environment.Is64BitOperatingSystem ? "x64" : "x86") + ")");
-        sb.AppendLine("- Język interfejsu: " + L.Lang);
-        sb.AppendLine("- Programy:");
-        foreach (var r in rows)
-        {
-            var st = r.App.Game != null ? "gra online" : r.App.NoInstall ? "tylko online" : r.Inst == null ? "nie zainstalowano" : "zainstalowano " + (r.Inst.Version?.ToString() ?? "?");
-            sb.AppendLine("  - " + r.App.Title + ": " + st + (r.Latest != null && !r.App.NoInstall ? ", najnowsza " + r.Latest : ""));
-        }
-        using var f = new FeedbackForm(targets, sb.ToString().TrimEnd(), status.Text, shot);
-        f.ShowDialog(this);
+        var targets = new List<(string Name, string Id)> { (L.S("title"), "paker-menedzer") };
+        foreach (var r in rows) targets.Add((r.App.Title, r.App.Id));
+        using var picker = new FeedbackForm(targets.Select(t => t.Name), L.Lang == "pl", Surface, Ink);
+        if (picker.ShowDialog(this) != DialogResult.OK) return;
+        var target = targets[picker.SelectedIndex];
+        var own = picker.SelectedIndex == 0;
+        var url = Paker.Security.FeedbackLink.Build(target.Id, own ? App.Version.ToString() : null, own ? "Windows" : null, L.Lang);
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { MessageBox.Show(this, L.Lang == "pl" ? "Nie można otworzyć przeglądarki." : "Unable to open the browser."); }
     }
 
     private static void OpenUrl(string url)
