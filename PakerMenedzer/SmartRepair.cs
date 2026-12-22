@@ -119,7 +119,7 @@ public sealed partial class MainForm
                 try
                 {
                     var target=ShortcutTarget(r,r.Inst) ?? throw new IOException("Executable path not confirmed.");
-                    DesktopShortcuts.Ensure(r.App.Id,r.App.Name,target,oldTarget);
+                    if(r.App.DesktopShortcut)DesktopShortcuts.Ensure(r.App.Id,r.App.Name,target,oldTarget);
                 }
                 catch(Exception e){result+="\n"+SText("Nie utworzono skrótu: ","Shortcut could not be created: ")+Friendly(e);}
             }

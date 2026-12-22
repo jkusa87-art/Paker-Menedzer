@@ -44,6 +44,8 @@ public sealed class AppEntry
     /// <summary>Nazwa klucza w …\CurrentVersion\Uninstall (HKCU lub HKLM).</summary>
     [JsonPropertyName("uninstallKey")] public string UninstallKey { get; set; } = "";
     [JsonPropertyName("exe")] public string Exe { get; set; } = "";
+    /// <summary>„desktopShortcut”: false – program działa w tle (np. Menu Start) i nie dostaje skrótu na pulpicie.</summary>
+    [JsonPropertyName("desktopShortcut")] public bool DesktopShortcut { get; set; } = true;
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("animFrames")] public string[]? AnimFrames { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }

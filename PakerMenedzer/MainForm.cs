@@ -328,6 +328,8 @@ public sealed partial class MainForm : Form
             rows.Clear();
             foreach (var a in catalog.Apps)
                 rows.Add(new Row { App = a, Inst = FindInstalled(a), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
+            foreach (var r in rows.Where(r => !r.App.DesktopShortcut && r.Inst != null)) // skrót z wcześniejszej wersji Menedżera
+                try { if (ShortcutTarget(r, r.Inst) is { } target) DesktopShortcuts.RemoveOwned(r.App.Id, target); } catch { }
             Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));
             BuildTabs();
             BuildTiles();
@@ -718,7 +720,8 @@ public sealed partial class MainForm : Form
                     try
                     {
                         var target = ShortcutTarget(r, r.Inst) ?? throw new IOException(L.Pick("Nie potwierdzono ścieżki EXE.", "Executable path not confirmed."));
-                        DesktopShortcuts.Ensure(r.App.Id, r.App.Name, target, oldTarget);
+                        if (r.App.DesktopShortcut) DesktopShortcuts.Ensure(r.App.Id, r.App.Name, target, oldTarget);
+                        else DesktopShortcuts.RemoveOwned(r.App.Id, target);
                     }
                     catch (Exception e) { errors.Add(r.App.Title + ": " + L.Pick("Zainstalowano, ale nie utworzono skrótu: ", "Installed, but shortcut could not be created: ") + Friendly(e)); }
                 }
