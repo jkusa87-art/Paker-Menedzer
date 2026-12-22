@@ -363,3 +363,30 @@ public static class SmartReleaseRequirements
         return label+" | "+(pl?"konfiguracja wydania ":"release configuration ")+build.Tag+": "+constraints;
     }
 }
+
+
+public enum SmartRepairAction { None, Update, Reinstall }
+public sealed record SmartRepairDecision(SmartRepairAction Action,string Reason);
+public static class SmartRepair
+{
+    // A missing file is a reason to consider reinstalling, not proof of corruption.
+    // Unknown registry/path/version, newer installed versions, failed releases and
+    // declared mismatch are never eligible for a repair action.
+    public static SmartRepairDecision Decide(Version? installed, Version? published, bool? exeFound,
+        bool releaseReady,bool badRelease,SmartFit fit,long freeBytes)
+    {
+        if(installed==null || published==null || exeFound==null)return new(SmartRepairAction.None,"unknown");
+        if(installed>published)return new(SmartRepairAction.None,"downgrade");
+        if(badRelease)return new(SmartRepairAction.None,"bad-release");
+        if(!releaseReady)return new(SmartRepairAction.None,"release-unavailable");
+        if(fit==SmartFit.Mismatch)return new(SmartRepairAction.None,"hardware-mismatch");
+        if(freeBytes<0)return new(SmartRepairAction.None,"storage-unknown");
+        if(freeBytes<512L*1024*1024)return new(SmartRepairAction.None,"storage-low");
+        if(installed<published)return new(SmartRepairAction.Update,"update");
+        return exeFound==false?new(SmartRepairAction.Reinstall,"missing-exe"):new(SmartRepairAction.None,"no-obvious-issue");
+    }
+    public static bool InstalledVersionConfirmed(int? exitCode,Version? expected,Version? detected) =>
+        exitCode==0 && expected!=null && detected!=null && detected>=expected;
+    public static bool RepairConfirmed(int? exitCode,Version? expected,Version? detected,bool? exeFound) =>
+        exitCode==0 && expected!=null && detected==expected && exeFound==true;
+}

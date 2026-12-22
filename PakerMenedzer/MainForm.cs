@@ -141,6 +141,8 @@ public sealed partial class MainForm : Form
             gmenu.Items.Add(import);
             var diagnostics = new ToolStripMenuItem("Smart Hardware / Repair") { Enabled = !busy };
             diagnostics.Click += (_,_)=>ShowHardwareAndRepair();gmenu.Items.Add(diagnostics);
+            var repair = new ToolStripMenuItem(SText("Smart Repair – napraw wybraną aplikację","Smart Repair – repair selected app")) { Enabled = !busy };
+            repair.Click += async (_,_)=>await ShowRepairReviewAsync();gmenu.Items.Add(repair);
             var cleanup = new ToolStripMenuItem("Smart Cleanup") { Enabled = !busy };
             cleanup.Click += (_,_)=>ShowCleanupReview();gmenu.Items.Add(cleanup);
             var portable = new ToolStripMenuItem("Smart Portable") { Enabled = !busy };
@@ -566,6 +568,8 @@ public sealed partial class MainForm : Form
                     Registry2.SetBadTag(r.App.Id, r.Tag);
                     errors.Add(L.S("badRelease", r.App.Name, r.Latest!, r.Inst!.Version!));
                 }
+                else if (exit==0 && !Paker.Intelligence.SmartRepair.InstalledVersionConfirmed(exit,r.Latest,r.Inst?.Version))
+                    errors.Add(SText("Instalator zakończył pracę, ale nie potwierdzono wersji: ","Installer exited, but installed version was not confirmed: ")+r.App.Title);
                 if (r.Badge is { IsDisposed: false }) r.Badge.Visible = false;
             }
         }

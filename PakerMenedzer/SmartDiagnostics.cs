@@ -40,16 +40,7 @@ public sealed partial class MainForm
         b.AppendLine(SText("Brak deklarowanych wymagań nie oznacza zgodności.","Missing requirements do not imply compatibility.")).AppendLine();
         foreach(var r in rows.Where(r=>!r.App.NoInstall)){
             var inst=Registry2.Find(r.App.UninstallKey);
-            bool? found=null;
-            try{
-                var path=inst?.ExePath;
-                // Do not touch network paths, relative paths, devices or files other than the registered local executable.
-                if(!string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && path.Length>=3 && char.IsAsciiLetter(path[0]) && path[1]==':' && path[2]=='\\' && new DriveInfo(path[..3]).DriveType==DriveType.Fixed){
-                    if(Directory.Exists(path)) path=Path.Combine(path,r.App.Exe);
-                    if(path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))found=File.Exists(path);
-                }
-            }catch{}
-            
+            bool? found=ProbeRegisteredExe(r,inst);
             var state=SmartDiagnostics.RepairState(inst!=null,found,inst?.Version!=null && r.Latest!=null && r.Latest>inst.Version,r.Tag!=null && !r.Building,r.BadRelease);
             string plan=state switch{
                 "path-not-confirmed"=>SText("Nie potwierdzono ścieżki EXE. Sprawdź ją lub rozważ ręczną reinstalację po kopii danych.","EXE path not confirmed. Inspect it or consider manual reinstall after backup."),
