@@ -109,3 +109,7 @@ EN: profiles can optionally be saved locally, the searchable For me tab uses cur
 
 ### Paker Assistant 1.3.5 (pilotaż lokalny)
 Po zgodzie użytkownika asystent korzysta z ostatniej kopii katalogu, wykrytych wersji i wybranych profili. Polecenia PL: pomoc, szukaj: Paker, aktualizacje, rekomendacje. EN: help, find: Paker, updates, recommendations. Nie skanuje dodatkowych aplikacji, nie wysyła danych, nie instaluje i nie uruchamia programów. Rekomendacje są informacyjne, bez certyfikacji sprzętowej. Android: wyłącznie lokalny doradca tekstowy; blokada wydania pozostaje aktywna. Wspólny lokalny kontrakt v1 (AssistantController/CatalogAssistant) nie jest pełnym zewnętrznym SDK ani modelem generatywnym. Paker Connect pokazuje jedynie niezweryfikowany stan katalogu w Windows.
+
+
+### Smart Hardware 1.3.6
+Weryfikacja konfiguracji wydania dla siedmiu aplikacji: architektura Windows x64, minimalne API i znane ABI Androida. Dane dotyczą dokładnych tagów i plików; nowe wersje pozostają nieustalone do ponownej weryfikacji. [Dowody źródłowe](SMART_HARDWARE_EVIDENCE.md). Smart Scan i Migration ponownie sprawdzają znane niezgodności przed instalacją; Android pozostaje tylko do odczytu. Nie jest to pełny test kompatybilności, nie szacujemy RAM ani GPU.

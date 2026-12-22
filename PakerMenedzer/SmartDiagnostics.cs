@@ -17,6 +17,9 @@ public sealed partial class MainForm
         try{free=new DriveInfo(Path.GetPathRoot(App.DataDir)!).AvailableFreeSpace;}catch{}
         return new(ram,Environment.ProcessorCount,RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(),free);
     }
+    private static SmartReleaseBuild? BuildFor(Row r) => SmartReleaseRequirements.Find(r.App.Repo,r.Tag,r.App.Asset);
+    private static SmartFit HardwareFit(Row r,SmartHardwareFacts facts) => SmartReleaseRequirements.Combine(r.App.SmartRequirements?.Windows,BuildFor(r),facts);
+    private static string HardwareLabel(Row r,SmartHardwareFacts facts) => SmartReleaseRequirements.Describe(r.App.SmartRequirements?.Windows,BuildFor(r),facts,SmartPl);
     private void ShowSmartReport(string title,string report)
     {
         using var form=new Form{Text=title,Width=850,Height=600,StartPosition=FormStartPosition.CenterParent,BackColor=Bg,ForeColor=Ink};
@@ -46,7 +49,7 @@ public sealed partial class MainForm
                     if(path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))found=File.Exists(path);
                 }
             }catch{}
-            var fit=SmartDiagnostics.Assess(r.App.SmartRequirements?.Windows,facts);
+            
             var state=SmartDiagnostics.RepairState(inst!=null,found,inst?.Version!=null && r.Latest!=null && r.Latest>inst.Version,r.Tag!=null && !r.Building,r.BadRelease);
             string plan=state switch{
                 "path-not-confirmed"=>SText("Nie potwierdzono ścieżki EXE. Sprawdź ją lub rozważ ręczną reinstalację po kopii danych.","EXE path not confirmed. Inspect it or consider manual reinstall after backup."),
@@ -55,7 +58,7 @@ public sealed partial class MainForm
                 "check-manually"=>SText("Niepełne dane; sprawdź ręcznie.","Incomplete information; check manually."),
                 "not-installed"=>SText("Nie wykryto instalacji.","No installation detected."),
                 _=>SText("Brak oczywistego problemu, nie jest to pełny test programu.","No obvious issue; not a full app test.")};
-            b.AppendLine(r.App.Title+" — "+SmartDiagnostics.FitLabel(fit,SmartPl)).AppendLine("  "+plan);
+            b.AppendLine(r.App.Title+" — "+HardwareLabel(r,facts)).AppendLine("  "+plan);
         }
         b.AppendLine().AppendLine(SText("Plan jest tylko informacyjny. Nic nie naprawiono ani nie usunięto.","Read-only plan. Nothing was repaired or removed."));
         ShowSmartReport("Smart Hardware / Repair",b.ToString());

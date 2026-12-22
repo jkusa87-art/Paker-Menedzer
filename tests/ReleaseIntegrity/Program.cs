@@ -128,6 +128,25 @@ Reject(()=>SmartWorkspace.DecodePack(new byte[SmartWorkspace.MaxPackBytes+1]),"m
 Reject(()=>SmartWorkspace.ReadPack(new MemoryStream(new byte[SmartWorkspace.MaxPackBytes+1])),"migration bounds stream reads");
 
 var hardware=new SmartHardwareFacts(8L*1024*1024*1024,8,"x64",50L*1024*1024*1024);
+var winBuild=SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Windows.exe");
+Check(winBuild?.Commit=="4dd520d66dd02ef73ee04f1d6aca7b2e46b7b1f5","exact source-bound Windows evidence");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.17","Paker-Windows.exe")==null,"unknown new version");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Other.exe")==null,"no asset substitution");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Other","v1.8.16","Paker-Windows.exe")==null,"no repo substitution");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware)==SmartFit.MeetsDeclared,"x64 release architecture");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware with {Architecture="x86"})==SmartFit.Mismatch,"32bit Windows cannot use x64");
+Check(SmartReleaseRequirements.AssessBuild(winBuild,hardware with {Architecture="arm64"})==SmartFit.Unknown,"ARM64 emulation unknown");
+var androidBuild=SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Android.apk","io.github.jkusa87art.paker");
+Check(androidBuild?.MinAndroidApi==26,"Android API source requirement");
+Check(SmartReleaseRequirements.Find("jkusa87-art/Paker","v1.8.16","Paker-Android.apk","wrong.package")==null,"wrong package rejected");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=25,AndroidAbis=new[]{"arm64-v8a"}})==SmartFit.Mismatch,"Android API too old");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34,AndroidAbis=new[]{"x86"}})==SmartFit.Mismatch,"unsupported Android ABI");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34,AndroidAbis=new[]{"arm64-v8a","armeabi-v7a"}})==SmartFit.MeetsDeclared,"supported ABI/API");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidApi=34})==SmartFit.Unknown,"missing ABI unknown");
+Check(SmartReleaseRequirements.AssessBuild(androidBuild,hardware with {AndroidAbis=new[]{"arm64-v8a"}})==SmartFit.Unknown,"missing API unknown");
+Check(SmartReleaseRequirements.Combine(new SmartRequirements{MinRamMiB=999999},winBuild,hardware)==SmartFit.Mismatch,"catalogue RAM mismatch preserved");
+Check(SmartReleaseRequirements.Combine(null,null,hardware)==SmartFit.Unknown,"unverified requirements unknown");
+Check(SmartReleaseRequirements.AssessBuild(SmartReleaseRequirements.Find("jkusa87-art/WiFi-Scanner-by-Paker","v1.1.15","WiFiScanner-Android.apk","io.github.jkusa87art.wifiscanner"),hardware with {AndroidApi=24})==SmartFit.MeetsDeclared,"Gradle min API only");
 Check(SmartDiagnostics.Assess(null,hardware)==SmartFit.Unknown,"missing requirements unknown");
 Check(SmartDiagnostics.Assess(new SmartRequirements(),hardware)==SmartFit.Unknown,"empty requirements unknown");
 Check(SmartDiagnostics.Assess(new SmartRequirements{MinRamMiB=8192,MinLogicalProcessors=8,Architectures=new[]{"x64"}},hardware)==SmartFit.MeetsDeclared,"declared checks satisfied");

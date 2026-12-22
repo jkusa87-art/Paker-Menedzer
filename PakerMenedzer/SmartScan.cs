@@ -46,11 +46,11 @@ public sealed partial class MainForm
         foreach(var r in rows.Where(r=>!r.App.NoInstall && !string.IsNullOrWhiteSpace(r.App.UninstallKey))) r.Inst = Registry2.Find(r.App.UninstallKey);
         var facts=ReadHardwareFacts();
         var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
-        var apps = SmartApps().Select(a=>SmartDiagnostics.Assess(byId[a.Id].App.SmartRequirements?.Windows,facts)==SmartFit.Mismatch?a with {Ready=false}:a).ToArray();
+        var apps = SmartApps().Select(a=>HardwareFit(byId[a.Id],facts)==SmartFit.Mismatch?a with {Ready=false}:a).ToArray();
         var inferred = IntelligenceEngine.Infer(apps, external).ToHashSet();
         long free = -1;
         try { free = new DriveInfo(Path.GetPathRoot(App.DataDir)!).AvailableFreeSpace; } catch { }
-        var hw = new SmartHardware(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, free);
+        var hw = new SmartHardware(Environment.ProcessorCount, facts.PhysicalMemoryBytes, free);
         using var profiles = new Form { Text = "Paker Smart Scan", Width = 680, Height = 470, StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Ink, MinimizeBox = false, MaximizeBox = false };
         var intro = new Label { Dock = DockStyle.Top, Height = 95, Padding = new Padding(12), Text = IntelligenceEngine.HardwareSummary(hw, SmartPl)+"\n"+SText("Wybierz wszystkie dziedziny pracy. Podpowiedzi opierają się na wykrytych narzędziach, nie na historii użycia.", "Select all your work areas. Suggestions use detected tools, not usage history.") };
         var choices = new CheckedListBox { Dock = DockStyle.Fill, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
@@ -73,12 +73,14 @@ public sealed partial class MainForm
             "\r\n"+SText("Przykładowe alternatywy do sprawdzenia: ","External alternatives to research: ")+IntelligenceEngine.Alternatives(missing,false,SmartPl)+
             "\r\n"+SText("Zaznacz aplikacje do instalacji. Aktualizacje pozostają w zwykłym katalogu.", "Select apps to install. Updates remain in the regular catalog.") };
         var checks=new CheckedListBox { Dock=DockStyle.Fill, CheckOnClick=true, BackColor=Surface, ForeColor=Ink, HorizontalScrollbar=true };
-        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,selected,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].App.SmartRequirements?.Windows,facts),SmartPl),false);
+        foreach(var r in ready) checks.Items.Add(r.App.Title+" — "+IntelligenceEngine.ProfileCapabilityLabels(r.App,selected,SmartPl)+" | "+HardwareLabel(byId[r.App.Id],facts),false);
         var install=new Button { Dock=DockStyle.Bottom, Height=48, Text=SText("Instaluj wybrane", "Install selected"), DialogResult=DialogResult.OK, Enabled=ready.Length>0 && !IntelligenceEngine.LowStorage(hw) };
         Style(install,true); review.Controls.Add(checks); review.Controls.Add(summary); review.Controls.Add(install);
         if(review.ShowDialog(this)!=DialogResult.OK) return;
         var ids=checks.CheckedIndices.Cast<int>().Select(i=>ready[i].App.Id).ToHashSet();
-        var todo=rows.Where(r=>ids.Contains(r.App.Id) && r.Inst==null && Registry2.Find(r.App.UninstallKey)==null && r.Tag!=null && !r.Building && !r.BadRelease).ToList();
+        var checkedFacts=ReadHardwareFacts();
+        if(checkedFacts.AppDataFreeBytes>=0 && checkedFacts.AppDataFreeBytes<512L*1024*1024){MessageBox.Show(this,SText("Za mało wolnego miejsca.","Not enough free storage."),"Smart Install");return;}
+        var todo=rows.Where(r=>HardwareFit(r,checkedFacts)!=SmartFit.Mismatch && ids.Contains(r.App.Id) && r.Inst==null && Registry2.Find(r.App.UninstallKey)==null && r.Tag!=null && !r.Building && !r.BadRelease).ToList();
         if(todo.Count>0 && MessageBox.Show(this,SText("Zainstalować: ","Install: ")+string.Join(", ",todo.Select(r=>r.App.Title))+"?", "Smart Install",MessageBoxButtons.YesNo)==DialogResult.Yes)
             await RunInstallsAsync(todo);
     }

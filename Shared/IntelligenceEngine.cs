@@ -256,7 +256,7 @@ public sealed class SmartPlatformRequirements
     [System.Text.Json.Serialization.JsonPropertyName("windows")] public SmartRequirements? Windows {get;set;}
     [System.Text.Json.Serialization.JsonPropertyName("android")] public SmartRequirements? Android {get;set;}
 }
-public sealed record SmartHardwareFacts(long PhysicalMemoryBytes,int LogicalProcessors,string? Architecture,long AppDataFreeBytes);
+public sealed record SmartHardwareFacts(long PhysicalMemoryBytes,int LogicalProcessors,string? Architecture,long AppDataFreeBytes, int? AndroidApi = null, string[]? AndroidAbis = null);
 public enum SmartFit { Unknown, MeetsDeclared, Mismatch }
 public static class SmartDiagnostics
 {
@@ -306,5 +306,60 @@ public static class SmartPortable
     {
         if(!Paker.Security.ReleaseIntegrity.IsRepo(repo) || !Paker.Security.ReleaseIntegrity.IsTag(tag) || !Official.TryGetValue(repo,out var template))return null;
         return Paker.Security.ReleaseIntegrity.ResolveAsset(template,tag!,".zip");
+    }
+}
+
+
+/// <summary>Source-checked release configuration, not a binary audit or performance benchmark.
+/// Exact stable repo/tag/asset/package only; new releases revert to unknown.</summary>
+public sealed record SmartReleaseBuild(string Repo,string Tag,string Asset,string? Package,string Commit,string Source,string[]? Architectures,int? MinAndroidApi);
+public static class SmartReleaseRequirements
+{
+    private static readonly SmartReleaseBuild[] Builds={
+        new("jkusa87-art/Paker", "v1.8.16", "Paker-Windows.exe", null, "4dd520d66dd02ef73ee04f1d6aca7b2e46b7b1f5", "Paker/Paker.csproj", new[]{"x64"}, null),
+        new("jkusa87-art/Paker", "v1.8.16", "Paker-Android.apk", "io.github.jkusa87art.paker", "4dd520d66dd02ef73ee04f1d6aca7b2e46b7b1f5", "PakerAndroid/PakerAndroid.csproj", new[]{"arm64-v8a","armeabi-v7a","x86_64"}, 26),
+        new("jkusa87-art/PDF-Reader-by-Paker", "v0.11.7", "PDFReader-Windows.exe", null, "187955e051bdb49b46e1a634f4725a7a8804e0a8", ".github/workflows/wydanie.yml", new[]{"x64"}, null),
+        new("jkusa87-art/PDF-Reader-by-Paker", "v0.11.7", "PDFReader-Android.apk", "io.github.jkusa87art.pakerreader", "187955e051bdb49b46e1a634f4725a7a8804e0a8", "PakerReaderAndroid/PakerReaderAndroid.csproj", new[]{"arm64-v8a","armeabi-v7a","x86_64"}, 26),
+        new("jkusa87-art/PDF-Editor-by-Paker", "v0.20.10", "PDFEditor-Windows.exe", null, "f97cefd8c740e7b3898762947e5ea974e72eb0f0", ".github/workflows/wydanie.yml", new[]{"x64"}, null),
+        new("jkusa87-art/PDF-Editor-by-Paker", "v0.20.10", "PDFEditor-Android.apk", "io.github.jkusa87art.pakereditor", "f97cefd8c740e7b3898762947e5ea974e72eb0f0", "PakerEditorAndroid/PakerEditorAndroid.csproj", new[]{"arm64-v8a","armeabi-v7a","x86_64"}, 26),
+        new("jkusa87-art/IP-Scanner-by-Paker", "v0.3.6", "IPScanner-Windows.exe", null, "3416cf9ec9b86e3a6d208857118cdb221e536d86", ".github/workflows/wydanie.yml", new[]{"x64"}, null),
+        new("jkusa87-art/WiFi-Scanner-by-Paker", "v1.1.15", "WiFiScanner-Android.apk", "io.github.jkusa87art.wifiscanner", "779f2a519f86186c2b9f946435b6dac0eaa048de", "android/app/build.gradle", null, 24),
+        new("jkusa87-art/Battery-Info-by-Paker", "v0.6.13", "BatteryInfo-Android.apk", "pl.paker.batteryinfo", "4360470964664e998d969150736c163aadd29b12", "android/app/build.gradle", null, 26),
+        new("jkusa87-art/HardCheck-by-Paker", "v0.1.17", "HardCheck-Android.apk", "io.github.jkusa87art.hardcheck", "ea5b836ccd3270b94ec231b38037b2df305b8d7b", "android/app/build.gradle", null, 24)
+    };
+    public static SmartReleaseBuild? Find(string repo,string? tag,string? asset,string? package=null)
+    {
+        var match=Builds.FirstOrDefault(b=>string.Equals(b.Repo,repo,StringComparison.OrdinalIgnoreCase) && b.Tag==tag && b.Asset==asset && b.Package==package);
+        return match==null?null:match with {Architectures=match.Architectures?.ToArray()};
+    }
+    public static SmartFit AssessBuild(SmartReleaseBuild? build, SmartHardwareFacts facts)
+    {
+        if(build==null)return SmartFit.Unknown;
+        if(build.Package==null)
+        {
+            // x64 Windows installer on ARM64 may run under emulation; do not claim incompatibility or success.
+            return facts.Architecture?.ToLowerInvariant() switch { "x64"=>SmartFit.MeetsDeclared, "x86" or "arm"=>SmartFit.Mismatch, _=>SmartFit.Unknown };
+        }
+        if(build.MinAndroidApi is int api && facts.AndroidApi is int actual && actual>0 && actual<api)return SmartFit.Mismatch;
+        if(build.Architectures is { Length: >0 } expected && facts.AndroidAbis is { Length:>0 } actualAbis
+            && !actualAbis.Any(a=>expected.Contains(a,StringComparer.OrdinalIgnoreCase)))return SmartFit.Mismatch;
+        if(build.MinAndroidApi is int min && (facts.AndroidApi==null || facts.AndroidApi<min))return SmartFit.Unknown;
+        if(build.Architectures!=null && (facts.AndroidAbis==null || facts.AndroidAbis.Length==0))return SmartFit.Unknown;
+        return build.MinAndroidApi!=null || build.Architectures!=null ? SmartFit.MeetsDeclared : SmartFit.Unknown;
+    }
+    public static SmartFit Combine(SmartRequirements? declared,SmartReleaseBuild? build,SmartHardwareFacts facts)
+    {
+        var a=SmartDiagnostics.Assess(declared,facts);var b=AssessBuild(build,facts);
+        if(a==SmartFit.Mismatch || b==SmartFit.Mismatch)return SmartFit.Mismatch;
+        if(declared!=null && a==SmartFit.Unknown)return SmartFit.Unknown;
+        if(build!=null && b==SmartFit.Unknown)return SmartFit.Unknown;
+        return a==SmartFit.MeetsDeclared || b==SmartFit.MeetsDeclared?SmartFit.MeetsDeclared:SmartFit.Unknown;
+    }
+    public static string Describe(SmartRequirements? declared,SmartReleaseBuild? build,SmartHardwareFacts facts,bool pl)
+    {
+        var label=SmartDiagnostics.FitLabel(Combine(declared,build,facts),pl);
+        if(build==null)return label;
+        var constraints=build.Package==null?"win-x64":$"API {build.MinAndroidApi}+"+(build.Architectures==null?"":" / "+string.Join(", ",build.Architectures));
+        return label+" | "+(pl?"konfiguracja wydania ":"release configuration ")+build.Tag+": "+constraints;
     }
 }
