@@ -19,7 +19,8 @@ namespace PakerMenedzer.Droid;
 public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
-    private const string BetaCategory = "#security-beta";
+    /// <summary>Zakładka „Wersje testowe” – to samo id co w katalogu, żeby była tylko jedna.</summary>
+    private const string BetaCategory = "testowe";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
 
     private Catalog _cat = new();
@@ -324,7 +325,8 @@ public partial class MainActivity : Activity
             _list.RemoveAllViews();
             if (_query.Length == 0 && _tab == BetaCategory)
             {
-                RenderSecurityBeta();
+                RenderSecurityBeta(); // podpisana beta na Androida; wpis „security” w katalogu dotyczy Windows
+                foreach (var a in _cat.Apps.Where(a => a.Category == BetaCategory && a.Id != "security")) _list.AddView(Row(a));
                 return;
             }
             if (_query.Length == 0 && _tab == PackCategory)
@@ -352,7 +354,7 @@ public partial class MainActivity : Activity
                 Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
             var betaMatch = _query.Length > 0 && Paker.CatalogFilter.Matches(_query,
                 SecurityBetaTitle(), "beta Android", "Ochrona AI Security by Paker");
-            if (betaMatch) RenderSecurityBeta();
+            if (betaMatch) { RenderSecurityBeta(); apps.RemoveAll(a => a.Id == "security"); }
             if (!betaMatch && apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
             foreach (var a in apps) _list.AddView(Row(a));
