@@ -6,7 +6,8 @@ namespace PakerMenedzer;
 /// <summary>Ordinary shell links, scoped to the current user's desktop.</summary>
 public static class DesktopShortcuts
 {
-    private static string Marker(string id) => "Paker Manager shortcut: " + id;
+    private const string MarkerPrefix = "Paker Manager shortcut: ";
+    private static string Marker(string id) => MarkerPrefix + id;
     private static bool Same(string? a, string? b) =>
         !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) &&
         string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
@@ -120,6 +121,31 @@ public static class DesktopShortcuts
             throw new IOException("No free shortcut filename.");
         }
         finally { Release(obj); }
+    }
+
+    /// <summary>Usuwa skróty utworzone przez Menedżera, których program już nie istnieje (np. odinstalowany z Panelu sterowania).</summary>
+    public static int RemoveDead(string? desktop = null)
+    {
+        desktop ??= Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        object? obj = null;
+        int removed = 0;
+        try
+        {
+            obj = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
+            foreach (var path in Links(desktop))
+            {
+                var info = Read(obj, path);
+                if (info == null || !info.Value.Description.StartsWith(MarkerPrefix, StringComparison.Ordinal) ||
+                    !ReleaseIntegrity.IsId(info.Value.Description[MarkerPrefix.Length..])) continue;
+                var target = info.Value.Target;
+                if (!Path.IsPathFullyQualified(target) || File.Exists(target)) continue;
+                // odłączony dysk to nie odinstalowany program
+                if (!Directory.Exists(Path.GetPathRoot(target))) continue;
+                try { File.Delete(path); removed++; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        finally { Release(obj); }
+        return removed;
     }
 
     public static void RemoveOwned(string id, string target, string? desktop = null)

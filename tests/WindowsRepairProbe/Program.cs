@@ -62,6 +62,14 @@ try {
   Check(File.Exists(Path.Combine(desktop,"Test Paker (fixture).lnk")),"unrelated name collision preserved");
   DesktopShortcuts.RemoveOwned("fixture",target,common);
   Check(Directory.GetFiles(common,"*.lnk").Length==1,"foreign owned link preserved");
+  File.Delete(Path.Combine(desktop,"Test Paker (fixture).lnk"));
+  var gone=Path.Combine(shortcutRoot,"gone.exe");
+  File.WriteAllText(gone,"fixture never executed");
+  var before=Directory.GetFiles(desktop,"*.lnk").Length;
+  DesktopShortcuts.Ensure("removed","Removed Paker",gone,null,desktop,common);
+  Check(DesktopShortcuts.RemoveDead(desktop)==0,"live shortcut kept");
+  File.Delete(gone);
+  Check(DesktopShortcuts.RemoveDead(desktop)==1 && Directory.GetFiles(desktop,"*.lnk").Length==before,"dead owned shortcut removed");
   bool rejected=false;
   try { DesktopShortcuts.Ensure("fixture","Missing",Path.Combine(shortcutRoot,"missing.exe"),null,desktop,common); }
   catch(IOException) { rejected=true; }

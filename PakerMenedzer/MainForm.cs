@@ -313,6 +313,7 @@ public sealed partial class MainForm : Form
         assistantSnapshotReady = false;
         SetBusy(true);
         SetStatus(L.S("checking"));
+        try { DesktopShortcuts.RemoveDead(); } catch { } // skróty po programach odinstalowanych poza Menedżerem
         try
         {
             catalog = await CatalogStore.LoadAsync();
@@ -654,7 +655,7 @@ public sealed partial class MainForm : Form
             if (r.App.Portable) await Task.Run(() => PortableZip.Remove(Path.Combine(App.DataDir, "portable", "termo-s0-40")));
             else { var (exe, args) = SplitCommand(r.Inst!.UninstallCmd!); if (r.App.PinnedBeta) args = "/S"; if (await Setup.RunAsync(exe, args) != 0) throw new IOException(L.Pick("Dezinstalacja nie powiodła się.", "Uninstall did not succeed.")); }
             // dezinstalator NSIS kończy pracę w kopii z folderu tymczasowego – chwilę czekamy na zniknięcie wpisu
-            for (int i = 0; r.App.PinnedBeta && i < 60 && FindInstalled(r.App) != null; i++) await Task.Delay(500);
+            for (int i = 0; !r.App.Portable && i < 60 && FindInstalled(r.App) != null; i++) await Task.Delay(500);
             if (oldTarget != null && FindInstalled(r.App) == null) DesktopShortcuts.RemoveOwned(r.App.Id, oldTarget);
             SetStatus(L.S("done"));
         }

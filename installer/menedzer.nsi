@@ -32,6 +32,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 !insertmacro GetParameters
 !insertmacro GetOptions
 !insertmacro GetSize
@@ -313,6 +314,7 @@ Section "Uninstall"
   nsExec::Exec 'taskkill /im ${EXE} /f'
   Delete "$DESKTOP\$(T_ARPNAME).lnk"
   Delete "$SMPROGRAMS\$(T_ARPNAME).lnk"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" current
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\menedzer.ico"
   Delete "$INSTDIR\license.txt"
