@@ -46,6 +46,8 @@ public sealed class AppEntry
     [JsonPropertyName("exe")] public string Exe { get; set; } = "";
     /// <summary>„desktopShortcut”: false – program działa w tle (np. Menu Start) i nie dostaje skrótu na pulpicie.</summary>
     [JsonPropertyName("desktopShortcut")] public bool DesktopShortcut { get; set; } = true;
+    /// <summary>Dawne nazwy programu – skrót Menedżera pod taką nazwą dostaje nową.</summary>
+    [JsonPropertyName("formerNames")] public List<string> FormerNames { get; set; } = new();
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("animFrames")] public string[]? AnimFrames { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }

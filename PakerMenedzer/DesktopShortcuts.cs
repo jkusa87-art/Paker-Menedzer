@@ -123,6 +123,29 @@ public static class DesktopShortcuts
         finally { Release(obj); }
     }
 
+    /// <summary>Po zmianie nazwy programu podpisuje na nowo skrót utworzony przez Menedżera. Nazwy nadanej przez użytkownika nie rusza.</summary>
+    public static bool RenameOwned(string id, string name, IEnumerable<string> formerNames, string? desktop = null)
+    {
+        desktop ??= Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var former = formerNames.Select(n => Name(n, id)).ToArray();
+        var next = Path.Combine(desktop, Name(name, id) + ".lnk");
+        var links = Links(desktop).Where(p => former.Any(n => Same(n, Path.GetFileNameWithoutExtension(p)))).ToArray();
+        if (links.Length == 0 || File.Exists(next) || Directory.Exists(next)) return false;
+        object? obj = null;
+        try
+        {
+            obj = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
+            foreach (var path in links)
+            {
+                if (Read(obj, path)?.Description != Marker(id)) continue;
+                File.Move(path, next);
+                return true;
+            }
+            return false;
+        }
+        finally { Release(obj); }
+    }
+
     /// <summary>Usuwa skróty utworzone przez Menedżera, których program już nie istnieje (np. odinstalowany z Panelu sterowania).</summary>
     public static int RemoveDead(string? desktop = null)
     {

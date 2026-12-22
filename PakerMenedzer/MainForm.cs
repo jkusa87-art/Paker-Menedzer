@@ -328,6 +328,8 @@ public sealed partial class MainForm : Form
             rows.Clear();
             foreach (var a in catalog.Apps)
                 rows.Add(new Row { App = a, Inst = FindInstalled(a), IconImage = a.Game != null ? Games.Icon(a.Game) : null, IsNew = !firstRun && !seen.Contains(a.Id) });
+            foreach (var r in rows.Where(r => r.App.FormerNames.Count > 0 && r.Inst != null)) // program ma nową nazwę
+                try { DesktopShortcuts.RenameOwned(r.App.Id, r.App.Name, r.App.FormerNames); } catch { }
             foreach (var r in rows.Where(r => !r.App.DesktopShortcut && r.Inst != null)) // skrót z wcześniejszej wersji Menedżera
                 try { if (ShortcutTarget(r, r.Inst) is { } target) DesktopShortcuts.RemoveOwned(r.App.Id, target); } catch { }
             Registry2.Seen = new HashSet<string>(seen.Concat(catalog.Apps.Select(a => a.Id)));

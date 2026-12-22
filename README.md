@@ -12,7 +12,7 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 
 ## Multimedia
 
-Zakładka „Multimedia” to programy do filmów i muzyki. Pierwszy z nich to **Wideo by Paker** – YouTube w oknie Paker
+Zakładka „Multimedia” to programy do filmów i muzyki. **Całe Twoje Wideo by Paker** to YouTube, inne serwisy i własne filmy
 (oficjalny odtwarzacz, wyszukiwanie, a po zalogowaniu na konto Google subskrypcje, playlisty i polubione):
 https://jkusa87-art.github.io/wideo/
 

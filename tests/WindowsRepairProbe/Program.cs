@@ -70,6 +70,12 @@ try {
   Check(DesktopShortcuts.RemoveDead(desktop)==0,"live shortcut kept");
   File.Delete(gone);
   Check(DesktopShortcuts.RemoveDead(desktop)==1 && Directory.GetFiles(desktop,"*.lnk").Length==before,"dead owned shortcut removed");
+  DesktopShortcuts.Ensure("renamed","Old Paker",next,null,desktop,common);
+  Check(!DesktopShortcuts.RenameOwned("other","New Paker",new[]{"Old Paker"},desktop),"foreign link keeps its name");
+  Check(!DesktopShortcuts.RenameOwned("renamed","New Paker",new[]{"Older Paker"},desktop),"unknown name kept");
+  Check(DesktopShortcuts.RenameOwned("renamed","New Paker",new[]{"Old Paker"},desktop) && File.Exists(Path.Combine(desktop,"New Paker.lnk")) && !File.Exists(Path.Combine(desktop,"Old Paker.lnk")),"owned link renamed");
+  DesktopShortcuts.RemoveOwned("renamed",next,desktop);
+  Check(!File.Exists(Path.Combine(desktop,"New Paker.lnk")),"renamed link still owned");
   bool rejected=false;
   try { DesktopShortcuts.Ensure("fixture","Missing",Path.Combine(shortcutRoot,"missing.exe"),null,desktop,common); }
   catch(IOException) { rejected=true; }
