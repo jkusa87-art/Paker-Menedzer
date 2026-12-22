@@ -31,3 +31,49 @@ Before merging/release, verify the hosted run for the exact candidate (a PR/chec
 5. Check on API 26/30/35 and actual manufacturer settings, 14 supported languages, large font/orientation, process re-creation while Android installer is open. If Manager process dies before the success callback, no forced dialog; persistent app action remains. Confirm no privileged permissions, no broad URI grant, no private document sharing, no production signing/release.
 
 Further phases: archive ZIP/RAR, exact tested Office document and image types, audio/video only when local VIEW and URI read support exists. Any browser role must use official RoleManager only if the program itself qualifies. Do not treat this PDF pilot as closing the whole PS-012 issue.
+
+## Stage 2 (draft): ZIP and RAR
+
+Live catalogue and the downloaded stable Paker 1.8.19 APK were reviewed:
+the exact package io.github.jkusa87art.paker has exported ACTION_VIEW and
+DEFAULT with application/zip and application/vnd.rar, and the tagged
+MainActivity copies the content URI to its own cache and lists the archive.
+The APK's SHA-256 matched the GitHub release digest. The new CI verifies the
+actual production signer with apksigner and installs that APK, not a mock.
+
+Manager offers separate ZIP and RAR samples only if each exact MIME's query
+matches the reviewed package. This does not claim that a default is set, or
+that equivalent MIME aliases inherit the association. Two deterministic
+stored archives each contain only paker-sample.txt (22 bytes); locally ZIP
+was read with Python zipfile, RAR4 with libarchive and verified its entry and
+body. CI exercises native resolver cancel, Just once and actual archive
+entry listing, and native Always with a competing test app that independently
+checks the precise sample SHA-256 and read-only content grant. No preferred
+activity APIs, ADB preference changes, new permissions or user files.
+
+In the first native run 50929615041, both ZIP and RAR actual Paker file
+listings, native resolver cancel/Just once, subsequent resolver and native
+competitor Always with exact SHA/read-only grants were successful.
+The second matrix retains those assertions and adds an actual Manager update
+from the pinned stable Paker 1.8.18 (versionCode 10818, both MIME filters) to
+the current stable release in clean ZIP/RAR competitor-Always scenarios.
+It also tests actual Manager Paker installation, system permission consent,
+installer cancellation and retry, and subsequent optional guidance skip.
+The PDF Reader-once environment showed a system Quickstep launcher ANR
+over the resumed Manager: the harness now recognizes only that exact
+system-owned title and allows one user-like Close app action; application
+ANRs or absent actual Manager search remain failures.
+
+Eight downloaded APK manifests were independently parsed. Office 0.65.33
+declares exact OOXML/ODF, macro MIME types, CSV/text and content/file VIEW;
+Photo 2.0.1 declares image/* content/file VIEW/EDIT. Before adding them,
+require separate exact safe sample formats (no macro types) and actual render
+tests. Video 2.0.3 only declares paker-video://auth VIEW, not local media MIME;
+Audio Discs 1.7.1, Notepad 0.1.3, Books 0.1.3, CAD 0.1.3 do not declare VIEW.
+None is offered by the new archive phase. Further archive aliases and OEM physical testing are outstanding.
+The earlier four real PDF scenarios remain required. Candidate 1.2.29
+(10229) is justified by the first real native archive successes, but is
+not published. Do not merge without all nine current native scenarios,
+standard and Store smoke checks; production publication must independently
+verify immediate stable 1.2.28 signature, package version, permissions,
+catalogue identities and complete checksums through the existing channel.

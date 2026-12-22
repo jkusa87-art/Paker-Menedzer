@@ -8,5 +8,13 @@
                 <data android:scheme="content" android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
+        <activity-alias android:name=".ReadArchive" android:targetActivity=".ReadPdf" android:exported="true" android:label="PS012 archive competitor">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/zip" />
+                <data android:scheme="content" android:mimeType="application/vnd.rar" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
