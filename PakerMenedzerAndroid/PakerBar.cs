@@ -53,20 +53,15 @@ internal static class PakerBar
         return b;
     }
 
-    public static LinearLayout Build(Activity a, Action showSettings, Action cycleTheme, Action chooseLanguage)
+    public static LinearLayout Build(Activity a, Action showSettings)
     {
         var row = new LinearLayout(a) { Orientation = Orientation.Horizontal };
         row.SetGravity(GravityFlags.End | GravityFlags.CenterVertical);
         int px = Ui.Dp(a, 36);
         var fg = Ui.Ink;
-        var shown = L.Lang;
-        var lang = Round(a, PakerIcons.Circle(shown, 96, fg), fg); lang.Click += (_, _) => chooseLanguage();
-        lang.ContentDescription = L.S("language");
-        var theme = Round(a, PakerIcons.Theme(Theme, 96, fg), fg); theme.Click += (_, _) => cycleTheme();
-        theme.ContentDescription = ThemeName();
         var gear = Round(a, PakerIcons.Gear(96, fg), fg); gear.Click += (_, _) => showSettings();
         gear.ContentDescription = W(0);
-        foreach (var v in new View[] { lang, theme, gear })
+        foreach (var v in new View[] { gear })
             row.AddView(v, new LinearLayout.LayoutParams(px, px) { LeftMargin = Ui.Dp(a, 8) });
         return row;
     }

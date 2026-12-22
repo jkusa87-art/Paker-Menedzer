@@ -80,13 +80,17 @@ public sealed partial class MainForm : Form
         titles.Controls.Add(new Label { Text = (StoreChannel.Active ? L.Pick("Katalog aplikacji PakerSoft", "PakerSoft app catalog") : L.S("subtitle")) + " · " + L.S("version", App.Version), AutoSize = true, ForeColor = Muted });
         var site = new LinkLabel { Text = L.S("website"), AutoSize = true, Anchor = AnchorStyles.Right, LinkColor = Notice, ActiveLinkColor = Notice, VisitedLinkColor = Notice };
         site.LinkClicked += (_, _) => OpenUrl("https://pakersoft.com/");
-        // wybór języka i motywu: dwa małe okrągłe przyciski (flaga języka, ikona motywu); zmiana uruchamia Menedżera ponownie
+        // jeden przycisk: ustawienia, a w nich tryb i język; zmiana uruchamia Menedżera ponownie
         var tips = new ToolTip();
-        var langBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 8, 6), Picture = PakerFlags.Circle(L.Lang, 64, Muted, Ink), AccessibleName = L.S("language") };
-        tips.SetToolTip(langBtn, L.S("language") + ": " + L.Names[L.Lang]);
-        langBtn.Click += (_, _) =>
+        void AddAppearance(ContextMenuStrip gmenu)
         {
-            var fmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink, ShowImageMargin = true, ImageScalingSize = new Size(22, 22) };
+            foreach (var (tcode, tname) in new[] { ("auto", L.Pick("Motyw: jak w systemie", "Theme: follow system")), ("light", L.Pick("Motyw: jasny", "Theme: light")), ("dark", L.Pick("Motyw: ciemny", "Theme: dark")) })
+            {
+                var titem = new ToolStripMenuItem(tname, PakerFlags.ThemeIcon(tcode, 44, Ink)) { BackColor = Surface, ForeColor = Ink, Checked = (Registry2.Theme is "light" or "dark" ? Registry2.Theme : "auto") == tcode };
+                titem.Click += (_, _) => SetTheme(tcode); gmenu.Items.Add(titem);
+            }
+            var fmenu = new ToolStripMenuItem(L.S("language") + ": " + L.Names[L.Lang], PakerFlags.Circle(L.Lang, 44, Muted, Ink)) { BackColor = Surface, ForeColor = Ink };
+            fmenu.DropDown.BackColor = Surface; fmenu.DropDown.ForeColor = Ink;
             var fcodes = new List<string> { "auto" }; fcodes.AddRange(L.Codes);
             foreach (var fcode in fcodes)
             {
@@ -101,27 +105,24 @@ public sealed partial class MainForm : Form
                     try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
                     Close();
                 };
-                fmenu.Items.Add(fitem);
+                fmenu.DropDownItems.Add(fitem);
             }
-            fmenu.Closed += (_, _) => BeginInvoke(new Action(fmenu.Dispose));
-            fmenu.Show(langBtn, new Point(0, langBtn.Height));
-        };
-        var themeCodes = new[] { "auto", "light", "dark" };
-        var themeBtn = new PakerRoundButton(36) { Margin = new Padding(0, 0, 0, 6), Picture = PakerFlags.ThemeIcon(Registry2.Theme, 64, Ink), AccessibleName = L.Pick("Motyw", "Theme") };
-        tips.SetToolTip(themeBtn, Registry2.Theme == "light" ? L.Pick("Motyw: jasny", "Theme: light") : Registry2.Theme == "dark" ? L.Pick("Motyw: ciemny", "Theme: dark") : L.Pick("Motyw: jak w systemie", "Theme: follow system"));
-        themeBtn.Click += (_, _) =>
+            gmenu.Items.Add(fmenu); gmenu.Items.Add(new ToolStripSeparator());
+        }
+        void SetTheme(string code)
         {
             if (busy) { SetStatus(L.S("busy")); return; }
-            var code = themeCodes[(Math.Max(0, Array.IndexOf(themeCodes, Registry2.Theme)) + 1) % themeCodes.Length];
+            if (Registry2.Theme == code) return;
             Registry2.Theme = code;
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); } catch { return; }
             Close();
-        };
+        }
         var gearBtn = new PakerRoundButton(36) { Margin = new Padding(8, 0, 0, 6), Picture = PakerFlags.GearIcon(64, Ink), AccessibleName = L.Pick("Ustawienia", "Settings") };
         tips.SetToolTip(gearBtn, L.Pick("Ustawienia", "Settings"));
         gearBtn.Click += (_, _) =>
         {
-            var gmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink };
+            var gmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink, ImageScalingSize = new Size(22, 22) };
+            AddAppearance(gmenu);
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
             if (!StoreChannel.Active) gmenu.Items.Add(gauto);
@@ -154,7 +155,7 @@ public sealed partial class MainForm : Form
             gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
         };
         var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
-        btns.Controls.Add(langBtn); btns.Controls.Add(themeBtn); btns.Controls.Add(gearBtn);
+        btns.Controls.Add(gearBtn);
         var side = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         site.Anchor = AnchorStyles.Right;
         side.Controls.Add(btns); side.Controls.Add(site);

@@ -1,0 +1,73 @@
+using Android.App;
+using Android.Content;
+using Android.Graphics;
+using Android.Graphics.Drawables;
+using Android.Views;
+using Android.Widget;
+
+namespace PakerMenedzer.Droid;
+
+/// <summary>Standardowe okno ustawień Paker na Androidzie: tryb, język i odnośniki programu. Otwiera je jedyna ikona w prawym górnym rogu.</summary>
+internal static class PakerSettings
+{
+    /// <param name="themes">Nazwy: jak w systemie, jasny, ciemny.</param>
+    /// <param name="theme">"auto", "light" albo "dark".</param>
+    /// <param name="language">"auto" albo kod języka.</param>
+    public static void Show(Activity a, bool dark, string title, string close, string[] themes, string theme, string languageTitle, string systemLanguage,
+        IEnumerable<(string Code, string Name)> languages, string language, IEnumerable<(string Name, Action Run)> links, Action<string> onTheme, Action<string> onLanguage)
+    {
+        var d = a.Resources!.DisplayMetrics!.Density; int Dp(float v) => (int)(v * d + 0.5f);
+        Color bg = Color.ParseColor(dark ? "#141414" : "#FFFFFF"), ink = Color.ParseColor(dark ? "#F1F1F1" : "#1A2233"), soft = Color.ParseColor(dark ? "#B8B8B8" : "#5D6B82"),
+              edge = Color.ParseColor(dark ? "#3A3A3A" : "#D5DAE3"), on = Color.ParseColor(dark ? "#1C2B3D" : "#E3F0FF"), blue = Color.ParseColor("#3B9EFF");
+        var dialog = new Dialog(a);
+        GradientDrawable Box(Color fill, Color line, int r) { var g = new GradientDrawable(); g.SetCornerRadius(Dp(r)); g.SetColor(fill); g.SetStroke(Dp(1), line); return g; }
+        TextView Label(string s, float size, Color c, bool bold = false) { var t = new TextView(a) { Text = s }; t.SetTextSize(Android.Util.ComplexUnitType.Sp, size); t.SetTextColor(c); if (bold) t.Typeface = Typeface.DefaultBold; return t; }
+        View Option(Bitmap icon, string name, bool chosen, bool center, Action run)
+        {
+            var o = new LinearLayout(a) { Clickable = true, Focusable = true, Selected = chosen };
+            o.SetGravity(center ? GravityFlags.Center : GravityFlags.CenterVertical);
+            o.Background = Box(chosen ? on : Color.Transparent, chosen ? blue : edge, 8);
+            o.FocusChange += (_, e) => o.Background = Box(chosen ? on : Color.Transparent, chosen || e.HasFocus ? blue : edge, 8);
+            o.SetPadding(Dp(9), Dp(4), Dp(7), Dp(4));
+            var i = new ImageView(a); i.SetImageBitmap(icon); o.AddView(i, new LinearLayout.LayoutParams(Dp(22), Dp(22)));
+            var t = Label(name, 14, ink, chosen); t.SetMaxLines(2); t.SetPadding(Dp(8), 0, 0, 0); o.AddView(t);
+            o.Click += (_, _) => { dialog.Dismiss(); run(); };
+            return o;
+        }
+        var col = new LinearLayout(a) { Orientation = Orientation.Vertical }; col.SetPadding(Dp(16), Dp(10), Dp(16), Dp(14));
+        var head = new LinearLayout(a); head.SetGravity(GravityFlags.CenterVertical);
+        head.AddView(Label(title, 19, ink, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        var x = Label("✕", 20, ink); x.Gravity = GravityFlags.Center; x.ContentDescription = close; x.Focusable = true; x.Click += (_, _) => dialog.Dismiss();
+        head.AddView(x, new LinearLayout.LayoutParams(Dp(44), Dp(44))); col.AddView(head);
+        var seg = new LinearLayout(a); var modes = new[] { "auto", "light", "dark" };
+        for (var k = 0; k < 3; k++) { var m = modes[k]; seg.AddView(Option(PakerIcons.Theme(m, 72, ink), themes[k], m == theme, true, () => onTheme(m)), new LinearLayout.LayoutParams(0, Dp(54), 1f) { LeftMargin = k > 0 ? Dp(6) : 0 }); }
+        col.AddView(seg);
+        var lt = Label(languageTitle, 15, soft, true); lt.SetPadding(0, Dp(14), 0, Dp(8)); col.AddView(lt);
+        var all = new List<(string Code, string Name)> { ("auto", systemLanguage) }; all.AddRange(languages);
+        var per = a.Resources.Configuration!.ScreenWidthDp >= 600 ? 3 : 2;
+        for (var r = 0; r < all.Count; r += per)
+        {
+            var row = new LinearLayout(a);
+            for (var k = 0; k < per; k++)
+            {
+                View v = new View(a);
+                if (r + k < all.Count) { var (code, name) = all[r + k]; v = Option(PakerIcons.Circle(code, 72, ink), name, code == language, false, () => onLanguage(code)); }
+                row.AddView(v, new LinearLayout.LayoutParams(0, Dp(40), 1f) { LeftMargin = k > 0 ? Dp(6) : 0 });
+            }
+            col.AddView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
+        }
+        foreach (var (name, run) in links)
+        {
+            var t = Label(name, 15, blue); t.Gravity = GravityFlags.CenterVertical; t.SetMinimumHeight(Dp(40)); t.SetMinHeight(Dp(40)); t.Focusable = true;
+            t.Click += (_, _) => { dialog.Dismiss(); run(); }; col.AddView(t);
+        }
+        dialog.RequestWindowFeature((int)WindowFeatures.NoTitle);
+        var scroll = new ScrollView(a) { Background = Box(bg, edge, 16) }; scroll.AddView(col); dialog.SetContentView(scroll);
+        if (dialog.Window is { } w)
+        {
+            w.SetBackgroundDrawable(new ColorDrawable(Color.Transparent)); w.AddFlags(WindowManagerFlags.DimBehind); w.SetDimAmount(0.55f);
+            w.SetLayout(Math.Min(a.Resources.DisplayMetrics.WidthPixels - Dp(24), Dp(560)), ViewGroup.LayoutParams.WrapContent);
+        }
+        dialog.Show();
+    }
+}

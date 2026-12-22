@@ -92,8 +92,8 @@ public partial class MainActivity : Activity
         root.SetBackgroundColor(Ui.Bg);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
 
-        // pasek standardu Paker w prawym górnym rogu: ustawienia, tryb, język (od prawej)
-        var tools = PakerBar.Build(this, ShowSettings, CycleTheme, ChooseLanguage);
+        // pasek standardu Paker w prawym górnym rogu: tylko ustawienia (tryb i język w środku)
+        var tools = PakerBar.Build(this, ShowSettings);
         _search = new EditText(this) { Hint = Paker.CatalogFilter.Label(L.Lang), Background = Ui.Round(this, Ui.Card, 12, Ui.Line) };
         _search.SetSingleLine(true);
         _search.SetTextColor(Ui.Ink);
@@ -178,49 +178,21 @@ public partial class MainActivity : Activity
         _actions.AddView(refresh, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.7f, 2, 0, 4, 0, this));
     }
 
-    private void CycleTheme()
-    {
-        PakerBar.Theme = PakerBar.Theme switch { "auto" => "light", "light" => "dark", _ => "auto" };
-        Recreate();
-    }
-
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", Installer.OwnVersionString), "Smart Scan", SText("Usuń zapisany profil","Reset saved profile"), SText("Resetuj ukryte rekomendacje","Reset hidden recommendations"), "Smart Hardware / Repair", "Paker Assistant", SText("Wczytaj zestaw Paker","Import Paker pack") };
-        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
+        void Idle(Action run) { if (!_busy && !_loading) run(); }
+        var links = new List<(string, Action)>
         {
-            switch (e.Which)
-            {
-                case 0: Feedback(); break;
-                case 1: OpenUrl("https://jkusa87-art.github.io/"); break;
-                case 2: CycleTheme(); break;
-                case 4: if(!_busy && !_loading) ShowSmartScan(); break;
-                case 5: if(!_busy && !_loading) ApplySmartProfiles(Array.Empty<string>(),false); break;
-                case 6: if(!_busy && !_loading) SaveHiddenSuggestions(Array.Empty<string>()); break;
-                case 7: if(!_busy && !_loading) ShowSmartDiagnostics(); break;
-                case 8: if(!_busy && !_loading) ShowCatalogAssistant(); break;
-                case 9: PickPakerPack(); break;
-            }
-        })!.Show();
-    }
-
-    /// <summary>Wybór języka: „Język systemu” albo jeden z 14; po zmianie ekran buduje się od nowa.</summary>
-    private void ChooseLanguage()
-    {
-        var codes = new List<string> { "auto" };
-        codes.AddRange(L.Codes);
-        var labels = codes.Select(c => c == "auto" ? L.S("langAuto") : L.Names[c]).ToArray();
-        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-            .SetTitle(L.S("language"))!
-            .SetSingleChoiceItems(labels, Math.Max(0, codes.IndexOf(L.Setting)), (d, e) =>
-            {
-                var old = L.Lang;
-                L.Setting = codes[e.Which];
-                (d as IDialogInterface)?.Dismiss();
-                if (L.Lang != old) Recreate();
-            })!
-            .SetNegativeButton(L.S("cancel"), (_, _) => { })!
-            .Show();
+            (L.S("feedback"), Feedback), (L.S("website"), () => OpenUrl("https://pakersoft.com/")),
+            ("Smart Scan", () => Idle(() => ShowSmartScan())), (SText("Usuń zapisany profil", "Reset saved profile"), () => Idle(() => ApplySmartProfiles(Array.Empty<string>(), false))),
+            (SText("Resetuj ukryte rekomendacje", "Reset hidden recommendations"), () => Idle(() => SaveHiddenSuggestions(Array.Empty<string>()))),
+            ("Smart Hardware / Repair", () => Idle(() => ShowSmartDiagnostics())), ("Paker Assistant", () => Idle(() => ShowCatalogAssistant())),
+            (SText("Wczytaj zestaw Paker", "Import Paker pack"), () => PickPakerPack()), (L.S("about", Installer.OwnVersionString), () => { }),
+        };
+        PakerSettings.Show(this, PakerBar.IsDark(this), PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme,
+            L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
+            t => { PakerBar.Theme = t; Recreate(); },
+            code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }
 
     // ───────── dane ─────────
