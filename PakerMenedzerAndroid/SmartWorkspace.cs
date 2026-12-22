@@ -62,10 +62,10 @@ public partial class MainActivity
     }
     private List<Category> DisplayCategories()
     {
-        var cats=_cat.Categories.Where(c=>_cat.Apps.Any(a=>a.Category==c.Id)).ToList();
+        var cats=_cat.Categories.Where(c=>c.Id!=BetaCategory && _cat.Apps.Any(a=>a.Category==c.Id)).ToList();
         if(_smartProfiles.Length>0) cats.Insert(0,new Category{Id=SmartCategory,Name=new(){["pl"]="Dla mnie",["en"]="For me"}});
         if(_packSelection.Length>0) cats.Insert(0,new Category{Id=PackCategory,Name=new(){["pl"]="Zestaw",["en"]="Pack"}});
-        cats.Add(new Category { Id = BetaCategory, Name = new() { ["pl"] = "Wersje beta", ["en"] = "Beta releases" } });
+        cats.Add(_cat.Categories.FirstOrDefault(c => c.Id == BetaCategory) ?? new Category { Id = BetaCategory, Name = new() { ["pl"] = "Wersje testowe", ["en"] = "Test versions" } });
         return cats;
     }
     private List<AppEntry> PersonalApps()
