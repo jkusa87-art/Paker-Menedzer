@@ -20,7 +20,9 @@ public sealed class AppEntry
     /// <summary>Program tylko w przeglądarce (bez instalatora i repozytorium) – w wierszu jest wyłącznie „Otwórz online”.</summary>
     [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
     /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana, program tylko online albo bez instalatora na Windows).</summary>
-    [JsonIgnore] public bool NoInstall => Game != null || WebOnly || (Asset.Length == 0 && !Portable);
+    /// <summary>Przypięta wersja testowa ze strony (adres i sumy są w kodzie, nie w katalogu). Instalowana tylko po kliknięciu, nigdy zbiorczo.</summary>
+    [JsonIgnore] public bool PinnedBeta => Id == SecurityWindowsBeta.AppId && WebOnly && !StoreChannel.Active;
+    [JsonIgnore] public bool NoInstall => Game != null || (WebOnly && !PinnedBeta) || (Asset.Length == 0 && !Portable && !PinnedBeta);
     /// <summary>Pozycja widoczna na Windows: gra, program w przeglądarce albo instalator na Windows (bez samych aplikacji na Androida).</summary>
     [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || Portable || !string.IsNullOrWhiteSpace(Web);
     /// <summary>Nazwa w 14 językach (pl, en, de…); starsze wpisy mają tylko „name” i „nameEn”.</summary>
@@ -169,6 +171,15 @@ public static class Net
         catch { TryDeleteDownload(path); throw; }
     }
 
+    /// <summary>Pobiera przypiętą wersję testową i zwraca sprawdzony instalator.</summary>
+    public static async Task<string> DownloadBetaAsync(IProgress<double>? progress, CancellationToken ct = default)
+    {
+        var dir = Path.Combine(App.DataDir, "updates", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try { return await SecurityWindowsBeta.DownloadAsync(NoRedirect, dir, progress, ct); }
+        catch { try { Directory.Delete(dir, true); } catch { } throw; }
+    }
+
     public static void TryDeleteDownload(string path)
     {
         try { File.Delete(path); Directory.Delete(Path.GetDirectoryName(path)!); } catch { }
@@ -210,13 +221,15 @@ public static class CatalogStore
 
     private static Catalog Filter(Catalog c)
     {
+        // plik programu przypiętej bety pochodzi z kodu, nie z katalogu
+        foreach (var a in c.Apps.Where(a => a.PinnedBeta)) a.Exe = SecurityWindowsBeta.Exe;
         c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
             && (a.Game == null || ReleaseIntegrity.IsId(a.Game))
             && (string.IsNullOrEmpty(a.Web) || ReleaseIntegrity.IsHttps(a.Web))
             && (string.IsNullOrEmpty(a.Icon) || ReleaseIntegrity.IsHttps(a.Icon))
             && (!StoreChannel.Active || (a.Id != "oko" && a.Game != "oko"))
             && a.Visible
-            && (a.NoInstall || a.Portable || (ReleaseIntegrity.IsRepo(a.Repo)
+            && (a.NoInstall || a.Portable || a.PinnedBeta || (ReleaseIntegrity.IsRepo(a.Repo)
                 && ReleaseIntegrity.IsAssetName(a.Asset.Replace("{version}", "1.0.0"), ".exe")
                 && ReleaseIntegrity.IsId(a.UninstallKey)
                 && ReleaseIntegrity.IsExeName(a.Exe)
@@ -456,6 +469,9 @@ public static class L
         ["catAll"] = ("Wszystkie", "All"),
         ["play"] = ("Graj", "Play"),
         ["webOnlyStatus"] = ("Działa w przeglądarce · bez instalacji", "Runs in the browser · no installation"),
+        ["betaReady"] = ("Wersja testowa {0} · nie zainstalowano", "Test version {0} · not installed"),
+        ["betaInstalled"] = ("Zainstalowano wersję testową {0}", "Test version {0} installed"),
+        ["betaConfirm"] = ("To wersja testowa bez podpisu cyfrowego. Zostaw włączony swój antywirus. Zainstalować {0}?", "This is a test version without a digital signature. Keep your antivirus on. Install {0}?"),
         ["gameStatus"] = ("Gra w przeglądarce · bez instalacji", "Plays in the browser · no installation"),
         ["cannotOpen"] = ("Nie znaleziono programu {0} na dysku.", "Could not find {0} on disk."),
         ["language"] = ("Język", "Language"),

@@ -73,3 +73,22 @@ jobs:
           if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '064723275cd93fc27dd541f0d075f3efbe1b644125790f3eda98cb06d8bef9c7') { throw 'Incorrect archive SHA-256' }
           dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json $archive
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install and remove the pinned AI Security beta from the website
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'beta')
+          $setup = dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- --windows-beta $dir.FullName | Select-Object -Last 1
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned beta download failed' }
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSecurity'
+          $entry = Get-ItemProperty $key
+          if ($entry.DisplayVersion -ne '0.21.0-beta.1') { throw "Unexpected version $($entry.DisplayVersion)" }
+          $exe = $entry.DisplayIcon.Split(',')[0].Trim('"')
+          if ((Split-Path $exe -Leaf) -ne 'AI-Security-by-Paker.exe' -or -not (Test-Path -LiteralPath $exe)) { throw "Missing program: $exe" }
+          Start-Process -FilePath $entry.UninstallString.Trim('"') -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path $key); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $key) { throw 'Uninstall entry remains' }
+          if (Test-Path -LiteralPath $exe) { throw 'Program files remain' }
+          Write-Host 'Beta installed, registered and removed.'
