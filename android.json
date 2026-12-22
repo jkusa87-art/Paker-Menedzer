@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.32",
+    "tag_name": "v1.2.33",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 26183433,
-        "digest": "sha256:d59988fafee8e49c77a1425af2bbe9b4964a14d1b161791165e44735f9b4fbf9",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.32/Paker-Menedzer-Android.apk"
+        "digest": "sha256:d163d748ebb2d62370a4dc972085fd44f7cc4fad701d2f99ff5ee3b6e23ec985",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.33/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -91,7 +91,7 @@
     ]
   },
   "jkusa87-art/Print-to-PDF-by-Paker": {
-    "tag_name": "v0.10.6",
+    "tag_name": "v0.10.7",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -99,8 +99,8 @@
         "name": "PrintToPDF-Android.apk",
         "state": "uploaded",
         "size": 18964921,
-        "digest": "sha256:0f2891dbc0c7da9159c49c0811415d002bd8db3abed4a7c59196778a22266ea7",
-        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.6/PrintToPDF-Android.apk"
+        "digest": "sha256:92cdb589238dbe1b0ce0b88a483ec33500d8ab3e194c57c1fa3f55d31d8f79ee",
+        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.7/PrintToPDF-Android.apk"
       }
     ]
   },
