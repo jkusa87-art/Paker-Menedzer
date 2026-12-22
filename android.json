@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.33",
+    "tag_name": "v1.2.34",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 26183433,
-        "digest": "sha256:d163d748ebb2d62370a4dc972085fd44f7cc4fad701d2f99ff5ee3b6e23ec985",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.33/Paker-Menedzer-Android.apk"
+        "digest": "sha256:8c4a87e44cbc1c40fa92161ac216142a2d88edad3c4178f557c457f6bb69decb",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.34/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -35,23 +35,23 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.12",
+    "tag_name": "v0.11.13",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.12.apk",
+        "name": "PDFReader-0.11.13.apk",
         "state": "uploaded",
         "size": 20207412,
-        "digest": "sha256:8cd8ac2087a5256943a5d141add24c4e1678c7f80bfe594b4ed0ea90bf0506e6",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.12/PDFReader-0.11.12.apk"
+        "digest": "sha256:6b5baf0f4d4b92a8cf061fecab05a04bbc04a8cb238408b7e5ea9dd90b59ce38",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.13/PDFReader-0.11.13.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
         "size": 20207412,
-        "digest": "sha256:8cd8ac2087a5256943a5d141add24c4e1678c7f80bfe594b4ed0ea90bf0506e6",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.12/PDFReader-Android.apk"
+        "digest": "sha256:6b5baf0f4d4b92a8cf061fecab05a04bbc04a8cb238408b7e5ea9dd90b59ce38",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.13/PDFReader-Android.apk"
       }
     ]
   },
@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.10.6",
+    "tag_name": "v1.10.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 691969,
-        "digest": "sha256:2f6ec09742ede4c0cf65094f87b7a9a974aa40337e1b544e3734b9577880a54e",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.10.6/PhoneBackup-Android.apk"
+        "size": 692193,
+        "digest": "sha256:f4ca5a526f00e94c67beea16c15007243966f6da626610baf3d383af700acb97",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.10.7/PhoneBackup-Android.apk"
       }
     ]
   },
