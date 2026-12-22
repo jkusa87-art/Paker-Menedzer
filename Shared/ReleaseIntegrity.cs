@@ -34,6 +34,24 @@ public static class ReleaseIntegrity
     public static bool IsExeName(string? name) => Whole(ExeName, name) && !IsReservedName(name!);
     public static bool IsAssetName(string? name, string extension) =>
         Whole(FileName, name) && name!.EndsWith(extension, StringComparison.OrdinalIgnoreCase) && !IsReservedName(name);
+    // Versioned asset templates are resolved only against a validated stable tag.
+    public static bool IsAssetTemplate(string? name, string extension) =>
+        name != null && IsAssetName(name.Replace("{version}", "1.0.0"), extension);
+    public static string ResolveAsset(string name, string tag, string extension)
+    {
+        if (!IsTag(tag) || !IsAssetTemplate(name, extension))
+            throw new InvalidDataException("Invalid asset template or tag.");
+        var resolved = name.Replace("{version}", tag.TrimStart('v', 'V'));
+        if (!IsAssetName(resolved, extension)) throw new InvalidDataException("Invalid resolved asset name.");
+        return resolved;
+    }
+    public static bool IsAndroidPackage(string? repo, string? package) =>
+        IsRepo(repo) && package != null &&
+        (package.StartsWith("io.github.jkusa87art.", StringComparison.Ordinal)
+         || package.StartsWith("pl.paker.", StringComparison.Ordinal)
+         || (string.Equals(repo, "jkusa87-art/termo-s0-40", StringComparison.OrdinalIgnoreCase)
+             && package == "pl.termo.s040"));
+
     public static bool IsHttps(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) &&
         u.Scheme == Uri.UriSchemeHttps && u.UserInfo.Length == 0 && u.IsDefaultPort;

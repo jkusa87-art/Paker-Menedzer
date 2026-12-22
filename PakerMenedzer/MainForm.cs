@@ -133,6 +133,12 @@ public sealed partial class MainForm : Form
             var import = new ToolStripMenuItem(SText("Importuj zestaw aplikacji", "Import app pack")) { Enabled = !busy };
             import.Click += async (_, _) => await ImportSmartPackAsync();
             gmenu.Items.Add(import);
+            var diagnostics = new ToolStripMenuItem("Smart Hardware / Repair") { Enabled = !busy };
+            diagnostics.Click += (_,_)=>ShowHardwareAndRepair();gmenu.Items.Add(diagnostics);
+            var cleanup = new ToolStripMenuItem("Smart Cleanup") { Enabled = !busy };
+            cleanup.Click += (_,_)=>ShowCleanupReview();gmenu.Items.Add(cleanup);
+            var portable = new ToolStripMenuItem("Smart Portable") { Enabled = !busy };
+            portable.Click += async (_,_)=>await ShowPortableAsync();gmenu.Items.Add(portable);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
             gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://jkusa87-art.github.io/") { UseShellExecute = true }); } catch { } };
             gmenu.Items.Add(gsite);

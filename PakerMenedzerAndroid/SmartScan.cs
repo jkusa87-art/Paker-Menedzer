@@ -56,7 +56,9 @@ public partial class MainActivity
         var covered=IntelligenceEngine.Covered(apps,external);
         covered.UnionWith(recs.SelectMany(r=>IntelligenceEngine.Capabilities(r.App)));
         var missing=IntelligenceEngine.Needs(profiles).Where(n=>!covered.Contains(n));
-        var recommended=string.Join("\n",recs.Select(r=>r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl)));
+        var facts=ReadHardwareFacts();
+        var byId=_cat.Apps.ToDictionary(a=>a.Id,StringComparer.Ordinal);
+        var recommended=string.Join("\n",recs.Select(r=>r.App.Title+" — "+IntelligenceEngine.Label(r.Capability,SmartPl)+" | "+SmartDiagnostics.FitLabel(SmartDiagnostics.Assess(byId[r.App.Id].SmartRequirements?.Android,facts),SmartPl)));
         Info(SText("Dopasowane aplikacje","Recommended apps"),
             (recommended.Length>0?recommended:SText("Brak nowych rekomendacji.","No new recommendations."))+
             "\n\n"+SText("Brak dopasowania: ","No catalog match: ")+string.Join(", ",missing.Select(c=>IntelligenceEngine.Label(c,SmartPl)))+

@@ -229,3 +229,68 @@ public static class SmartWorkspace
         return catalog.Where(a=>selected.Contains(a.Id) && !a.Installed && a.Ready).DistinctBy(a=>a.Id).ToArray();
     }
 }
+
+// Optional publisher-declared constraints. Unknown inputs never become a positive result.
+public sealed class SmartRequirements
+{
+    [System.Text.Json.Serialization.JsonPropertyName("minRamMiB")] public long? MinRamMiB {get;set;}
+    [System.Text.Json.Serialization.JsonPropertyName("minLogicalProcessors")] public int? MinLogicalProcessors {get;set;}
+    [System.Text.Json.Serialization.JsonPropertyName("architectures")] public string[]? Architectures {get;set;}
+}
+public sealed class SmartPlatformRequirements
+{
+    [System.Text.Json.Serialization.JsonPropertyName("windows")] public SmartRequirements? Windows {get;set;}
+    [System.Text.Json.Serialization.JsonPropertyName("android")] public SmartRequirements? Android {get;set;}
+}
+public sealed record SmartHardwareFacts(long PhysicalMemoryBytes,int LogicalProcessors,string? Architecture,long AppDataFreeBytes);
+public enum SmartFit { Unknown, MeetsDeclared, Mismatch }
+public static class SmartDiagnostics
+{
+    private static readonly string[] Architectures={"x64","x86","arm64","arm"};
+    public static SmartFit Assess(SmartRequirements? requirements,SmartHardwareFacts facts)
+    {
+        if(requirements==null)return SmartFit.Unknown;
+        if(requirements.MinRamMiB is <=0 or >1048576 || requirements.MinLogicalProcessors is <=0 or >1024 ||
+            (requirements.Architectures!=null && (requirements.Architectures.Length==0 || requirements.Architectures.Length>4 || requirements.Architectures.Any(a=>!Architectures.Contains(a,StringComparer.OrdinalIgnoreCase)))))
+            return SmartFit.Unknown;
+        bool declared=false,unknown=false,mismatch=false;
+        if(requirements.MinRamMiB is long ram){declared=true;if(facts.PhysicalMemoryBytes<=0)unknown=true;else if(facts.PhysicalMemoryBytes<ram*1048576L)mismatch=true;}
+        if(requirements.MinLogicalProcessors is int cpus){declared=true;if(facts.LogicalProcessors<=0)unknown=true;else if(facts.LogicalProcessors<cpus)mismatch=true;}
+        if(requirements.Architectures is string[] arch){declared=true;if(!Architectures.Contains(facts.Architecture??"",StringComparer.OrdinalIgnoreCase))unknown=true;else if(!arch.Contains(facts.Architecture!,StringComparer.OrdinalIgnoreCase))mismatch=true;}
+        return mismatch?SmartFit.Mismatch:!declared||unknown?SmartFit.Unknown:SmartFit.MeetsDeclared;
+    }
+    public static string FitLabel(SmartFit fit,bool pl)=>fit switch{
+        SmartFit.Mismatch=>pl?"nie spełnia zadeklarowanego parametru":"declared requirement not met",
+        SmartFit.MeetsDeclared=>pl?"spełnia zadeklarowane parametry (nie gwarancja działania)":"meets declared checks (not a compatibility guarantee)",
+        _=>pl?"zgodność nieustalona":"compatibility unknown"};
+    // Review only. Overlap does not prove redundancy or lack of use.
+    public static (string Capability,SmartApp[] Apps)[] Overlaps(IEnumerable<SmartApp> apps) =>
+        apps.Where(a=>a.Installed).SelectMany(a=>IntelligenceEngine.Capabilities(a).Select(c=>(Capability:c,App:a)))
+            .GroupBy(x=>x.Capability,StringComparer.Ordinal).Select(g=>(Capability:g.Key,Apps:g.Select(x=>x.App).DistinctBy(a=>a.Id).ToArray()))
+            .Where(x=>x.Apps.Length>=2).OrderBy(x=>x.Capability,StringComparer.Ordinal).ToArray();
+    // No action/command returned: repair recommendations are review-only.
+    public static string RepairState(bool installed,bool? pathFound,bool update,bool ready,bool badRelease)
+    {
+        if(!installed)return "not-installed";
+        if(pathFound==false)return "path-not-confirmed";
+        if(badRelease)return "previous-update-failed";
+        if(update && ready)return "update-available";
+        if(pathFound==null || !ready)return "check-manually";
+        return "no-obvious-issue";
+    }
+}
+public static class SmartPortable
+{
+    // Exact publisher/repo templates observed in stable GitHub releases; no general ZIP guessing.
+    private static readonly Dictionary<string,string> Official=new(StringComparer.OrdinalIgnoreCase){
+        ["jkusa87-art/Paker"]="Paker-{version}-przenosny.zip",
+        ["jkusa87-art/PDF-Reader-by-Paker"]="PDFReader-{version}-przenosny.zip",
+        ["jkusa87-art/PDF-Editor-by-Paker"]="PDFEditor-{version}-przenosny.zip",
+        ["jkusa87-art/IP-Scanner-by-Paker"]="IPScanner-{version}-przenosny.zip"
+    };
+    public static string? Name(string repo,string? tag)
+    {
+        if(!Paker.Security.ReleaseIntegrity.IsRepo(repo) || !Paker.Security.ReleaseIntegrity.IsTag(tag) || !Official.TryGetValue(repo,out var template))return null;
+        return Paker.Security.ReleaseIntegrity.ResolveAsset(template,tag!,".zip");
+    }
+}
