@@ -117,3 +117,12 @@ Weryfikacja konfiguracji wydania dla siedmiu aplikacji: architektura Windows x64
 
 ### Smart Repair 1.3.7
 Windows: po zgodzie lokalny przegląd zarejestrowanych wersji i ścieżek EXE (tylko atrybuty, bez czytania plików). Wybór pojedynczej aplikacji z potwierdzoną starszą wersją lub brakującym zarejestrowanym EXE. Brak cofania wersji, brak ponawiania zablokowanego wydania, brak naprawy przy nieznanej ścieżce, znanej niezgodności lub niewystarczającym/nieznanym miejscu. Ponowna kontrola wydania, stanu, SHA-256 i długości instalatora; normalny widoczny instalator po osobnym potwierdzeniu i ostrzeżeniu o kopii danych. Nie odinstalowuje, nie uruchamia aplikacji, nie naprawia systemu i nie tworzy kopii. Wynik potwierdza wyłącznie oczekiwaną wersję i obecność EXE; nie sprawność. Zwykła instalacja nie raportuje sukcesu bez zarejestrowanej wersji. Android pozostaje tylko do odczytu. EN: single-app explicit-consent interactive repair via verified release, no rollback or automatic repair, result checks version and EXE presence only.
+
+
+### Smart Intelligence 1.3.9 (preview)
+
+- Windows: po jawnej zgodzie jednorazowe wykrywanie znanych aktualnie otwartych narzędzi w sesji użytkownika. Nie jest to pomiar czasu ani historia użycia; nazwy procesów nie są zapisywane, wysyłane ani używane jako polecenia. Nie odczytujemy tytułów okien lub dokumentów.
+- Dwa rodzaje rekomendacji: brakująca funkcja i opcjonalny odpowiednik Paker istniejącego narzędzia. Żadna aplikacja nie jest automatycznie usuwana ani instalowana; pakiet Windows wymaga zaznaczenia i ponownej akceptacji.
+- Lokalne preferencje: jawne ukrycie wybranych rekomendacji, reset w oknie Smart Scan; tylko maks. 200 identyfikatorów katalogu. Ukrywanie dotyczy Smart Scan i Dla mnie, nie zwykłych kategorii. Android zapisuje preferencje w katalogu wyłączonym z backupu.
+- Android: nadal katalog tylko do odczytu, rozpoznawanie widocznych zainstalowanych pakietów, bez statystyk historii użycia i bez nowych uprawnień. Nie publikujemy APK. Windows Preview nie zmienia stable/latest.
+- SDK: wspólny silnik dodaje `RunningCapabilities`, `PakerAlternatives` i `SmartFeedback`. Menedżer plików może integrować te neutralne reguły bez dostępu do danych osobowych; nie jest częścią tego repozytorium.

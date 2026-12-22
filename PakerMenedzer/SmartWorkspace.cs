@@ -43,7 +43,7 @@ public sealed partial class MainForm
     }
     private IEnumerable<Row> PersonalRows()
     {
-        var ordered=SmartWorkspace.PersonalCatalog(SmartApps(),smartProfiles,smartQuery).Select(a=>a.Id).ToArray();
+        var ordered=SmartWorkspace.PersonalCatalog(SmartFeedback.Filter(SmartApps(),HiddenSuggestions()),smartProfiles,smartQuery).Select(a=>a.Id).ToArray();
         var byId=rows.ToDictionary(r=>r.App.Id,StringComparer.Ordinal);
         return ordered.Where(byId.ContainsKey).Select(id=>byId[id]);
     }

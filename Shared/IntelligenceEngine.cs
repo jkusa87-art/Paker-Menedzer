@@ -59,6 +59,32 @@ public static class IntelligenceEngine
         return (Known.GetValueOrDefault(app.Id) ?? Array.Empty<string>())
             .Concat(app.Capabilities ?? Array.Empty<string>()).Where(allowed.Contains).Distinct().ToArray();
     }
+    // Exact currently open executable names; no path, title, time or history.
+    private static readonly Dictionary<string,string> Running = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["winword"]="documents", ["excel"]="documents", ["powerpnt"]="documents", ["soffice"]="documents",
+        ["AcroRd32"]="pdf-read", ["SumatraPDF"]="pdf-read", ["PDFXEdit"]="pdf-edit", ["Resolve"]="video-edit",
+        ["shotcut"]="video-edit", ["kdenlive"]="video-edit", ["audacity"]="audio-edit", ["vlc"]="video-play",
+        ["obs64"]="record", ["7zFM"]="archive", ["WinRAR"]="archive", ["steam"]="games", ["Photoshop"]="photo-edit",
+        ["krita"]="photo-edit", ["DiskGenius"]="partition", ["DiskInfo64"]="disk-health", ["DiskInfo32"]="disk-health",
+        ["HWiNFO64"]="hardware", ["Code"]="code", ["devenv"]="code"
+    };
+    public static HashSet<string> RunningCapabilities(IEnumerable<string> names) => names
+        .Where(Running.ContainsKey).Select(n=>Running[n]).ToHashSet(StringComparer.Ordinal);
+
+    public static string[] InferActiveProfiles(IEnumerable<string> active)
+    {
+        var signals=active.ToHashSet(StringComparer.Ordinal);
+        return Profiles.Where(p=>p.Id switch
+        {
+            "office"=>signals.Overlaps(new[]{"documents","pdf-read","pdf-edit"}),
+            "video"=>signals.Overlaps(new[]{"video-edit","video-play","audio-edit","record"}),
+            "service"=>signals.Overlaps(new[]{"partition","disk-health","hardware"}),
+            "developer"=>signals.Contains("code"), "photo"=>signals.Contains("photo-edit"),
+            "games"=>signals.Contains("games"), "home"=>signals.Contains("archive"), _=>false
+        }).Select(p=>p.Id).ToArray();
+    }
+
     public static HashSet<string> ExternalCapabilities(IEnumerable<string> inventory, bool android)
     {
         var items = inventory.ToArray();
@@ -112,6 +138,14 @@ public static class IntelligenceEngine
             }
         }
         return output.ToArray();
+    }
+    // Optional alternatives, separate from missing capabilities; never uninstall existing apps.
+    public static SmartApp[] PakerAlternatives(IEnumerable<SmartApp> apps, IEnumerable<string> profiles, IEnumerable<string> external)
+    {
+        var needs=Needs(profiles).Intersect(external,StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        return apps.Where(a=>!a.Installed && Capabilities(a).Any(needs.Contains))
+            .OrderByDescending(a=>a.Ready).ThenByDescending(a=>Capabilities(a).Count(needs.Contains))
+            .ThenBy(a=>a.Id,StringComparer.Ordinal).ToArray();
     }
     public static string[] Unfilled(IEnumerable<SmartApp> apps, IEnumerable<string> profiles, IEnumerable<string> external)
     {
@@ -169,6 +203,18 @@ public static class IntelligenceEngine
             (pl?" | Pamięć dostępna dla procesu/systemu: ":" | Process/system memory budget: ")+GiB(h.MemoryBytes)+
             (pl?" | Wolne miejsce: ":" | Free storage: ")+GiB(h.FreeBytes)+
             (LowStorage(h)?(pl?" | Mało wolnego miejsca":" | Low storage"):"");
+    }
+}
+
+// Explicit feedback stores only bounded catalogue IDs; no names or usage history.
+public static class SmartFeedback
+{
+    public static string[] Normalize(IEnumerable<string> ids) => ids.Where(id=>Paker.Security.ReleaseIntegrity.IsId(id))
+        .Distinct(StringComparer.Ordinal).OrderBy(id=>id,StringComparer.Ordinal).Take(200).ToArray();
+    public static SmartApp[] Filter(IEnumerable<SmartApp> apps, IEnumerable<string> hidden)
+    {
+        var ids=Normalize(hidden).ToHashSet(StringComparer.Ordinal);
+        return apps.Where(a=>a.Installed || !ids.Contains(a.Id)).ToArray();
     }
 }
 

@@ -52,7 +52,7 @@ public partial class MainActivity
     private List<AppEntry> PersonalApps()
     {
         // Read-only sorting/filtering of native catalogue entries; no installation pathway.
-        var ids=SmartWorkspace.PersonalCatalog(SmartApps(),_smartProfiles,_smartQuery).Select(a=>a.Id);
+        var ids=SmartWorkspace.PersonalCatalog(SmartFeedback.Filter(SmartApps(),HiddenSuggestions()),_smartProfiles,_smartQuery).Select(a=>a.Id);
         var map=_cat.Apps.ToDictionary(a=>a.Id,StringComparer.Ordinal);
         return ids.Where(map.ContainsKey).Select(id=>map[id]).ToList();
     }

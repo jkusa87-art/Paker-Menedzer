@@ -77,6 +77,15 @@ var external = IntelligenceEngine.ExternalCapabilities(new[]{"Microsoft Office 2
 Check(external.SetEquals(new[]{"documents","partition"}),"local inventory capability mapping");
 Check(IntelligenceEngine.ExternalCapabilities(new[]{"com.adobe.reader","com.adobe.reader.fake"},true).SetEquals(new[]{"pdf-read"}),"Android exact package match");
 Check(IntelligenceEngine.Infer(smart,external).Contains("office") && IntelligenceEngine.Infer(smart,external).Contains("service"),"multi-profile inference");
+Check(IntelligenceEngine.RunningCapabilities(new[]{"WINWORD","vlc","vlc-helper","C:/vlc.exe","unrecognized"}).SetEquals(new[]{"documents","video-play"}),"exact running tool rules ignore paths and lookalikes");
+Check(IntelligenceEngine.InferActiveProfiles(new[]{"pdf-read","video-play"}).SequenceEqual(new[]{"office","video"}),"active PDF and video tools suggest distinct profiles");
+Check(IntelligenceEngine.InferActiveProfiles(Array.Empty<string>()).Length==0,"no activity profile without signal");
+Check(IntelligenceEngine.RunningCapabilities(Array.Empty<string>()).Count==0,"no active tool evidence does not invent activity");
+Check(SmartFeedback.Normalize(new[]{"pdf-editor","pdf-editor","../private","https://example.com","office"}).SequenceEqual(new[]{"office","pdf-editor"}),"local feedback only valid distinct IDs");
+Check(SmartFeedback.Filter(smart,new[]{"office","pdf-editor"}).Any(a=>a.Id=="office") && !SmartFeedback.Filter(smart,new[]{"office","pdf-editor"}).Any(a=>a.Id=="pdf-editor"),"hidden suggestions exclude new candidates but preserve coverage of installed apps");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"service"},external).Select(a=>a.Id).SequenceEqual(new[]{"partition-tools"}),"existing external capability receives separate optional Paker alternative");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"office"},external).Length==0,"never offer installed app as alternative");
+Check(IntelligenceEngine.PakerAlternatives(smart,new[]{"video"},external).Length==0,"no alternatives unrelated to selected needs");
 var officeRecs=IntelligenceEngine.Recommend(smart,new[]{"office"},external);
 Check(officeRecs.Select(r=>r.App.Id).SequenceEqual(new[]{"pdf-editor"}),"office recommends missing relevant app only");
 var combined = IntelligenceEngine.Recommend(smart,new[]{"office","service","video"},external);
