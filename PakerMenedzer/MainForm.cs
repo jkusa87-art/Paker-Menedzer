@@ -133,6 +133,9 @@ public sealed partial class MainForm : Form
             var reset = new ToolStripMenuItem(SText("Usuń zapisany profil", "Reset saved profile")) { Enabled = !busy };
             reset.Click += (_, _) => SetSmartProfiles(Array.Empty<string>(),false);
             gmenu.Items.Add(reset);
+            var resetHidden = new ToolStripMenuItem(SText("Resetuj ukryte rekomendacje","Reset hidden recommendations")) { Enabled = !busy };
+            resetHidden.Click += (_, _) => { SaveHiddenSuggestions(Array.Empty<string>()); BuildTiles(); UpdateAllButton(); };
+            gmenu.Items.Add(resetHidden);
             var export = new ToolStripMenuItem(SText("Eksportuj zestaw aplikacji", "Export app pack")) { Enabled = !busy };
             export.Click += (_, _) => ExportSmartPack();
             gmenu.Items.Add(export);

@@ -12,22 +12,42 @@ public partial class MainActivity
     private string _smartQuery="";
     private EditText _smartSearch=null!;
 
+    private string SmartProfileFile => Path.Combine(NoBackupFilesDir!.AbsolutePath,"smart-profile.txt");
+    private void StoreProfiles(string[] ids)
+    {
+        if(ids.Length==0) { File.Delete(SmartProfileFile); File.Delete(SmartProfileFile+".tmp"); }
+        else { File.WriteAllText(SmartProfileFile+".tmp",string.Join(";",ids)); File.Move(SmartProfileFile+".tmp",SmartProfileFile,true); }
+    }
+    private void RemoveLegacyProfile()
+    {
+        using var prefs=GetSharedPreferences("smart-profile",FileCreationMode.Private);
+        using var edit=prefs?.Edit();
+        if(edit!=null && !edit.Remove("profiles")!.Commit()) throw new IOException("Local profile settings could not be cleared.");
+    }
     private string[] ReadSmartProfiles()
     {
         try {
+            // Migrate only the user's previously saved profile IDs; no scan is run.
+            if(File.Exists(SmartProfileFile))
+            {
+                var info=new FileInfo(SmartProfileFile);
+                var ids=info.Length<=4096 ? SmartWorkspace.ProfileIds(File.ReadAllText(SmartProfileFile).Split(';')) : Array.Empty<string>();
+                RemoveLegacyProfile();
+                return ids;
+            }
             using var prefs=GetSharedPreferences("smart-profile",FileCreationMode.Private);
-            return SmartWorkspace.ProfileIds((prefs?.GetString("profiles","") ?? "").Split(';'));
+            var previous=SmartWorkspace.ProfileIds((prefs?.GetString("profiles","") ?? "").Split(';'));
+            if(previous.Length>0) { StoreProfiles(previous); RemoveLegacyProfile(); }
+            return previous;
         } catch { return Array.Empty<string>(); }
     }
     private void ApplySmartProfiles(string[] ids,bool persist)
     {
         _smartProfiles=SmartWorkspace.ProfileIds(ids);
         try {
-            using var prefs=GetSharedPreferences("smart-profile",FileCreationMode.Private);
-            using var edit=prefs?.Edit();
-            if(persist && _smartProfiles.Length>0) edit?.PutString("profiles",string.Join(";",_smartProfiles));
-            else edit?.Remove("profiles");
-            edit?.Apply();
+            // Clear legacy backup-eligible storage before applying the new choice.
+            RemoveLegacyProfile();
+            StoreProfiles(persist ? _smartProfiles : Array.Empty<string>());
         } catch { Info("Smart Profile",SText("Nie można zmienić zapisanego profilu.","Could not change saved profiles.")); }
         _smartQuery="";
         if(_smartSearch!=null) _smartSearch.Text="";

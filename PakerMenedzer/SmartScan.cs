@@ -66,7 +66,7 @@ public sealed partial class MainForm
         var consent = MessageBox.Show(this, SText(
             "Przeanalizować lokalnie listę zainstalowanych programów, otwarte rozpoznawane narzędzia i parametry sprzętu? Wyniki nie są wysyłane ani zapisywane; profil można zapisać osobno. Nie czytamy plików. Nic nie zostanie zainstalowane bez osobnego potwierdzenia.",
             "Analyze installed programs, open recognized tools and hardware locally? Results are not transmitted or saved; profiles may be saved separately. Files are not read. No installation without separate confirmation."),
-            "Paker Smart Scan", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            "Paker Smart Scan", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (consent != DialogResult.Yes) return;
         var external = IntelligenceEngine.ExternalCapabilities(ScanNames(), false);
         var active=CurrentToolCapabilities();
@@ -114,12 +114,12 @@ public sealed partial class MainForm
         var result=review.ShowDialog(this);
         var ids=checks.CheckedIndices.Cast<int>().Select(i=>presented[i].Id).ToHashSet();
         if(result==DialogResult.Retry){SaveHiddenSuggestions(Array.Empty<string>());BuildTiles();return;}
-        if(result==DialogResult.Ignore){if(ids.Count>0 && MessageBox.Show(this,SText("Zapisać wyłącznie identyfikatory zaznaczonych aplikacji, aby ukrywać je w przyszłych rekomendacjach?","Save only the selected app IDs to hide them in future recommendations?"),"Smart Scan",MessageBoxButtons.YesNo)==DialogResult.Yes){SaveHiddenSuggestions(HiddenSuggestions().Concat(ids));BuildTiles();}return;}
+        if(result==DialogResult.Ignore){if(ids.Count>0 && MessageBox.Show(this,SText("Zapisać wyłącznie identyfikatory zaznaczonych aplikacji, aby ukrywać je w przyszłych rekomendacjach?","Save only the selected app IDs to hide them in future recommendations?"),"Smart Scan",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){SaveHiddenSuggestions(HiddenSuggestions().Concat(ids));BuildTiles();}return;}
         if(result!=DialogResult.OK) return;
         var checkedFacts=ReadHardwareFacts();
         if(checkedFacts.AppDataFreeBytes>=0 && checkedFacts.AppDataFreeBytes<512L*1024*1024){MessageBox.Show(this,SText("Za mało wolnego miejsca.","Not enough free storage."),"Smart Install");return;}
         var todo=rows.Where(r=>HardwareFit(r,checkedFacts)!=SmartFit.Mismatch && ids.Contains(r.App.Id) && r.Inst==null && Registry2.Find(r.App.UninstallKey)==null && r.Tag!=null && !r.Building && !r.BadRelease).ToList();
-        if(todo.Count>0 && MessageBox.Show(this,SText("Zainstalować: ","Install: ")+string.Join(", ",todo.Select(r=>r.App.Title))+"?", "Smart Install",MessageBoxButtons.YesNo)==DialogResult.Yes)
+        if(todo.Count>0 && MessageBox.Show(this,SText("Zainstalować: ","Install: ")+string.Join(", ",todo.Select(r=>r.App.Title))+"?", "Smart Install",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)
             await RunInstallsAsync(todo);
     }
 }
