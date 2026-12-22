@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Windows: gdy program z rodziny zmienia nazwę, skrót na pulpicie utworzony przez Menedżera też ją dostaje (pierwsze: Całe Twoje Wideo i Cała Twoja Muzyka). Android: bez zmian w działaniu."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Programy są teraz podzielone według przeznaczenia, doszła kategoria „Sprzęt i diagnostyka”. Wersje testowe nie mają osobnej zakładki: są w swoich kategoriach z dopiskiem „wersja testowa”."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

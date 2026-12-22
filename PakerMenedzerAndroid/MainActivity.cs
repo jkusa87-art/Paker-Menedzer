@@ -19,8 +19,8 @@ namespace PakerMenedzer.Droid;
 public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
-    /// <summary>Zakładka „Wersje testowe” – to samo id co w katalogu, żeby była tylko jedna.</summary>
-    private const string BetaCategory = "testowe";
+    /// <summary>Kategoria, w której jest podpisana beta Ochrony AI na Androida. Wersje testowe są w swoich kategoriach, bez osobnej zakładki.</summary>
+    private const string BetaCategory = "bezpieczenstwo";
     private const string OwnPackage = "io.github.jkusa87art.pakermenedzer";
 
     private Catalog _cat = new();
