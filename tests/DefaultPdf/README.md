@@ -51,15 +51,29 @@ entry listing, and native Always with a competing test app that independently
 checks the precise sample SHA-256 and read-only content grant. No preferred
 activity APIs, ADB preference changes, new permissions or user files.
 
+In the first native run 50929615041, both ZIP and RAR actual Paker file
+listings, native resolver cancel/Just once, subsequent resolver and native
+competitor Always with exact SHA/read-only grants were successful.
+The second matrix retains those assertions and adds an actual Manager update
+from the pinned stable Paker 1.8.18 (versionCode 10818, both MIME filters) to
+the current stable release in clean ZIP/RAR competitor-Always scenarios.
+It also tests actual Manager Paker installation, system permission consent,
+installer cancellation and retry, and subsequent optional guidance skip.
+The PDF Reader-once environment showed a system Quickstep launcher ANR
+over the resumed Manager: the harness now recognizes only that exact
+system-owned title and allows one user-like Close app action; application
+ANRs or absent actual Manager search remain failures.
+
 Eight downloaded APK manifests were independently parsed. Office 0.65.33
 declares exact OOXML/ODF, macro MIME types, CSV/text and content/file VIEW;
 Photo 2.0.1 declares image/* content/file VIEW/EDIT. Before adding them,
 require separate exact safe sample formats (no macro types) and actual render
 tests. Video 2.0.3 only declares paker-video://auth VIEW, not local media MIME;
 Audio Discs 1.7.1, Notepad 0.1.3, Books 0.1.3, CAD 0.1.3 do not declare VIEW.
-None is offered by the new archive phase. Further archive aliases, fresh
-archive-specific install/update UI and OEM physical testing are outstanding.
-The earlier four real PDF scenarios remain required. This is a draft only:
-do not merge or publish until all tests, additional stage-specific install/
-update proof and release signature/identity checks against immediate 1.2.28
-are green. Version bump deliberately deferred to next gate.
+None is offered by the new archive phase. Further archive aliases and OEM physical testing are outstanding.
+The earlier four real PDF scenarios remain required. Candidate 1.2.29
+(10229) is justified by the first real native archive successes, but is
+not published. Do not merge without all nine current native scenarios,
+standard and Store smoke checks; production publication must independently
+verify immediate stable 1.2.28 signature, package version, permissions,
+catalogue identities and complete checksums through the existing channel.
