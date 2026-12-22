@@ -30,7 +30,7 @@ public partial class MainActivity : Activity
     private readonly Dictionary<string, Bitmap?> _icons = new();
     private readonly HashSet<string> _expanded = new();
     private bool _checked, _busy, _loading, _foreground;
-    private AppEntry? _pendingPdfDefaults;
+    private AppEntry? _pendingFileDefaults;
     private string _query = "";
     private EditText _search = null!;
     private bool _dark;
@@ -75,7 +75,7 @@ public partial class MainActivity : Activity
         _foreground = true;
         PresentPakerPack();
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
-        PresentPdfDefaults();
+        PresentFileDefaults();
     }
 
     protected override void OnPause()
@@ -493,8 +493,8 @@ public partial class MainActivity : Activity
             }
             else Add(Ui.Btn(this, L.S("open"), true, () => Installer.Launch(this, a.Android!.Package)));
             if (!string.IsNullOrEmpty(a.Web)) Add(Ui.Btn(this, L.S("online"), false, () => OpenUrl(a.Web!)));
-            if (inst != null && PdfDefaults.IsAvailable(this, a))
-                Add(Ui.Btn(this, PdfDefaultText.SetDefault, false, () => ShowPdfDefaults(a), !_busy));
+            if (inst != null && FileDefaults.IsAvailable(this, a))
+                Add(Ui.Btn(this, FileDefaultText.SetDefault, false, () => ShowFileDefaults(a), !_busy));
             if (inst != null) Add(Ui.Btn(this, L.S("uninstall"), false, () => ConfirmUninstall(a)));
             return;
         }
@@ -713,37 +713,50 @@ public partial class MainActivity : Activity
     private async Task InstallOneAsync(AppEntry a)
     {
         if (_busy || _loading || !_latest.TryGetValue(a.Id, out var selected) || selected.tag == null || _building.Contains(a.Id)) return;
-        var freshPdf = PdfDefaults.IsReviewed(a) && Installer.InstalledVersionCode(this, a.Android!.Package) == null;
+        var freshAssociation = FileDefaults.IsReviewed(a) && Installer.InstalledVersionCode(this, a.Android!.Package) == null;
         _busy = true; BuildActions(); Render();
         try
         {
             var installed = await InstallFromAsync(a.ReleaseRepo, a.Android!.Asset, a.Title, a.Android.Package, expectedTag: selected.tag);
-            if (installed && freshPdf && PdfDefaults.IsAvailable(this, a)) _pendingPdfDefaults = a;
+            if (installed && freshAssociation && FileDefaults.IsAvailable(this, a)) _pendingFileDefaults = a;
         }
         finally { _busy = false; RefreshInstalled(); BuildActions(); Render(); }
-        PresentPdfDefaults();
+        PresentFileDefaults();
     }
 
-    private void PresentPdfDefaults()
+    private void PresentFileDefaults()
     {
-        if (!_foreground || _busy || IsFinishing || IsDestroyed || _pendingPdfDefaults is not { } a) return;
-        _pendingPdfDefaults = null;
-        ShowPdfDefaults(a);
+        if (!_foreground || _busy || IsFinishing || IsDestroyed || _pendingFileDefaults is not { } a) return;
+        _pendingFileDefaults = null;
+        ShowFileDefaults(a);
     }
 
-    private void ShowPdfDefaults(AppEntry a)
+    private void ShowFileDefaults(AppEntry a)
     {
-        if (_busy || IsFinishing || IsDestroyed || !PdfDefaults.IsAvailable(this, a)) return;
+        if (_busy || IsFinishing || IsDestroyed) return;
+        var samples = FileDefaults.AvailableSamples(this, a);
+        if (samples.Length == 0) return;
+        if (samples.Length == 1) { ShowFileSample(a, samples[0]); return; }
+        // Separate MIME choices. Android may remember different handlers for each format.
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
-            .SetTitle(PdfDefaultText.SetDefault + " · " + a.Title)!
-            .SetMessage(PdfDefaultText.Help)!
-            .SetPositiveButton(PdfDefaultText.TestPdf, (_, _) =>
+            .SetTitle(FileDefaultText.SetDefault + " · " + a.Title)!
+            .SetItems(samples.Select(FileDefaultText.TestFile).ToArray(), (_, e) => ShowFileSample(a, samples[e.Which]))!
+            .SetNegativeButton(L.S("later"), (_, _) => { })!.Show();
+    }
+
+    private void ShowFileSample(AppEntry a, FileDefaults.Sample sample)
+    {
+        if (_busy || IsFinishing || IsDestroyed || !FileDefaults.AvailableSamples(this, a).Contains(sample)) return;
+        new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!
+            .SetTitle(FileDefaultText.SetDefault + " · " + a.Title)!
+            .SetMessage(FileDefaultText.HelpFor(sample))!
+            .SetPositiveButton(FileDefaultText.TestFile(sample), (_, _) =>
             {
-                if (!PdfDefaults.OpenSample(this, a)) Info(PdfDefaultText.SetDefault, PdfDefaultText.Unavailable);
+                if (!FileDefaults.OpenSample(this, a, sample)) Info(FileDefaultText.SetDefault, FileDefaultText.Unavailable);
             })!
-            .SetNeutralButton(PdfDefaultText.Settings, (_, _) =>
+            .SetNeutralButton(FileDefaultText.Settings, (_, _) =>
             {
-                if (!PdfDefaults.OpenSettings(this)) Info(PdfDefaultText.SetDefault, PdfDefaultText.Unavailable);
+                if (!FileDefaults.OpenSettings(this)) Info(FileDefaultText.SetDefault, FileDefaultText.Unavailable);
             })!
             .SetNegativeButton(L.S("later"), (_, _) => { })!.Show();
     }
