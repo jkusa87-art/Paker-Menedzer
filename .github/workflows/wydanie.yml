@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Android: jedna zakładka „Wersje testowe” zamiast dwóch podobnych. Windows: wspólny numer wersji; zakładka pochodzi z katalogu na stronie."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Windows: Ochrona AI by Paker 0.22.0-beta.1 (wersja testowa) – język systemu, skan bez czekania na bazę, wspólny wygląd programów Paker. Android: jedna zakładka „Wersje testowe” zamiast dwóch podobnych."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
