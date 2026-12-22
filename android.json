@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.34",
+    "tag_name": "v1.2.35",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 26183433,
-        "digest": "sha256:8c4a87e44cbc1c40fa92161ac216142a2d88edad3c4178f557c457f6bb69decb",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.34/Paker-Menedzer-Android.apk"
+        "digest": "sha256:7b14b346d6ac2e82e7bd2246bb8e48eb33835ede70fcaad6b672199b086136c5",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.35/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -105,16 +105,16 @@
     ]
   },
   "jkusa87-art/WiFi-Scanner-by-Paker": {
-    "tag_name": "v1.1.17",
+    "tag_name": "v1.1.18",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "WiFiScanner-Android.apk",
         "state": "uploaded",
-        "size": 1240225,
-        "digest": "sha256:aa9e6f0f6cd5b2959cd5fb79489a03126ff685a12c36931ded61908d16afcfd9",
-        "browser_download_url": "https://github.com/jkusa87-art/WiFi-Scanner-by-Paker/releases/download/v1.1.17/WiFiScanner-Android.apk"
+        "size": 1241745,
+        "digest": "sha256:20c363166212792306cad0910ce151e26c713fc77568cb11ba7aa9d0fad22bcd",
+        "browser_download_url": "https://github.com/jkusa87-art/WiFi-Scanner-by-Paker/releases/download/v1.1.18/WiFiScanner-Android.apk"
       }
     ]
   },
@@ -133,16 +133,16 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.4.0",
+    "tag_name": "v1.4.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22308443,
-        "digest": "sha256:4c588b7e140ad5b228db5619b5179b64edd24a727c0165b361427eabd6df26a8",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.4.0/Remote-Android.apk"
+        "size": 22309427,
+        "digest": "sha256:3df8cde7bf864212ffe2f8ea9156b8d0e4a44a757878c30dc55d634c50b9fd8b",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.4.1/Remote-Android.apk"
       }
     ]
   },
@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.10.7",
+    "tag_name": "v1.10.8",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 692193,
-        "digest": "sha256:f4ca5a526f00e94c67beea16c15007243966f6da626610baf3d383af700acb97",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.10.7/PhoneBackup-Android.apk"
+        "size": 693389,
+        "digest": "sha256:a8d7b16dbe8639e89d2eb877d7f6523996b4b9204bbaa5672593c20a6ad1f807",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.10.8/PhoneBackup-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.4",
+    "tag_name": "v1.9.5",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5219791,
-        "digest": "sha256:62b9a167a492f5e6c22268fec356c357c6760b51ecb2b64cbb3b46b3ac08701d",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.4/Radio-Android.apk"
+        "size": 5220730,
+        "digest": "sha256:b86840b04c3c7f7fff6ffe2c46551b517b50033426749880d77a3ef9713f0c45",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.5/Radio-Android.apk"
       }
     ]
   },
@@ -315,16 +315,16 @@
     ]
   },
   "jkusa87-art/Backup-by-Paker": {
-    "tag_name": "v0.1.4",
+    "tag_name": "v0.1.5",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Backup-Android.apk",
         "state": "uploaded",
-        "size": 1801084,
-        "digest": "sha256:b351cbf2ace72da8ea405065733909f43527f95f56e06f178f458cdaa62a938f",
-        "browser_download_url": "https://github.com/jkusa87-art/Backup-by-Paker/releases/download/v0.1.4/Backup-Android.apk"
+        "size": 1801472,
+        "digest": "sha256:737eb0722d1265f678234228e83e1e685a92596e136d8bfcbc2ce3b52d1421b8",
+        "browser_download_url": "https://github.com/jkusa87-art/Backup-by-Paker/releases/download/v0.1.5/Backup-Android.apk"
       }
     ]
   },
