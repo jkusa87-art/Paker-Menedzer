@@ -357,16 +357,16 @@ public sealed class AndroidReleases(HttpClient client)
 public static class SecurityWindowsBeta
 {
     public const string AppId = "security";
-    public const string VersionName = "0.22.0-beta.1";
+    public const string VersionName = "0.23.0-beta.1";
     public const string Tag = "ai-security-v" + VersionName;
     public const string UninstallKey = "PakerSecurity";
     public const string Exe = "AI-Security-by-Paker.exe";
     public const string ArchiveName = "AI-Security-by-Paker-" + VersionName + "-Windows-x64.zip";
-    public const long ArchiveSize = 16568442;
-    public const string ArchiveSha256 = "cabb6eecb768ebdd0dbc4751dc6925f348086f0358061d2b8d3e7a4728e6a487";
+    public const long ArchiveSize = 16719659;
+    public const string ArchiveSha256 = "b5c95268b26bdd4b3c44d4ac451a1e7a2ce4213aa324f59e54c45042f4d5f7ba";
     public const string SetupName = "AI-Security-by-Paker-" + VersionName + "-Windows-x64.exe";
-    public const long SetupSize = 16631146;
-    public const string SetupSha256 = "e72c78d1b936d32a3ca6a4ca976d9d62f145de19ad07bab0239c3dcc33f84254";
+    public const long SetupSize = 16782358;
+    public const string SetupSha256 = "aae5fc91c2adf74ccfacfe33fecff46b3271958080ae43316da2fab0e6c49051";
     public const string DownloadUrl = "https://pakersoft.com/ai-security/" + ArchiveName;
 
     /// <summary>Downloads the pinned archive into an existing empty folder and returns the verified installer.</summary>
