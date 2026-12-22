@@ -1,0 +1,30 @@
+name: QA Windows 1.3.7
+on:
+  push:
+    branches: ['qa/1.3.7']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  filesystem-probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test real Windows path probes (no application launch)
+        run: dotnet run --project tests/WindowsRepairProbe/WindowsRepairProbe.csproj -c Release
+      - name: Re-run shared integrity tests on Windows
+        run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
+      - name: Re-run assistant contract tests on Windows
+        run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
+  published-installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify published installer lifecycle in disposable VM
+        shell: pwsh
+        run: ./tests/test-published-1.3.7.ps1
