@@ -85,3 +85,14 @@ Do not label media players as video editors or infer that a tool is insecure
 or unused from the app inventory. External programs are detection signals;
 third-party installation, usage monitoring, migration and repair automation
 are outside this version.
+
+
+### Smart Workspace 1.3.1
+
+- **Smart Profile:** wybór profili działa w bieżącej sesji; opcjonalny zapis wyłącznie ich identyfikatorów w ustawieniach lokalnych. W menu można usunąć zapis. Wyniki skanowania nie są zapisywane.
+- **Smart Catalog:** zakładka „Dla mnie” szereguje katalog według pokrycia wybranych potrzeb i umożliwia wyszukiwanie. Zwykłe kategorie pozostają dostępne. Zakładka jest listą dopasowań, nie gwarancją zgodności sprzętowej.
+- **Smart Migration (Windows):** eksport jawnie wybranych identyfikatorów programów do pliku `*.pakerpack.json`. Import ma limit rozmiaru, ścisły schemat i weryfikację aktualnego katalogu; ignoruje niedostępne i już zainstalowane pozycje, wymaga zaznaczenia i ponownej zgody na instalację. Nie przenosi konfiguracji, danych osobowych ani plików aplikacji.
+- Android pozostaje katalogiem tylko do odczytu. Nie udostępnia importu instalacji ani APK w kanale publicznym.
+- Osobny Windows Preview jest wersją próbną (GitHub prerelease, nie latest), bez APK; nie zmienia kanału aktualizacji produkcyjnych.
+
+EN: profiles can optionally be saved locally, the searchable For me tab uses curated capability matching, and Windows Smart Migration exports selected catalogue IDs only. Import checks size, format, availability and explicit user consent. Android remains read-only. Windows preview is not a production update.

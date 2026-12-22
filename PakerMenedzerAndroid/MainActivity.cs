@@ -42,6 +42,8 @@ public partial class MainActivity : Activity
         SetTheme(dark ? Resource.Style.PakerThemeDark : Resource.Style.PakerTheme);
         base.OnCreate(savedInstanceState);
         Ui.Init(dark);
+        _smartProfiles=ReadSmartProfiles();
+        if(_smartProfiles.Length>0) _tab=SmartCategory;
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.SetDecorFitsSystemWindows(false);
         BuildShell();
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
@@ -93,6 +95,10 @@ public partial class MainActivity : Activity
         _tabScroll = new HorizontalScrollView(this) { FillViewport = true, HorizontalScrollBarEnabled = true };
         _tabScroll.AddView(_tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         root.AddView(_tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        _smartSearch=new EditText(this){Hint=SText("Szukaj dla mnie","Search for me"),Visibility=ViewStates.Gone};
+        _smartSearch.SetSingleLine(true);_smartSearch.SetTextColor(Ui.Ink);_smartSearch.SetHintTextColor(Ui.Muted);
+        _smartSearch.TextChanged += (_,_)=>{_smartQuery=_smartSearch.Text??"";if(_tab==SmartCategory) Render();};
+        root.AddView(_smartSearch,Ui.Lp(ViewGroup.LayoutParams.MatchParent,Ui.Dp(this,44),0,12,0,12,4,this));
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
@@ -132,7 +138,7 @@ public partial class MainActivity : Activity
 
     private void ShowSettings()
     {
-        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", InstalledApps.OwnVersionString) };
+        var items = new[] { L.S("feedback"), L.S("website"), PakerBar.W(1) + " / " + PakerBar.W(2) + " / " + PakerBar.W(3) + ": " + PakerBar.ThemeName(), L.S("about", InstalledApps.OwnVersionString), SText("Usuń zapisany profil","Reset saved profile") };
         new AlertDialog.Builder(this, PakerBar.IsDark(this) ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight)!.SetTitle(PakerBar.W(0))!.SetItems(items, (_, e) =>
         {
             switch (e.Which)
@@ -140,6 +146,7 @@ public partial class MainActivity : Activity
                 case 0: Feedback(); break;
                 case 1: OpenUrl("https://jkusa87-art.github.io/"); break;
                 case 2: CycleTheme(); break;
+                case 4: ApplySmartProfiles(Array.Empty<string>(),false); break;
             }
         })!.Show();
     }
@@ -212,7 +219,7 @@ public partial class MainActivity : Activity
     }
 
     // ───────── zakładki i lista ─────────
-    private List<Category> Tabs() => _cat.Categories.Where(c => _cat.Apps.Any(a => a.Category == c.Id)).ToList();
+    private List<Category> Tabs() => DisplayCategories();
 
     private void BuildTabs()
     {
@@ -221,6 +228,7 @@ public partial class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _tabs.RemoveAllViews();
+            _smartSearch.Visibility=_tab==SmartCategory?ViewStates.Visible:ViewStates.Gone;
             View? selected = null;
             foreach (var c in tabs)
             {
@@ -248,7 +256,8 @@ public partial class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _list.RemoveAllViews();
-            var apps = _cat.Apps.Where(a => a.Category == _tab).ToList();
+            var apps = _tab==SmartCategory?PersonalApps():_cat.Apps.Where(a => a.Category == _tab).ToList();
+            if(_tab==SmartCategory && apps.Count==0)_list.AddView(Ui.Label(this,SText("Brak pasujących aplikacji","No matching apps"),14,Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
             foreach (var a in apps) _list.AddView(Row(a));
         });

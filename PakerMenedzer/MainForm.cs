@@ -124,6 +124,15 @@ public sealed partial class MainForm : Form
             var smart = new ToolStripMenuItem("Smart Scan") { BackColor = Surface, ForeColor = Ink, Enabled = !busy };
             smart.Click += async (_, _) => await SmartScanAsync();
             gmenu.Items.Add(smart);
+            var reset = new ToolStripMenuItem(SText("Usuń zapisany profil", "Reset saved profile")) { Enabled = !busy };
+            reset.Click += (_, _) => SetSmartProfiles(Array.Empty<string>(),false);
+            gmenu.Items.Add(reset);
+            var export = new ToolStripMenuItem(SText("Eksportuj zestaw aplikacji", "Export app pack")) { Enabled = !busy };
+            export.Click += (_, _) => ExportSmartPack();
+            gmenu.Items.Add(export);
+            var import = new ToolStripMenuItem(SText("Importuj zestaw aplikacji", "Import app pack")) { Enabled = !busy };
+            import.Click += async (_, _) => await ImportSmartPackAsync();
+            gmenu.Items.Add(import);
             var gsite = new ToolStripMenuItem(L.Pick("Strona programu", "Program website")) { BackColor = Surface, ForeColor = Ink };
             gsite.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://jkusa87-art.github.io/") { UseShellExecute = true }); } catch { } };
             gmenu.Items.Add(gsite);
@@ -150,6 +159,9 @@ public sealed partial class MainForm : Form
         };
         btnRefresh.Margin = Padding.Empty;
         Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
+        smartSearch = new TextBox{Width=150, PlaceholderText=SText("Szukaj dla mnie","Search for me"),Visible=false,BackColor=Surface,ForeColor=Ink};
+        smartSearch.TextChanged += (_,_)=>{smartQuery=smartSearch.Text;if(currentCat==SmartCategory){BuildTiles();UpdateAllButton();}};
+        acts.Controls.Add(smartSearch);
         acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
         bar.Controls.Add(tabs, 0, 0); bar.Controls.Add(acts, 1, 0);
 
@@ -230,7 +242,8 @@ public sealed partial class MainForm : Form
             if (catalog.Categories.Count == 0) catalog.Categories.Add(new Category { Id = "", Name = new() { ["pl"] = L.S("catAll"), ["en"] = L.S("catAll") } });
             foreach (var a in catalog.Apps)
                 if (!catalog.Categories.Any(c => c.Id == a.Category)) a.Category = catalog.Categories[0].Id;
-            if (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat)) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
+            if (currentCat == null && smartProfiles.Length>0) currentCat=SmartCategory;
+            if (currentCat != SmartCategory && (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat))) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
 
             var seen = Registry2.Seen;
             bool firstRun = seen.Count == 0;
@@ -265,10 +278,11 @@ public sealed partial class MainForm : Form
         UpdateAllButton();
     }
 
-    private IEnumerable<Row> VisibleRows => rows.Where(r => r.App.Category == currentCat);
+    private IEnumerable<Row> VisibleRows => currentCat==SmartCategory ? PersonalRows() : rows.Where(r => r.App.Category == currentCat);
 
     private void UpdateAllButton()
     {
+        if(currentCat==SmartCategory){btnAll.Text="Smart Scan";btnAll.Enabled=!busy;return;}
         var upd = rows.Any(r => r.NeedsUpdate);
         var miss = VisibleRows.Any(r => r.Inst == null && r.Latest != null && !r.Building);
         btnAll.Text = upd ? L.S("updateAll") : L.S("installAll");
@@ -280,7 +294,8 @@ public sealed partial class MainForm : Form
     {
         tabs.SuspendLayout();
         tabs.Controls.Clear();
-        foreach (var c in catalog.Categories.Where(c => rows.Any(r => r.App.Category == c.Id)))
+        smartSearch.Visible=currentCat==SmartCategory;
+        foreach (var c in DisplayCategories())
         {
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
@@ -488,6 +503,7 @@ public sealed partial class MainForm : Form
 
     private async Task InstallAllAsync()
     {
+        if(currentCat==SmartCategory){await SmartScanAsync();return;}
         // najpierw aktualizacje; gdy wszystko aktualne – instalacja brakujących programów z bieżącej zakładki
         var todo = rows.Where(r => r.NeedsUpdate).ToList();
         if (todo.Count == 0) todo = VisibleRows.Where(r => r.Inst == null && r.Latest != null && !r.Building).ToList();
