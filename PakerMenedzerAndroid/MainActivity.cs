@@ -261,6 +261,79 @@ public partial class MainActivity : Activity
     // ───────── zakładki i lista ─────────
     private List<Category> Tabs() => DisplayCategories();
 
+    // ───────── przesuwanie palcem między grupami ─────────
+    private float _downX, _downY;
+    private bool _swipeArea, _swiping;
+    private VelocityTracker? _speed;
+
+    public override bool DispatchTouchEvent(MotionEvent? e)
+    {
+        if (e == null || _scroll == null || _list == null) return base.DispatchTouchEvent(e);
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Down:
+                var at = new int[2];
+                _scroll.GetLocationOnScreen(at);
+                _swiping = false;
+                _swipeArea = _query.Length == 0 && !_busy && e.RawY >= at[1] && e.RawY < at[1] + _scroll.Height;
+                (_downX, _downY) = (e.RawX, e.RawY);
+                _speed?.Recycle();
+                _speed = VelocityTracker.Obtain();
+                break;
+            case MotionEventActions.PointerDown:
+                if (!_swiping) _swipeArea = false;
+                break;
+            case MotionEventActions.Move when _swipeArea && !_swiping:
+                float dx = Math.Abs(e.RawX - _downX), dy = Math.Abs(e.RawY - _downY);
+                if (dy > Ui.Dp(this, 14) && dy > dx) _swipeArea = false; // zwykłe przewijanie listy
+                else if (dx > Ui.Dp(this, 18) && dx > dy * 1.6f)
+                {
+                    _swiping = true;
+                    var cancel = MotionEvent.Obtain(e)!;   // przycisk pod palcem ma się nie uruchomić
+                    cancel.Action = MotionEventActions.Cancel;
+                    base.DispatchTouchEvent(cancel);
+                    cancel.Recycle();
+                }
+                break;
+        }
+        _speed?.AddMovement(e);
+        if (!_swiping) return base.DispatchTouchEvent(e);
+
+        float move = e.RawX - _downX;
+        int step = move < 0 ? 1 : -1;
+        var tabs = Tabs();
+        int next = tabs.FindIndex(c => c.Id == _tab) + step;
+        bool can = next >= 0 && next < tabs.Count;
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Move:
+                _list.TranslationX = can ? move : move / 4; // na końcu lista stawia opór
+                break;
+            case MotionEventActions.Up:
+                _swiping = _swipeArea = false;
+                _speed?.ComputeCurrentVelocity(1000);
+                float v = _speed?.XVelocity ?? 0;
+                bool go = can && (Math.Abs(move) > _scroll.Width / 4f || (Math.Abs(v) > Ui.Dp(this, 450) && Math.Sign(v) == Math.Sign(move)));
+                if (!go) { _list.Animate()!.TranslationX(0).SetDuration(150); break; }
+                int width = _scroll.Width;
+                _list.Animate()!.TranslationX(-step * width).SetDuration(120).WithEndAction(new Java.Lang.Runnable(() =>
+                {
+                    _tab = tabs[next].Id;
+                    BuildTabs();
+                    Render();
+                    _scroll.ScrollTo(0, 0);
+                    _list.TranslationX = step * width;
+                    _list.Animate()!.TranslationX(0).SetDuration(170).WithEndAction(null);
+                }));
+                break;
+            case MotionEventActions.Cancel:
+                _swiping = _swipeArea = false;
+                _list.Animate()!.TranslationX(0).SetDuration(150);
+                break;
+        }
+        return true;
+    }
+
     private void BuildTabs()
     {
         var tabs = Tabs();
@@ -286,7 +359,7 @@ public partial class MainActivity : Activity
                 t.Click += (_, _) => { _search.ClearFocus(); if (_tab == id && _query.Length == 0) return; _tab = id; _search.Text = ""; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
                 _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
-            if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - Ui.Dp(this, 12)), 0));
+            if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
         });
     }
 

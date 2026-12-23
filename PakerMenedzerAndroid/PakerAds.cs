@@ -96,13 +96,17 @@ internal static class PakerAds
             }
             var title = Label(item.TitleFor(lang));
             title.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
-            title.SetMaxWidth(a.Resources!.DisplayMetrics!.WidthPixels / 3);
-            bar.AddView(title);
-            var tagline = Label(text);
-            tagline.Alpha = 0.7f;
-            tagline.SetPadding(Dp(8), 0, Dp(8), 0);
-            bar.AddView(tagline, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-            var open = Label(a.Resources!.Configuration!.ScreenWidthDp >= 560 ? SeeAt.TryGetValue(lang, out var see) ? see : SeeAt["en"] : "PakerSoft.com");
+            bool wide = a.Resources!.Configuration!.ScreenWidthDp >= 560;
+            if (wide)
+            {
+                bar.AddView(title);
+                var tagline = Label(text);
+                tagline.Alpha = 0.7f;
+                tagline.SetPadding(Dp(8), 0, Dp(8), 0);
+                bar.AddView(tagline, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+            }
+            else bar.AddView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f) { RightMargin = Dp(8) }); // wąsko: cała nazwa zamiast uciętego hasła
+            var open = Label(wide ? SeeAt.TryGetValue(lang, out var see) ? see : SeeAt["en"] : "PakerSoft.com");
             open.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
             open.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
             var round = new GradientDrawable();
