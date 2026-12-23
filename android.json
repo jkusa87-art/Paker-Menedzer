@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.42",
+    "tag_name": "v1.2.43",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 26232585,
-        "digest": "sha256:8223eedbbf20738b374f529e1239aa526dcdc27e38a4e9b6b33dd1b203e8ccf4",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.42/Paker-Menedzer-Android.apk"
+        "size": 26240777,
+        "digest": "sha256:50f60ee453649d4d284481bba38d1148751d10139993d270d01b44f2e261d73b",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.43/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.13.1",
+    "tag_name": "v1.13.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 732817,
-        "digest": "sha256:56d3746e207403360208fe04c8f505a2d6aa3f28265675fe17185cb0b8149cf6",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.1/PhoneBackup-Android.apk"
+        "size": 733181,
+        "digest": "sha256:a68033b6bd511a13f68567132588b65b2e1b7459ec245232e98729368fc4935d",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.2/PhoneBackup-Android.apk"
       }
     ]
   },
@@ -245,16 +245,16 @@
     ]
   },
   "jkusa87-art/Audio-Discs-by-Paker": {
-    "tag_name": "v1.7.6",
+    "tag_name": "v1.7.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Audio-Discs-Android.apk",
         "state": "uploaded",
-        "size": 34644727,
-        "digest": "sha256:bff338dd246b6101c157c174d32920ec562a8686e3837733d4281a04b54b3f64",
-        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.6/Audio-Discs-Android.apk"
+        "size": 34645159,
+        "digest": "sha256:332b2016b8ac73236c70c15073ae70cc424e649a6a89020cfb098882844e684d",
+        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.7/Audio-Discs-Android.apk"
       }
     ]
   },
@@ -357,16 +357,16 @@
     ]
   },
   "jkusa87-art/Speedtest-by-Paker": {
-    "tag_name": "v0.2.1",
+    "tag_name": "v0.2.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Speedtest-Android.apk",
         "state": "uploaded",
-        "size": 1776560,
-        "digest": "sha256:3afb551aeab00cbcdd1c3b23cc60cf4eabb97681858666b9f1647297674c3b87",
-        "browser_download_url": "https://github.com/jkusa87-art/Speedtest-by-Paker/releases/download/v0.2.1/Speedtest-Android.apk"
+        "size": 1777036,
+        "digest": "sha256:48f3974d8e32cedf711e30b851af30bd91458c2868d13cab46dce17a248b00c2",
+        "browser_download_url": "https://github.com/jkusa87-art/Speedtest-by-Paker/releases/download/v0.2.2/Speedtest-Android.apk"
       }
     ]
   },
@@ -413,16 +413,16 @@
     ]
   },
   "jkusa87-art/CAD-by-Paker": {
-    "tag_name": "v0.1.8",
+    "tag_name": "v0.1.9",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "CAD-Android.apk",
         "state": "uploaded",
-        "size": 1755352,
-        "digest": "sha256:d8ed8cb6b5c7e4aab2af87d7cd4d7dab51e30c8efe7563bfefaebe89e926a925",
-        "browser_download_url": "https://github.com/jkusa87-art/CAD-by-Paker/releases/download/v0.1.8/CAD-Android.apk"
+        "size": 1755720,
+        "digest": "sha256:950a35266a22a6f4be6f222816559ddfc5a1b6dc0c74cd55f233d9bad1612a9d",
+        "browser_download_url": "https://github.com/jkusa87-art/CAD-by-Paker/releases/download/v0.1.9/CAD-Android.apk"
       }
     ]
   },
