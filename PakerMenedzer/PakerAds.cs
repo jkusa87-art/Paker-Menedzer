@@ -123,7 +123,7 @@ internal static class PakerAds
             }
             int Measure(string s, Font f) => TextRenderer.MeasureText(g, s, f, Size.Empty, Flags & ~TextFormatFlags.EndEllipsis).Width;
             int gap = S(10), pad = S(14), edge = S(12);
-            int title = Measure(_title, _bold), text = Measure(_text, _plain);
+            int title = Measure(_title, _bold), text = 0 /* sama nazwa i przycisk, bez opisu */;
             int icon = _icon == null ? 0 : S(32) + gap;
             // dłuższy napis tylko wtedy, gdy nazwa mieści się obok niego w całości (hasło może ustąpić)
             var _open = Width - 2 * edge - icon - gap - title - 2 * pad >= Measure(_long, _bold) ? _long : _short;

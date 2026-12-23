@@ -40,7 +40,7 @@ internal static class PakerAds
         var bar = new LinearLayout(a) { Orientation = Orientation.Horizontal };
         bar.SetGravity(GravityFlags.Center);
         bar.SetMinimumHeight(Dp(48));
-        bar.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
+        bar.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
         bar.SetBackgroundColor(Ui.Card);
         bar.Click += (_, _) =>
         {
@@ -62,8 +62,7 @@ internal static class PakerAds
 #else
             url = item.Url;
 #endif
-            var text = item.TextFor(lang);
-            bar.ContentDescription = $"{item.TitleFor(lang)} – {text}";
+            bar.ContentDescription = item.TitleFor(lang);
             bar.RemoveAllViews();
 
             var picture = Decode(PakerFeed.CachedFile(dir, item.Image));
@@ -77,10 +76,12 @@ internal static class PakerAds
             }
             var bytes = PakerFeed.CachedFile(dir, item.Icon);
             if (bytes == null && Icons.TryGetValue(item.Id, out var data)) bytes = Convert.FromBase64String(data);
+            View? picto = null;
             if (Decode(bytes) is { } icon)
             {
                 var image = new ImageView(a);
                 image.SetImageBitmap(icon);
+                picto = image;
                 bar.AddView(image, new LinearLayout.LayoutParams(Dp(32), Dp(32)) { RightMargin = Dp(8) });
             }
 
@@ -96,19 +97,25 @@ internal static class PakerAds
             }
             var title = Label(item.TitleFor(lang));
             title.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
-            bool wide = a.Resources!.Configuration!.ScreenWidthDp >= 560;
-            if (wide)
-            {
-                bar.AddView(title);
-                var tagline = Label(text);
-                tagline.Alpha = 0.7f;
-                tagline.SetPadding(Dp(8), 0, Dp(8), 0);
-                bar.AddView(tagline, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-            }
-            else bar.AddView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f) { RightMargin = Dp(8) }); // wąsko: cała nazwa zamiast uciętego hasła
-            var open = Label(wide ? SeeAt.TryGetValue(lang, out var see) ? see : SeeAt["en"] : "PakerSoft.com");
+            bar.AddView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { RightMargin = Dp(8) });
+            var at = SeeAt.TryGetValue(lang, out var see) ? see : SeeAt["en"];
+            var open = Label(at);
             open.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
-            open.SetPadding(Dp(12), Dp(4), Dp(12), Dp(4));
+            open.SetPadding(Dp(10), Dp(4), Dp(10), Dp(4));
+            // ikona, nazwa i „Zobacz na PakerSoft.com” razem na środku; gdy ciasno: mniejsze litery, bez „by Paker”, bez ikony, na końcu sam adres
+            string full = title.Text ?? "", brief = full.EndsWith(" by Paker") ? full[..^9] : full;
+            float room = a.Resources!.DisplayMetrics!.WidthPixels - Dp(16);
+            bool fits = false;
+            foreach (var (size, name, withIcon) in new[] { (14f, full, true), (13f, full, true), (12f, full, true), (13f, brief, true), (12f, brief, true), (12f, brief, false), (11f, brief, false) })
+            {
+                title.Text = name;
+                title.SetTextSize(ComplexUnitType.Sp, size);
+                open.SetTextSize(ComplexUnitType.Sp, size);
+                if (picto != null) picto.Visibility = withIcon ? ViewStates.Visible : ViewStates.Gone;
+                fits = title.Paint!.MeasureText(name) + open.Paint!.MeasureText(at) + Dp(8 + 20 + 4) + (withIcon ? Dp(40) : 0) <= room;
+                if (fits) break;
+            }
+            if (!fits) open.Text = "PakerSoft.com";
             var round = new GradientDrawable();
             round.SetCornerRadius(Dp(20));
             round.SetStroke(Dp(2), Ui.Accent);
