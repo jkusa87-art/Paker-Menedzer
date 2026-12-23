@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.37",
+    "tag_name": "v1.2.38",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 26208009,
-        "digest": "sha256:d4795ffff015ae32506a38b4456705bfc4ad7fa67b96e9439a80f813eeaf1c91",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.37/Paker-Menedzer-Android.apk"
+        "size": 26216201,
+        "digest": "sha256:e149be19a487b867e17d422acf01ff4743465efe874adadba7ddf788b20ef8de",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.38/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -35,23 +35,23 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.16",
+    "tag_name": "v0.11.17",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.16.apk",
+        "name": "PDFReader-0.11.17.apk",
         "state": "uploaded",
-        "size": 20207412,
-        "digest": "sha256:f78af0c067b270d3504959e5cd4e512a28f96138228cbf8d4dbe025accc2dc51",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.16/PDFReader-0.11.16.apk"
+        "size": 20211508,
+        "digest": "sha256:9e1c155d246d154d92ae94a894bde3e40291e463ed020837b1b9ba0c7be601c4",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.17/PDFReader-0.11.17.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
-        "size": 20207412,
-        "digest": "sha256:f78af0c067b270d3504959e5cd4e512a28f96138228cbf8d4dbe025accc2dc51",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.16/PDFReader-Android.apk"
+        "size": 20211508,
+        "digest": "sha256:9e1c155d246d154d92ae94a894bde3e40291e463ed020837b1b9ba0c7be601c4",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.17/PDFReader-Android.apk"
       }
     ]
   },
@@ -70,23 +70,23 @@
     ]
   },
   "jkusa87-art/PDF-Editor-by-Paker": {
-    "tag_name": "v0.20.16",
+    "tag_name": "v0.20.17",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFEditor-0.20.16.apk",
+        "name": "PDFEditor-0.20.17.apk",
         "state": "uploaded",
         "size": 33547704,
-        "digest": "sha256:61120a610b0cd73141a7a3d2ed747fd4080cb2f66285ea817c85d76e6288ffd3",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.16/PDFEditor-0.20.16.apk"
+        "digest": "sha256:75461fe4bded8153954999f73d0847561b4e86cf6a2d002e3ce98d458fe5ccc9",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.17/PDFEditor-0.20.17.apk"
       },
       {
         "name": "PDFEditor-Android.apk",
         "state": "uploaded",
         "size": 33547704,
-        "digest": "sha256:61120a610b0cd73141a7a3d2ed747fd4080cb2f66285ea817c85d76e6288ffd3",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.16/PDFEditor-Android.apk"
+        "digest": "sha256:75461fe4bded8153954999f73d0847561b4e86cf6a2d002e3ce98d458fe5ccc9",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.17/PDFEditor-Android.apk"
       }
     ]
   },
@@ -287,16 +287,16 @@
     ]
   },
   "jkusa87-art/termo-s0-40": {
-    "tag_name": "v0.9.1",
+    "tag_name": "v0.9.4",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "TermoS040-Paker-0.9.1.apk",
+        "name": "TermoS040-Paker-0.9.4.apk",
         "state": "uploaded",
-        "size": 2887101,
-        "digest": "sha256:5f48f26929437d4ddb9f0b1a513523d8328c8db64fdae71474fabc7015956929",
-        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.1/TermoS040-Paker-0.9.1.apk"
+        "size": 2919869,
+        "digest": "sha256:fa80612aa76730489304a38bd1038a3fd84e5469ac27aa24dc315ad7ffcdceff",
+        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.4/TermoS040-Paker-0.9.4.apk"
       }
     ]
   },
