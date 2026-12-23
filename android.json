@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.40",
+    "tag_name": "v1.2.41",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 26228489,
-        "digest": "sha256:65502fecf8a5f09a28f4e34b2eaff96c9776c1a99313b5d0f350216609b5f7f6",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.40/Paker-Menedzer-Android.apk"
+        "digest": "sha256:da6f550aad20bdfed928628339884a8bb918cc94b62fb92f98010e488987093b",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.41/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -399,16 +399,16 @@
     ]
   },
   "jkusa87-art/Downloads-by-Paker": {
-    "tag_name": "v0.3.0",
+    "tag_name": "v0.4.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Downloads-Android.apk",
         "state": "uploaded",
-        "size": 19684780,
-        "digest": "sha256:61a9b51899ea9e0257adf76f9faac9184217866aa158693fdd28a81c22eab9f9",
-        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.3.0/Downloads-Android.apk"
+        "size": 19696696,
+        "digest": "sha256:3f78772a9e5967c79ccb54ff077339ef0c9862dc533a74a9466a2de6a6d54503",
+        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.4.0/Downloads-Android.apk"
       }
     ]
   },
