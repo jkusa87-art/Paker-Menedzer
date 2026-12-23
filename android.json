@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.10",
+    "tag_name": "v1.9.11",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5224693,
-        "digest": "sha256:0ef7d43335cd386c3f2c34e3c6416902907e00412aae0eb6d103536fa15c51b9",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.10/Radio-Android.apk"
+        "size": 5233398,
+        "digest": "sha256:d08ff9e761eb69f460cc5bd8e4524f6a1ec29884acebe22e59a006afb562aff0",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.11/Radio-Android.apk"
       }
     ]
   },
