@@ -21,6 +21,8 @@ internal static class PakerAds
         ("hardcheck", "HardCheck by Paker", "sprawdzi sprzęt przed zakupem", "checks hardware before you buy"),
     };
 
+    /// <summary>Szeroki pasek: „Zobacz na PakerSoft.com”; gdy brakuje miejsca, samo „Zobacz”.</summary>
+    private static readonly Dictionary<string, string> SeeAt = new() { ["pl"] = "Zobacz na PakerSoft.com", ["en"] = "See on PakerSoft.com", ["de"] = "Auf PakerSoft.com ansehen", ["fr"] = "Voir sur PakerSoft.com", ["es"] = "Ver en PakerSoft.com", ["it"] = "Vedi su PakerSoft.com", ["pt"] = "Ver em PakerSoft.com", ["nl"] = "Bekijk op PakerSoft.com", ["cs"] = "Zobrazit na PakerSoft.com", ["sk"] = "Zobraziť na PakerSoft.com", ["uk"] = "Переглянути на PakerSoft.com", ["ru"] = "Открыть на PakerSoft.com", ["tr"] = "PakerSoft.com’da gör", ["zh"] = "在 PakerSoft.com 查看" };
     private static readonly Dictionary<string, string> See = new() { ["pl"] = "Zobacz", ["en"] = "Open", ["de"] = "Ansehen", ["fr"] = "Voir", ["es"] = "Ver", ["it"] = "Vedi", ["pt"] = "Ver", ["nl"] = "Bekijken", ["cs"] = "Zobrazit", ["sk"] = "Zobraziť", ["uk"] = "Переглянути", ["ru"] = "Открыть", ["tr"] = "Gör", ["zh"] = "查看" };
 
     // ikony wbudowane (PNG 64 px)
@@ -44,7 +46,7 @@ internal static class PakerAds
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "paker-banners");
         int turn = NextTurn();
         string lang = L.Lang;
-        var bar = new Banner(See.TryGetValue(lang, out var see) ? see : "Open") { Dock = DockStyle.Bottom, Height = form.LogicalToDeviceUnits(Height) };
+        var bar = new Banner(See.TryGetValue(lang, out var see) ? see : "Open", SeeAt.TryGetValue(lang, out var at) ? at : SeeAt["en"]) { Dock = DockStyle.Bottom, Height = form.LogicalToDeviceUnits(Height) };
         var url = Site;
         void Show()
         {
@@ -77,16 +79,16 @@ internal static class PakerAds
         private static readonly Color Line = MainForm.Line;
         private static readonly Color Accent = MainForm.Accent;
 
-        private readonly string _open;
+        private readonly string _short, _long;
         private Image? _picture, _icon;
         private string _title = "", _text = "";
         private readonly Font _bold = new("Segoe UI", 9.5f, FontStyle.Bold);
         private readonly Font _plain = new("Segoe UI", 9.5f);
         private bool _hover;
 
-        public Banner(string open)
+        public Banner(string open, string openAt)
         {
-            _open = open;
+            (_short, _long) = (open, openAt);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             SetStyle(ControlStyles.Selectable, false);
             BackColor = MainForm.Surface;
@@ -123,8 +125,10 @@ internal static class PakerAds
             int Measure(string s, Font f) => TextRenderer.MeasureText(g, s, f, Size.Empty, Flags & ~TextFormatFlags.EndEllipsis).Width;
             int gap = S(10), pad = S(14), edge = S(12);
             int title = Measure(_title, _bold), text = Measure(_text, _plain);
-            int pill = Measure(_open, _bold) + 2 * pad;
             int icon = _icon == null ? 0 : S(32) + gap;
+            // dłuższy napis tylko wtedy, gdy nazwa i hasło mieszczą się obok niego w całości
+            var _open = Width - 2 * edge - icon - 2 * gap - title - text - 2 * pad >= Measure(_long, _bold) ? _long : _short;
+            int pill = Measure(_open, _bold) + 2 * pad;
             int room = Width - 2 * edge - icon - pill - gap;
             title = Math.Min(title, Math.Max(0, room));
             text = Math.Max(0, Math.Min(text, room - title - gap));
