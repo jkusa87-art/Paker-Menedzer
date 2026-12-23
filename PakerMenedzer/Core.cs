@@ -158,12 +158,8 @@ public static class Net
     {
         if (extension != ".exe" && extension != ".zip") throw new InvalidDataException("Unsupported installer format.");
         ReleaseIntegrity.AssetUri(repo, tag, fileName, extension);
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
-        req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-        var asset = ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, tag, fileName, extension)
-            ?? throw new IOException(L.Pick("Brak instalatora w wydaniu.", "Installer missing from release."));
+        // Lista sum z wydania to zwykłe pobranie bez limitu. API GitHuba (60 zapytań na godzinę) pytamy tylko wtedy, gdy wydanie jej nie ma.
+        var asset = await ReleaseIntegrity.FindBySumsAsync(NoRedirect, repo, tag, fileName, extension, ct) ?? await FromApiAsync(repo, tag, fileName, extension, ct);
         var dir = Path.Combine(App.DataDir, "updates", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, asset.Name);
@@ -173,6 +169,17 @@ public static class Net
             return path;
         }
         catch { TryDeleteDownload(path); throw; }
+    }
+
+    private static async Task<ReleaseIntegrity.Asset> FromApiAsync(string repo, string tag, string fileName, string extension, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var resp = await NoRedirect.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (resp.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) throw new IOException(L.S("limit"));
+        resp.EnsureSuccessStatusCode();
+        return ReleaseIntegrity.ReadAsset(await ReleaseIntegrity.ReadJsonAsync(resp, ct), repo, tag, fileName, extension)
+            ?? throw new IOException(L.Pick("Brak instalatora w wydaniu.", "Installer missing from release."));
     }
 
     /// <summary>Pobiera przypiętą wersję testową i zwraca sprawdzony instalator.</summary>
@@ -465,6 +472,7 @@ public static class L
         ["failed"] = ("Nie udało się: {0} – {1}", "Failed: {0} – {1}"),
         ["cancelledUac"] = ("anulowano zgodę administratora", "administrator permission was cancelled"),
         ["offline"] = ("Brak połączenia z GitHubem – nie można sprawdzić nowych wersji.", "No connection to GitHub – cannot check for new versions."),
+        ["limit"] = ("GitHub chwilowo ogranicza pobieranie – spróbuj ponownie za godzinę", "GitHub is limiting downloads for now – try again in an hour"),
         ["selfUpdate"] = ("Aktualizowanie Menedżera do wersji {0}…", "Updating the Manager to version {0}…"),
         ["confirmUninstall"] = ("Odinstalować {0}?", "Uninstall {0}?"),
         ["website"] = ("Strona programów", "Programs website"),

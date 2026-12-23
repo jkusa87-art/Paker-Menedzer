@@ -188,6 +188,45 @@ public static class ReleaseIntegrity
         return new Asset(url, filename, size, digest![7..], tag!);
     }
 
+    public const string SumsName = "SHA256SUMS.txt";
+
+    /// <summary>SHA-256 of one exact file from a release checksum list; null when it is missing, malformed or ambiguous.</summary>
+    public static string? ReadSum(string text, string name)
+    {
+        string? found = null;
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim().TrimStart('\uFEFF');
+            if (line.Length < 67 || line[64] != ' ' || line[65..].TrimStart(' ', '*') != name) continue;
+            var hash = line[..64];
+            if (!Whole(Hash, "sha256:" + hash) || (found != null && !found.Equals(hash, StringComparison.OrdinalIgnoreCase))) return null;
+            found = hash;
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// Size and SHA-256 of an exact asset from the checksum list attached to the same release.
+    /// These are ordinary downloads, so they do not use the GitHub API (60 requests per hour for one address).
+    /// Null when the release has no usable list; the caller then asks the API.
+    /// </summary>
+    public static async Task<Asset?> FindBySumsAsync(HttpClient client, string repo, string tag, string name, string extension, CancellationToken ct)
+    {
+        var url = AssetUri(repo, tag, name, extension);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        try
+        {
+            string? hash;
+            using (var list = await OpenDownloadAsync(client, AssetUri(repo, tag, SumsName, ".txt"), timeout.Token))
+                hash = ReadSum(System.Text.Encoding.UTF8.GetString(await ReadBoundedAsync(list.Content, 256 * 1024, timeout.Token)), name);
+            if (hash == null) return null;
+            using var file = await OpenDownloadAsync(client, url, timeout.Token);
+            return file.Content.Headers.ContentLength is > 0 and <= MaxAssetSize and long size ? new Asset(url, name, size, hash, tag) : null;
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or IOException or InvalidDataException or OperationCanceledException) { ct.ThrowIfCancellationRequested(); return null; }
+    }
+
     // Client must have AllowAutoRedirect=false. Do not follow unexpected redirects.
     public static async Task<HttpResponseMessage> OpenDownloadAsync(HttpClient client, Uri url, CancellationToken ct)
     {
@@ -319,6 +358,9 @@ public sealed class AndroidReleases(HttpClient client)
                     // Ignore unusable metadata. The independent API path performs the same checks.
                 }
             }
+            // The index can lag behind a fresh release; the checksum list in the release itself does not.
+            if (tag != null && !string.IsNullOrEmpty(asset) &&
+                await ReleaseIntegrity.FindBySumsAsync(client, repo, tag, ReleaseIntegrity.ResolveAsset(asset, tag, ".apk"), ".apk", ct) is { } listed) return listed;
             if (DateTimeOffset.UtcNow < retryAt) throw new ReleaseLimitException(retryAt);
             var endpoint = tag == null ? "latest" : "tags/" + Uri.EscapeDataString(tag);
             using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/{endpoint}");

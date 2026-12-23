@@ -392,6 +392,35 @@ try
     await ReleaseIntegrity.DownloadAsync(good, asset, dest, null, default);
     Check(File.ReadAllBytes(dest).SequenceEqual(bytes), "verified bytes");
     File.Delete(dest);
+    // lista sum z wydania zamiast API z limitem
+    var sums = $"{new string('a', 64)}  Other.exe\n{hash.ToLowerInvariant()}  {name}\n";
+    Check(ReleaseIntegrity.ReadSum(sums, name)!.Equals(hash, StringComparison.OrdinalIgnoreCase), "checksum list: exact name");
+    Check(ReleaseIntegrity.ReadSum(sums.Replace("  ", " *").Replace("\n", "\r\n"), name) != null, "checksum list: binary marker and CRLF");
+    Check(ReleaseIntegrity.ReadSum(sums, name + "x") == null && ReleaseIntegrity.ReadSum("xyz  " + name, name) == null, "checksum list: missing or malformed");
+    Check(ReleaseIntegrity.ReadSum(sums + new string('b', 64) + "  " + name, name) == null, "checksum list: contradictory sums");
+    var asked = new List<string>();
+    HttpResponseMessage Serve(HttpRequestMessage r, string? list)
+    {
+        asked.Add(r.RequestUri!.Host);
+        if (r.RequestUri.Host != "github.com") throw new Exception("FAIL: only release downloads expected");
+        if (r.RequestUri.AbsolutePath.EndsWith("/SHA256SUMS.txt")) return list == null ? new HttpResponseMessage(HttpStatusCode.NotFound) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(list) };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
+    }
+    using (var listed = new HttpClient(new FakeHandler(r => Serve(r, sums))))
+    {
+        var found = await ReleaseIntegrity.FindBySumsAsync(listed, repo, tag, name, ".exe", default);
+        Check(found is { } f && f.Size == bytes.Length && f.Url == asset.Url && !asked.Contains("api.github.com"), "asset found without the API");
+        await ReleaseIntegrity.DownloadAsync(listed, found!, dest, null, default);
+        Check(File.ReadAllBytes(dest).SequenceEqual(bytes), "download verified against the checksum list");
+        File.Delete(dest);
+    }
+    using (var wrong = new HttpClient(new FakeHandler(r => Serve(r, new string('c', 64) + "  " + name))))
+    {
+        var found = await ReleaseIntegrity.FindBySumsAsync(wrong, repo, tag, name, ".exe", default);
+        await RejectAsync(() => ReleaseIntegrity.DownloadAsync(wrong, found!, dest, null, default), "wrong checksum in the list is refused");
+    }
+    using (var none = new HttpClient(new FakeHandler(r => Serve(r, null))))
+        Check(await ReleaseIntegrity.FindBySumsAsync(none, repo, tag, name, ".exe", default) == null, "no list: caller falls back to the API");
     using var corrupt = new HttpClient(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[bytes.Length]) }));
     await RejectAsync(() => ReleaseIntegrity.DownloadAsync(corrupt, asset, dest, null, default), "reject corrupted download");
     Check(!File.Exists(dest), "corrupted file cleaned");
@@ -504,6 +533,7 @@ Check(FeedbackLink.Build("pdf-reader", null, null, "en") == "https://jkusa87-art
             reads++;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(indexJson) };
         }
+        if (req.RequestUri.Host == "github.com") return new HttpResponseMessage(HttpStatusCode.NotFound); // wydanie bez listy sum
         calls++;
         var result = new HttpResponseMessage(HttpStatusCode.Forbidden);
         result.Headers.Add("X-RateLimit-Remaining", "0");
