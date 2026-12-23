@@ -637,29 +637,50 @@ public partial class MainActivity : Activity
             $"GitHub request limit reached. Try again after {time}."));
     }
 
-    private static string SecurityBetaTitle() => L.Pick("Ochrona AI by Paker (beta)", "AI Security by Paker (beta)");
+    private static string SecurityBetaTitle() => L.Pick("Ochrona AI by Paker", "AI Security by Paker");
 
+    /// <summary>Ochrona AI na Androida ma osobne, przypięte wydanie, ale kartę taką samą jak inne programy: ikona, opis, stan i przyciski.</summary>
     private void RenderSecurityBeta()
     {
+        var a = _cat.Apps.FirstOrDefault(x => x.Id == "security");
         var code = Installer.InstalledVersionCode(this, SecurityAndroidBeta.Package);
+        var current = code.HasValue && code.Value >= SecurityAndroidBeta.VersionCode;
         var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
         card.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
         card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
-        card.AddView(Ui.Label(this, SecurityBetaTitle(), 18, Ui.Ink, true));
-        card.AddView(Ui.Label(this, SecurityAndroidBeta.VersionName, 13, Ui.Muted));
-        card.AddView(Ui.Label(this, L.Pick(
-            "Wersja przedpremierowa. Lokalny skaner plików SHA-256 i narzędzia antyoszustwowe. Brak ClamAV i ochrony w czasie rzeczywistym; aktualizacje podpisanej bazy plików są nieaktywne. Pozostaw Play Protect włączony.",
-            "Pre-release. Local SHA-256 file scanner and anti-scam tools. No ClamAV or real-time protection; signed file feed updates are inactive. Keep Play Protect enabled."), 14, Ui.Ink));
-        if (code.HasValue)
-            card.AddView(Ui.Btn(this, L.S("open"), false, () => Installer.Launch(this, SecurityAndroidBeta.Package)));
-        if (!code.HasValue || code.Value < SecurityAndroidBeta.VersionCode)
+
+        var top = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        top.SetGravity(GravityFlags.CenterVertical);
+        var icon = new ImageView(this);
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
+        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
+        if (a != null) { _ = LoadIcon(icon, a); AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground); }
+        var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
+        col.AddView(Ui.Label(this, a?.Title ?? SecurityBetaTitle(), 16, Ui.Ink, true));
+        if (a != null) col.AddView(Ui.Label(this, a.Text(a.Tagline), 13, Ui.Muted));
+        col.AddView(current ? Ui.Label(this, L.S("upToDate", SecurityAndroidBeta.VersionName), 12, Ui.Good)
+            : Ui.Label(this, code.HasValue ? L.Pick("Jest nowsza wersja: ", "Newer version: ") + SecurityAndroidBeta.VersionName : L.S("notInstalled", SecurityAndroidBeta.VersionName), 12, code.HasValue ? Ui.Notice : Ui.Muted));
+        top.AddView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        card.AddView(top);
+
+        if (_expanded.Contains("security"))
         {
-            card.AddView(Ui.Btn(this, code.HasValue ? L.Pick("Aktualizuj betę","Update beta") : L.Pick("Zainstaluj betę","Install beta"),
-                true, ConfirmSecurityBeta, !_busy && !_loading));
+            var d = Ui.Label(this, L.Pick(
+                "Sprawdza pliki i podejrzane wiadomości na telefonie. To dodatkowy skaner: nie chroni w czasie rzeczywistym, więc zostaw włączone Play Protect.",
+                "Checks files and suspicious messages on your phone. It is an additional scanner without real-time protection, so keep Play Protect enabled."), 13, Ui.Ink);
+            d.SetPadding(0, Ui.Dp(this, 10), 0, 0);
+            card.AddView(d);
         }
-        else card.AddView(Ui.Label(this, L.Pick("Zainstalowano tę lub nowszą wersję.", "This or a newer version is installed."), 13, Ui.Muted));
-        card.AddView(Ui.Btn(this, L.Pick("Wydanie i kod źródłowy", "Release and source code"), false,
-            () => OpenUrl("https://github.com/" + SecurityAndroidBeta.Repo + "/releases/tag/" + SecurityAndroidBeta.Tag)));
+
+        var line = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        line.SetPadding(0, Ui.Dp(this, 10), 0, 0);
+        void Add(Button b) => line.AddView(b, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, line.ChildCount == 0 ? 0 : 6, 0, 0, 0, this));
+        if (!current) Add(Ui.Btn(this, L.S(code.HasValue ? "update" : "install"), true, ConfirmSecurityBeta, !_busy && !_loading));
+        if (code.HasValue) Add(Ui.Btn(this, L.S("open"), current, () => Installer.Launch(this, SecurityAndroidBeta.Package)));
+        if (!string.IsNullOrEmpty(a?.Web) && line.ChildCount < 2) Add(Ui.Btn(this, L.S("online"), false, () => OpenUrl(a!.Web!)));
+        card.AddView(line);
+        card.Click += (_, _) => { if (!_expanded.Add("security")) _expanded.Remove("security"); Render(); };
         _list.AddView(card, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 5, 0, 5, this));
     }
 

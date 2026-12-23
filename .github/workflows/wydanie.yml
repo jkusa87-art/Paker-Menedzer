@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Programy są teraz podzielone według przeznaczenia, doszła kategoria „Sprzęt i diagnostyka”. Wersje testowe nie mają osobnej zakładki: są w swoich kategoriach z dopiskiem „wersja testowa”."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Android: karta Ochrony AI wygląda tak samo jak pozostałe programy: ikona, krótki opis, stan i przyciski. Programy są podzielone według przeznaczenia."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
