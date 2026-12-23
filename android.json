@@ -161,16 +161,16 @@
     ]
   },
   "jkusa87-art/HardCheck-by-Paker": {
-    "tag_name": "v0.1.22",
+    "tag_name": "v0.1.24",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "HardCheck-Android.apk",
         "state": "uploaded",
-        "size": 1598927,
-        "digest": "sha256:86dacff73a8daba3bea94727ea1e13727958a82b4799883294b85723622fe8d4",
-        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.22/HardCheck-Android.apk"
+        "size": 1647945,
+        "digest": "sha256:239b3313ccb0476441e34734431ad2d54b064f72babb139f03c245f5b7817555",
+        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.24/HardCheck-Android.apk"
       }
     ]
   },
@@ -301,16 +301,16 @@
     ]
   },
   "jkusa87-art/termo-s0-40": {
-    "tag_name": "v0.9.7",
+    "tag_name": "v0.9.9",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "TermoS040-Paker-0.9.5.apk",
+        "name": "TermoS040-Paker-0.9.9.apk",
         "state": "uploaded",
         "size": 2938497,
-        "digest": "sha256:3666a5af5c58d3e45c25670f8e41fcff31f61fddded166fd965c771b288c93b9",
-        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.7/TermoS040-Paker-0.9.5.apk"
+        "digest": "sha256:1eee22e41cb8bcdfd21279db96d1a192ff264595bc9e1fd6de0038124ebcc8c5",
+        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.9/TermoS040-Paker-0.9.9.apk"
       }
     ]
   },
@@ -339,6 +339,20 @@
         "size": 1804388,
         "digest": "sha256:97d45bc7888d75a0badab8be93cec8829b27c24f05d7db9117d60a0d31b6eb60",
         "browser_download_url": "https://github.com/jkusa87-art/Backup-by-Paker/releases/download/v0.1.7/Backup-Android.apk"
+      }
+    ]
+  },
+  "jkusa87-art/File-Manager-AI-by-Paker": {
+    "tag_name": "v0.9.1",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "FileManager-Android.apk",
+        "state": "uploaded",
+        "size": 498843,
+        "digest": "sha256:dd3b9876df92f6beb2b8d6815b5aa94fe655a6aa83b2f4806c3011ef461eff2a",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.9.1/FileManager-Android.apk"
       }
     ]
   },
@@ -413,16 +427,16 @@
     ]
   },
   "jkusa87-art/Schematics-by-Paker": {
-    "tag_name": "v0.10.4",
+    "tag_name": "v0.10.6",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Schematics-Android.apk",
         "state": "uploaded",
-        "size": 4781806,
-        "digest": "sha256:18721133c12335917884e70e2a590345fcf74e3cb1fdd3a711890ec4c3979d3c",
-        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.4/Schematics-Android.apk"
+        "size": 5210030,
+        "digest": "sha256:492dc8685adc9d3a8f3f5e1bcb1a350942948f34f32cde3ba731449875453e6a",
+        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.6/Schematics-Android.apk"
       }
     ]
   }
