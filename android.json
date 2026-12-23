@@ -189,30 +189,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.4.0",
+    "tag_name": "v2.4.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 4956902,
-        "digest": "sha256:6c752ac1eead71b21716ce8888e8d8c5aaed295b6ae7a48fc2da17963af0e89b",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.0/IPTV-Android.apk"
+        "size": 4960986,
+        "digest": "sha256:35551384d5f84fc8c829ebc0b4a38596021d4cee7effe18e2f6338c4b79b521c",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.1/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.9",
+    "tag_name": "v1.9.10",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5225399,
-        "digest": "sha256:3011223dcdb5bc0d863ba30a6cac85a91905e8da95c786ab39f70d7507266638",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.9/Radio-Android.apk"
+        "size": 5224693,
+        "digest": "sha256:0ef7d43335cd386c3f2c34e3c6416902907e00412aae0eb6d103536fa15c51b9",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.10/Radio-Android.apk"
       }
     ]
   },
@@ -399,16 +399,16 @@
     ]
   },
   "jkusa87-art/Downloads-by-Paker": {
-    "tag_name": "v0.5.0",
+    "tag_name": "v0.6.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Downloads-Android.apk",
         "state": "uploaded",
-        "size": 19715392,
-        "digest": "sha256:15f42e9020acd80cd0070937b6d562d298244f292dccf1608fc6076f088b64f4",
-        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.5.0/Downloads-Android.apk"
+        "size": 19728636,
+        "digest": "sha256:37583dd938752ebc3bd23822adc10b996839699bce9b745dc7270faa8002fc0c",
+        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.6.0/Downloads-Android.apk"
       }
     ]
   },
