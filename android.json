@@ -35,23 +35,23 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.18",
+    "tag_name": "v0.11.19",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.18.apk",
+        "name": "PDFReader-0.11.19.apk",
         "state": "uploaded",
-        "size": 20211508,
-        "digest": "sha256:21685ff3c96c65b8a2830c00fdbb5586db87e215cb4aaca8b14c661805254411",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.18/PDFReader-0.11.18.apk"
+        "size": 20215604,
+        "digest": "sha256:74f9400b2010ff403cf16f1a60d4e63f1cbdf2872f5f8d38fd309e42d24b2cc6",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.19/PDFReader-0.11.19.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
-        "size": 20211508,
-        "digest": "sha256:21685ff3c96c65b8a2830c00fdbb5586db87e215cb4aaca8b14c661805254411",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.18/PDFReader-Android.apk"
+        "size": 20215604,
+        "digest": "sha256:74f9400b2010ff403cf16f1a60d4e63f1cbdf2872f5f8d38fd309e42d24b2cc6",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.19/PDFReader-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Screen-Recorder-by-Paker": {
-    "tag_name": "v1.1.6",
+    "tag_name": "v1.1.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Recorder-Android-Paker.apk",
         "state": "uploaded",
-        "size": 2004227,
-        "digest": "sha256:832a85f5dca5ce32e542a81d3e14d0e101a349f64cdec8e896574eb875e8bef0",
-        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.6/Recorder-Android-Paker.apk"
+        "size": 2008151,
+        "digest": "sha256:2f21b6912f820186f7b0fb60bf8ebfae29481bb41085763eea53bf34915d5247",
+        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.7/Recorder-Android-Paker.apk"
       }
     ]
   },
