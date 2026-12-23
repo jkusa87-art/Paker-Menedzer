@@ -691,6 +691,7 @@ public sealed partial class MainForm : Form
                 if (r.Tag == null) continue;
                 int? exit = null;
                 var oldTarget = ShortcutTarget(r, FindInstalled(r.App));
+                var wasRunning = Setup.IsRunning(oldTarget);
                 string? file = null;
                 try
                 {
@@ -709,6 +710,8 @@ public sealed partial class MainForm : Form
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
                 finally { if (file != null) Net.TryDeleteDownload(file); }
                 r.Inst = FindInstalled(r.App);
+                // program działał przed aktualizacją (np. Drukuj do PDF, Komunikatory) – niech działa dalej
+                try { if (exit == 0 && wasRunning && ShortcutTarget(r, r.Inst) is { } again && !Setup.IsRunning(again)) Setup.Restart(again); } catch { }
                 // instalator skończył bez błędu, a wersja nadal starsza niż w wydaniu → nie proponuj go w kółko
                 r.BadRelease = exit == 0 && r.Inst?.Version != null && r.Latest != null && r.Latest > r.Inst.Version;
                 if (r.BadRelease)

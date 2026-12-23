@@ -338,6 +338,47 @@ public static class Setup
         await p.WaitForExitAsync();
         return p.ExitCode;
     }
+
+    /// <summary>Czy program z tej ścieżki działa. Instalator zamyka go po cichu, więc po aktualizacji trzeba go uruchomić z powrotem.</summary>
+    public static bool IsRunning(string? exe)
+    {
+        if (exe == null) return false;
+        var all = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe));
+        try
+        {
+            return all.Any(p =>
+            {
+                try { return string.Equals(p.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase); }
+                catch { return false; }
+            });
+        }
+        finally { foreach (var p in all) p.Dispose(); }
+    }
+
+    /// <summary>Uruchamia program ponownie tak, jak startuje z Windows (zwykle w tle), a gdy tam go nie ma – zwyczajnie.</summary>
+    public static void Restart(string exe)
+    {
+        var args = "";
+        foreach (var root in new[] { Microsoft.Win32.RegistryHive.CurrentUser, Microsoft.Win32.RegistryHive.LocalMachine })
+        {
+            using var hive = Microsoft.Win32.RegistryKey.OpenBaseKey(root, Microsoft.Win32.RegistryView.Registry64);
+            using var run = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            foreach (var name in run?.GetValueNames() ?? Array.Empty<string>())
+                if (run!.GetValue(name) is string cmd && StartupArgs(cmd, exe) is { } found) { args = found; break; }
+            if (args.Length > 0) break;
+        }
+        Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! })?.Dispose();
+    }
+
+    /// <summary>Argumenty z polecenia autostartu, gdy dotyczy ono dokładnie tego programu; w innym razie null.</summary>
+    public static string? StartupArgs(string command, string exe)
+    {
+        command = command.Trim();
+        foreach (var head in new[] { "\"" + exe + "\"", exe })
+            if (command.StartsWith(head, StringComparison.OrdinalIgnoreCase) && (command.Length == head.Length || command[head.Length] == ' '))
+                return command[head.Length..].Trim();
+        return null;
+    }
 }
 
 public static class App
