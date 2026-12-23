@@ -91,7 +91,7 @@
     ]
   },
   "jkusa87-art/Print-to-PDF-by-Paker": {
-    "tag_name": "v0.10.11",
+    "tag_name": "v0.10.12",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -99,8 +99,8 @@
         "name": "PrintToPDF-Android.apk",
         "state": "uploaded",
         "size": 18969017,
-        "digest": "sha256:c8a254936b413c01c329f5f5d348c5333d74ab41cf4825095e873924247a9797",
-        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.11/PrintToPDF-Android.apk"
+        "digest": "sha256:2189dcc5c022b99a2b1da625e89e5bee5025dcf58a9b9683faa9332494aba7b1",
+        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.12/PrintToPDF-Android.apk"
       }
     ]
   },
@@ -343,16 +343,16 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.9.1",
+    "tag_name": "v0.9.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "FileManager-Android.apk",
         "state": "uploaded",
-        "size": 498843,
-        "digest": "sha256:dd3b9876df92f6beb2b8d6815b5aa94fe655a6aa83b2f4806c3011ef461eff2a",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.9.1/FileManager-Android.apk"
+        "size": 499387,
+        "digest": "sha256:8cd674e650c780a7faef27330ea525fe8f601fbdfbab6e0a6c3b5b239d093084",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.9.2/FileManager-Android.apk"
       }
     ]
   },
