@@ -75,9 +75,11 @@ public static class Net
 
     private static readonly AndroidReleases Releases = new(NoRedirect);
 
+    // Poza wątkiem okna: zamknięcie niedoczytanego połączenia to dla Androida ruch w sieci,
+    // a w wątku okna kończy się to wyjątkiem NetworkOnMainThreadException.
     public static Task<ReleaseIntegrity.Asset?> FindApkAsync(string repo, string? asset, CancellationToken ct = default, string? expectedTag = null) =>
-        Releases.FindAsync(repo, asset, ct, expectedTag);
+        Task.Run(() => Releases.FindAsync(repo, asset, ct, expectedTag), ct);
 
     public static Task DownloadAsync(ReleaseIntegrity.Asset asset, string path, IProgress<int>? progress, CancellationToken ct) =>
-        ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, new Progress<double>(p => progress?.Report((int)(p * 100))), ct);
+        Task.Run(() => ReleaseIntegrity.DownloadAsync(NoRedirect, asset, path, new Progress<double>(p => progress?.Report((int)(p * 100))), ct), ct);
 }

@@ -224,7 +224,7 @@ public static class ReleaseIntegrity
             using var file = await OpenDownloadAsync(client, url, timeout.Token);
             return file.Content.Headers.ContentLength is > 0 and <= MaxAssetSize and long size ? new Asset(url, name, size, hash, tag) : null;
         }
-        catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or IOException or InvalidDataException or OperationCanceledException) { ct.ThrowIfCancellationRequested(); return null; }
+        catch (Exception) { ct.ThrowIfCancellationRequested(); return null; }
     }
 
     // Client must have AllowAutoRedirect=false. Do not follow unexpected redirects.

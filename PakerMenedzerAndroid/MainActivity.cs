@@ -601,7 +601,7 @@ public partial class MainActivity : Activity
             .SetTitle(L.S("downloading", title))!
             .SetView(box)!
             .SetCancelable(false)!
-            .SetNegativeButton(L.S("cancel"), (_, _) => cts.Cancel())!
+            .SetNegativeButton(L.S("cancel"), (_, _) => { try { _ = cts.CancelAsync(); } catch (ObjectDisposedException) { } })!
             .Create()!;
         dlg.Show();
         try
@@ -626,7 +626,7 @@ public partial class MainActivity : Activity
         }
         catch (System.OperationCanceledException) { dlg.Dismiss(); return false; }
         catch (Paker.Security.ReleaseLimitException limit) { dlg.Dismiss(); ShowLimit(title, limit); return false; }
-        catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e.Message)); return false; }
+        catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e is Java.Lang.Throwable t ? t.ToString().Split('\n')[0] : e.Message)); return false; }
         finally { if (progressNote != null) SetNote(""); }
     }
 
