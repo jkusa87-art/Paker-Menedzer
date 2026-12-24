@@ -112,47 +112,34 @@ public partial class MainActivity : Activity
         _search.SetTextSize(Android.Util.ComplexUnitType.Sp, 14);
         _search.SetPadding(Ui.Dp(this, 12), 0, Ui.Dp(this, 8), 0);
         _search.ImeOptions = Android.Views.InputMethods.ImeAction.Search;
-        tools.AddView(_search, 0, Ui.Lp(0, Ui.Dp(this, 42), 1f));
         root.FocusableInTouchMode = true;
         root.RequestFocus();
         _side = PakerAds.Sideways(this);
-        if (_side)
-        {   // jedna cienka belka: logo, nazwa z wersją, szukanie, aktualizacja, ustawienia
-            tools.Tag = "paker-top";
-            tools.SetBackgroundColor(Ui.Card);
-            tools.SetGravity(GravityFlags.CenterVertical);
-            tools.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 3), Ui.Dp(this, 12), Ui.Dp(this, 3));
-            _search.LayoutParameters = Ui.Lp(0, Ui.Dp(this, 36), 1f, 14, 0, 8, 0, this);
-            _search.Background = Ui.Round(this, Ui.Bg, 12, Ui.Line);
-            var logo = new ImageView(this);
-            logo.SetImageResource(Resource.Mipmap.appicon);
-            tools.AddView(logo, 0, Ui.Lp(Ui.Dp(this, 30), Ui.Dp(this, 30), 0, 0, 0, 9, 0, this));
-            var names = new LinearLayout(this) { Orientation = Orientation.Vertical };
-            names.AddView(Ui.Label(this, L.S("title"), 15, Ui.Ink, true));
-            names.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 11, Ui.Muted));
-            tools.AddView(names, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
-            var check = Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true));
-            check.SetMinHeight(0); check.SetMinimumHeight(0);
-            check.SetPadding(Ui.Dp(this, 12), 0, Ui.Dp(this, 12), 0);
-            tools.AddView(check, 3, Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, 36), 0, 0, 0, 8, 0, this));
-            root.AddView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        }
-        else
-            root.AddView(tools,
-                Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 8, 12, 0, this));
+        // standardowa belka Paker: logo, nazwa, wersja i ustawienia
+        tools.Tag = "paker-top";
+        tools.SetBackgroundColor(Ui.Card);
+        tools.SetGravity(GravityFlags.CenterVertical);
+        tools.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 2));
+        tools.SetMinimumHeight(Ui.Dp(this, _side ? 44 : 52));
+        var logo = new ImageView(this);
+        logo.SetImageResource(Resource.Mipmap.appicon);
+        tools.AddView(logo, 0, Ui.Lp(Ui.Dp(this, 32), Ui.Dp(this, 32), 0, 0, 0, 10, 0, this));
+        var names = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        names.AddView(Ui.Label(this, L.S("title"), 16, Ui.Ink, true));
+        names.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 12, Ui.Muted));
+        tools.AddView(names, 1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+        root.AddView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        // zawsze na górze: sam Menedżer Paker (wersja + sprawdzanie aktualizacji)
-        var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        header.SetGravity(GravityFlags.CenterVertical);
-        header.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
-        header.Background = Ui.Round(this, Ui.Card, 14, Ui.Line);
-        var htxt = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        htxt.AddView(Ui.Label(this, L.S("title"), 18, Ui.Ink, true));
-        htxt.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 13, Ui.Muted));
-        header.AddView(htxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-        header.AddView(Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true)),
-            Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.62f, 8, 0, 0, 0, this));
-        if (!_side) root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
+        // pod belką: szukanie i aktualizacja samego Menedżera
+        var find = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        find.SetGravity(GravityFlags.CenterVertical);
+        find.AddView(_search, Ui.Lp(0, Ui.Dp(this, _side ? 36 : 42), 1f));
+        var check = Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true));
+        check.SetMinHeight(0); check.SetMinimumHeight(0);
+        check.SetPadding(Ui.Dp(this, 14), 0, Ui.Dp(this, 14), 0);
+        find.AddView(check, Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, _side ? 36 : 42), 0, 8, 0, 0, 0, this));
+        var findPlace = Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, _side ? 2 : 10, 12, 6, this);
+        if (!_side) root.AddView(find, findPlace);
 
         _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
@@ -180,6 +167,7 @@ public partial class MainActivity : Activity
             body.AddView(_leftScroll, new LinearLayout.LayoutParams(Ui.Dp(this, 220), ViewGroup.LayoutParams.MatchParent));
             content = new LinearLayout(this) { Orientation = Orientation.Vertical };
             content.SetPadding(0, Ui.Dp(this, 6), 0, 0);
+            content.AddView(find, findPlace);
             body.AddView(content, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1f));
             root.AddView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
         }
@@ -201,16 +189,14 @@ public partial class MainActivity : Activity
         _search.TextChanged += (_, _) =>
         {
             _query = _search.Text?.Trim() ?? "";
-            header.Visibility = _search.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
-            _actions.Visibility = header.Visibility;
+            _actions.Visibility = _search.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
             BuildTabs();
             Render();
             _scroll.ScrollTo(0, 0);
         };
         _search.FocusChange += (_, e) =>
         {
-            header.Visibility = e.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
-            _actions.Visibility = header.Visibility;
+            _actions.Visibility = e.HasFocus && _query.Length > 0 ? ViewStates.Gone : ViewStates.Visible;
         };
         _search.EditorAction += (_, e) =>
         {

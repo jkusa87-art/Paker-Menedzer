@@ -118,7 +118,7 @@ internal static class PakerIcons
     public static Bitmap Gear(int size, Color fg)
     {
         var bmp = Bitmap.CreateBitmap(size, size, Bitmap.Config.Argb8888!)!;
-        var c = new Canvas(bmp); float m = size / 2f, ro = size * 0.44f, ri = size * 0.33f;
+        var c = new Canvas(bmp); float m = size / 2f, ro = size * 0.45f, ri = size * 0.335f;
         using var path = new Path(); path.SetFillType(Path.FillType.EvenOdd!);
         for (var i = 0; i < 8; i++)
         {
@@ -130,9 +130,11 @@ internal static class PakerIcons
                 if (i == 0 && k == 0) path.MoveTo(x, y); else path.LineTo(x, y);
             }
         }
-        path.Close(); path.AddCircle(m, m, size * 0.15f, Path.Direction.Cw!);
-        using var fill = new Paint(PaintFlags.AntiAlias) { Color = fg };
-        c.DrawPath(path, fill);
+        path.Close();
+        // cienki obrys, taki sam jak w wersjach webowych
+        using var pen = new Paint(PaintFlags.AntiAlias) { Color = fg, StrokeWidth = size * 0.075f, StrokeJoin = Paint.Join.Round };
+        pen.SetStyle(Paint.Style.Stroke); pen.SetPathEffect(new CornerPathEffect(size * 0.11f));
+        c.DrawPath(path, pen); c.DrawCircle(m, m, size * 0.125f, pen);
         return bmp;
     }
 }
