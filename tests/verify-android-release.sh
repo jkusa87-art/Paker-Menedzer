@@ -78,7 +78,10 @@ fi
 # Any expansion needs an explicit review of the baseline before distribution.
 export LC_ALL=C
 "$tools/aapt" dump permissions "$tmp/25.apk" | grep '^uses-permission' | sort -u > "$tmp/stable.permissions"
-"$tools/aapt" dump permissions "$apk" | grep '^uses-permission' | sort -u > "$tmp/new.permissions"
+# Reviewed 2026-12-24, asked for by the owner: updates of apps installed by the Manager without a prompt for each one.
+# Only this exact declaration is allowed; anything else still stops the release.
+reviewed="uses-permission: name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'"
+"$tools/aapt" dump permissions "$apk" | grep '^uses-permission' | grep -vxF "$reviewed" | sort -u > "$tmp/new.permissions"
 comm -13 "$tmp/stable.permissions" "$tmp/new.permissions" > "$tmp/added"
 if test -s "$tmp/added"; then
   echo "Permission changes since 1.2.25 require review." >&2

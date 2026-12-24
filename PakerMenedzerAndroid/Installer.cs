@@ -161,8 +161,10 @@ public static class Installer
             prm.SetOriginatingUri(Uri.Parse(sourceUrl));
             // PACKAGE_SOURCE_DOWNLOADED_FILE, API 33+. Report the actual origin to Android.
             if (OperatingSystem.IsAndroidVersionAtLeast(33)) prm.SetPackageSource(4);
+            // Program zainstalowany wcześniej przez Menedżera aktualizuje się bez pytania (Android 12+). Podpis i wersja są już sprawdzone,
+            // a gdy system mimo to chce zgody (np. pierwsza instalacja), przychodzi PendingUserAction i pokazujemy jego okno.
             if (OperatingSystem.IsAndroidVersionAtLeast(31))
-                prm.SetRequireUserAction((int)PackageInstallUserAction.Required);
+                prm.SetRequireUserAction((int)PackageInstallUserAction.NotRequired);
             ct.ThrowIfCancellationRequested();
             id = pi.CreateSession(prm);
             var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
