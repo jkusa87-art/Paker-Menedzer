@@ -111,6 +111,9 @@ internal sealed class InsetsListener : Java.Lang.Object, View.IOnApplyWindowInse
 #pragma warning restore CA1422
         }
         v.SetPadding(l, t, r, b);
+        if (v is ViewGroup g) g.SetClipToPadding(false);
+        PakerAds.Edge(v.FindViewWithTag("paker-ads"), l, r);
+        PakerAds.Edge(v.FindViewWithTag("paker-top"), l, r, t);
         return insets;
     }
 }

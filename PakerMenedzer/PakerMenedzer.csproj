@@ -10,7 +10,7 @@
     <AssemblyName>PakerMenedzer</AssemblyName>
     <ApplicationIcon>menedzer.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.2.45</Version>
+    <Version>1.2.46</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Company>Paker</Company>
     <Description>Menedżer aplikacji Paker – instaluje i aktualizuje programy z rodziny Paker</Description>

@@ -1,0 +1,37 @@
+# Zdjęcia programów na telefonie trzymanym bokiem (i pionowo) – z wydanych plików APK. Obraz trafia do dziennika jako base64.
+name: podglad-poziomy
+on:
+  workflow_dispatch:
+    inputs:
+      apk: { description: 'adresy APK rozdzielone spacją', required: true }
+permissions: { contents: read }
+jobs:
+  zdjecia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -q imagemagick >/dev/null
+          mkdir -p a; n=0; for u in $APK; do n=$((n+1)); curl -sSfL "$u" -o "a/$n-$(echo "$u" | cut -d/ -f5).apk"; done; ls -l a
+          cat > zdjecia.sh <<'S'
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
+          adb shell cmd uimode night yes
+          adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
+          for f in a/*.apk; do
+            n=$(basename "$f" .apk); before=$(adb shell pm list packages -3 | sort); adb install -r -g "$f" >/dev/null || { echo "NIE ZAINSTALOWANO $n"; continue; }
+            p=$(comm -13 <(echo "$before") <(adb shell pm list packages -3 | sort) | head -1 | tr -d '\r' | cut -d: -f2)
+            adb shell cmd locale set-app-locales "$p" --locales pl-PL || true
+            adb shell settings put system user_rotation 0
+            adb shell monkey -p "$p" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 14
+            adb exec-out screencap -p > "$n-pion.png"; adb shell settings put system user_rotation 1; sleep 6
+            adb exec-out screencap -p > "$n-poziom.png"
+            for k in pion poziom; do convert "$n-$k.png" -resize 'x640>' -quality 62 "$n-$k.jpg"; echo "OBRAZ $n-$k $(base64 -w0 "$n-$k.jpg")"; done
+            adb uninstall "$p" >/dev/null
+          done
+          S
+        env: { APK: '${{ inputs.apk }}' }
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics', script: bash zdjecia.sh }

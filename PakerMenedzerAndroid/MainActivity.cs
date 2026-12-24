@@ -67,8 +67,19 @@ public partial class MainActivity : Activity
     {
         base.OnConfigurationChanged(newConfig);
         if (!_busy && _dark != PakerBar.IsDark(this)) { Recreate(); return; }
-        if (_list != null) Render();
+        if (_list == null) return;
+        if (!_busy && _side != PakerAds.Sideways(this))
+        {   // obrót telefonu: inny układ, ta sama treść
+            var asked = _query;
+            BuildShell();
+            BuildTabs();
+            if (asked.Length > 0) { _search.Text = asked; return; }
+        }
+        Render();
     }
+
+    private bool _side;
+    private ScrollView? _leftScroll;
 
     protected override void OnResume()
     {
@@ -104,8 +115,31 @@ public partial class MainActivity : Activity
         tools.AddView(_search, 0, Ui.Lp(0, Ui.Dp(this, 42), 1f));
         root.FocusableInTouchMode = true;
         root.RequestFocus();
-        root.AddView(tools,
-            Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 8, 12, 0, this));
+        _side = PakerAds.Sideways(this);
+        if (_side)
+        {   // jedna cienka belka: logo, nazwa z wersją, szukanie, aktualizacja, ustawienia
+            tools.Tag = "paker-top";
+            tools.SetBackgroundColor(Ui.Card);
+            tools.SetGravity(GravityFlags.CenterVertical);
+            tools.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 3), Ui.Dp(this, 12), Ui.Dp(this, 3));
+            _search.LayoutParameters = Ui.Lp(0, Ui.Dp(this, 36), 1f, 14, 0, 8, 0, this);
+            _search.Background = Ui.Round(this, Ui.Bg, 12, Ui.Line);
+            var logo = new ImageView(this);
+            logo.SetImageResource(Resource.Mipmap.appicon);
+            tools.AddView(logo, 0, Ui.Lp(Ui.Dp(this, 30), Ui.Dp(this, 30), 0, 0, 0, 9, 0, this));
+            var names = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            names.AddView(Ui.Label(this, L.S("title"), 15, Ui.Ink, true));
+            names.AddView(Ui.Label(this, L.S("about", Installer.OwnVersionString), 11, Ui.Muted));
+            tools.AddView(names, 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+            var check = Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true));
+            check.SetMinHeight(0); check.SetMinimumHeight(0);
+            check.SetPadding(Ui.Dp(this, 12), 0, Ui.Dp(this, 12), 0);
+            tools.AddView(check, 3, Ui.Lp(ViewGroup.LayoutParams.WrapContent, Ui.Dp(this, 36), 0, 0, 0, 8, 0, this));
+            root.AddView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        }
+        else
+            root.AddView(tools,
+                Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 8, 12, 0, this));
 
         // zawsze na górze: sam Menedżer Paker (wersja + sprawdzanie aktualizacji)
         var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -118,23 +152,42 @@ public partial class MainActivity : Activity
         header.AddView(htxt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
         header.AddView(Ui.Btn(this, L.S("checkSelfShort"), true, () => _ = CheckSelfAsync(manual: true)),
             Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.62f, 8, 0, 0, 0, this));
-        root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
+        if (!_side) root.AddView(header, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 12, 10, 12, 4, this));
 
         _actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _actions.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 4), Ui.Dp(this, 14), Ui.Dp(this, 6));
-        root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        if (!_side) root.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         // Przewijane zakładki: nazwa nie jest ściskana wraz ze wzrostem liczby sekcji.
         _tabs = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         _tabs.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 6));
         _tabScroll = new HorizontalScrollView(this) { FillViewport = true, HorizontalScrollBarEnabled = true };
         _tabScroll.AddView(_tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
-        root.AddView(_tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        if (!_side) root.AddView(_tabScroll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        var content = root;
+        if (_side)
+        {   // telefon trzymany bokiem: po lewej aktualizacje i grupy, po prawej programy
+            var body = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            var left = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            _actions.Orientation = _tabs.Orientation = Orientation.Vertical;
+            _actions.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 6), Ui.Dp(this, 4), 0);
+            _tabs.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 4), Ui.Dp(this, 4), Ui.Dp(this, 8));
+            _tabScroll.RemoveView(_tabs);
+            left.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            left.AddView(_tabs, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            _leftScroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
+            _leftScroll.AddView(left);
+            body.AddView(_leftScroll, new LinearLayout.LayoutParams(Ui.Dp(this, 220), ViewGroup.LayoutParams.MatchParent));
+            content = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            content.SetPadding(0, Ui.Dp(this, 6), 0, 0);
+            body.AddView(content, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1f));
+            root.AddView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+        }
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
         _noteView.Visibility = ViewStates.Gone;
-        root.AddView(_noteView);
+        content.AddView(_noteView);
 
         _scroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
         _scroll.SetClipChildren(true);
@@ -142,7 +195,7 @@ public partial class MainActivity : Activity
         _list = new LinearLayout(this) { Orientation = Orientation.Vertical };
         _list.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 2), Ui.Dp(this, 12), Ui.Dp(this, 16));
         _scroll.AddView(_list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        root.AddView(_scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+        content.AddView(_scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
 
         root.AddView(PakerAds.Create(this, "menedzer"), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); // baner z programami Paker, na samym dole
         _search.TextChanged += (_, _) =>
@@ -173,9 +226,9 @@ public partial class MainActivity : Activity
         _actions.RemoveAllViews();
         var n = UpdatableApps().Count;
         var all = Ui.Btn(this, n > 0 ? L.S("updateAllN", n) : L.S("updateAll"), n > 0, () => _ = UpdateAllAsync(), enabled: n > 0 && !_busy && !_loading);
-        _actions.AddView(all, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 4, 0, this));
+        _actions.AddView(all, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 0, 0, 6, this) : Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 1f, 2, 0, 4, 0, this));
         var refresh = Ui.Btn(this, L.S("refresh"), false, () => { if (!_busy && !_loading) _ = LoadAsync(false); });
-        _actions.AddView(refresh, Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.7f, 2, 0, 4, 0, this));
+        _actions.AddView(refresh, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 0, 0, 4, this) : Ui.Lp(0, ViewGroup.LayoutParams.WrapContent, 0.7f, 2, 0, 4, 0, this));
     }
 
     private void ShowSettings()
@@ -357,9 +410,10 @@ public partial class MainActivity : Activity
                 if (on) selected = t;
                 t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
                 t.Click += (_, _) => { _search.ClearFocus(); if (_tab == id && _query.Length == 0) return; _tab = id; _search.Text = ""; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
-                _tabs.AddView(t, Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
+                _tabs.AddView(t, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 2, 0, 2, this) : Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
-            if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
+            if (_side && selected is View chosen) _leftScroll?.Post(() => _leftScroll?.SmoothScrollTo(0, Math.Max(0, _tabs.Top + chosen.Top - Ui.Dp(this, 60))));
+            else if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
         });
     }
 

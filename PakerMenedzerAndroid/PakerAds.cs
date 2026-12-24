@@ -26,6 +26,19 @@ internal static class PakerAds
     /// <summary>Szeroki pasek: „Zobacz na PakerSoft.com”; na wąskim ekranie „PakerSoft.com”.</summary>
     private static readonly Dictionary<string, string> SeeAt = new() { ["pl"] = "Zobacz na PakerSoft.com", ["en"] = "See on PakerSoft.com", ["de"] = "Auf PakerSoft.com ansehen", ["fr"] = "Voir sur PakerSoft.com", ["es"] = "Ver en PakerSoft.com", ["it"] = "Vedi su PakerSoft.com", ["pt"] = "Ver em PakerSoft.com", ["nl"] = "Bekijk op PakerSoft.com", ["cs"] = "Zobrazit na PakerSoft.com", ["sk"] = "Zobraziť na PakerSoft.com", ["uk"] = "Переглянути на PakerSoft.com", ["ru"] = "Открыть на PakerSoft.com", ["tr"] = "PakerSoft.com’da gör", ["zh"] = "在 PakerSoft.com 查看" };
 
+    /// <summary>Tło paska sięga krawędzi ekranu (pod wycięcie aparatu), a treść zostaje w bezpiecznym polu. top &gt; 0: pasek u góry, także pod paskiem stanu.</summary>
+    public static void Edge(View? bar, int left, int right, int top = 0)
+    {
+        if (bar?.LayoutParameters is not ViewGroup.MarginLayoutParams lp) return;
+        if (lp.LeftMargin == -left && lp.RightMargin == -right && lp.TopMargin == -top && bar.PaddingTop >= top) return;
+        var old = (L: -lp.LeftMargin, R: -lp.RightMargin, T: -lp.TopMargin);
+        bar.SetPadding(bar.PaddingLeft - old.L + left, bar.PaddingTop - old.T + top, bar.PaddingRight - old.R + right, bar.PaddingBottom);
+        (lp.LeftMargin, lp.RightMargin, lp.TopMargin) = (-left, -right, -top);
+        bar.LayoutParameters = lp;
+    }
+
+    public static bool Sideways(Activity a) => a.Resources!.Configuration!.ScreenHeightDp < 480 && a.Resources.Configuration.ScreenWidthDp >= 560;
+
     /// <summary>Pasek na dół ekranu. W wydaniu ze Sklepu Play widać tylko pozycje z adresem w Sklepie.</summary>
     public static View Create(Activity a, string me)
     {
@@ -39,8 +52,8 @@ internal static class PakerAds
 
         var bar = new LinearLayout(a) { Orientation = Orientation.Horizontal };
         bar.SetGravity(GravityFlags.Center);
-        bar.SetMinimumHeight(Dp(48));
-        bar.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
+        bar.Tag = "paker-ads";
+        bar.SetPadding(Dp(8), 0, Dp(8), 0);
         bar.SetBackgroundColor(Ui.Card);
         bar.Click += (_, _) =>
         {
@@ -64,6 +77,8 @@ internal static class PakerAds
 #endif
             bar.ContentDescription = item.TitleFor(lang);
             bar.RemoveAllViews();
+            bool slim = Sideways(a); // telefon bokiem: cienki pasek
+            bar.SetMinimumHeight(Dp(slim ? 32 : 44));
 
             var picture = Decode(PakerFeed.CachedFile(dir, item.Image));
             if (picture != null)
@@ -82,7 +97,7 @@ internal static class PakerAds
                 var image = new ImageView(a);
                 image.SetImageBitmap(icon);
                 picto = image;
-                bar.AddView(image, new LinearLayout.LayoutParams(Dp(32), Dp(32)) { RightMargin = Dp(8) });
+                bar.AddView(image, new LinearLayout.LayoutParams(Dp(slim ? 26 : 32), Dp(slim ? 26 : 32)) { RightMargin = Dp(8) });
             }
 
             var ink = Ui.Ink;
@@ -101,7 +116,7 @@ internal static class PakerAds
             var at = SeeAt.TryGetValue(lang, out var see) ? see : SeeAt["en"];
             var open = Label(at);
             open.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
-            open.SetPadding(Dp(10), Dp(4), Dp(10), Dp(4));
+            open.SetPadding(Dp(10), Dp(slim ? 2 : 4), Dp(10), Dp(slim ? 2 : 4));
             // ikona, nazwa i „Zobacz na PakerSoft.com” razem na środku; gdy ciasno: mniejsze litery, bez „by Paker”, bez ikony, na końcu sam adres
             string full = title.Text ?? "", brief = full.EndsWith(" by Paker") ? full[..^9] : full;
             float room = a.Resources!.DisplayMetrics!.WidthPixels - Dp(16);
