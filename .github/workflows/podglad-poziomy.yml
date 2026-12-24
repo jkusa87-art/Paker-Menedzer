@@ -17,16 +17,16 @@ jobs:
           mkdir -p a; n=0; for u in $APK; do n=$((n+1)); curl -sSfL "$u" -o "a/$n-$(echo "$u" | cut -d/ -f5).apk"; done; ls -l a
           cat > zdjecia.sh <<'S'
           adb shell settings put system accelerometer_rotation 0
-          adb shell settings put system user_rotation 0
+          adb shell wm user-rotation lock 0
           adb shell cmd uimode night yes
           adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton || true
           for f in a/*.apk; do
             n=$(basename "$f" .apk); before=$(adb shell pm list packages -3 | sort); adb install -r -g "$f" >/dev/null || { echo "NIE ZAINSTALOWANO $n"; continue; }
             p=$(comm -13 <(echo "$before") <(adb shell pm list packages -3 | sort) | head -1 | tr -d '\r' | cut -d: -f2)
             adb shell cmd locale set-app-locales "$p" --locales pl-PL || true
-            adb shell settings put system user_rotation 0
+            adb shell wm user-rotation lock 0
             adb shell monkey -p "$p" -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 14
-            adb exec-out screencap -p > "$n-pion.png"; adb shell settings put system user_rotation 1; sleep 6
+            adb exec-out screencap -p > "$n-pion.png"; adb shell wm user-rotation lock 1; sleep 7
             adb exec-out screencap -p > "$n-poziom.png"
             for k in pion poziom; do convert "$n-$k.png" -resize 'x640>' -quality 62 "$n-$k.jpg"; echo "OBRAZ $n-$k $(base64 -w0 "$n-$k.jpg")"; done
             adb uninstall "$p" >/dev/null
