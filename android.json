@@ -385,16 +385,16 @@
     ]
   },
   "jkusa87-art/Monitor-by-Paker": {
-    "tag_name": "v0.2.5",
+    "tag_name": "v0.2.6",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Monitor-Android.apk",
         "state": "uploaded",
-        "size": 2091003,
-        "digest": "sha256:c74a651d5745a573579f5a2c467778cd5dd4b9b691b8a89e0756719ec3ebb467",
-        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.5/Monitor-Android.apk"
+        "size": 2091147,
+        "digest": "sha256:d9e30e8f02c5b18d106e080be519a157970032a664a6fab0c965c89e5e6b6195",
+        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.6/Monitor-Android.apk"
       }
     ]
   },
