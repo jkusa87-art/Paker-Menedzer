@@ -160,11 +160,14 @@ public partial class MainActivity : Activity
             _actions.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 6), Ui.Dp(this, 4), 0);
             _tabs.SetPadding(Ui.Dp(this, 10), Ui.Dp(this, 4), Ui.Dp(this, 4), Ui.Dp(this, 8));
             _tabScroll.RemoveView(_tabs);
-            left.AddView(_actions, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             left.AddView(_tabs, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             _leftScroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
             _leftScroll.AddView(left);
-            body.AddView(_leftScroll, new LinearLayout.LayoutParams(Ui.Dp(this, 220), ViewGroup.LayoutParams.MatchParent));
+            // „Aktualizuj wszystko” i „Odśwież” stoją w miejscu, przewijają się tylko grupy
+            var column = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            column.AddView(_actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            column.AddView(_leftScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
+            body.AddView(column, new LinearLayout.LayoutParams(Ui.Dp(this, 220), ViewGroup.LayoutParams.MatchParent));
             content = new LinearLayout(this) { Orientation = Orientation.Vertical };
             content.SetPadding(0, Ui.Dp(this, 6), 0, 0);
             content.AddView(find, findPlace);
