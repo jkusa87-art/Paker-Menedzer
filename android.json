@@ -245,16 +245,16 @@
     ]
   },
   "jkusa87-art/Audio-Discs-by-Paker": {
-    "tag_name": "v1.7.14",
+    "tag_name": "v1.7.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Audio-Discs-Android.apk",
         "state": "uploaded",
-        "size": 34654075,
-        "digest": "sha256:b0aa27215d3f6e2f5ebaef4d1c4efbed39484fa418ab1ace7aab49f7fb02deac",
-        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.14/Audio-Discs-Android.apk"
+        "size": 34655495,
+        "digest": "sha256:4cef7285354adea1c43d037be302b8ef52609903764ee781ac1d4f1d5efabbf7",
+        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.15/Audio-Discs-Android.apk"
       }
     ]
   },
