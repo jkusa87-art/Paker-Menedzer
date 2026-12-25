@@ -21,10 +21,10 @@ jobs:
           n=0; for u in $APK; do n=$((n+1)); curl -sSfL "$u" -o "a/$n-$(echo "$u" | cut -d/ -f5).apk"; done
           if [ -n "$RUN" ]; then gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D pobrane; find pobrane -name '*.apk' -exec cp {} a/menedzer.apk \; ; fi; ls -l a
           cat > proba.sh <<'S'
-          adb root; sleep 3; adb shell settings put global window_animation_scale 0
+          adb root; sleep 3; adb wait-for-device; adb shell settings put global window_animation_scale 0; adb shell settings put system accelerometer_rotation 0; adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings put global policy_control immersive.full=*
           adb shell getprop ro.build.version.sdk; adb shell dumpsys package com.google.android.webview com.android.webview | grep -m2 versionName
           for f in a/*.apk; do
-            n=$(basename "$f" .apk); before=$(adb shell pm list packages -3 | sort); adb install -r -g "$f" >/dev/null || { echo "NIE ZAINSTALOWANO $n"; continue; }
+            n=$(basename "$f" .apk); before=$(adb shell pm list packages -3 | sort); adb install -r -g "$f" | tail -1; [ ${PIPESTATUS[0]} = 0 ] || { echo "NIE ZAINSTALOWANO $n"; continue; }
             p=$(comm -13 <(echo "$before") <(adb shell pm list packages -3 | sort) | head -1 | tr -d '\r' | cut -d: -f2)
             adb shell setprop persist.sys.locale pl-PL; adb logcat -c
             c=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER "$p" | tail -1 | tr -d '\r'); echo "KAFELEK $n: $c"
@@ -39,4 +39,4 @@ jobs:
           S
       - uses: reactivecircus/android-emulator-runner@v2
         env: { KROKI: '${{ inputs.kroki }}' }
-        with: { api-level: 30, target: android-tv, arch: x86, profile: tv_1080p, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim, script: bash proba.sh }
+        with: { api-level: 30, target: google_apis, arch: x86_64, profile: tv_1080p, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim, script: bash proba.sh }
