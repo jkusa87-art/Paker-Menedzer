@@ -22,8 +22,10 @@ internal static class PakerPilot
         var ring = new GradientDrawable();
         ring.SetCornerRadius(12 * d); ring.SetColor(Color.Transparent); ring.SetStroke((int)(3 * d), Color.ParseColor("#F97316"));
         ring.SetBounds(0, 0, 0, 0);
+        var gap = new GradientDrawable(); // biały odstęp: ramkę widać też na pomarańczowym przycisku
+        gap.SetCornerRadius(10 * d); gap.SetColor(Color.Transparent); gap.SetStroke((int)(2 * d), Color.White); gap.SetBounds(0, 0, 0, 0);
         decor.SetTag(RingId, new Java.Lang.Boolean(true));
-        decor.Overlay!.Add(ring);
+        decor.Overlay!.Add(ring); decor.Overlay!.Add(gap);
         var was = new Rect();
         decor.ViewTreeObserver!.PreDraw += (_, e) =>
         {
@@ -37,7 +39,7 @@ internal static class PakerPilot
                 try { decor.OffsetDescendantRectToMyCoords(v, now); now.Inset((int)(-3 * d), (int)(-3 * d)); } catch (Java.Lang.IllegalArgumentException) { now.SetEmpty(); }
             }
             if (now.Equals(was)) return;
-            was.Set(now); ring.Bounds = now; decor.Invalidate();
+            was.Set(now); ring.Bounds = now; var inner = new Rect(now); if (!now.IsEmpty) inner.Inset((int)(3 * d), (int)(3 * d)); gap.Bounds = inner; decor.Invalidate();
         };
         Prepare(decor);
     }
