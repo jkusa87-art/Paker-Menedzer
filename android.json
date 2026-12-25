@@ -133,30 +133,30 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.6.9",
+    "tag_name": "v1.8.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22345023,
-        "digest": "sha256:e73e12223e97ac730d635540e24bdf4b4d64036329aebbd1e166aaf3d15e8f84",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.6.9/Remote-Android.apk"
+        "size": 22396882,
+        "digest": "sha256:72ddce2e10d78c787e27a159a306d309927943cf12b0136b2141f20817a7dd12",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.8.2/Remote-Android.apk"
       }
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.6.24",
+    "tag_name": "v0.7.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1383839,
-        "digest": "sha256:0440a2d540f5bfdefdafb64cb3b1d4d114eb3072be913bc0da0308f686f0b156",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.6.24/BatteryInfo-Android.apk"
+        "size": 1394063,
+        "digest": "sha256:d27a349488dc500be94301213a650772d2f1b4ff7315c9058fbe46a851fc558d",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.0/BatteryInfo-Android.apk"
       }
     ]
   },
