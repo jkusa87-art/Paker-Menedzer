@@ -70,23 +70,23 @@
     ]
   },
   "jkusa87-art/PDF-Editor-by-Paker": {
-    "tag_name": "v0.21.2",
+    "tag_name": "v0.21.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFEditor-0.21.2.apk",
+        "name": "PDFEditor-0.21.3.apk",
         "state": "uploaded",
-        "size": 33588867,
-        "digest": "sha256:c8324e3670b9ecec01ffd79f0c1e262a1a45d47214ed3f6397605eb46eb69a43",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.2/PDFEditor-0.21.2.apk"
+        "size": 33629986,
+        "digest": "sha256:aa200f801d0b9eeb668d156c25988b8c6022f00209c2fc2cdf82cc77e8bcf350",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.3/PDFEditor-0.21.3.apk"
       },
       {
         "name": "PDFEditor-Android.apk",
         "state": "uploaded",
-        "size": 33588867,
-        "digest": "sha256:c8324e3670b9ecec01ffd79f0c1e262a1a45d47214ed3f6397605eb46eb69a43",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.2/PDFEditor-Android.apk"
+        "size": 33629986,
+        "digest": "sha256:aa200f801d0b9eeb668d156c25988b8c6022f00209c2fc2cdf82cc77e8bcf350",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.3/PDFEditor-Android.apk"
       }
     ]
   },
@@ -174,6 +174,20 @@
       }
     ]
   },
+  "jkusa87-art/Keyboard-by-Paker": {
+    "tag_name": "v0.9.0",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "Keyboard-Android.apk",
+        "state": "uploaded",
+        "size": 50912032,
+        "digest": "sha256:f12b44b4857501cdb7cde9ea6b8022534838ab7c283b85962cf534bf09ceb53e",
+        "browser_download_url": "https://github.com/jkusa87-art/Keyboard-by-Paker/releases/download/v0.9.0/Keyboard-Android.apk"
+      }
+    ]
+  },
   "jkusa87-art/Battery-Info-by-Paker": {
     "tag_name": "v0.7.2",
     "draft": false,
@@ -217,16 +231,16 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.4.8",
+    "tag_name": "v2.4.9",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5117074,
-        "digest": "sha256:eda9b66f86366ec900f1fbce07cffa5cdcea1e23f4880d0ca7e3bb7ca6bc5bcb",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.8/IPTV-Android.apk"
+        "size": 5126998,
+        "digest": "sha256:b1c70d86b0f6cb3a7cb46d5507fecebd44787e40ba8a04da9cdb0c35cf5ce16c",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.9/IPTV-Android.apk"
       }
     ]
   },
@@ -245,30 +259,30 @@
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.8",
+    "tag_name": "v0.5.9",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 4547683,
-        "digest": "sha256:640c47fa5c43e71b8d3d8c8efdfc6d9c0ab6fe80e63c905f14da0ee345922929",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.8/Music-Android.apk"
+        "size": 4597659,
+        "digest": "sha256:41240d9ece384fd1e39df111e7a62177daf107da24b40b3d081efdab2b36c51d",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.9/Music-Android.apk"
       }
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.8",
+    "tag_name": "v2.1.9",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 3915976,
-        "digest": "sha256:e7733ad3030488c2463b5e9e3170f64a460657977b569ddc50b4a328f502c687",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.8/Video-Android.apk"
+        "size": 3935899,
+        "digest": "sha256:c968329047f44162896f56b24b0a7e20781ff2dbab3864d6ebab2c042a9fa3d6",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.9/Video-Android.apk"
       }
     ]
   },
@@ -357,16 +371,16 @@
     ]
   },
   "jkusa87-art/Backup-by-Paker": {
-    "tag_name": "v0.1.17",
+    "tag_name": "v0.1.18",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Backup-Android.apk",
         "state": "uploaded",
-        "size": 2222616,
-        "digest": "sha256:fcf18ee6fa9168f7ef66c0f5a82ba75c40c4172dbce69867e05316d01905745d",
-        "browser_download_url": "https://github.com/jkusa87-art/Backup-by-Paker/releases/download/v0.1.17/Backup-Android.apk"
+        "size": 2250304,
+        "digest": "sha256:877756569cf1ba4c058a505466c9a13a7aef7310d67c47cd1c725abd72e6999d",
+        "browser_download_url": "https://github.com/jkusa87-art/Backup-by-Paker/releases/download/v0.1.18/Backup-Android.apk"
       }
     ]
   },
@@ -427,16 +441,16 @@
     ]
   },
   "jkusa87-art/Downloads-by-Paker": {
-    "tag_name": "v0.7.1",
+    "tag_name": "v0.7.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Downloads-Android.apk",
         "state": "uploaded",
-        "size": 20005536,
-        "digest": "sha256:d53d04363404da6fdb98131a786cba5f33d9003c4bf637555e6ff338450d1d57",
-        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.1/Downloads-Android.apk"
+        "size": 20029096,
+        "digest": "sha256:9160df2d543b8ca7444fc45bf0cbb696446c883c5d096b5379dcc1ccb4775e48",
+        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.2/Downloads-Android.apk"
       }
     ]
   },
