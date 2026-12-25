@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.35",
+    "tag_name": "v0.65.36",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5022925,
-        "digest": "sha256:37ff0cd57b288acea2f40dd637c242be08d760548c5091b8f7443989e0dd42fc",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.35/Office-Android.apk"
+        "size": 5037321,
+        "digest": "sha256:f92f2f3bff0189bdc35169b32da5198424c7215ab4f5bf6bd226740e509afdef",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.36/Office-Android.apk"
       }
     ]
   },
@@ -119,44 +119,44 @@
     ]
   },
   "jkusa87-art/QR-by-Paker": {
-    "tag_name": "v1.1.28",
+    "tag_name": "v1.1.29",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "QR-Android.apk",
         "state": "uploaded",
-        "size": 2085850,
-        "digest": "sha256:5a0e0247ee8bd705ac45617471cc9e5eb6d08166d624b6afa668621cf2c865b5",
-        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.28/QR-Android.apk"
+        "size": 2086110,
+        "digest": "sha256:6abad52d0a794e55ef271d66aef65bed09dfac167510c7346f5d6a71d401e742",
+        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.29/QR-Android.apk"
       }
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.0",
+    "tag_name": "v1.9.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22447491,
-        "digest": "sha256:0b7aeb9ae1bc0164afc897eb66e76fef497316a435d808ecd5a8429bbfe6e2d0",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.0/Remote-Android.apk"
+        "size": 22462775,
+        "digest": "sha256:21629310fd488a9b1a5a907ae93b657c05d324dea45a819dffaebb9003db1ebb",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.2/Remote-Android.apk"
       }
     ]
   },
   "jkusa87-art/Web-Browser-by-Paker": {
-    "tag_name": "v0.17.0",
+    "tag_name": "v0.17.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Web-Browser-Android.apk",
         "state": "uploaded",
-        "size": 177740026,
-        "digest": "sha256:445b397404ba5258c7bbb9c399fb338cf29c77affe989bdaab765707ff118b8f",
-        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.17.0/Web-Browser-Android.apk"
+        "size": 177793761,
+        "digest": "sha256:7fea018566e1508c8e02afdd64bb0a872fec9a70a9db3db9c8c07012a621dcb7",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.17.1/Web-Browser-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/HardCheck-by-Paker": {
-    "tag_name": "v0.1.32",
+    "tag_name": "v0.1.33",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "HardCheck-Android.apk",
         "state": "uploaded",
-        "size": 1656409,
-        "digest": "sha256:0de7da25a1a615c9b66ed37a79c3467c16ea15a150ddf29de114382afa20ab92",
-        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.32/HardCheck-Android.apk"
+        "size": 1685449,
+        "digest": "sha256:2b7992475c77775a53df0537bbedb39c7f7ae9233e267489e44f3f4ae0a9b746",
+        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.33/HardCheck-Android.apk"
       }
     ]
   },
@@ -245,30 +245,30 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.20",
+    "tag_name": "v1.9.21",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5259990,
-        "digest": "sha256:5521ddab5f38a9774fa1581155d4d975a6c74c7189948bf9a0f4d24c43eb9a41",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.20/Radio-Android.apk"
+        "size": 5260261,
+        "digest": "sha256:5fca25d8c805d8e638989ca270f364321aca22736be6e525451c976873842149",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.21/Radio-Android.apk"
       }
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.9",
+    "tag_name": "v0.5.11",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 4597659,
-        "digest": "sha256:41240d9ece384fd1e39df111e7a62177daf107da24b40b3d081efdab2b36c51d",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.9/Music-Android.apk"
+        "size": 4599067,
+        "digest": "sha256:46a03e292bf079a98e0d00a8d80a6074499fc1b85d695aa8e9a5a5aa11813b0d",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.11/Music-Android.apk"
       }
     ]
   },
@@ -301,16 +301,16 @@
     ]
   },
   "jkusa87-art/Photo-by-Paker": {
-    "tag_name": "v2.0.14",
+    "tag_name": "v2.0.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Photo-Android.apk",
         "state": "uploaded",
-        "size": 55571692,
-        "digest": "sha256:54a41186c75c9bf4f3298c9861ab9d76f3142abf541ee21d9cc27df63608ab77",
-        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.14/Photo-Android.apk"
+        "size": 55571952,
+        "digest": "sha256:d67623cbb943a7a3b48ea87ddf768e425d04078a10bdf684c81d7fd9d585e6a7",
+        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.15/Photo-Android.apk"
       }
     ]
   },
@@ -329,44 +329,44 @@
     ]
   },
   "jkusa87-art/IMEI-by-Paker": {
-    "tag_name": "v1.2.18",
+    "tag_name": "v1.2.20",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IMEI-Android.apk",
         "state": "uploaded",
-        "size": 11383703,
-        "digest": "sha256:cb2941406a14e32270c1901098aaec190c958cae6c3a9a8877277cb0dccfdb40",
-        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.2.18/IMEI-Android.apk"
+        "size": 11424799,
+        "digest": "sha256:f3a489d4ff6a2942e9701891d270f987ab0c958bfb9e7703b35fff0c7d371d71",
+        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.2.20/IMEI-Android.apk"
       }
     ]
   },
   "jkusa87-art/termo-s0-40": {
-    "tag_name": "v0.9.13",
+    "tag_name": "v0.9.14",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "TermoS040-Paker-0.9.13.apk",
+        "name": "TermoS040-Paker-0.9.14.apk",
         "state": "uploaded",
-        "size": 2945629,
-        "digest": "sha256:959397a08588166a9103b685678fba9c5ce488dedb65fb9ee930bb2d3459e460",
-        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.13/TermoS040-Paker-0.9.13.apk"
+        "size": 3000437,
+        "digest": "sha256:0772a012bdc353f7f1a00acf5fbe3f4b00c49e963157aaf7ddf422cf36689ec5",
+        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.14/TermoS040-Paker-0.9.14.apk"
       }
     ]
   },
   "jkusa87-art/Notepad-by-Paker": {
-    "tag_name": "v0.3.10",
+    "tag_name": "v0.3.12",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Notepad-Android.apk",
         "state": "uploaded",
-        "size": 12123349,
-        "digest": "sha256:8d5fe5ca684215ee6dedef0d0db091ca24a2080ce6ae6449ff1c7adf0072417a",
-        "browser_download_url": "https://github.com/jkusa87-art/Notepad-by-Paker/releases/download/v0.3.10/Notepad-Android.apk"
+        "size": 12124613,
+        "digest": "sha256:b138901adadcabfeb522fd1340520e1b592f573120e2e8192b1d324ffef27fa4",
+        "browser_download_url": "https://github.com/jkusa87-art/Notepad-by-Paker/releases/download/v0.3.12/Notepad-Android.apk"
       }
     ]
   },
@@ -385,72 +385,72 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.12.0",
+    "tag_name": "v0.13.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "FileManager-Android.apk",
         "state": "uploaded",
-        "size": 485112,
-        "digest": "sha256:14831cede130e1761c161c8aaa5bec7dab0887391283dcf174ecd7fd53357bbe",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.12.0/FileManager-Android.apk"
+        "size": 1393422,
+        "digest": "sha256:75bb1e24f54e472815b907e2e24c1e31d06bd1c4caf6878b7c267753186cd5a3",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.1/FileManager-Android.apk"
       }
     ]
   },
   "jkusa87-art/Speedtest-by-Paker": {
-    "tag_name": "v0.2.10",
+    "tag_name": "v0.2.12",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Speedtest-Android.apk",
         "state": "uploaded",
-        "size": 2187532,
-        "digest": "sha256:a7be2729e8ac7113dccbbf1868ccc3b3758b4923a9da5f16e83c6cb09e8cdb51",
-        "browser_download_url": "https://github.com/jkusa87-art/Speedtest-by-Paker/releases/download/v0.2.10/Speedtest-Android.apk"
+        "size": 2189104,
+        "digest": "sha256:aa71d7b33573bb31f733cbe9ac34cc1579df5fe9ba5cfde7f10d2547c3ac9a6f",
+        "browser_download_url": "https://github.com/jkusa87-art/Speedtest-by-Paker/releases/download/v0.2.12/Speedtest-Android.apk"
       }
     ]
   },
   "jkusa87-art/Books-by-Paker": {
-    "tag_name": "v0.2.11",
+    "tag_name": "v0.2.12",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Books-Android.apk",
         "state": "uploaded",
-        "size": 4762076,
-        "digest": "sha256:50b3debcb506c2e1e50730e65be4141409d0f356c0990cef100627d46f22e5c1",
-        "browser_download_url": "https://github.com/jkusa87-art/Books-by-Paker/releases/download/v0.2.11/Books-Android.apk"
+        "size": 4762344,
+        "digest": "sha256:d314ae5c3b7b3847f388f2ea53040b2bafae18527d2689512551a3ed7497129f",
+        "browser_download_url": "https://github.com/jkusa87-art/Books-by-Paker/releases/download/v0.2.12/Books-Android.apk"
       }
     ]
   },
   "jkusa87-art/Monitor-by-Paker": {
-    "tag_name": "v0.2.9",
+    "tag_name": "v0.2.10",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Monitor-Android.apk",
         "state": "uploaded",
-        "size": 2116883,
-        "digest": "sha256:b3da50f3fb233a57483cf1d92bd26ff685b64f213c9ca3cd6e6b7df3213cfb0a",
-        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.9/Monitor-Android.apk"
+        "size": 2117143,
+        "digest": "sha256:75da0b7c516ad7bbe48f7a7fe71a9cdeb15d6a5297bfeae35a38081bf56cdb0e",
+        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.10/Monitor-Android.apk"
       }
     ]
   },
   "jkusa87-art/Downloads-by-Paker": {
-    "tag_name": "v0.7.2",
+    "tag_name": "v0.7.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Downloads-Android.apk",
         "state": "uploaded",
-        "size": 20029096,
-        "digest": "sha256:9160df2d543b8ca7444fc45bf0cbb696446c883c5d096b5379dcc1ccb4775e48",
-        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.2/Downloads-Android.apk"
+        "size": 20029364,
+        "digest": "sha256:1af29bcca0874b6189a66ffba558304281de5d074381fad91acbff33bf492650",
+        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.3/Downloads-Android.apk"
       }
     ]
   },
@@ -469,16 +469,16 @@
     ]
   },
   "jkusa87-art/Schematics-by-Paker": {
-    "tag_name": "v0.10.16",
+    "tag_name": "v0.10.17",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Schematics-Android.apk",
         "state": "uploaded",
-        "size": 5274806,
-        "digest": "sha256:6e312fc8ac1d48f3d2aa27d9baa2302a9df0d3ae0a141edf830530f05842c0c8",
-        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.16/Schematics-Android.apk"
+        "size": 5275066,
+        "digest": "sha256:304770542d04e0894bfdfe8a12f4d6d4e8670efc1d06b6cb7bf6e7d79b71e579",
+        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.17/Schematics-Android.apk"
       }
     ]
   }
