@@ -57,9 +57,9 @@ internal static class PakerAds
         var outer = new LinearLayout(a) { Orientation = Orientation.Horizontal, Tag = "paker-ads" };
         outer.SetGravity(GravityFlags.CenterVertical);
         outer.SetBackgroundColor(Ui.Card);
-        var mail = new TextView(a) { Text = "✉", TextSize = 14, Gravity = GravityFlags.Center, ContentDescription = lang == "pl" ? "Prześlij uwagi" : "Send feedback", Focusable = true };
-        mail.SetTextColor(Ui.Ink);
-        mail.SetPadding(0, 0, 0, Dp(1));
+        var mail = new ImageView(a) { ContentDescription = lang == "pl" ? "Prześlij uwagi" : "Send feedback", Focusable = true };
+        mail.SetScaleType(ImageView.ScaleType.Center);
+        mail.SetImageBitmap(Envelope(Dp(18), Ui.Ink));
         mail.Click += (_, _) =>
         {
             string v = "";
@@ -171,6 +171,19 @@ internal static class PakerAds
             if (await PakerFeed.Refresh(dir, "android", me)) a.RunOnUiThread(Show);
         });
         return outer;
+    }
+
+    /// <summary>Koperta rysowana, a nie znak z czcionki: ten sam wygląd i idealny środek kółka na każdym ekranie.</summary>
+    private static Bitmap Envelope(int size, Color ink)
+    {
+        var bmp = Bitmap.CreateBitmap(size, size, Bitmap.Config.Argb8888!)!;
+        var c = new Canvas(bmp); float s = size / 24f;
+        using var p = new Paint(PaintFlags.AntiAlias) { Color = ink, StrokeWidth = 1.8f * s, StrokeJoin = Paint.Join.Round, StrokeCap = Paint.Cap.Round };
+        p.SetStyle(Paint.Style.Stroke);
+        c.DrawRoundRect(new RectF(3 * s, 5.5f * s, 21 * s, 18.5f * s), 2 * s, 2 * s, p);
+        using var flap = new Android.Graphics.Path(); flap.MoveTo(3.8f * s, 7 * s); flap.LineTo(12 * s, 13 * s); flap.LineTo(20.2f * s, 7 * s);
+        c.DrawPath(flap, p);
+        return bmp;
     }
 
     private static Bitmap? Decode(byte[]? bytes) => bytes == null ? null : BitmapFactory.DecodeByteArray(bytes, 0, bytes.Length);

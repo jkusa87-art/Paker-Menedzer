@@ -69,5 +69,6 @@ internal static class PakerSettings
             w.SetLayout(Math.Min(a.Resources.DisplayMetrics.WidthPixels - Dp(24), Dp(560)), ViewGroup.LayoutParams.WrapContent);
         }
         dialog.Show();
+        PakerPilot.Attach(dialog.Window);
     }
 }

@@ -69,8 +69,12 @@ public static class Installer
     /// <summary>Czy Menedżer może uruchamiać instalator pobranych plików (Android 8+: pozwolenie dla źródła).</summary>
     public static bool CanInstall(Context c) => c.PackageManager!.CanRequestPackageInstalls();
 
-    public static void OpenInstallPermission(Activity a) =>
-        a.StartActivity(new Intent(Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + a.PackageName)));
+    /// <summary>Telewizory często nie mają ekranu zgody dla jednego programu, wtedy otwieramy najbliższy istniejący.</summary>
+    public static void OpenInstallPermission(Activity a)
+    {
+        foreach (var i in new[] { new Intent(Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + a.PackageName)), new Intent(Settings.ActionManageUnknownAppSources), new Intent(Settings.ActionSecuritySettings), new Intent(Settings.ActionSettings) })
+            try { a.StartActivity(i); return; } catch (Exception) { /* następny ekran */ }
+    }
 
     /// <summary>Pobiera plik .apk z wydania i otwiera systemowy instalator. Zwraca null, gdy wydanie nie ma pliku .apk;
     /// w przeciwnym razie zadanie, które kończy się dopiero po zakończeniu instalacji (true = zainstalowano),

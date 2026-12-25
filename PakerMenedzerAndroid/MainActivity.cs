@@ -15,7 +15,9 @@ namespace PakerMenedzer.Droid;
 [Activity(Label = "@string/app_name", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTask, Theme = "@style/PakerTheme",
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout |
                            ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden |
-                           ConfigChanges.UiMode | ConfigChanges.Density)]
+                           ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.Navigation)]
+// kafelek programu na ekranie głównym telewizora
+[IntentFilter(new[] { Intent.ActionMain }, Categories = new[] { "android.intent.category.LEANBACK_LAUNCHER" })]
 public partial class MainActivity : Activity
 {
     private const string OwnRepo = "jkusa87-art/Paker-Menedzer";
@@ -61,6 +63,31 @@ public partial class MainActivity : Activity
             Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
         }
         _ = LoadAsync(autoSelfCheck: true);
+    }
+
+    // ───────── pilot telewizora ─────────
+    /// <summary>Wybrana grupa na pasku: stąd zaczyna pilot.</summary>
+    private View? SelectedTab()
+    {
+        for (int i = 0; i < _tabs.ChildCount; i++) if (_tabs.GetChildAt(i) is { Selected: true } t) return t;
+        return _tabs.GetChildAt(0);
+    }
+
+    public override bool DispatchKeyEvent(KeyEvent? e)
+    {
+        if (e == null || _tabs == null) return base.DispatchKeyEvent(e);
+        if (e.Action == KeyEventActions.Down && e.KeyCode is Keycode.ChannelUp or Keycode.ChannelDown or Keycode.PageUp or Keycode.PageDown)
+        {   // przycisk kanałów: następna albo poprzednia grupa
+            var tabs = Tabs();
+            if (tabs.Count == 0 || _busy) return true;
+            int step = e.KeyCode is Keycode.ChannelUp or Keycode.PageDown ? 1 : -1;
+            _tab = tabs[(tabs.FindIndex(c => c.Id == _tab) + step + tabs.Count) % tabs.Count].Id;
+            if (_search.Text?.Length > 0) _search.Text = "";
+            BuildTabs(); Render(); _scroll.ScrollTo(0, 0); SelectedTab()?.RequestFocus();
+            return true;
+        }
+        if (e.Action == KeyEventActions.Down && e.KeyCode is Keycode.Menu or Keycode.Settings) { if (e.RepeatCount == 0) ShowSettings(); return true; }
+        return PakerPilot.Key(this, e, SelectedTab()) || base.DispatchKeyEvent(e);
     }
 
     public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
@@ -206,11 +233,14 @@ public partial class MainActivity : Activity
             if (e.ActionId == Android.Views.InputMethods.ImeAction.Search) root.RequestFocus();
         };
         SetContentView(root);
+        PakerPilot.Attach(Window);
         root.RequestApplyInsets();
         BuildActions();
     }
 
-    private void BuildActions()
+    private void BuildActions() => PakerPilot.Keep(_actions, FillActions);
+
+    private void FillActions()
     {
         _actions.RemoveAllViews();
         var n = UpdatableApps().Count;
@@ -272,6 +302,8 @@ public partial class MainActivity : Activity
         Render();
         }
         finally { _loading = false; BuildActions(); }
+        // telewizor: ramka od razu na wybranej grupie
+        if (Window?.DecorView is { IsInTouchMode: false } && _search.Text?.Length is null or 0) SelectedTab()?.RequestFocus();
         if (autoSelfCheck) await CheckSelfAsync(manual: false);
     }
 
@@ -380,7 +412,7 @@ public partial class MainActivity : Activity
     {
         var tabs = Tabs();
         if (tabs.Count > 0 && !tabs.Any(c => c.Id == _tab)) _tab = tabs[0].Id;
-        RunOnUiThread(() =>
+        RunOnUiThread(() => PakerPilot.Keep(_tabs, () =>
         {
             _tabs.RemoveAllViews();
             View? selected = null;
@@ -403,12 +435,12 @@ public partial class MainActivity : Activity
             }
             if (_side && selected is View chosen) _leftScroll?.Post(() => _leftScroll?.SmoothScrollTo(0, Math.Max(0, _tabs.Top + chosen.Top - Ui.Dp(this, 60))));
             else if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
-        });
+        }));
     }
 
     private void Render()
     {
-        RunOnUiThread(() =>
+        RunOnUiThread(() => PakerPilot.Keep(_list, () =>
         {
             _list.RemoveAllViews();
             if (_query.Length == 0 && _tab == BetaCategory)
@@ -446,7 +478,7 @@ public partial class MainActivity : Activity
             if (!betaMatch && apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
             foreach (var a in apps) _list.AddView(Row(a));
-        });
+        }));
     }
 
     /// <summary>Gry: siatka kafelków (ikona, nazwa, „Graj”) – bez długiej listy do przewijania.</summary>
@@ -655,7 +687,8 @@ public partial class MainActivity : Activity
     // ───────── działania ─────────
     private void OpenUrl(string url)
     {
-        try { if (Paker.Security.ReleaseIntegrity.IsHttps(url)) StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); } catch { }
+        try { if (Paker.Security.ReleaseIntegrity.IsHttps(url)) StartActivity(new Intent(Intent.ActionView, Uri.Parse(url))); }
+        catch { Toast.MakeText(this, L.Pick("Na tym urządzeniu nie ma przeglądarki internetowej.", "There is no web browser on this device."), ToastLength.Long)?.Show(); }
     }
 
     private void PlayGame(string game)
