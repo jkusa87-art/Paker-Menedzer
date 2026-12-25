@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.48",
+    "tag_name": "v1.2.49",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 26314505,
-        "digest": "sha256:0ea8beee3a01afa8d1e20f505b4beca201bd9ba0350f2da2139c50216f0613a0",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.48/Paker-Menedzer-Android.apk"
+        "size": 26552232,
+        "digest": "sha256:011cf34dd9bf603e666852388580725219ad3d4747c4d7d380224f17d660411f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.49/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -91,16 +91,16 @@
     ]
   },
   "jkusa87-art/Print-to-PDF-by-Paker": {
-    "tag_name": "v0.10.19",
+    "tag_name": "v0.10.20",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PrintToPDF-Android.apk",
         "state": "uploaded",
-        "size": 19022424,
-        "digest": "sha256:e437129121bf53595bfb64290664ab00be524ae923c5f52d2e4aaa5ba39842b6",
-        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.19/PrintToPDF-Android.apk"
+        "size": 19026520,
+        "digest": "sha256:35a077bef15b0325d739402408b920861a005b0d41e7d2eb7b20414579b05684",
+        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.20/PrintToPDF-Android.apk"
       }
     ]
   },
@@ -119,16 +119,16 @@
     ]
   },
   "jkusa87-art/QR-by-Paker": {
-    "tag_name": "v1.1.27",
+    "tag_name": "v1.1.28",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "QR-Android.apk",
         "state": "uploaded",
-        "size": 2043414,
-        "digest": "sha256:e3a1ed875fa0d4bc02071c9c5dbaea14755788fcf97bfd491271e54fbef990ff",
-        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.27/QR-Android.apk"
+        "size": 2085850,
+        "digest": "sha256:5a0e0247ee8bd705ac45617471cc9e5eb6d08166d624b6afa668621cf2c865b5",
+        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.28/QR-Android.apk"
       }
     ]
   },
@@ -231,16 +231,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.19",
+    "tag_name": "v1.9.20",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5245181,
-        "digest": "sha256:684420838f2fedde29284115e6af9ac00a2ed7eaebecb49718942cafcb97b519",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.19/Radio-Android.apk"
+        "size": 5259990,
+        "digest": "sha256:5521ddab5f38a9774fa1581155d4d975a6c74c7189948bf9a0f4d24c43eb9a41",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.20/Radio-Android.apk"
       }
     ]
   },
@@ -301,16 +301,16 @@
     ]
   },
   "jkusa87-art/Screen-Recorder-by-Paker": {
-    "tag_name": "v1.1.14",
+    "tag_name": "v1.1.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Recorder-Android-Paker.apk",
         "state": "uploaded",
-        "size": 2029719,
-        "digest": "sha256:8e5cb58d9c211d73f6555e34848ca46990ffd3a8c3ce333806ed98ca8eae73a5",
-        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.14/Recorder-Android-Paker.apk"
+        "size": 2047966,
+        "digest": "sha256:0a831700d439f9d325c0dfaf4682fcceabeafc410436171eb693766304c88f29",
+        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.15/Recorder-Android-Paker.apk"
       }
     ]
   },
