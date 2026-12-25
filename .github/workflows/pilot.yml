@@ -6,6 +6,7 @@ on:
     inputs:
       apk: { description: 'adresy APK rozdzielone spacją', required: false }
       run: { description: 'numer przebiegu testowego', required: false }
+      tv: { description: 'prawdziwy system Android TV (true)', required: false, default: 'false' }
       kroki: { description: 'naciśnięcia', required: true, default: 'S D S D S R S OK S' }
 permissions: { contents: read, actions: read }
 jobs:
@@ -39,4 +40,4 @@ jobs:
           S
       - uses: reactivecircus/android-emulator-runner@v2
         env: { KROKI: '${{ inputs.kroki }}' }
-        with: { api-level: 30, target: google_apis, arch: x86_64, profile: tv_1080p, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim, script: bash proba.sh }
+        with: { api-level: 30, target: "${{ inputs.tv == 'true' && 'android-tv' || 'google_apis' }}", arch: "${{ inputs.tv == 'true' && 'x86' || 'x86_64' }}", profile: tv_1080p, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim, script: bash proba.sh }
