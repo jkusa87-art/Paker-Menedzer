@@ -70,23 +70,23 @@
     ]
   },
   "jkusa87-art/PDF-Editor-by-Paker": {
-    "tag_name": "v0.20.24",
+    "tag_name": "v0.21.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFEditor-0.20.24.apk",
+        "name": "PDFEditor-0.21.0.apk",
         "state": "uploaded",
-        "size": 33555896,
-        "digest": "sha256:829ec519c4123c8ad3ecffee28555a3ac8cd1e0a9dcf4b15e9bfa1ea73c4cc86",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.24/PDFEditor-0.20.24.apk"
+        "size": 33580675,
+        "digest": "sha256:e67307c3db67e7e026089d11b3051d118efe8d1ebd19f87dbb062a9428e60ab0",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.0/PDFEditor-0.21.0.apk"
       },
       {
         "name": "PDFEditor-Android.apk",
         "state": "uploaded",
-        "size": 33555896,
-        "digest": "sha256:829ec519c4123c8ad3ecffee28555a3ac8cd1e0a9dcf4b15e9bfa1ea73c4cc86",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.20.24/PDFEditor-Android.apk"
+        "size": 33580675,
+        "digest": "sha256:e67307c3db67e7e026089d11b3051d118efe8d1ebd19f87dbb062a9428e60ab0",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.21.0/PDFEditor-Android.apk"
       }
     ]
   },
@@ -147,7 +147,7 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.0",
+    "tag_name": "v0.7.1",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -155,8 +155,8 @@
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
         "size": 1394063,
-        "digest": "sha256:d27a349488dc500be94301213a650772d2f1b4ff7315c9058fbe46a851fc558d",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.0/BatteryInfo-Android.apk"
+        "digest": "sha256:ea43803bcb2208a813574c491bb6e06ccf960cf4f1a81bd8e436ff3622c4ed54",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.1/BatteryInfo-Android.apk"
       }
     ]
   },
