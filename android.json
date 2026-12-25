@@ -133,16 +133,30 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.8.2",
+    "tag_name": "v1.9.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22396882,
-        "digest": "sha256:72ddce2e10d78c787e27a159a306d309927943cf12b0136b2141f20817a7dd12",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.8.2/Remote-Android.apk"
+        "size": 22447491,
+        "digest": "sha256:0b7aeb9ae1bc0164afc897eb66e76fef497316a435d808ecd5a8429bbfe6e2d0",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.0/Remote-Android.apk"
+      }
+    ]
+  },
+  "jkusa87-art/Web-Browser-by-Paker": {
+    "tag_name": "v0.15.0",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "Web-Browser-Android.apk",
+        "state": "uploaded",
+        "size": 177719580,
+        "digest": "sha256:cdb65ce06edc7628a9ac8eee32a0dd57324ea3c75807cf049f2d4175348ef698",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.15.0/Web-Browser-Android.apk"
       }
     ]
   },
@@ -189,16 +203,16 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.4.7",
+    "tag_name": "v2.4.8",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5113438,
-        "digest": "sha256:8eca7712ef8a1c9b3b16c22987b49c812f5ce17be421c92205cc6b8f859ca6c9",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.7/IPTV-Android.apk"
+        "size": 5117074,
+        "digest": "sha256:eda9b66f86366ec900f1fbce07cffa5cdcea1e23f4880d0ca7e3bb7ca6bc5bcb",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.8/IPTV-Android.apk"
       }
     ]
   },
