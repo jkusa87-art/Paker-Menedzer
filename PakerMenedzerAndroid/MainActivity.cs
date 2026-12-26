@@ -445,7 +445,7 @@ public partial class MainActivity : Activity
                 _tabs.AddView(t, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 2, 0, 2, this) : Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
             if (_side && selected is View chosen) _leftScroll?.Post(() => _leftScroll?.SmoothScrollTo(0, Math.Max(0, _tabs.Top + chosen.Top - Ui.Dp(this, 60))));
-            else if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
+            else if (selected is View item) _tabScroll.Post(() => _tabScroll.SmoothScrollTo(_tab == tabs[0].Id ? 0 : Math.Max(0, item.Left - (_tabScroll.Width - item.Width) / 2), 0));
         }));
     }
 

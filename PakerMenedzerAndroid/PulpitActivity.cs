@@ -239,7 +239,7 @@ public sealed class PulpitActivity : Activity
             var ids = catalog.Apps.Where(a => a.Android != null && Installer.InstalledVersion(this, a.Android.Package) != null).Select(a => a.Id).Take(12).Concat(new[] { "office", "pdf-reader", "qr" }.Where(id => catalog.Apps.Any(a => a.Id == id))).Distinct();
             try { foreach (var id in ids) Store.AddShortcut(Store.Root, id); seen.Edit()!.PutBoolean("skroty", true)!.Apply(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        Reload();
+        Reload(); if (Window?.DecorView is { IsInTouchMode: false }) view.RequestFocus(); // pilot zaczyna od ikon
     }
 
     // ───────── otwieranie ─────────

@@ -37,7 +37,7 @@ def size(p): return cmd(f"stat -c %s '{ROOT}/{p}'").strip()
 def start(lang="pl", theme="dark"): cmd(f"am force-stop {PKG}"); time.sleep(1); print(cmd(f"am start -W -n {PKG}/{PKG}.PulpitActivity --es lang {lang} --es theme {theme}")); time.sleep(4)
 def log(): return sh("logcat", "-d", "-s", "PAKERPROBA:I")
 
-sh("root"); time.sleep(3); sh("wait-for-device"); cmd("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0")
+sh("root"); time.sleep(3); sh("wait-for-device"); cmd("settings put global hide_error_dialogs 1; am force-stop com.google.android.apps.nexuslauncher; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0")
 print(sh("install", "-r", APK)); sh("logcat", "-c"); start()
 for _ in range(90):
     if "done" in log(): break
