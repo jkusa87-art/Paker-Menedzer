@@ -1,0 +1,74 @@
+using System.Drawing.Imaging;
+using System.Text;
+using Microsoft.Win32;
+using Paker.Desktop;
+using PakerMenedzer;
+using What = Paker.Desktop.SyncEvent.What;
+
+/// <summary>Historia synchronizacji i wcześniejsze wersje: prawdziwe okna, udawany Dysk. Argumenty: folder na zdjęcia, język, motyw.</summary>
+static class OknaTest
+{
+    private static int bad, shots; private static string dir = "", tag = "";
+    private static void Check(bool ok, string what) { Console.WriteLine((ok ? "OK   " : "BŁĄD ") + tag + " " + what); if (!ok) bad++; }
+    private static void Shot(Form f, string name)
+    {
+        f.Activate(); Application.DoEvents(); Thread.Sleep(250); Application.DoEvents();
+        using var image = new Bitmap(f.Width, f.Height); using (var g = Graphics.FromImage(image)) g.CopyFromScreen(f.Location, Point.Empty, f.Size);
+        image.Save(Path.Combine(dir, $"okna-{tag}-{++shots:00}-{name}.png"), ImageFormat.Png);
+    }
+
+    /// <summary>Pokazuje okno i wykonuje kroki; błąd w kroku też zamyka okno, żeby test nie wisiał.</summary>
+    private static void Run(Form f, Func<Task> steps)
+    {
+        f.Shown += async (_, _) => { try { await steps(); } catch (Exception e) { Check(false, e.ToString()); } finally { if (!f.IsDisposed) f.Close(); } };
+        f.ShowDialog(); (f as PulpitListForm)?.After?.Invoke();
+    }
+    private static async Task Until(Func<bool> ready) { for (int i = 0; i < 100 && !ready(); i++) await Task.Delay(100); }
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        dir = Directory.CreateDirectory(args[0]).FullName; tag = args[1];
+        using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Paker\Menedzer")) { key.SetValue("Language", args[1]); key.SetValue("Theme", args[2]); }
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+        Check(L.Lang == args[1], "język");
+        var tmp = Directory.CreateTempSubdirectory("pulpit-okna").FullName; var store = new PulpitStore(Path.Combine(tmp, "Pulpit")); var drive = new FakeDrive(); var http = new HttpClient(drive);
+        var api = new DriveApi(http, new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r" })) { RetryDelay = TimeSpan.Zero }; var state = new SyncState();
+        var file = Path.Combine(store.Root, "Umowa najmu.docx"); var lone = Path.Combine(store.Root, "nowy.txt"); File.WriteAllText(lone, "x");
+        for (int i = 1; i <= 3; i++) { File.WriteAllText(file, new string('a', i * 1500)); File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(i - 60)); Task.Run(() => new PulpitSync(store, api, state, "P", "K", () => { }).RunAsync(false, default)).GetAwaiter().GetResult(); }
+        PulpitVersions Versions(string path) => new(store, api, state.Items[Path.GetFileName(path)].Id, path);
+
+        DriveVersion? restored = null; string copied = "";
+        PulpitVersionsForm Window(string path) => new(Versions(path), v => restored = v, p => copied = p);
+        using (var f = Window(file)) Run(f, async () =>
+        {
+            Check(!f.Restore.Enabled && !f.Copy.Enabled, "przyciski czekają na listę"); await Until(() => f.List.Items.Count > 0);
+            Check(f.List.Items.Count == 3 && f.List.SelectedIndex == 1 && f.Restore.Enabled, "lista wersji, zaznaczona pierwsza inna niż obecna"); Shot(f, "wersje");
+            f.List.SelectedIndex = 0; Check(!f.Restore.Enabled && f.Copy.Enabled, "obecnej nie da się przywrócić"); f.Size = f.MinimumSize; Shot(f, "wersje-male"); f.List.SelectedIndex = 1;
+            using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) { f.Restore.PerformClick(); await Until(() => f.Restore.Enabled); Check(f.Status.Text.Length > 0 && !f.IsDisposed, "plik otwarty w innym programie: " + f.Status.Text); Shot(f, "wersje-plik-zajety"); }
+            Check(new FileInfo(file).Length == 4500 && store.TrashEmpty, "plik i kosz bez zmian");
+            f.List.SelectedIndex = 2; f.Restore.PerformClick(); await Until(() => f.IsDisposed || !f.Visible);
+        });
+        Check(restored?.Size == 1500 && new FileInfo(file).Length == 1500 && store.TrashItems().Single().Name == "Umowa najmu.docx", "przywrócenie najstarszej, obecny plik w koszu");
+        using (var f = Window(file)) Run(f, async () => { await Until(() => f.List.Items.Count > 0); f.List.SelectedIndex = 1; f.Copy.PerformClick(); await Until(() => f.IsDisposed || !f.Visible); });
+        Check(File.Exists(copied) && new FileInfo(copied).Length == 3000 && new FileInfo(file).Length == 1500, "zapis obok pliku: " + Path.GetFileName(copied));
+        using (var f = Window(lone)) Run(f, async () => { await Until(() => f.List.Items.Count > 0); Check(!f.Restore.Enabled && f.Status.Text.Length > 0, "jedna wersja: " + f.Status.Text); });
+        drive.Revoked = true; using (var f = new PulpitVersionsForm(new PulpitVersions(store, new DriveApi(http, new GoogleLogin(http, new GoogleLogin.Saved { Refresh = "r" })), "f1", file), _ => { }, _ => { })) Run(f, async () => { var before = f.Status.Text; await Until(() => f.Status.Text != before); Check(f.List.Items.Count == 0 && !f.Restore.Enabled, "wygasła zgoda: " + f.Status.Text); });
+
+        var history = new PulpitHistory(Path.Combine(tmp, "h.json")); var now = DateTime.UtcNow; int minute = 0; Directory.CreateDirectory(Path.Combine(store.Root, "Faktury"));
+        SyncEvent Ev(What k, string p, bool folder = false, string d = "") => new(now.AddMinutes(minute += 7).AddDays(-1), k, p, folder, d);
+        history.Add(new[] { Ev(What.Problem, "", false, PulpitCloud.Explain(new DriveFullException())), Ev(What.Problem, "raport.xlsx", false, "The process cannot access the file"), Ev(What.Restored, "Umowa najmu.docx"), Ev(What.Conflict, "Faktury/styczeń.pdf", false, "Faktury/styczeń (LAPTOP).pdf"), Ev(What.TrashedHere, "stary plik.txt"),
+            Ev(What.TrashedOnDrive, "Faktury/2019", true), Ev(What.Moved, "Faktury/luty.pdf", false, "luty.pdf"), Ev(What.SentChange, "Sejf A1B2C3.pakersejf", true), Ev(What.Got, "office.pakerapp"), Ev(What.GotChange, "Umowa najmu.docx"), Ev(What.Sent, "Faktury", true), Ev(What.SentChange, "Umowa najmu.docx") });
+        string shown = "", older = "";
+        using (var f = new PulpitHistoryForm(history, store.Root, p => shown = p, p => older = p)) Run(f, async () =>
+        {
+            await Task.Delay(200); f.Height = f.Height * 3 / 2; Check(f.List.Items.Count == 12 && f.Reveal.Enabled && f.Older.Enabled, "wszystkie wpisy, najnowszy zaznaczony"); Shot(f, "historia");
+            f.List.SelectedIndex = 1; Check(f.Reveal.Enabled && !f.Older.Enabled, "folder nie ma wersji"); f.List.SelectedIndex = 7; Check(!f.Reveal.Enabled, "pliku już nie ma");
+            f.Find.Text = "umowa"; Check(f.List.Items.Count == 3, "szukanie w historii"); f.Find.Text = "qqq"; Check(f.List.Items.Count == 0 && f.Status.Text.Length > 0 && !f.Reveal.Enabled, "nic nie pasuje"); f.Find.Text = "faktury"; f.Size = f.MinimumSize; Shot(f, "historia-szukanie-male");
+            f.Find.Text = "umowa"; f.Older.PerformClick();
+        });
+        Check(older == file && shown == "", "przejście do wersji pliku"); using (var f = new PulpitHistoryForm(history, store.Root, p => shown = p, p => older = p)) Run(f, async () => { await Task.Delay(100); f.Reveal.PerformClick(); }); Check(shown == file, "pokaż plik");
+        try { Directory.Delete(tmp, true); } catch (IOException) { }
+        return bad > 0 ? 1 : 0;
+    }
+}

@@ -3,7 +3,7 @@ name: Podgląd Pulpitu
 on:
   push:
     branches: ['test-*']
-    paths: ['PakerMenedzer/Pulpit*', 'PakerMenedzer/MainForm*', 'Shared/Pulpit*', 'tests/Pulpit/**', 'tests/pulpit-ekran.ps1', '.github/workflows/pulpit-podglad.yml']
+    paths: ['PakerMenedzer/Pulpit*', 'PakerMenedzer/MainForm*', 'Shared/Pulpit*', 'tests/Pulpit/**', 'tests/PulpitOkna/**', 'tests/pulpit-ekran.ps1', '.github/workflows/pulpit-podglad.yml']
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '8.0.x' }
       - run: dotnet run --project tests/Pulpit/Pulpit.csproj -c Release
+      - name: Okna historii i wersji (udawany Dysk, cztery języki)
+        shell: pwsh
+        run: |
+          dotnet build tests/PulpitOkna/PulpitOkna.csproj -c Release -o okna
+          if ($LASTEXITCODE) { exit 1 }
+          $bad = 0
+          foreach ($v in @('pl','dark'), @('de','light'), @('ru','dark'), @('zh','light')) { ./okna/PulpitOkna.exe zdjecia $v[0] $v[1]; if ($LASTEXITCODE) { $bad = 1 } }
+          exit $bad
       - run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish
       - shell: pwsh
         run: ./tests/pulpit-ekran.ps1 -Exe (Resolve-Path publish/PakerMenedzer.exe).Path -Out zdjecia

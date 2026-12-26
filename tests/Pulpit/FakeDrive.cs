@@ -7,8 +7,11 @@ using System.Text.Json.Nodes;
 /// <summary>Udawany Dysk Google w pamięci: te same adresy i odpowiedzi, których używa DriveApi.</summary>
 sealed class FakeDrive : HttpMessageHandler
 {
-    public sealed class F { public string Id = "", Name = "", Parent = "", Type = "application/octet-stream"; public byte[] Data = Array.Empty<byte>(); public bool Trashed, Prop; public DateTime Time = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc); }
-    public readonly List<F> Files = new(); public int Writes, Fail, Expire; public string? HideId, BreakMove; public bool Revoked;
+    public sealed class F { public string Id = "", Name = "", Parent = "", Type = "application/octet-stream"; private byte[] data = Array.Empty<byte>(); public readonly List<R> Versions = new();
+        /// <summary>Każda nowa treść to nowa wersja, jak na prawdziwym Dysku.</summary>
+        public byte[] Data { get => data; set { if (Versions.Count > 0 && ReferenceEquals(data, value)) return; data = value; Versions.Add(new R { Id = "w" + (Versions.Count + 1), Data = value, Time = DateTime.UtcNow.AddSeconds(Versions.Count) }); } } public bool Trashed, Prop; public DateTime Time = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc); }
+    public sealed class R { public string Id = ""; public byte[] Data = Array.Empty<byte>(); public DateTime Time; public bool Keep; }
+    public readonly List<F> Files = new(); public int Writes, Fail, Expire; public string? HideId, BreakMove; public bool Revoked, BreakVersion;
     private int next; private string? pending; private JsonNode? pendingMeta;
     public F Add(string name, string parent, byte[]? data) { var f = new F { Id = "f" + ++next, Name = name, Parent = parent, Data = data ?? Array.Empty<byte>(), Type = data == null ? "application/vnd.google-apps.folder" : "application/octet-stream" }; Files.Add(f); return f; }
     public F Get(string id) => Files.First(f => f.Id == id);
@@ -32,6 +35,15 @@ sealed class FakeDrive : HttpMessageHandler
         if (Fail > 0) { Fail--; return Json(new { error = "rateLimitExceeded" }, 403); }
         var path = u.AbsolutePath; var idPart = path.EndsWith("/files") || path == "/session" ? null : path[(path.LastIndexOf('/') + 1)..];
         if (r.Method != HttpMethod.Get) Writes++;
+        if (path.Contains("/revisions"))
+        {
+            var seg = path.Split('/'); int k = Array.IndexOf(seg, "revisions"); var owner = Files.FirstOrDefault(f => f.Id == seg[k - 1]); if (owner == null) return Json(new { }, 404);
+            object Show(R v) => new { id = v.Id, modifiedTime = v.Time.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), size = v.Data.Length.ToString(), md5Checksum = Convert.ToHexString(MD5.HashData(v.Data)).ToLower(), keepForever = v.Keep };
+            if (seg.Length == k + 1) { int at = q.TryGetValue("pageToken", out var t) ? int.Parse(t) : 0; var part = owner.Versions.Skip(at).Take(2).Select(Show); return at + 2 < owner.Versions.Count ? Json(new { nextPageToken = (at + 2).ToString(), revisions = part }) : Json(new { revisions = part }); }
+            var one = owner.Versions.FirstOrDefault(v => v.Id == seg[k + 1]); if (one == null) return Json(new { }, 404);
+            if (r.Method == HttpMethod.Patch) { one.Keep = (bool)JsonNode.Parse(await r.Content!.ReadAsStringAsync(ct))!["keepForever"]!; return Json(Show(one)); }
+            return one.Keep ? new HttpResponseMessage { Content = new ByteArrayContent(BreakVersion ? new byte[] { 0 } : one.Data) } : Json(new { error = "notDownloadable" }, 403); // bez „zachowaj na zawsze” Google nie oddaje starszej wersji
+        }
         if (path == "/session") { var data = await r.Content!.ReadAsByteArrayAsync(ct); var f = pending != null ? Get(pending) : Add((string)pendingMeta!["name"]!, (string)pendingMeta["parents"]![0]!, data); f.Data = data; f.Time = DateTime.UtcNow; return Json(View(f)); }
         if (path.StartsWith("/upload"))
         {

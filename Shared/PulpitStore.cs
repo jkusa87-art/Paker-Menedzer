@@ -215,6 +215,28 @@ public sealed class PulpitStore
         return id;
     }
 
+    /// <summary>Podmienia plik na inny z tego samego dysku, a dotychczasowy zostawia w koszu jako kopię.</summary>
+    public void Replace(string path, string fresh)
+    {
+        if (!Owns(path)) throw new IOException("Item outside the desktop.");
+        path = Path.GetFullPath(path);
+        if (!File.Exists(path)) throw new IOException("missing");
+        var box = Path.Combine(TrashDir, Guid.NewGuid().ToString("N"));
+        var data = Directory.CreateDirectory(Path.Combine(box, "dane")).FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(box, "info.json"), JsonSerializer.Serialize(new TrashInfo(Path.GetRelativePath(Root, path), DateTime.UtcNow)));
+            File.Copy(path, Path.Combine(data, Path.GetFileName(path)));
+            File.Move(fresh, path, true);
+        }
+        catch
+        {
+            // plik otwarty w innym programie: nic się nie zmieniło, więc kopia w koszu jest zbędna
+            try { Unlock(new DirectoryInfo(box)); Directory.Delete(box, true); } catch { }
+            throw;
+        }
+    }
+
     public IReadOnlyList<Trashed> TrashItems()
     {
         var result = new List<Trashed>();

@@ -48,6 +48,9 @@ public sealed class PulpitVault : IDisposable
     /// <summary>Czy ścieżka leży wewnątrz Sejfu (sam Sejf się nie liczy).</summary>
     public static bool IsInside(string path) => path.Replace('/', '\\').Contains(Ext + "\\", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>„A/Sejf 1.pakersejf/x.dane” → „A/Sejf 1.pakersejf”; null, gdy to nie wnętrze Sejfu.</summary>
+    public static string? Around(string rel) => rel.IndexOf(Ext + "/", StringComparison.OrdinalIgnoreCase) is var i && i < 0 ? null : rel[..(i + Ext.Length)];
+
     /// <summary>„Sejf 4F2A1C.pakersejf” → „Sejf”. Losowa końcówka chroni przed zlaniem się dwóch Sejfów założonych osobno na dwóch komputerach.</summary>
     public static string Title(string path)
     {

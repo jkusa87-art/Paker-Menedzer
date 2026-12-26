@@ -17,6 +17,21 @@ public sealed class SyncReport
     /// <summary>Tyle elementów miałoby zniknąć naraz – nic nie usunięto, trzeba zapytać użytkownika. FromDrive: znikłyby z Dysku (true) albo z tego komputera (false).</summary>
     public int ConfirmDeletes; public bool FromDrive;
     public int Changes => Uploaded + Downloaded + Moved + Deleted;
+    /// <summary>To samo po kolei, do historii synchronizacji.</summary>
+    public List<SyncEvent> Events { get; } = new();
+
+    internal void Log(SyncEvent.What kind, string path, bool folder = false, string detail = "")
+    {
+        if (PulpitVault.Around(path) is { } vault && kind != SyncEvent.What.Problem)
+        {
+            // zaszyfrowane kawałki Sejfu nic by nie mówiły: jeden wpis na przebieg i kierunek
+            kind = kind is SyncEvent.What.Got or SyncEvent.What.GotChange or SyncEvent.What.TrashedHere ? SyncEvent.What.GotChange : kind == SyncEvent.What.Conflict ? kind : SyncEvent.What.SentChange;
+            (path, folder, detail) = (vault, true, "");
+            if (Events.Any(e => e.Path == path && (e.Kind == kind || e.Kind is SyncEvent.What.Sent or SyncEvent.What.Got))) return;
+        }
+        Events.Add(new SyncEvent(DateTime.UtcNow, kind, path, folder, detail));
+    }
+    internal void Problem(string path, string message) { Errors.Add(path + ": " + message); Log(SyncEvent.What.Problem, path, false, message); }
 }
 
 /// <summary>
@@ -34,6 +49,9 @@ public sealed class PulpitSync
     private Dictionary<string, DriveItem> remote = new(Cmp);
     private Dictionary<string, SyncState.Base> Known => state.Items;
 
+    /// <summary>Wypełnia się w trakcie, więc po przerwanym przebiegu mówi, co zdążyło się stać.</summary>
+    public SyncReport Report { get; private set; } = new();
+
     public PulpitSync(PulpitStore store, DriveApi api, SyncState state, string rootName, string computer, Action save)
     { this.store = store; this.api = api; this.state = state; this.rootName = rootName; this.computer = computer; this.save = save; }
 
@@ -46,7 +64,7 @@ public sealed class PulpitSync
 
     public async Task<SyncReport> RunAsync(bool allowDeletes, CancellationToken ct)
     {
-        var report = new SyncReport();
+        var report = Report = new SyncReport();
         await RootAsync(ct);
         remote = await ReadRemoteAsync(ct);
         local = ReadLocal();
@@ -122,7 +140,9 @@ public sealed class PulpitSync
         return result;
     }
 
-    private static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    internal static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+    internal static async Task<string> Md5Async(Stream data, CancellationToken ct) => Convert.ToHexString(await MD5.HashDataAsync(data, ct)).ToLowerInvariant();
 
     // ───────── zmiana nazwy albo miejsca na Dysku ─────────
     private void FollowDriveMoves(SyncReport report)
@@ -140,8 +160,8 @@ public sealed class PulpitSync
                 if (b.Folder) { if (Cmp.Equals(from, to)) { var step = PulpitStore.Free(store.Root, "~" + Leaf(to), true); Directory.Move(Full(from), step); Directory.Move(step, Full(to)); } else Directory.Move(Full(from), Full(to)); }
                 else File.Move(Full(from), Full(to));
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { report.Errors.Add(from + ": " + e.Message); continue; }
-            Rekey(local, from, to); Rekey(Known, from, to); report.Moved++;
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { report.Problem(from, e.Message); continue; }
+            Rekey(local, from, to); Rekey(Known, from, to); report.Moved++; report.Log(SyncEvent.What.Moved, to, b.Folder, from);
         }
     }
 
@@ -214,7 +234,7 @@ public sealed class PulpitSync
                 ct.ThrowIfCancellationRequested();
                 try { await act(rel); }
                 catch (DriveFullException) { throw; }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException || e is HttpRequestException { StatusCode: { } code } && (int)code is >= 400 and < 500 and not 429) { report.Errors.Add(rel + ": " + e.Message); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException || e is HttpRequestException { StatusCode: { } code } && (int)code is >= 400 and < 500 and not 429) { report.Problem(rel, e.Message); }
             }
         }
         IEnumerable<string> Folders(Do what) => plan.Where(p => p.Value == what && (local.GetValueOrDefault(p.Key)?.Folder ?? remote[p.Key].IsFolder)).Select(p => p.Key).OrderBy(Depth);
@@ -224,14 +244,14 @@ public sealed class PulpitSync
         foreach (var rel in plan.Where(p => p.Value == Do.Forget && !moves.Any(m => m.From == p.Key)).Select(p => p.Key).ToList()) Known.Remove(rel);
         foreach (var rel in plan.Where(p => p.Value == Do.None && remote.ContainsKey(p.Key) && local.ContainsKey(p.Key)).Select(p => p.Key).ToList()) Remember(rel, remote[rel]);
 
-        await Each(Folders(Do.Upload), async rel => { remote[rel] = await api.CreateFolderAsync(Leaf(rel), Parent(rel), false, ct); Remember(rel, remote[rel]); });
-        await Each(Folders(Do.Download), rel => { Directory.CreateDirectory(Full(rel)); local[rel] = new Local(true, 0, 0, "", false); Remember(rel, remote[rel]); return Task.CompletedTask; });
+        await Each(Folders(Do.Upload), async rel => { remote[rel] = await api.CreateFolderAsync(Leaf(rel), Parent(rel), false, ct); Remember(rel, remote[rel]); report.Log(SyncEvent.What.Sent, rel, true); });
+        await Each(Folders(Do.Download), rel => { Directory.CreateDirectory(Full(rel)); local[rel] = new Local(true, 0, 0, "", false); Remember(rel, remote[rel]); report.Log(SyncEvent.What.Got, rel, true); return Task.CompletedTask; });
 
         await Each(moves.Select(m => m.To), async to =>
         {
             var from = moves.First(m => m.To == to).From; var item = remote[from];
             var done = await api.ChangeAsync(item.Id, Leaf(to), item.Parent, Parent(to), false, ct);
-            remote.Remove(from); Known.Remove(from); remote[to] = done; Remember(to, done); report.Moved++;
+            remote.Remove(from); Known.Remove(from); remote[to] = done; Remember(to, done); report.Moved++; report.Log(SyncEvent.What.Moved, to, false, from);
         });
         await Each(Files(Do.Upload), async rel => await UploadAsync(rel, null, Parent(rel), report, ct));
         await Each(Files(Do.Update), async rel => await UploadAsync(rel, remote[rel].Id, Parent(rel), report, ct));
@@ -242,7 +262,7 @@ public sealed class PulpitSync
             var copy = PulpitStore.Free(Path.GetDirectoryName(full)!, $"{Path.GetFileNameWithoutExtension(rel)} ({computer}){ext}");
             File.Move(full, copy);
             var other = (Dir(rel).Length > 0 ? Dir(rel) + "/" : "") + Path.GetFileName(copy);
-            local[other] = local[rel]; local.Remove(rel); report.Conflicts++;
+            local[other] = local[rel]; local.Remove(rel); report.Conflicts++; report.Log(SyncEvent.What.Conflict, rel, false, other);
             await DownloadAsync(rel, report, ct);
             await UploadAsync(other, null, Parent(other), report, ct);
         });
@@ -256,6 +276,7 @@ public sealed class PulpitSync
             {
                 if (side == Do.DropRemote) await api.ChangeAsync(remote[rel].Id, null, null, null, true, ct);
                 else { if (!Unchanged(rel)) return; store.Trash(Full(rel)); }
+                report.Log(side == Do.DropRemote ? SyncEvent.What.TrashedOnDrive : SyncEvent.What.TrashedHere, rel, Known.GetValueOrDefault(rel)?.Folder ?? false);
                 foreach (var p in drop.Where(p => Cmp.Equals(p, rel) || Under(rel, p))) Known.Remove(p);
                 report.Deleted++;
             });
@@ -276,7 +297,7 @@ public sealed class PulpitSync
     {
         await using var file = Open(Full(rel));
         remote[rel] = await api.UploadAsync(id, Leaf(rel), parent, file, ct);
-        Remember(rel, remote[rel]); report.Uploaded++;
+        Remember(rel, remote[rel]); report.Uploaded++; report.Log(id == null ? SyncEvent.What.Sent : SyncEvent.What.SentChange, rel);
     }
 
     private async Task DownloadAsync(string rel, SyncReport report, CancellationToken ct)
@@ -286,12 +307,12 @@ public sealed class PulpitSync
         {
             await api.DownloadAsync(item.Id, temp, ct);
             await using (var check = Open(temp))
-                if (item.Md5.Length > 0 && Convert.ToHexString(await MD5.HashDataAsync(check, ct)).ToLowerInvariant() != item.Md5) throw new IOException("md5");
+                if (item.Md5.Length > 0 && await Md5Async(check, ct) != item.Md5) throw new IOException("md5");
             File.SetLastWriteTimeUtc(temp, item.Modified);
             if (!Unchanged(rel)) return; // zmieniony w trakcie – rozstrzygnie następny przebieg
-            File.Move(temp, Full(rel), true);
+            bool fresh = !local.ContainsKey(rel); File.Move(temp, Full(rel), true);
             var info = new FileInfo(Full(rel)); local[rel] = new Local(false, info.Length, info.LastWriteTimeUtc.Ticks, item.Md5, false);
-            Remember(rel, item); report.Downloaded++;
+            Remember(rel, item); report.Downloaded++; report.Log(fresh ? SyncEvent.What.Got : SyncEvent.What.GotChange, rel);
         }
         finally { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     }
