@@ -60,9 +60,42 @@ $q = At 8 5; Double $q[0] $q[1]; Shot 'kosz'
 Right 278 190; Keys '{DOWN}{ENTER}'; Start-Sleep 1; Check (Test-Path (Join-Path $root 'usun mnie.pdf')) 'przywrócenie z kosza'
 $q = At 6 5; Right $q[0] $q[1]; Shot 'menu'; Keys '{DOWN}{RIGHT}'; Shot 'menu-nowy'; Keys '{ENTER}'; Start-Sleep 1; Keys 'Moje{ENTER}'; Check (Test-Path (Join-Path $root 'Moje') -PathType Container) 'nowy folder z menu'
 $q = At 5 5; Right $q[0] $q[1]; Keys '{DOWN}{RIGHT}{DOWN}{ENTER}'; Start-Sleep 1; Keys '{ENTER}'; Check ((Get-Item (Join-Path $root 'Dokument.docx') -ErrorAction SilentlyContinue).Length -gt 500) 'nowy dokument'
-Click 878 702; Shot 'menu-chmury'; Keys '{DOWN}{ENTER}'; Shot 'pytanie-o-dysk'; Keys '{ESC}'
+Click 878 702; Shot 'menu-chmury'; Keys '{DOWN}{ENTER}'; Shot 'pytanie-o-dysk'; Keys '{ENTER}'
 Check (!(Test-Path (Join-Path $cfg 'pulpit-google.bin'))) 'bez zgody nic nie łączy'
+# Sejf: założenie, klucz awaryjny, wkładanie, edycja w innym programie, zamykanie i hasła
+function Cell-At($name) { $c = (Cell $name 9 6) -split ','; return (At ([int]$c[0]) ([int]$c[1])) }
+$desk = Join-Path $cfg 'sejf-otwarte'; Click 848 132; Click 816 100
+Set-Content (Join-Path $root 'tajne.txt') 'TAJNA TRESC'; Start-Sleep 3; $file = Cell-At 'tajne.txt'
+$q = At 7 4; Right $q[0] $q[1]; Keys '{DOWN}{RIGHT}{UP}'; Shot 'menu-nowy-sejf'; Keys '{ENTER}'; Start-Sleep 1
+Keys 'krotkie{TAB}krotkie{ENTER}'; Shot 'sejf-za-krotkie-haslo'
+Keys '+{TAB}'; Keys '^a'; Keys 'haslo testowe 1'; Keys '{TAB}'; Keys '^a'; Keys 'haslo testowe 1'; Keys '{ENTER}'; Start-Sleep 5
+Keys '^a'; Keys '^c'; $key = [Windows.Forms.Clipboard]::GetText(); Shot 'klucz-awaryjny'; Check ($key -match '^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$') 'klucz awaryjny na ekranie'
+Keys '%{F4}'; Shot 'klucz-bez-potwierdzenia'; Keys '{TAB} '; Keys '{ENTER}'; Start-Sleep 2; Shot 'pusty-sejf'
+$safe = Get-ChildItem $root -Directory -Filter 'Sejf *.pakersejf'; Check ($safe.Count -eq 1) 'folder Sejfu'
+Drag $file @(512,320); Start-Sleep 2; Shot 'sejf-pytanie-o-oryginal'; Keys '{LEFT}{ENTER}'; Start-Sleep 2; Shot 'plik-w-sejfie'
+Check (!(Test-Path (Join-Path $root 'tajne.txt')) -and (Get-ChildItem $safe.FullName -Filter '*.dane').Count -eq 1 -and !(Get-ChildItem (Join-Path $root '.kosz') -Recurse -Filter 'tajne*')) 'plik zaszyfrowany, oryginał usunięty'
+Check (!(Get-ChildItem $safe.FullName | Where-Object { [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($_.FullName)) -match 'TAJNA|tajne' })) 'na dysku nic jawnego'
+Double 246 158; Start-Sleep 4; $copy = Get-ChildItem $desk -Recurse -Filter 'tajne.txt' | Select-Object -First 1; Shot 'otwarty-w-innym-programie'
+Check ($copy -and (Get-Content $copy.FullName) -eq 'TAJNA TRESC') 'otwarcie w innym programie'
+$blob = (Get-ChildItem $safe.FullName -Filter '*.dane').Name; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process; Set-Content $copy.FullName 'POPRAWIONE'; Start-Sleep 6
+Check ((Get-ChildItem $safe.FullName -Filter '*.dane').Name -ne $blob) 'zmiana wróciła do Sejfu'; Shot 'po-edycji'
+Right 500 400; Shot 'menu-sejfu'; Keys '{ESC}'; Start-Sleep 1
+Click 816 100; Start-Sleep 2; Shot 'sejf-zamkniety'; Check (!(Get-ChildItem $desk -Recurse -File)) 'po zamknięciu nie ma odszyfrowanych kopii'
+$q = Cell-At $safe.Name; Double $q[0] $q[1]; Start-Sleep 1; Keys 'zle haslo 12{ENTER}'; Start-Sleep 3; Shot 'zle-haslo'
+$old = Get-Content (Join-Path $safe.FullName 'klucz.json') -Raw; Keys '{TAB}{TAB}{ENTER}'; Start-Sleep 1; Shot 'otwieranie-kluczem'
+Keys $key.ToLower(); Keys '{TAB}nowe haslo 22{TAB}nowe haslo 22{ENTER}'; Start-Sleep 5; Shot 'otwarty-kluczem'; Check ((Get-Content (Join-Path $safe.FullName 'klucz.json') -Raw) -ne $old) 'nowe hasło po użyciu klucza awaryjnego'
+Drag @(246,158) $file; Start-Sleep 2; Shot 'wyjete-na-pulpit'; Check ((Get-Content (Join-Path $root 'tajne.txt') -ErrorAction SilentlyContinue) -eq 'POPRAWIONE' -and (Get-ChildItem $safe.FullName -Filter '*.dane').Count -eq 1) 'wyjęcie kopii na pulpit'
+Click 816 100; Start-Sleep 1; $q = Cell-At $safe.Name; Double $q[0] $q[1]; Start-Sleep 1; Keys 'nowe haslo 22{ENTER}'; Start-Sleep 4; Shot 'otwarty-nowym-haslem'
+Right 500 400; Keys '{UP}{UP}{UP}{UP}{RIGHT}'; Shot 'menu-bezczynnosc'; Keys '{ENTER}'; Check ((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).VaultMinutes -eq 1) 'zamykanie po minucie ustawione'
+Double 246 158; Start-Sleep 4; Check ([bool](Get-ChildItem $desk -Recurse -Filter 'tajne.txt')) 'plik otwarty przed bezczynnością'
+Start-Sleep 75; Check (!(Get-ChildItem $desk -Recurse -File)) 'Sejf sam zamknął się po bezczynności i usunął kopię'; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 1; Shot 'po-bezczynnosci'
+
+# PIN
+$q = At 7 5; Right $q[0] $q[1]; Keys '{UP}{UP}{UP}{RIGHT}'; Shot 'menu-pin'; Keys '{ENTER}'; Start-Sleep 1; Keys '2580{TAB}2580'; Shot 'ustawianie-pin'; Keys '{ENTER}'; Start-Sleep 1
+$pin = Join-Path $cfg 'pulpit-pin.json'; Check ((Test-Path $pin) -and (Get-Content $pin -Raw) -notmatch '2580') 'PIN zapisany jako skrót'
+Right $q[0] $q[1]; Keys '{UP}{UP}{UP}{RIGHT}{ENTER}'; Start-Sleep 1; Shot 'zablokowany'; Keys '^f'; Keys '1111{ENTER}'; Shot 'zly-pin'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'odblokowany'
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
-Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2
+Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
 if ($script:bad) { exit 1 }

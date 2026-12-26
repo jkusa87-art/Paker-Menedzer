@@ -31,6 +31,8 @@ internal sealed class PulpitSettings
     public PulpitLayout? SavedLayout { get; set; }
     public DateTime? SavedAt { get; set; }
     public bool Locked { get; set; }
+    /// <summary>Po tylu minutach bezczynności Sejf zamyka się sam.</summary>
+    public int VaultMinutes { get; set; } = 5;
     /// <summary>Układ z wersji sprzed 1.2.55 – tylko do odczytu starego pliku.</summary>
     public Dictionary<string, int[]>? Cells { get; set; }
 
@@ -45,6 +47,7 @@ internal sealed class PulpitSettings
         s.Layout = (s.Layout ?? new()).Clean(); s.SavedLayout = s.SavedLayout?.Clean();
         if (s.Cells is { Count: > 0 } old && s.Layout.Sizes.Count == 0) { s.Layout.Sizes["*"] = old; s.Layout.Clean(); }
         s.Cells = null;
+        if (!PulpitVaults.Minutes.Contains(s.VaultMinutes)) s.VaultMinutes = 5;
         if (!Path.IsPathFullyQualified(s.Root ?? ""))
             s.Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), L.Pick("Pulpit Paker", "Paker Desktop"));
         return s;
@@ -77,6 +80,9 @@ internal sealed class PulpitView : Panel
     public Image? OwnWallpaper { get; private set; }
     public bool TrashFull { get; private set; }
     public PulpitCloud Cloud { get; }
+    public PulpitVaults Vaults { get; }
+    public PulpitPin Pin { get; } = new(Path.Combine(App.DataDir, "pulpit-pin.json"));
+    private readonly PulpitPinScreen pinScreen;
 
     private readonly PulpitIcons desktop;
     private readonly TaskBar bar;
@@ -93,13 +99,14 @@ internal sealed class PulpitView : Panel
         Host = host; Settings = PulpitSettings.Load(); Store = new PulpitStore(Settings.Root);
         Dock = DockStyle.Fill; Font = new Font("Segoe UI", 9.5F); BackColor = MainForm.Surface;
         if (Settings.Wallpaper == PulpitSettings.OwnWallpaper) OwnWallpaper = LoadPicture(PulpitSettings.OwnFile, 3840);
-        Seed();
+        Vaults = new PulpitVaults(this); Seed();
         try { TrashFull = !Store.TrashEmpty; } catch { }
         desktop = new PulpitIcons(this, PulpitIcons.Place.Desktop, Store.Root) { AccessibleName = L.Pick("Pulpit Paker", "Paker Desktop") };
         bar = new TaskBar(this) { Dock = DockStyle.Bottom, Height = LogicalToDeviceUnits(46) };
         toast = new Label { AutoSize = true, Visible = false, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(LogicalToDeviceUnits(12), LogicalToDeviceUnits(8), LogicalToDeviceUnits(12), LogicalToDeviceUnits(8)) };
         toast.Click += (_, _) => toast.Hide();
         search = new PulpitSearchPanel(this);
+        pinScreen = new PulpitPinScreen(this); Controls.Add(pinScreen);
         Controls.Add(toast); Controls.Add(search); Controls.Add(desktop); Controls.Add(bar);
         soon.Tick += (_, _) => { soon.Stop(); RefreshAll(); };
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); toast.Hide(); };
@@ -118,13 +125,14 @@ internal sealed class PulpitView : Panel
         }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
         Cloud = new PulpitCloud(this);
+        LockPin();
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            Cloud.Dispose(); watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
+            Vaults.Dispose(); Cloud.Dispose(); watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
             foreach (var t in thumbs.Values) t.Image?.Dispose();
         }
         base.Dispose(disposing);
@@ -132,10 +140,41 @@ internal sealed class PulpitView : Panel
 
     public bool Renaming => desktop.Renaming || windows.Any(w => w.Icons.Renaming);
     public bool Searching => search.Visible;
-    public void OpenSearch(string start) => search.Open(start);
+    public void OpenSearch(string start) { if (!PinLocked) search.Open(start); }
     public void CloseSearch() => search?.CloseSearch();
     public void FocusTop() { if (Active is { } w) w.Icons.Focus(); else desktop.Focus(); }
     public void Select(string name) { foreach (var w in windows.ToList()) if (w.Visible) Minimize(w); desktop.SelectName(name); }
+
+    // ───────── PIN na wejście ─────────
+    public bool PinLocked => pinned;
+
+    /// <summary>Zasłania Pulpit i zamyka Sejfy. Bez ustawionego PIN-u nic nie robi.</summary>
+    public void LockPin()
+    {
+        if (!Pin.On || pinned) return;
+        pinned = true; Vaults.LockAll(); CloseSearch(); toast.Hide(); Usable(false); pinScreen.Open();
+    }
+
+    private bool pinned;
+    // wyłączone okna pod zasłoną: klawiaturą też nie da się do nich dostać
+    private void Usable(bool on) { desktop.Enabled = on; bar.Enabled = on; search.Enabled = on; foreach (var w in windows) w.Enabled = on; }
+    public void UnlockPin() { pinned = false; pinScreen.Hide(); Usable(true); FocusTop(); }
+
+    public void SetPin()
+    {
+        using var d = new PulpitDialog(L.Pick("PIN na wejście", "Entry PIN"));
+        d.Note(L.Pick("PIN tylko zasłania Pulpit przed domownikami i ciekawskimi. To słaba ochrona: pliki leżą w zwykłym folderze w Dokumentach i widać je w Eksploratorze. Ważne pliki trzymaj w Sejfie.", "The PIN only hides the desktop from family and curious eyes. It is weak protection: the files are in a normal folder in Documents and can be seen in File Explorer. Keep important files in the vault."), true);
+        var one = d.Field(L.Pick("PIN (4–12 cyfr)", "PIN (4–12 digits)"), true, 12); var two = d.Field(L.Pick("Powtórz PIN", "Repeat PIN"), true, 12);
+        d.Button(L.Pick("Ustaw PIN", "Set PIN"), true, () =>
+        {
+            if (!PulpitPin.Valid(one.Text)) { d.Fail(L.Pick("PIN musi mieć od 4 do 12 cyfr.", "The PIN must have 4 to 12 digits.")); return; }
+            if (one.Text != two.Text) { d.Fail(L.Pick("PIN-y nie są takie same.", "The PINs don’t match.")); return; }
+            try { Pin.Set(one.Text); d.Done(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { d.Fail(Explain(e)); }
+        });
+        d.AddCancel(); if (d.Open(FindForm()) == DialogResult.OK) Toast(L.Pick("PIN ustawiony. Pulpit zapyta o niego przy starcie, po zablokowaniu Windows i po 10 minutach bezczynności.", "PIN set. The desktop will ask for it at start, after Windows is locked and after 10 minutes of inactivity."));
+    }
+
+    public void ClearPin() { try { Pin.Clear(); Toast(L.Pick("PIN wyłączony.", "PIN turned off.")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(e); } }
 
     /// <summary>Pierwsze uruchomienie: skróty do zainstalowanych programów i do kilku podstawowych.</summary>
     private void Seed()
@@ -153,7 +192,7 @@ internal sealed class PulpitView : Panel
     public void RefreshAll()
     {
         try { TrashFull = !Store.TrashEmpty; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        desktop.Reload();
+        Vaults.Scan(); desktop.Reload();
         foreach (var w in windows.ToList()) w.Icons.Reload();
         bar.Invalidate();
     }
@@ -166,18 +205,26 @@ internal sealed class PulpitView : Panel
     public void Toast(string text)
     {
         toastTimer.Stop();
-        if (string.IsNullOrWhiteSpace(text)) { toast.Hide(); return; }
+        if (string.IsNullOrWhiteSpace(text) || pinned) { toast.Hide(); return; }
         toast.MaximumSize = new Size(Math.Max(200, Width - 40), 0); toast.Text = text; toast.Show();
         toast.Location = new Point((Width - toast.Width) / 2, Height - bar.Height - toast.Height - LogicalToDeviceUnits(14));
         toast.BringToFront(); toastTimer.Start();
     }
 
-    public void Fail(Exception e) => Host.Say(e.Message switch
+    public void Fail(Exception e) => Host.Say(Explain(e));
+
+    public static string Explain(Exception e) => e.Message switch
     {
+        "damaged" => L.Pick("Zaszyfrowany plik jest uszkodzony.", "The encrypted file is damaged."),
+        "locked" => L.Pick("Sejf jest zamknięty.", "The vault is closed."),
+        "nohead" => L.Pick("Brakuje pliku z kluczem Sejfu. Poczekaj, aż skończy się synchronizacja z Dyskiem Google.", "The vault’s key file is missing. Wait until syncing with Google Drive finishes."),
+        "notyet" => L.Pick("Ten plik nie pobrał się jeszcze z Dysku Google.", "This file has not been downloaded from Google Drive yet."),
+        "missing" => L.Pick("Tego pliku już nie ma.", "This file no longer exists."),
+        "link" => L.Pick("Folder zawiera łącze do innego miejsca, więc nie da się go włożyć do Sejfu.", "The folder contains a link to another place, so it can’t be put in the vault."),
         "exists" => L.Pick("Taka nazwa już jest w tym folderze.", "This name already exists in this folder."),
         "loop" => L.Pick("Nie można włożyć folderu do niego samego.", "A folder can’t be placed inside itself."),
         _ => L.Pick("Nie udało się: {0}", "Failed: {0}").Replace("{0}", e.Message),
-    });
+    };
 
     public bool Ask(string text, params object[] a) =>
         MessageBox.Show(FindForm(), string.Format(text, a), L.Pick("Pulpit Paker", "Paker Desktop"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -193,12 +240,16 @@ internal sealed class PulpitView : Panel
     }
 
     // ───────── pliki ─────────
-    public void ToTrash(string[] paths) => Try(paths.Select(p => (Action)(() => Store.Trash(p))));
+    public void ToTrash(string[] paths)
+    {
+        if (paths.Any(PulpitVault.IsVault) && !Ask(L.Pick("Przenieść Sejf do kosza? Po opróżnieniu kosza nie da się odzyskać jego zawartości.", "Move the vault to the trash? Once the trash is emptied, its contents can’t be recovered."))) return;
+        Vaults.LockUnder(paths); Try(paths.Select(p => (Action)(() => Store.Trash(p))));
+    }
 
     public void EmptyTrash()
     {
-        var list = Store.TrashItems();
-        if (list.Count > 0 && Ask(L.Pick("Usunąć na zawsze wszystko z kosza ({0})? Tego nie da się cofnąć.", "Permanently delete everything in the trash ({0})? This can’t be undone."), list.Count))
+        var list = Store.TrashItems(); int shown = list.Count(t => !t.Inner);
+        if (shown > 0 && Ask(L.Pick("Usunąć na zawsze wszystko z kosza ({0})? Tego nie da się cofnąć.", "Permanently delete everything in the trash ({0})? This can’t be undone."), shown))
             Try(list.Select(t => (Action)(() => Store.Purge(t.Id))));
     }
 
@@ -206,6 +257,7 @@ internal sealed class PulpitView : Panel
     public async Task<List<string>> Transfer(string[] paths, string dir, bool move)
     {
         var done = new List<string>(); Exception? error = null;
+        if (move) Vaults.LockUnder(paths);
         if (!move) Toast(L.Pick("Kopiowanie…", "Copying…"));
         await Task.Run(() =>
         {
@@ -304,6 +356,7 @@ internal sealed class PulpitView : Panel
 
     // ───────── okna ─────────
     public void OpenFolder(string dir) => Show(new PulpitWindow(this, PulpitIcons.Place.Folder, dir));
+    public void OpenVault(string dir) => Show(new PulpitWindow(this, PulpitIcons.Place.Vault, dir));
 
     private void Show(PulpitWindow window)
     {
@@ -329,6 +382,7 @@ internal sealed class PulpitView : Panel
     public void Close(PulpitWindow window)
     {
         windows.Remove(window); Controls.Remove(window); BeginInvoke(new Action(window.Dispose));
+        if (window.Place == PulpitIcons.Place.Vault) Vaults.Lock(window.Icons.Dir); // zamknięcie okna zamyka Sejf
         if (Active is { } next) Activate(next); else desktop.Focus();
         bar.Invalidate();
     }
@@ -340,8 +394,10 @@ internal sealed class PulpitView : Panel
         base.OnResize(e);
         if (windows == null) return;
         foreach (var w in windows) w.Fit();
-        CloseSearch();
+        CloseSearch(); if (pinned) pinScreen.Bounds = ClientRectangle;
     }
+
+    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible && pinned && IsHandleCreated) BeginInvoke(new Action(pinScreen.FocusBox)); }
 
     public void CloudChanged() { if (!IsDisposed) bar?.Invalidate(); }
 
@@ -380,6 +436,7 @@ internal sealed class PulpitView : Panel
         }
         menu.Line();
         foreach (var (id, title) in SystemIcons) menu.Add(title, () => OpenSystem(id));
+        if (Pin.On) { menu.Line(); menu.Add(L.Pick("Zablokuj Pulpit", "Lock the desktop"), LockPin); }
         menu.Show(bar, at, ToolStripDropDownDirection.AboveRight);
     }
 
@@ -488,7 +545,7 @@ internal sealed class PulpitWindow : Panel
     public int Number { get; } = ++counter;
     public PulpitIcons.Place Place { get; }
     public PulpitIcons Icons { get; }
-    public string Title => Place == PulpitIcons.Place.Trash ? L.Pick("Kosz", "Trash") : Path.GetFileName(Icons.Dir);
+    public string Title => Place switch { PulpitIcons.Place.Trash => L.Pick("Kosz", "Trash"), PulpitIcons.Place.Vault => PulpitVault.Title(Icons.Dir) + (Icons.Node.Length > 0 ? " › " + Icons.Vault?.PathOf(Icons.Node) : ""), _ => Path.GetFileName(Icons.Dir) };
 
     private int S(int v) => LogicalToDeviceUnits(v);
     private int Head => S(36);

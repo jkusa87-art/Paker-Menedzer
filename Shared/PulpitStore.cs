@@ -15,7 +15,11 @@ public sealed class PulpitStore
     public const string ShortcutExt = ".pakerapp";
     public enum DocKind { Text, Document, Sheet, Slides }
     public sealed record Entry(string Path, string Name, bool IsFolder, string? AppId);
-    public sealed record Trashed(string Id, string DataPath, string Name, string From, DateTime Deleted, bool IsFolder, string? AppId);
+    public sealed record Trashed(string Id, string DataPath, string Name, string From, DateTime Deleted, bool IsFolder, string? AppId)
+    {
+        /// <summary>Zaszyfrowany kawałek Sejfu odłożony przez synchronizację – w oknie kosza nic by nie mówił.</summary>
+        public bool Inner => PulpitVault.IsInside(From);
+    }
     private sealed record TrashInfo(string From, DateTime Deleted);
 
     public string Root { get; }
@@ -89,9 +93,11 @@ public sealed class PulpitStore
         return path;
     }
 
+    public static string ExtOf(DocKind kind) => kind switch { DocKind.Document => ".docx", DocKind.Sheet => ".xlsx", DocKind.Slides => ".pptx", _ => ".txt" };
+
     public string NewDocument(string dir, string name, DocKind kind)
     {
-        var ext = kind switch { DocKind.Document => ".docx", DocKind.Sheet => ".xlsx", DocKind.Slides => ".pptx", _ => ".txt" };
+        var ext = ExtOf(kind);
         if (!ValidName(name + ext)) throw new IOException("Invalid name.");
         var path = Free(Folder(dir), name + ext);
         using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
@@ -231,7 +237,7 @@ public sealed class PulpitStore
         return result.OrderByDescending(t => t.Deleted).ToList();
     }
 
-    public bool TrashEmpty => TrashItems().Count == 0;
+    public bool TrashEmpty => TrashItems().All(t => t.Inner);
 
     /// <summary>Przywraca w dawne miejsce; gdy folderu już nie ma, tworzy go od nowa.</summary>
     public string Restore(Trashed item)
@@ -251,14 +257,27 @@ public sealed class PulpitStore
         return target;
     }
 
+    /// <summary>Usuwa od razu na zawsze, z pominięciem kosza. Tylko dla oryginałów plików zaszyfrowanych właśnie w Sejfie.</summary>
+    public void Erase(string path)
+    {
+        if (!Owns(path)) throw new IOException("Item outside the desktop.");
+        if (Directory.Exists(path)) { Unlock(new DirectoryInfo(path)); Directory.Delete(path, true); }
+        else { var file = new FileInfo(path); if (file.IsReadOnly) file.IsReadOnly = false; file.Delete(); }
+    }
+
+    private static void Unlock(DirectoryInfo dir)
+    {
+        foreach (var file in dir.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+            if (file.IsReadOnly) file.IsReadOnly = false;
+    }
+
     /// <summary>Trwale usuwa jedną pozycję z kosza.</summary>
     public void Purge(string id)
     {
         if (!Guid.TryParseExact(id, "N", out _)) throw new IOException("Invalid trash id.");
         var box = Path.Combine(TrashDir, id);
         if (!Directory.Exists(box)) return;
-        foreach (var file in new DirectoryInfo(box).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
-            if (file.IsReadOnly) file.IsReadOnly = false;
+        Unlock(new DirectoryInfo(box));
         Directory.Delete(box, true);
     }
 }

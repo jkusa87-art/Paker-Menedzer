@@ -42,7 +42,7 @@ public sealed class PulpitSync
     private static string Leaf(string rel) => rel[(rel.LastIndexOf('/') + 1)..];
     private static int Depth(string rel) => rel.Count(c => c == '/');
     private static bool Under(string folder, string rel) => rel.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase);
-    private static bool Temporary(string name) => name.StartsWith("~$") || name.StartsWith(".~") || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase);
+    internal static bool Temporary(string name) => name.StartsWith("~$") || name.StartsWith(".~") || name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase);
 
     public async Task<SyncReport> RunAsync(bool allowDeletes, CancellationToken ct)
     {

@@ -7,16 +7,18 @@ namespace PakerMenedzer;
 /// <summary>Powierzchnia z ikonami: pulpit, zawartość folderu albo kosz. Zaznaczanie, przeciąganie, klawiatura i zmiana nazwy.</summary>
 internal sealed class PulpitIcons : Control
 {
-    public enum Place { Desktop, Folder, Trash }
+    public enum Place { Desktop, Folder, Trash, Vault }
 
     private sealed class Item
     {
         public string Key = "", Title = "";
-        public PulpitStore.Entry? Entry; public PulpitStore.Trashed? Trashed;
+        public PulpitStore.Entry? Entry; public PulpitStore.Trashed? Trashed; public PulpitVault.Item? Inside;
         public Rectangle Box; public Point Cell;
         public string? AppId => Entry?.AppId ?? Trashed?.AppId;
-        public bool IsFolder => Entry?.IsFolder ?? Trashed?.IsFolder ?? false;
-        public bool IsSystem => Entry == null && Trashed == null;
+        public bool IsFolder => Entry?.IsFolder ?? Trashed?.IsFolder ?? Inside?.Folder ?? false;
+        public bool IsSystem => Entry == null && Trashed == null && Inside == null;
+        /// <summary>Ikona Sejfu na pulpicie albo w folderze.</summary>
+        public bool IsVault => Entry is { IsFolder: true } e && PulpitVault.IsVault(e.Name);
         public string? Path => Entry?.Path ?? Trashed?.DataPath;
     }
 
@@ -40,6 +42,9 @@ internal sealed class PulpitIcons : Control
     private readonly System.Windows.Forms.Timer settle = new() { Interval = 1000 };
 
     public string Dir { get; private set; }
+    /// <summary>W oknie Sejfu: pokazywany folder („” = wierzch) i sam Sejf (null po zamknięciu).</summary>
+    public string Node { get; private set; } = "";
+    public PulpitVault? Vault => place == Place.Vault ? view.Vaults.Get(Dir) : null;
     public bool Renaming => renaming != null;
     public event Action? Navigated;
 
@@ -67,6 +72,8 @@ internal sealed class PulpitIcons : Control
     // ───────── zawartość ─────────
     public void Go(string dir) { Dir = dir; selected.Clear(); focused = null; if (scroll.Visible) scroll.Value = 0; Reload(); Navigated?.Invoke(); }
 
+    private void GoNode(string node) { Node = node; Go(Dir); }
+
     public void Reload()
     {
         if (renaming != null) return; // odświeżenie przyjdzie po zapisaniu nazwy
@@ -75,8 +82,14 @@ internal sealed class PulpitIcons : Control
             foreach (var (id, title) in PulpitView.SystemIcons) next.Add(new Item { Key = id, Title = title });
         try
         {
-            if (place == Place.Trash) foreach (var t in view.Store.TrashItems()) next.Add(new Item { Key = t.Id, Title = TitleOf(t.Name, t.AppId), Trashed = t });
+            if (place == Place.Trash) foreach (var t in view.Store.TrashItems().Where(t => !t.Inner)) next.Add(new Item { Key = t.Id, Title = TitleOf(t.Name, t.AppId), Trashed = t });
+            else if (place == Place.Vault)
+            {
+                if (Vault is { } v) { if (Node.Length > 0 && v.Find(Node) is not { Folder: true }) { GoNode(""); return; } foreach (var x in v.Children(Node)) next.Add(new Item { Key = x.Id, Title = x.Name, Inside = x }); }
+            }
             else foreach (var e in view.Store.List(Dir)) next.Add(new Item { Key = e.Name, Title = TitleOf(e.Name, e.AppId), Entry = e });
+            // dwa Sejfy obok siebie: dopiero wtedy potrzebna jest losowa końcówka nazwy
+            foreach (var same in next.Where(x => x.IsVault).GroupBy(x => PulpitVault.Title(x.Entry!.Name))) foreach (var x in same) x.Title = same.Count() == 1 ? same.Key : Path.GetFileNameWithoutExtension(x.Entry!.Name);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -207,7 +220,7 @@ internal sealed class PulpitIcons : Control
             if (item == focused && Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, item.Box);
         }
         if (items.Count == 0)
-            TextRenderer.DrawText(g, place == Place.Trash ? L.Pick("Kosz jest pusty.", "The trash is empty.") : L.Pick("Folder jest pusty.", "This folder is empty."), Font, ClientRectangle, MainForm.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, place == Place.Trash ? L.Pick("Kosz jest pusty.", "The trash is empty.") : place == Place.Vault && Node.Length == 0 ? L.Pick("Sejf jest pusty. Przeciągnij tu pliki.", "The vault is empty. Drag files here.") : L.Pick("Folder jest pusty.", "This folder is empty."), Font, ClientRectangle, MainForm.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         if (band is { } b)
         {
             using var fill = new SolidBrush(Color.FromArgb(60, MainForm.Accent)); using var pen = new Pen(MainForm.Accent);
@@ -225,6 +238,7 @@ internal sealed class PulpitIcons : Control
             if (app is { Ready: false }) PulpitArt.DownloadMark(g, at);
             return;
         }
+        if (item.IsVault) { PulpitArt.Vault(g, at, view.Vaults.Get(item.Entry!.Path) != null); return; }
         if (item.IsFolder) { PulpitArt.Folder(g, at); return; }
         if (item.Path != null && view.Thumbnail(item.Path) is { } picture) { PulpitArt.Picture(g, at, picture); return; }
         PulpitArt.FileIcon(g, at, Path.GetExtension(item.Title));
@@ -236,6 +250,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        if (place == Place.Vault) view.Vaults.Touch();
         view.CloseSearch(); EndRename(true); Focus();
         down = e.Location; pressed = null; collapseOnUp = false;
         var item = At(e.Location);
@@ -260,6 +275,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (place == Place.Vault) view.Vaults.Touch();
         if (e.Button != MouseButtons.Left) return;
         if (band != null)
         {
@@ -318,6 +334,15 @@ internal sealed class PulpitIcons : Control
         bool inner = drag != null, ctrl = (e.KeyState & 8) != 0;
         var hit = At(PointToClient(new Point(e.X, e.Y)));
         if (inner && drag!.Value.From == this && hit != null && drag.Value.Items.Any(i => Same(i.Key, hit.Key))) hit = null;
+        // z Sejfu: wewnątrz niego przenosi, na pulpit i do zwykłego folderu odszyfrowuje kopię
+        if (inner && drag!.Value.From.place == Place.Vault)
+        {
+            if (drag.Value.From == this) return hit is { IsFolder: true } ? (hit, DragDropEffects.Move) : (null, DragDropEffects.None);
+            if (place is not (Place.Desktop or Place.Folder) || hit is { IsVault: true } or { AppId: not null } || hit?.Key == ":kosz") return (null, DragDropEffects.None);
+            return (hit is { IsFolder: true } ? hit : null, DragDropEffects.Copy);
+        }
+        if (place == Place.Vault) return (hit is { IsFolder: true } ? hit : null, paths.Length > 0 ? DragDropEffects.Copy : DragDropEffects.None);
+        if (hit is { IsVault: true }) return paths.Length > 0 && !paths.Any(PulpitVault.IsVault) ? (hit, DragDropEffects.Copy) : (null, DragDropEffects.None);
         if (hit?.Key == ":kosz") return paths.Length > 0 && inner ? (hit, DragDropEffects.Move) : (null, DragDropEffects.None);
         if (paths.Length == 1 && hit?.AppId != null && PulpitStore.AppIdOf(paths[0]) == null && File.Exists(paths[0])) return (hit, DragDropEffects.Copy);
         if (hit is { IsFolder: true } && paths.Length > 0) return (hit, inner && !ctrl ? DragDropEffects.Move : DragDropEffects.Copy);
@@ -343,6 +368,18 @@ internal sealed class PulpitIcons : Control
         over = null; Invalidate();
         if (effect == DragDropEffects.None) return;
         var at = PointToClient(new Point(e.X, e.Y)); var paths = Paths(e.Data);
+        if (drag is { } source && source.From.place == Place.Vault)
+        {
+            if (source.From.Vault is not { } from) return;
+            var ids = source.Items.Where(i => i.Inside != null).Select(i => i.Key).ToArray();
+            if (source.From == this) { view.Try(ids.Select(id => (Action)(() => from.Move(id, target!.Key)))); return; }
+            var made = await view.Vaults.ExtractAsync(from, ids, target?.Entry?.Path ?? Dir);
+            if (!IsDisposed && target == null) { PutPaths(made, at); Reload(); }
+            return;
+        }
+        if (place == Place.Vault) { if (Vault is { } v) await view.Vaults.AddAsync(v, target?.Key ?? Node, paths); return; }
+        // po powrocie z obsługi przeciągania, bo okno hasła zatrzymałoby program źródłowy
+        if (target is { IsVault: true }) { BeginInvoke(new Action(() => { var dir = target.Entry!.Path; if (view.Vaults.Open(dir) && view.Vaults.Get(dir) is { } into) _ = view.Vaults.AddAsync(into, "", paths); })); return; }
         // plik z pulpitu upuszczony na pulpicie to samo ustawienie ikon
         if (target == null && drag is { } d && d.From == this && effect == DragDropEffects.Move)
         {
@@ -373,6 +410,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (place == Place.Vault) view.Vaults.Touch();
         e.Handled = true;
         if (e.Control)
         {
@@ -386,7 +424,7 @@ internal sealed class PulpitIcons : Control
         switch (e.KeyCode)
         {
             case Keys.Enter: foreach (var i in Picked.ToList()) Open(i); break;
-            case Keys.Delete: if (place == Place.Trash) Purge(); else view.ToTrash(Picked.Where(i => i.Entry != null).Select(i => i.Entry!.Path).ToArray()); break;
+            case Keys.Delete: if (place == Place.Trash) Purge(); else if (Vault is { } v) view.Vaults.Delete(v, selected.ToArray()); else view.ToTrash(Picked.Where(i => i.Entry != null).Select(i => i.Entry!.Path).ToArray()); break;
             case Keys.F2: if (Picked.Take(2).ToList() is { Count: 1 } one) Rename(one[0]); break;
             case Keys.F5: view.RefreshAll(); break;
             case Keys.Back: Up(); break;
@@ -425,8 +463,8 @@ internal sealed class PulpitIcons : Control
         Invalidate();
     }
 
-    public bool CanUp => place == Place.Folder && !Same(Dir, view.Store.Root);
-    public void Up() { if (CanUp) Go(Path.GetDirectoryName(Dir)!); }
+    public bool CanUp => place == Place.Vault ? Node.Length > 0 : place == Place.Folder && !Same(Dir, view.Store.Root);
+    public void Up() { if (!CanUp) return; if (place == Place.Vault) GoNode(Vault?.Find(Node)?.Parent ?? ""); else Go(Path.GetDirectoryName(Dir)!); }
 
     // ───────── polecenia ─────────
     private void Open(Item item)
@@ -434,6 +472,8 @@ internal sealed class PulpitIcons : Control
         if (item.IsSystem) { view.OpenSystem(item.Key); return; }
         if (item.Trashed != null) { view.Host.Say(L.Pick("Najpierw przywróć ten element z kosza.", "Restore this item from the trash first.")); return; }
         if (item.AppId is { } app) { view.Host.OpenApp(app, null); return; }
+        if (item.Inside is { } x) { if (x.Folder) GoNode(x.Id); else if (Vault is { } v) view.Vaults.OpenItem(v, x); return; }
+        if (item.IsVault) { view.Vaults.Open(item.Entry!.Path); return; }
         if (item.IsFolder) { if (place == Place.Folder) Go(item.Entry!.Path); else view.OpenFolder(item.Entry!.Path); return; }
         view.OpenFile(item.Entry!.Path, false);
     }
@@ -470,6 +510,7 @@ internal sealed class PulpitIcons : Control
         if (paths.Length == 0 || place == Place.Trash) return;
         bool move = cut.Count > 0 && cut.SetEquals(paths);
         cut = new(StringComparer.OrdinalIgnoreCase);
+        if (place == Place.Vault) { if (Vault is { } v) await view.Vaults.AddAsync(v, Node, paths); return; }
         await Transfer(paths, Dir, move, at);
     }
 
@@ -488,15 +529,27 @@ internal sealed class PulpitIcons : Control
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { view.Fail(e); }
     }
 
+    private void CreateInside(Func<PulpitVault.Item> make)
+    {
+        try
+        {
+            var made = make(); Reload(); view.Vaults.Touch();
+            if (items.FirstOrDefault(i => i.Key == made.Id) is { } item) { selected.Clear(); selected.Add(item.Key); focused = item; Invalidate(); Rename(item); }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { view.Fail(e); }
+    }
+
+    private static string? NameOf(Item item) => item.Entry?.Name ?? item.Inside?.Name;
+
     private void Rename(Item item)
     {
-        if (item.Entry == null || item.AppId != null) return;
+        if (NameOf(item) is not { } current || item.AppId != null || item.IsVault) return;
         EndRename(false);
-        var box = new TextBox { Text = item.Entry.Name, Tag = item, TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.FixedSingle, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, MaxLength = 200,
+        var box = new TextBox { Text = current, Tag = item, TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.FixedSingle, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, MaxLength = 200,
             AccessibleName = L.Pick("Zmień nazwę", "Rename") };
         box.SetBounds(item.Box.X - S(12), item.Box.Y + S(56), item.Box.Width + S(24), box.Height);
         renaming = box; Controls.Add(box); box.BringToFront(); box.Focus();
-        box.Select(0, item.IsFolder ? box.TextLength : Path.GetFileNameWithoutExtension(item.Entry.Name).Length);
+        box.Select(0, item.IsFolder ? box.TextLength : Path.GetFileNameWithoutExtension(current).Length);
         box.KeyDown += (_, e) => { if (e.KeyCode is Keys.Enter or Keys.Escape) { e.SuppressKeyPress = true; EndRename(e.KeyCode == Keys.Enter); Focus(); } };
         box.LostFocus += (_, _) => { if (renaming == box) EndRename(true); };
     }
@@ -508,11 +561,17 @@ internal sealed class PulpitIcons : Control
         var item = (Item)box.Tag!; var name = box.Text.Trim();
         Controls.Remove(box);
         if (IsHandleCreated) BeginInvoke(new Action(box.Dispose)); else box.Dispose();
-        if (save && name != item.Entry!.Name)
+        if (save && name != NameOf(item))
         {
             if (!PulpitStore.ValidName(name)) view.Host.Say(L.Pick("Tej nazwy nie można użyć. Usuń z niej znaki \\ / : * ? \" < > |", "This name can’t be used. Remove the characters \\ / : * ? \" < > |"));
+            else if (item.Inside != null)
+            {
+                try { (Vault ?? throw new IOException("locked")).Rename(item.Key, name); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { view.Fail(e); }
+            }
             else try
             {
+                view.Vaults.LockUnder(new[] { item.Entry!.Path });
                 var path = view.Store.Rename(item.Entry.Path, name);
                 if (place == Place.Desktop) view.Settings.Layout.Rename(item.Key, Path.GetFileName(path));
                 view.Settings.Save(); selected.Clear(); selected.Add(Path.GetFileName(path));
@@ -542,6 +601,7 @@ internal sealed class PulpitIcons : Control
             }
             menu.Add(L.Pick("Opróżnij kosz", "Empty trash"), view.EmptyTrash, items.Count > 0);
         }
+        else if (place == Place.Vault) { if (Vault is { } v) VaultMenu(menu, v, picked); else return; }
         else if (picked.Count == 0) SurfaceMenu(menu, at);
         else
         {
@@ -550,27 +610,56 @@ internal sealed class PulpitIcons : Control
             if (one is { Entry: not null, AppId: null, IsFolder: false } && view.Host.OpenerFor(Path.GetExtension(one.Entry.Name)) != null)
                 menu.Add(L.Pick("Otwórz w domyślnym programie Windows", "Open in the default Windows program"), () => view.OpenFile(one.Entry.Path, true));
             if (one is { IsSystem: true, Key: ":dysk" } && !view.Cloud.Connected) menu.Add(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), () => view.CloudMenu(this, at, ToolStripDropDownDirection.BelowRight));
+            if (one is { IsVault: true } && view.Vaults.Get(one.Entry!.Path) != null) menu.Add(L.Pick("Zamknij Sejf", "Close the vault"), () => view.Vaults.Lock(one.Entry.Path));
             if (one?.Key == ":kosz") menu.Add(L.Pick("Opróżnij kosz", "Empty trash"), view.EmptyTrash, view.TrashFull);
             if (picked.Any(i => i.Entry != null))
             {
                 menu.Line();
                 menu.Add(L.Pick("Wytnij", "Cut"), () => ToClipboard(true)); menu.Add(L.Pick("Kopiuj", "Copy"), () => ToClipboard(false));
                 menu.Line();
-                if (one is { Entry: not null, AppId: null }) menu.Add(L.Pick("Zmień nazwę", "Rename"), () => Rename(one));
+                if (one is { Entry: not null, AppId: null, IsVault: false }) menu.Add(L.Pick("Zmień nazwę", "Rename"), () => Rename(one));
                 menu.Add(L.Pick("Przenieś do kosza", "Move to trash"), () => view.ToTrash(picked.Where(i => i.Entry != null).Select(i => i.Entry!.Path).ToArray()));
             }
         }
         menu.Show(this, at);
     }
 
+    private static readonly (PulpitStore.DocKind Kind, string Title)[] Kinds = {
+        (PulpitStore.DocKind.Document, L.Pick("Dokument", "Document")), (PulpitStore.DocKind.Sheet, L.Pick("Arkusz", "Spreadsheet")),
+        (PulpitStore.DocKind.Slides, L.Pick("Prezentacja", "Presentation")), (PulpitStore.DocKind.Text, L.Pick("Plik tekstowy", "Text file")) };
+
+    private void VaultMenu(PulpitMenu menu, PulpitVault v, List<Item> picked)
+    {
+        var ids = picked.Select(i => i.Key).ToArray();
+        if (picked.Count > 0)
+        {
+            menu.Add(L.Pick("Otwórz", "Open"), () => { foreach (var i in picked) Open(i); }).Font = new Font(menu.Font, FontStyle.Bold);
+            menu.Add(L.Pick("Kopiuj na Pulpit bez szyfrowania", "Copy to the desktop unencrypted"), () => _ = view.Vaults.ExtractAsync(v, ids, view.Store.Root));
+            menu.Line();
+            if (picked.Count == 1) menu.Add(L.Pick("Zmień nazwę", "Rename"), () => Rename(picked[0]));
+            menu.Add(L.Pick("Usuń na zawsze", "Delete permanently"), () => view.Vaults.Delete(v, ids));
+            return;
+        }
+        var fresh = menu.Sub(L.Pick("Nowy", "New"));
+        menu.Add(fresh, L.Pick("Folder", "Folder"), () => CreateInside(() => v.NewFolder(Node, L.Pick("Nowy folder", "New folder"))));
+        foreach (var (kind, title) in Kinds) menu.Add(fresh, title, () => CreateInside(() => v.Add(new MemoryStream(PulpitDocs.Empty(kind)), title + PulpitStore.ExtOf(kind), Node, DateTime.UtcNow)));
+        menu.Add(L.Pick("Dodaj pliki…", "Add files…"), () => view.Vaults.PickFiles(v, Node));
+        menu.Add(L.Pick("Wklej", "Paste"), () => Paste(null), FromClipboard() is not { Length: 0 });
+        menu.Line();
+        var after = menu.Sub(L.Pick("Zamykaj po bezczynności", "Close after inactivity"));
+        foreach (var minutes in PulpitVaults.Minutes) menu.Add(after, minutes + " min", () => { view.Settings.VaultMinutes = minutes; view.Settings.Save(); }).Checked = view.Settings.VaultMinutes == minutes;
+        menu.Add(L.Pick("Zmień hasło", "Change password") + "…", () => view.Vaults.ChangePassword(v));
+        menu.Add(L.Pick("Nowy klucz awaryjny", "New emergency key") + "…", () => view.Vaults.NewRecovery(v));
+        menu.Line();
+        menu.Add(L.Pick("Zamknij Sejf", "Close the vault"), () => view.Vaults.Lock(Dir));
+    }
+
     private void SurfaceMenu(PulpitMenu menu, Point at)
     {
         var fresh = menu.Sub(L.Pick("Nowy", "New"));
         menu.Add(fresh, L.Pick("Folder", "Folder"), () => Create(() => view.Store.NewFolder(Dir, L.Pick("Nowy folder", "New folder")), at));
-        foreach (var (kind, title) in new[] {
-            (PulpitStore.DocKind.Document, L.Pick("Dokument", "Document")), (PulpitStore.DocKind.Sheet, L.Pick("Arkusz", "Spreadsheet")),
-            (PulpitStore.DocKind.Slides, L.Pick("Prezentacja", "Presentation")), (PulpitStore.DocKind.Text, L.Pick("Plik tekstowy", "Text file")) })
-            menu.Add(fresh, title, () => Create(() => view.Store.NewDocument(Dir, title, kind), at));
+        foreach (var (kind, title) in Kinds) menu.Add(fresh, title, () => Create(() => view.Store.NewDocument(Dir, title, kind), at));
+        menu.Add(fresh, L.Pick("Sejf", "Vault") + "…", () => view.Vaults.Create(Dir, path => PutPaths(new[] { path }, at)));
         var programs = menu.Sub(L.Pick("Dodaj skrót do programu", "Add a program shortcut"));
         foreach (var group in view.Host.Apps.GroupBy(a => a.Category))
         {
@@ -591,6 +680,10 @@ internal sealed class PulpitIcons : Control
             foreach (var (id, title) in new[] { ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) })
                 menu.Add(walls, title, () => view.SetWallpaper(id)).Checked = view.Settings.Wallpaper == id;
             menu.Add(walls, L.Pick("Własny obraz…", "Your own picture…"), view.PickWallpaper).Checked = view.Settings.Wallpaper == PulpitSettings.OwnWallpaper;
+            var pin = menu.Sub(L.Pick("PIN na wejście", "Entry PIN"));
+            if (view.Pin.On) menu.Add(pin, L.Pick("Zablokuj Pulpit", "Lock the desktop"), view.LockPin);
+            menu.Add(pin, (view.Pin.On ? L.Pick("Zmień PIN", "Change PIN") : L.Pick("Ustaw PIN", "Set PIN")) + "…", view.SetPin);
+            if (view.Pin.On) menu.Add(pin, L.Pick("Wyłącz PIN", "Turn off PIN"), view.ClearPin);
             menu.Add(L.Pick("Pełny ekran", "Full screen") + " (F11)", view.Host.ToggleFullScreen);
         }
         menu.Add(L.Pick("Pokaż w Eksploratorze plików", "Show in File Explorer"), () => view.Explore(Dir));

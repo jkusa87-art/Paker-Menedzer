@@ -50,7 +50,7 @@ public static class PulpitSearch
             {
                 foreach (var item in new DirectoryInfo(queue.Dequeue()).EnumerateFileSystemInfos())
                 {
-                    if ((item.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || item.Name.StartsWith('.') || item.Name.StartsWith("~$")) continue;
+                    if ((item.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || item.Name.StartsWith('.') || item.Name.StartsWith("~$") || PulpitVault.IsVault(item.Name)) continue;
                     bool folder = item is DirectoryInfo;
                     if (folder && ((item.Attributes & FileAttributes.ReparsePoint) != 0 || !seen.Add(item.FullName))) continue;
                     result.Add(new Hit(item.FullName, item.Name, folder));

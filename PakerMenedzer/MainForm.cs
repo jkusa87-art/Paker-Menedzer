@@ -17,7 +17,7 @@ public sealed partial class MainForm : Form
     internal static readonly Color Line = Dark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(226, 232, 240);
     internal static readonly Color Muted = Dark ? Color.FromArgb(203, 213, 225) : Color.FromArgb(71, 85, 105);
     internal static readonly Color Ink = Dark ? Color.FromArgb(248, 250, 252) : Color.FromArgb(15, 23, 42);
-    private static readonly Color Notice = Dark ? Color.FromArgb(253, 186, 116) : Color.FromArgb(154, 52, 18);
+    internal static readonly Color Notice = Dark ? Color.FromArgb(253, 186, 116) : Color.FromArgb(154, 52, 18);
     private static readonly Color Disabled = Line;
     private readonly TextBox search = new() { BackColor = Surface, ForeColor = Ink, BorderStyle = BorderStyle.None,
         AccessibleName = Paker.CatalogFilter.Label(L.Lang), PlaceholderText = Paker.CatalogFilter.Label(L.Lang) };

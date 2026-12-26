@@ -3,7 +3,7 @@ name: Podgląd Pulpitu
 on:
   push:
     branches: ['test-*']
-    paths: ['PakerMenedzer/Pulpit*', 'PakerMenedzer/MainForm*', 'Shared/PulpitStore.cs', 'tests/Pulpit/**', 'tests/pulpit-ekran.ps1', '.github/workflows/pulpit-podglad.yml']
+    paths: ['PakerMenedzer/Pulpit*', 'PakerMenedzer/MainForm*', 'Shared/Pulpit*', 'tests/Pulpit/**', 'tests/pulpit-ekran.ps1', '.github/workflows/pulpit-podglad.yml']
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

@@ -94,6 +94,22 @@ internal static class PulpitArt
         Fill(g, "#475569", new RectangleF(7, 12, 34, 4.5f), 2);
     });
 
+    /// <summary>Sejf z pokrętłem; otwarty ma zieloną kłódkę-kropkę w rogu.</summary>
+    public static void Vault(Graphics g, Rectangle at, bool open) => Scaled(g, at, () =>
+    {
+        Fill(g, "#0f172a", new RectangleF(9, 40, 7, 5), 1.5f); Fill(g, "#0f172a", new RectangleF(32, 40, 7, 5), 1.5f);
+        using (var body = new LinearGradientBrush(new RectangleF(3, 3, 42, 40), C("#94a3b8"), C("#475569"), 90f)) using (var path = Box(new RectangleF(4, 4, 40, 38), 5)) g.FillPath(body, path);
+        using (var door = new LinearGradientBrush(new RectangleF(8, 8, 32, 30), C("#64748b"), C("#334155"), 90f)) using (var path = Box(new RectangleF(8.5f, 8.5f, 31, 29), 3)) { g.FillPath(door, path); using var edge = new Pen(C("#1e293b"), 1.2f); g.DrawPath(edge, path); }
+        Fill(g, "#1e293b", new RectangleF(5, 13, 4, 7), 1.5f); Fill(g, "#1e293b", new RectangleF(5, 27, 4, 7), 1.5f);
+        using (var spoke = new Pen(C("#fdba74"), 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            for (int i = 0; i < 3; i++) { double t = Math.PI / 3 * i + (open ? 0.5 : 0); float dx = (float)Math.Cos(t) * 10, dy = (float)Math.Sin(t) * 10; g.DrawLine(spoke, 25 - dx, 23 - dy, 25 + dx, 23 + dy); }
+        using (var dial = new SolidBrush(C("#f97316"))) g.FillEllipse(dial, 19, 17, 12, 12);
+        using (var hub = new SolidBrush(C("#ffedd5"))) g.FillEllipse(hub, 23, 21, 4, 4);
+        if (!open) return;
+        using (var good = new SolidBrush(C("#22c55e"))) g.FillEllipse(good, 32, 32, 14, 14);
+        using var tick = new Pen(Color.White, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round }; g.DrawLines(tick, new PointF[] { new(35.5f, 39), new(38, 41.5f), new(42.5f, 36.5f) });
+    });
+
     public static void SystemIcon(Graphics g, Rectangle at, string id, bool trashFull)
     {
         if (id == ":kosz") { Trash(g, at, trashFull); return; }

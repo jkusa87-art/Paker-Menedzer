@@ -91,6 +91,13 @@ public sealed partial class MainForm : IPulpitHost
         ResumeLayout();
     }
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if (!e.Cancel && e.CloseReason == CloseReason.UserClosing && pulpit != null && !pulpit.Vaults.ReadyToExit()
+            && !pulpit.Ask(L.Pick("Plik z Sejfu jest jeszcze otwarty w innym programie. Zamknij go najpierw, bo inaczej jego niezaszyfrowana kopia zostanie na dysku do następnego otwarcia Sejfu. Zamknąć Menedżera mimo to?", "A file from the vault is still open in another program. Close it first, otherwise its unencrypted copy stays on the disk until the vault is next opened. Close the manager anyway?"))) e.Cancel = true;
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
         if (pulpit is { Visible: true, Searching: true } && keyData == Keys.Escape) { pulpit.CloseSearch(); return true; }
