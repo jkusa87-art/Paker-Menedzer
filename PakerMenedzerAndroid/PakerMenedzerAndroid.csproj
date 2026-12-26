@@ -36,7 +36,7 @@
     <Compile Include="..\PakerMenedzer\Teksty.cs" Link="Wspolne\TekstyWindows.cs" />
   </ItemGroup>
   <!-- tylko do próby na emulatorze (-p:PulpitTest=true): udawany Dysk Google zamiast prawdziwego -->
-  <PropertyGroup Condition="'$(PulpitTest)' == 'true'"><DefineConstants>$(DefineConstants);PULPIT_TEST</DefineConstants></PropertyGroup>
+  <PropertyGroup Condition="'$(PulpitTest)' == 'true'"><DefineConstants>$(DefineConstants);PULPIT_TEST</DefineConstants><RuntimeIdentifiers>android-x64</RuntimeIdentifiers></PropertyGroup>
   <ItemGroup Condition="'$(PulpitTest)' == 'true'"><Compile Include="..\tests\Pulpit\FakeDrive.cs" /><Compile Include="..\tests\PulpitAndroid\*.cs" /></ItemGroup>
   <ItemGroup>
     <!-- wbudowana lista programów (ta sama co w Menedżerze na Windows) i gry działające bez internetu -->
