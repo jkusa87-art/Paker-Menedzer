@@ -164,5 +164,5 @@ jobs:
           test -s "dist/PakerMenedzer-Setup-$VERSION.exe"
           cmp dist/Paker-Menedzer-Windows.exe "dist/PakerMenedzer-Setup-$VERSION.exe"
           (cd dist && sha256sum *.exe *.apk > SHA256SUMS.txt)
-          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Pasek na dole ma wyraźny przycisk „Zobacz na PakerSoft.com” w języku programu. / The bar at the bottom has a clear “See on PakerSoft.com” button in the program language."
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Menedżer Paker $VERSION" --notes "Telewizor: wyszukiwarkę obsługuje klawiatura z literami od a do z, wygodna z pilota, a treść układa się obok siebie. / TV: search uses an a to z keyboard made for the remote, and the content is laid out side by side."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
