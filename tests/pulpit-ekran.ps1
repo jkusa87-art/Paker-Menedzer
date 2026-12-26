@@ -49,6 +49,6 @@ $q = At 8 5; Double $q[0] $q[1]; Shot 'kosz'
 $q = At 0 5; Right $q[0] $q[1]; Shot 'menu'; Keys '{DOWN}{RIGHT}'; Shot 'menu-nowy'; Keys '{ENTER}'; Start-Sleep 1; Keys 'Moje{ENTER}'; Check (Test-Path (Join-Path $root 'Moje') -PathType Container) 'nowy folder z menu'
 $q = At 0 5; Right $q[0] $q[1]; Keys '{DOWN}{RIGHT}{DOWN}{ENTER}'; Start-Sleep 1; Keys '{ENTER}'; Check ((Get-Item (Join-Path $root 'Dokument.docx') -ErrorAction SilentlyContinue).Length -gt 500) 'nowy dokument'
 Move-To 40 740; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
-Check (!$p.HasExited) 'program działa do końca'
+$p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
 if ($script:bad) { exit 1 }

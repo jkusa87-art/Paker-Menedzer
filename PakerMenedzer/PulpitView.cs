@@ -441,7 +441,8 @@ internal sealed class PulpitWindow : Panel
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = MainForm.Surface; Font = view.Font;
         Padding = new Padding(S(5), Head, S(5), S(5));
-        Icons = new PulpitIcons(view, place, dir) { AccessibleName = Title };
+        Icons = new PulpitIcons(view, place, dir);
+        Icons.AccessibleName = Title; // dopiero teraz: tytuł bierze się z folderu w Icons
         Controls.Add(Icons);
         Icons.GotFocus += (_, _) => { if (view.Active != this && !IsDisposed) view.Activate(this); };
         Icons.Navigated += () => { Icons.AccessibleName = Title; Invalidate(); view.InvalidateIcons(); };
