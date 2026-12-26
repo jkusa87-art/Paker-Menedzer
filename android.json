@@ -231,44 +231,44 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.4.10",
+    "tag_name": "v2.4.11",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5127966,
-        "digest": "sha256:4144b095b3cb4c11fbc475f7d351ee3525c75ae665db5f6968529b953d9a1b6d",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.10/IPTV-Android.apk"
+        "size": 5134374,
+        "digest": "sha256:abb2e4f01ad8abb8fd4f01372392b7fa4f32bd6c9c6784c68b47ab26ae1a4df6",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.4.11/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.21",
+    "tag_name": "v1.9.22",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5260261,
-        "digest": "sha256:5fca25d8c805d8e638989ca270f364321aca22736be6e525451c976873842149",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.21/Radio-Android.apk"
+        "size": 5266667,
+        "digest": "sha256:0905cae413461da9f468e26f35b4bf8ea09edfeb13a70161a27e898acd25d905",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.22/Radio-Android.apk"
       }
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.11",
+    "tag_name": "v0.5.12",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 4599067,
-        "digest": "sha256:46a03e292bf079a98e0d00a8d80a6074499fc1b85d695aa8e9a5a5aa11813b0d",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.11/Music-Android.apk"
+        "size": 4612191,
+        "digest": "sha256:7fd8c3bb6e1b1879549d48007a16f65be5c34b943f15dbdc4567e45ea0161700",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.12/Music-Android.apk"
       }
     ]
   },
@@ -385,16 +385,16 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.13.2",
+    "tag_name": "v0.13.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "FileManager-Android.apk",
         "state": "uploaded",
-        "size": 1393566,
-        "digest": "sha256:ec9d1c9b15055737c5555005fd19f2983238ee11cf830f2502107030ce84fedb",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.2/FileManager-Android.apk"
+        "size": 1399978,
+        "digest": "sha256:70363d626f2335aa3537f9128a892b883498fce10855d9edda5677c64343abd8",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.3/FileManager-Android.apk"
       }
     ]
   },
