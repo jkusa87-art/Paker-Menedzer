@@ -37,7 +37,15 @@ internal static class PakerAds
         bar.LayoutParameters = lp;
     }
 
-    public static bool Sideways(Activity a) => a.Resources!.Configuration!.ScreenHeightDp < 480 && a.Resources.Configuration.ScreenWidthDp >= 560;
+    /// <summary>Szeroki, niski ekran: telefon bokiem albo telewizor (960×540 dp). Treść obok siebie, nie jedno nad drugim.</summary>
+    public static bool Sideways(Activity a)
+    {
+        var c = a.Resources!.Configuration!;
+        return c.ScreenWidthDp >= 560 && c.ScreenWidthDp > c.ScreenHeightDp && (c.ScreenHeightDp < 600 || a.PackageManager?.HasSystemFeature("android.software.leanback") == true);
+    }
+
+    /// <summary>Telefon bokiem: miejsca jest mało, więc paski są cieńsze.</summary>
+    public static bool Slim(Activity a) => a.Resources!.Configuration!.ScreenHeightDp < 480 && a.Resources.Configuration.ScreenWidthDp >= 560;
 
     /// <summary>Pasek na dół ekranu. W wydaniu ze Sklepu Play widać tylko pozycje z adresem w Sklepie.</summary>
     public static View Create(Activity a, string me)
@@ -90,7 +98,7 @@ internal static class PakerAds
 #endif
             bar.ContentDescription = item.TitleFor(lang);
             bar.RemoveAllViews();
-            bool slim = Sideways(a); // telefon bokiem: cienki pasek
+            bool slim = Slim(a); // telefon bokiem: cienki pasek
             bar.SetMinimumHeight(Dp(slim ? 32 : 48));
             mail.LayoutParameters = new LinearLayout.LayoutParams(Dp(48), Dp(slim ? 32 : 48));
             var ring = new GradientDrawable();
