@@ -31,9 +31,10 @@ internal static class PakerKlawiatura
     };
     private static readonly Dictionary<string, string> Cyrillic = new() { ["ru"] = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", ["uk"] = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя" };
 
-    // układ jak w telefonie: cyfry na górze, litery tam, gdzie zawsze
-    private static string Phone(string lang) => lang switch { "de" or "cs" or "sk" => "1234567890qwertzuiopasdfghjkl@yxcvbnm.-/", "fr" => "1234567890azertyuiopqsdfghjklmwxcvbn@.-/", _ => "1234567890qwertyuiopasdfghjkl@zxcvbnm.-/" };
-    private static string PhoneCyrillic(string lang) => lang == "uk" ? "1234567890-,йцукенгшщзхїфівапролджєґячсмитьбю.@/" : "1234567890-,йцукенгшщзхъфывапролджэёячсмитьбю.@/";
+    // układ jak w telefonie: litery tam, gdzie zawsze, cyfry i znaki na osobnych stronach
+    private static string Phone(string lang) => lang switch { "de" or "cs" or "sk" => "qwertzuiop asdfghjkl yxcvbnm", "fr" => "azertyuiop qsdfghjklm wxcvbn", _ => "qwertyuiop asdfghjkl zxcvbnm" };
+    private static string PhoneCyrillic(string lang) => lang == "uk" ? "йцукенгшщзхї фівапролджєґ ячсмитьбю" : "йцукенгшщзхъ фывапролджэё ячсмитьбю";
+    private const string PhoneNum = "1234567890 @#$&_-()=% \"*':/!?+", PhoneSym = "~`|^[]{}<> €£§°;\\„”«» –…¿¡•×÷";
 
     private static Dialog? _open;
 
@@ -75,9 +76,9 @@ internal static class PakerKlawiatura
         bool search = (edit.ImeOptions & (ImeAction)0xff) == ImeAction.Search;
         string page = (kind & InputTypes.MaskClass) is InputTypes.ClassNumber or InputTypes.ClassPhone ? "num" : pages[0];
         var memory = a.GetSharedPreferences("paker-klawiatura", FileCreationMode.Private)!;
-        bool phone = memory.GetBoolean("telefon", false), options = false;
+        bool phone = memory.GetBoolean("uklad-telefonu", true), options = false;
         int clear = Math.Clamp(memory.GetInt("przezroczystosc", 50), 0, 80), place = Math.Clamp(memory.GetInt("miejsce", 3), 0, 5); // miejsca: 0–2 góra, 3–5 dół
-        void Keep() { var m = memory.Edit()!; m.PutBoolean("telefon", phone); m.PutInt("przezroczystosc", clear); m.PutInt("miejsce", place); m.Apply(); }
+        void Keep() { var m = memory.Edit()!; m.PutBoolean("uklad-telefonu", phone); m.PutInt("przezroczystosc", clear); m.PutInt("miejsce", place); m.Apply(); }
         Color Glass(string c, int more) { var x = Color.ParseColor(c); return Color.Argb(Math.Min(255, (100 - clear + more) * 255 / 100), x.R, x.G, x.B); }
         int caps = 0; // 1 = jedna wielka litera, 2 = same wielkie
 
@@ -117,11 +118,13 @@ internal static class PakerKlawiatura
         void Build(string? focus)
         {
             body.RemoveAllViews();
+            dlg.Window?.SetLayout(U((phone ? Cyrillic.ContainsKey(lang) ? 624 : 520 : 412) + 28), ViewGroup.LayoutParams.WrapContent); // okno dokładnie na szerokość klawiszy
             panel.Background = Round(Glass("#0F0F0F", 0), U(18), Color.Argb(72, 255, 255, 255), U(1)); line.Background = Round(Glass("#181818", 12), U(21), Color.Transparent, 0);
             if (options) { Options(focus); return; }
-            string set = page switch { "cyr" => phone ? PhoneCyrillic(lang) : Cyrillic[lang], "num" => Num, "sym" => Sym, "more" => More[lang], _ => phone ? Phone(lang) : Abc };
+            string set = page switch { "cyr" => Cyrillic[lang], "num" => Num, "sym" => Sym, "more" => More[lang], _ => Abc };
             string Case(string c) => caps == 0 || c == "ß" ? c : lang == "tr" && c == "i" ? "İ" : c.ToUpperInvariant();
-            int cols = !phone ? 7 : Cyrillic.ContainsKey(lang) ? 12 : 10;
+            if (phone) { PhoneRows(focus, Case); return; }
+            const int cols = 7;
             var top = new LinearLayout(a);
             var letters = new LinearLayout(a) { Orientation = Orientation.Vertical };
             letters.SetMinimumHeight(U(4 * 45)); letters.SetMinimumWidth(U(cols * 48));
@@ -149,14 +152,46 @@ internal static class PakerKlawiatura
             bottom.AddView(Key("opt", "⚙\uFE0E", 45, 43, "#272727", 20, () => { options = true; Build(null); }));
             bottom.AddView(Key("space", words[0], wide, 43, "#272727", 15, () => Put((edit.Text ?? "") + " ")));
             bottom.AddView(Key("clear", words[1], wide, 43, "#272727", 15, () => Put("")));
-            bottom.AddView(Key("go", search ? words[2] : words[3], wide, 43, "#FF7A1A", 15, () =>
-            {
-                dlg.Dismiss();
-                if (search) edit.OnEditorAction(ImeAction.Search); else edit.FocusSearch(FocusSearchDirection.Down)?.RequestFocus();
-            }));
+            bottom.AddView(Key("go", search ? words[2] : words[3], wide, 43, "#FF7A1A", 15, Go));
             body.AddView(top); body.AddView(bottom);
             var at = focus == null ? null : body.FindViewWithTag(focus);
             (at ?? ((letters.GetChildAt(0) as ViewGroup)?.GetChildAt(0)))?.RequestFocus();
+        }
+
+        void Go()
+        {
+            dlg.Dismiss();
+            if (search) edit.OnEditorAction(ImeAction.Search); else edit.FocusSearch(FocusSearchDirection.Down)?.RequestFocus();
+        }
+
+        // Cztery rzędy jak w telefonie: litery z wcięciem, Shift i cofanie po bokach, spacja w środku; szerokości w połówkach klawisza.
+        void PhoneRows(string? focus, Func<string, string> letter)
+        {
+            int all = Cyrillic.ContainsKey(lang) ? 24 : 20; bool letters = page is "abc" or "cyr", more = page == "more", extra = More.ContainsKey(lang);
+            string next = more ? pages[0] : pages[(pages.IndexOf(page) + 1) % pages.Count], first = pages[0];
+            static string Name(string p) => p switch { "cyr" => "АБВ", "num" => "123", "sym" => "{&=", _ => "abc" };
+            var rows = (page switch { "cyr" => PhoneCyrillic(lang), "num" => PhoneNum, "sym" => PhoneSym, "more" => More[lang].Length > 10 ? More[lang].Insert(10, " ") + " " : More[lang] + "  ", _ => Phone(lang) }).Split(' ');
+            LinearLayout Row() { var row = new LinearLayout(a) { BaselineAligned = false }; row.SetGravity(GravityFlags.CenterHorizontal); body.AddView(row, new LinearLayout.LayoutParams(U(all * 26), ViewGroup.LayoutParams.WrapContent)); return row; }
+            void Add(LinearLayout row, string id, string label, float half, float size, Action press, string color = "#3A3A3A")
+            {
+                var k = Key(id, label, half * 26 - 4, 43, color, size, press); var box = (LinearLayout.LayoutParams)k.LayoutParameters!; box.LeftMargin = box.RightMargin = U(2); box.BottomMargin = U(5); row.AddView(k);
+            }
+            void Turn(string to, string stay) { page = to; Build(stay); }
+            for (int i = 0; i < 3; i++)
+            {
+                var row = Row(); float side = Math.Min((all - rows[i].Length * 2) / 2f, 4);
+                if (i == 2) { if (letters || more) Add(row, "up", caps == 2 ? "⇪" : "⇧", side, 20, () => { caps = (caps + 1) % 3; Build("up"); }, caps > 0 ? "#5A3412" : "#3A3A3A"); else Add(row, "set", Name(next), side, 14, () => Turn(next, "set")); }
+                foreach (var ch in rows[i]) { var c = ch.ToString(); Add(row, "c" + c, letter(c), 2, 21, () => { Put((edit.Text ?? "") + letter(c)); if (caps == 1) { caps = 0; Build("c" + c); } }); }
+                if (i == 2) Add(row, "del", "⌫", side, 18, () => { var t = edit.Text ?? ""; if (t.Length > 0) Put(t[..^1]); });
+            }
+            var last = Row(); int space = all - 12 - (extra ? 2 : 0);
+            if (letters || more) Add(last, "set", Name(more ? "num" : next), 2, 14, () => Turn(more ? "num" : next, "set")); else Add(last, "abc", Name(first), 2, 14, () => Turn(first, "set"));
+            if (extra) Add(last, "more", more ? Name(first) : More[lang][..2], 2, 14, () => Turn(more ? first : "more", more ? "more" : ""));
+            Add(last, "opt", "⚙\uFE0E", 2, 19, () => { options = true; Build(null); });
+            Add(last, "c,", ",", 2, 21, () => Put((edit.Text ?? "") + ",")); Add(last, "space", words[0], space, 14, () => Put((edit.Text ?? "") + " ")); Add(last, "c.", ".", 2, 21, () => Put((edit.Text ?? "") + "."));
+            Add(last, "go", search ? words[2] : words[3], 4, 14, Go, "#FF7A1A");
+            var at = string.IsNullOrEmpty(focus) ? null : body.FindViewWithTag(focus);
+            (at ?? body.FindViewWithTag("ca") ?? body.FindViewWithTag("cф") ?? (body.GetChildAt(0) as ViewGroup)?.GetChildAt(0))?.RequestFocus();
         }
 
         void Options(string? focus)
@@ -171,7 +206,7 @@ internal static class PakerKlawiatura
             string On(bool on) => on ? "#5A3412" : "#272727";
             var one = Row(words[4]);
             one.AddView(Key("abc", "A–Z", 72, 42, On(!phone), 15, () => { phone = false; Keep(); Build("abc"); }));
-            one.AddView(Key("phone", Cyrillic.ContainsKey(lang) ? PhoneCyrillic(lang).Substring(12, 6).ToUpperInvariant() : Phone(lang).Substring(10, 6).ToUpperInvariant(), 100, 42, On(phone), 15, () => { phone = true; Keep(); Build("phone"); }));
+            one.AddView(Key("phone", Cyrillic.ContainsKey(lang) ? PhoneCyrillic(lang)[..6].ToUpperInvariant() : Phone(lang)[..6].ToUpperInvariant(), 100, 42, On(phone), 15, () => { phone = true; Keep(); Build("phone"); }));
             var two = Row(words[5]);
             two.AddView(Key("less", "−", 50, 42, "#272727", 18, () => { clear = Math.Max(0, clear - 10); Keep(); Build("less"); }));
             var now = new TextView(a) { Text = clear + "%", Gravity = GravityFlags.Center }; now.SetTextColor(Color.White); now.SetShadowLayer(U(3), 0, 0, Color.Black); now.SetTextSize(Android.Util.ComplexUnitType.Px, U(16)); two.AddView(now, new LinearLayout.LayoutParams(U(66), U(42)));
@@ -211,7 +246,7 @@ internal static class PakerKlawiatura
         _open = dlg;
         Show(); Build(null);
         dlg.Show();
-        body.FindViewWithTag("c" + (page == "num" ? "1" : page == "cyr" ? "а" : "a"))?.RequestFocus();
+        body.FindViewWithTag("c" + (page == "num" ? "1" : page == "cyr" ? phone ? "ф" : "а" : "a"))?.RequestFocus();
     }
 
     private static GradientDrawable Round(Color fill, int radius, Color border, int stroke)
