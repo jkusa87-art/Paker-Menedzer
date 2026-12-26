@@ -33,25 +33,30 @@ internal static class PakerKlawiatura
 
     private static Dialog? _open;
 
-    private static bool Tv(Context c) => c.PackageManager is { } p && (p.HasSystemFeature("android.software.leanback") || !p.HasSystemFeature("android.hardware.touchscreen"));
+    /// <summary>Telewizor albo przystawka, która zgłasza ekran dotykowy, choć ktoś chodzi po programie strzałkami w poziomie.</summary>
+    private static bool Tv(Activity a) => a.PackageManager is { } p && (p.HasSystemFeature("android.software.leanback") || !p.HasSystemFeature("android.hardware.touchscreen")
+        || (a.Resources!.Configuration!.Orientation == Android.Content.Res.Orientation.Landscape && a.Window?.DecorView.IsInTouchMode == false));
 
     /// <summary>Wywołać raz dla pola; <paramref name="window"/> to okno dialogu, które inaczej samo wysunęłoby klawiaturę systemową.</summary>
     public static void Attach(Activity a, EditText edit, Window? window = null)
     {
-        if (!Tv(a) || L.Lang == "zh") return;
-        edit.ShowSoftInputOnFocus = false;
-        window?.SetSoftInputMode(SoftInput.StateAlwaysHidden);
+        if (L.Lang == "zh") return;
+        if (Tv(a)) { edit.ShowSoftInputOnFocus = false; window?.SetSoftInputMode(SoftInput.StateAlwaysHidden); }
         edit.KeyPress += (_, e) =>
         {
-            e.Handled = e.KeyCode is Keycode.DpadCenter or Keycode.Enter or Keycode.NumpadEnter;
+            // OK z pilota otwiera zawsze; Enter z prawdziwej klawiatury tylko na telewizorze
+            e.Handled = e.KeyCode == Keycode.DpadCenter || (e.KeyCode is Keycode.Enter or Keycode.NumpadEnter && Tv(a));
             if (e.Handled && e.Event?.Action == KeyEventActions.Up) Open(a, edit);
         };
-        edit.Click += (_, _) => Open(a, edit);
+        edit.Click += (_, _) => { if (Tv(a)) Open(a, edit); };
+        edit.Touch += (_, e) => { if (e.Event?.Action == MotionEventActions.Down && !Tv(a)) edit.ShowSoftInputOnFocus = true; e.Handled = false; };
     }
 
     private static void Open(Activity a, EditText edit)
     {
         if (_open != null || a.IsFinishing || !edit.Enabled) return;
+        edit.ShowSoftInputOnFocus = false;
+        (a.GetSystemService(Context.InputMethodService) as InputMethodManager)?.HideSoftInputFromWindow(edit.WindowToken, HideSoftInputFlags.None);
         string lang = L.Lang;
         var words = Words.TryGetValue(lang, out var w) ? w : Words["en"];
         float unit = a.Resources!.DisplayMetrics!.Density * Math.Max(0.7f, Math.Min(a.Resources.Configuration!.ScreenHeightDp / 520f, a.Resources.Configuration.ScreenWidthDp / 760f));
