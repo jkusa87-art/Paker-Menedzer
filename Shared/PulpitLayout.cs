@@ -27,6 +27,8 @@ public sealed class PulpitLayout
     private Dictionary<string, int[]>? Source(int cols, int rows)
     {
         if (Sizes.TryGetValue(Key(cols, rows), out var own)) return own;
+        // układ ze starszej wersji ma pierwszeństwo, dopóki nie trafi na ekran, na którym cały się mieści
+        if (Sizes.TryGetValue("*", out var old)) return old;
         // pierwszy raz w tym rozmiarze: punktem wyjścia jest najbardziej podobny
         int Distance(string key) { var p = key.Split('x'); return p.Length == 2 && int.TryParse(p[0], out var c) && int.TryParse(p[1], out var r) ? Math.Abs(c - cols) + Math.Abs(r - rows) : 1000; }
         return Sizes.OrderBy(s => Distance(s.Key)).ThenByDescending(s => Used.IndexOf(s.Key)).Select(s => s.Value).FirstOrDefault();
@@ -59,6 +61,7 @@ public sealed class PulpitLayout
         var next = (before ?? Source(cols, rows) ?? new()).Where(b => !cells.ContainsKey(b.Key) && !taken.Contains((b.Value[0], b.Value[1]))).TakeLast(300).ToDictionary(b => b.Key, b => b.Value.ToArray(), StringComparer.OrdinalIgnoreCase);
         foreach (var (name, cell) in cells) next[name] = new[] { cell.X, cell.Y };
         Sizes[key] = next; Used.Remove(key); Used.Add(key);
+        if (Sizes.TryGetValue("*", out var old) && old.Values.All(c => c[0] < cols && c[1] < rows)) Sizes.Remove("*");
         while (Used.Count > MaxSizes) { Sizes.Remove(Used[0]); Used.RemoveAt(0); }
         return true;
     }

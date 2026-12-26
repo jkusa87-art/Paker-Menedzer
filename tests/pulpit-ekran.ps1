@@ -43,7 +43,7 @@ Drag (At 3 2) (At 3 1); Check (Test-Path (Join-Path $root 'Faktury\umowa.docx'))
 Drag (At 5 2) (At 8 5); Check (!(Test-Path (Join-Path $root 'usun mnie.pdf')) -and (Get-ChildItem (Join-Path $root '.kosz') -Recurse -Filter 'usun mnie.pdf')) 'przeciągnięcie do kosza'
 Drag (At 4 2) (At 6 0); function Cell($name,$cols,$rows) { ((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes."${cols}x$rows".$name -join ',') }
 Start-Sleep 1; Check ((Cell 'notatka.txt' 9 6) -eq '6,0') 'przestawienie ikony'
-Check ((Cell 'zdjecie.png' 9 6) -eq '4,1') 'układ ze starszej wersji przeniesiony'
+Check ((Cell 'zdjecie.png' 9 6) -eq '4,1' -and (Cell ':kosz' 9 6) -eq '8,5' -and (Cell 'Faktury' 9 6) -eq '3,1') 'układ ze starszej wersji przeniesiony'
 # małe okno nie może zepsuć układu pełnego ekranu, a nowy plik niczego nie przesuwa
 $before = (Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes.'9x6' | ConvertTo-Json
 Keys '{F11}'; Start-Sleep 2; Shot 'male-okno'; Drag @(59,280) @(790,390); Start-Sleep 1; Keys '{F11}'; Start-Sleep 2
