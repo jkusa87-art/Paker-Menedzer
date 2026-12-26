@@ -27,7 +27,12 @@ internal sealed class PulpitSettings
     public string Root { get; set; } = "";
     public string Wallpaper { get; set; } = "noc";
     public bool Seeded { get; set; }
-    public Dictionary<string, int[]> Cells { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public PulpitLayout Layout { get; set; } = new();
+    public PulpitLayout? SavedLayout { get; set; }
+    public DateTime? SavedAt { get; set; }
+    public bool Locked { get; set; }
+    /// <summary>Układ z wersji sprzed 1.2.55 – tylko do odczytu starego pliku.</summary>
+    public Dictionary<string, int[]>? Cells { get; set; }
 
     private static string File => Path.Combine(App.DataDir, "pulpit.json");
     public static string OwnFile => Path.Combine(App.DataDir, "pulpit-tapeta.img");
@@ -37,7 +42,9 @@ internal sealed class PulpitSettings
         PulpitSettings? s = null;
         try { if (System.IO.File.Exists(File)) s = JsonSerializer.Deserialize<PulpitSettings>(System.IO.File.ReadAllText(File)); } catch { }
         s ??= new PulpitSettings();
-        s.Cells = new(s.Cells ?? new(), StringComparer.OrdinalIgnoreCase);
+        s.Layout = (s.Layout ?? new()).Clean(); s.SavedLayout = s.SavedLayout?.Clean();
+        if (s.Cells is { Count: > 0 } old && s.Layout.Sizes.Count == 0) { s.Layout.Sizes["*"] = old; s.Layout.Clean(); }
+        s.Cells = null;
         if (!Path.IsPathFullyQualified(s.Root ?? ""))
             s.Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), L.Pick("Pulpit Paker", "Paker Desktop"));
         return s;
@@ -73,6 +80,7 @@ internal sealed class PulpitView : Panel
 
     private readonly PulpitIcons desktop;
     private readonly TaskBar bar;
+    private readonly PulpitSearchPanel search;
     private readonly List<PulpitWindow> windows = new(); // ostatnie = na wierzchu
     private readonly System.Windows.Forms.Timer soon = new() { Interval = 250 }, clock = new() { Interval = 1000 }, toastTimer = new() { Interval = 6000 };
     private readonly Label toast;
@@ -91,7 +99,8 @@ internal sealed class PulpitView : Panel
         bar = new TaskBar(this) { Dock = DockStyle.Bottom, Height = LogicalToDeviceUnits(46) };
         toast = new Label { AutoSize = true, Visible = false, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, BorderStyle = BorderStyle.FixedSingle, Padding = new Padding(LogicalToDeviceUnits(12), LogicalToDeviceUnits(8), LogicalToDeviceUnits(12), LogicalToDeviceUnits(8)) };
         toast.Click += (_, _) => toast.Hide();
-        Controls.Add(toast); Controls.Add(desktop); Controls.Add(bar);
+        search = new PulpitSearchPanel(this);
+        Controls.Add(toast); Controls.Add(search); Controls.Add(desktop); Controls.Add(bar);
         soon.Tick += (_, _) => { soon.Stop(); RefreshAll(); };
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); toast.Hide(); };
         clock.Tick += (_, _) => bar.Tick(); clock.Start();
@@ -122,6 +131,11 @@ internal sealed class PulpitView : Panel
     }
 
     public bool Renaming => desktop.Renaming || windows.Any(w => w.Icons.Renaming);
+    public bool Searching => search.Visible;
+    public void OpenSearch(string start) => search.Open(start);
+    public void CloseSearch() => search?.CloseSearch();
+    public void FocusTop() { if (Active is { } w) w.Icons.Focus(); else desktop.Focus(); }
+    public void Select(string name) { foreach (var w in windows.ToList()) if (w.Visible) Minimize(w); desktop.SelectName(name); }
 
     /// <summary>Pierwsze uruchomienie: skróty do zainstalowanych programów i do kilku podstawowych.</summary>
     private void Seed()
@@ -179,7 +193,7 @@ internal sealed class PulpitView : Panel
     }
 
     // ───────── pliki ─────────
-    public void ToTrash(string[] paths) => Try(paths.Select(p => (Action)(() => { Store.Trash(p); if (Path.GetDirectoryName(p)!.Equals(Store.Root, StringComparison.OrdinalIgnoreCase)) Settings.Cells.Remove(Path.GetFileName(p)); })));
+    public void ToTrash(string[] paths) => Try(paths.Select(p => (Action)(() => Store.Trash(p))));
 
     public void EmptyTrash()
     {
@@ -326,6 +340,7 @@ internal sealed class PulpitView : Panel
         base.OnResize(e);
         if (windows == null) return;
         foreach (var w in windows) w.Fit();
+        CloseSearch();
     }
 
     public void CloudChanged() { if (!IsDisposed) bar?.Invalidate(); }
@@ -419,7 +434,10 @@ internal sealed class PulpitView : Panel
             Button(start, true, false, () => view.StartMenu(new Point(S(8), 0)));
             if (logo != null) PulpitArt.Picture(g, new Rectangle(start.X + S(8), y + (h - S(24)) / 2, S(24), S(24)), logo);
             TextRenderer.DrawText(g, "Paker", Font, new Rectangle(start.X + S(38), y, start.Width - S(38), h), MainForm.OnAccent, flags);
-            x = start.Right + S(10);
+            var find = new Rectangle(start.Right + S(6), y, h, h);
+            Button(find, false, view.Searching, () => { if (view.Searching) view.CloseSearch(); else view.OpenSearch(""); });
+            using (var pen = new Pen(ForeColor, S(2))) { int cx = find.X + h / 2 - S(2), cy = find.Y + h / 2 - S(2), r = S(6); g.DrawEllipse(pen, cx - r, cy - r, 2 * r, 2 * r); g.DrawLine(pen, cx + S(4), cy + S(4), cx + S(10), cy + S(10)); }
+            x = find.Right + S(10);
 
             time = Now();
             using var small = new Font("Segoe UI", 9F);

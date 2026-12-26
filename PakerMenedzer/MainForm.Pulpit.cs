@@ -93,6 +93,8 @@ public sealed partial class MainForm : IPulpitHost
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (pulpit is { Visible: true, Searching: true } && keyData == Keys.Escape) { pulpit.CloseSearch(); return true; }
+        if (pulpit is { Visible: true, Renaming: false } && keyData == (Keys.Control | Keys.F)) { pulpit.OpenSearch(""); return true; }
         if (pulpit is { Visible: true, Renaming: false } && (keyData == Keys.F11 || (keyData == Keys.Escape && fullScreen))) { ((IPulpitHost)this).ToggleFullScreen(); return true; }
         return base.ProcessCmdKey(ref msg, keyData);
     }

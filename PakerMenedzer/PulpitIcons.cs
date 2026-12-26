@@ -36,7 +36,8 @@ internal sealed class PulpitIcons : Control
     private Rectangle? band;
     private TextBox? renaming;
     private Bitmap? wallpaper;
-    private int cols = 1, rows = 1;
+    private int cols = 1, rows = 1; private (int Cols, int Rows) size;
+    private readonly System.Windows.Forms.Timer settle = new() { Interval = 1000 };
 
     public string Dir { get; private set; }
     public bool Renaming => renaming != null;
@@ -49,13 +50,14 @@ internal sealed class PulpitIcons : Control
         TabStop = true; AllowDrop = place != Place.Trash; BackColor = MainForm.Surface; ForeColor = MainForm.Ink; Dock = DockStyle.Fill;
         AccessibleRole = AccessibleRole.List;
         Controls.Add(scroll);
+        settle.Tick += (_, _) => Settle();
         scroll.ValueChanged += (_, _) => { EndRename(true); Arrange(); Invalidate(); };
         Reload();
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) wallpaper?.Dispose();
+        if (disposing) { if (settle.Enabled) Settle(); settle.Dispose(); wallpaper?.Dispose(); }
         base.Dispose(disposing);
     }
 
@@ -104,6 +106,7 @@ internal sealed class PulpitIcons : Control
             var cell = Cell; int edge = S(10);
             int visible = Math.Max(1, (Height - edge) / cell.Height);
             cols = Math.Max(1, (Width - edge) / cell.Width);
+            int wide = cols;
             bool need = items.Count > cols * visible;
             if (need) cols = Math.Max(1, (Width - edge - scroll.Width) / cell.Width);
             rows = Math.Max(visible, (items.Count + cols - 1) / cols);
@@ -117,20 +120,14 @@ internal sealed class PulpitIcons : Control
             else if (scroll.Value != 0) scroll.Value = 0;
             scroll.Visible = need;
 
-            var taken = new HashSet<Point>(); var waiting = new List<Item>();
-            foreach (var item in items)
+            if (place == Place.Desktop)
             {
-                if (place == Place.Desktop && view.Settings.Cells.TryGetValue(item.Key, out var c) && c.Length == 2
-                    && c[0] >= 0 && c[1] >= 0 && c[0] < cols && c[1] < rows && taken.Add(new Point(c[0], c[1]))) item.Cell = new Point(c[0], c[1]);
-                else waiting.Add(item);
+                size = (wide, visible);
+                var cells = view.Settings.Layout.Place(items.Select(i => i.Key).ToList(), wide, visible, cols, rows);
+                foreach (var item in items) item.Cell = new Point(cells[item.Key].X, cells[item.Key].Y);
+                settle.Stop(); settle.Start();
             }
-            int n = 0;
-            foreach (var item in waiting)
-            {
-                Point p;
-                do { p = place == Place.Desktop ? new Point(n / rows, n % rows) : new Point(n % cols, n / cols); n++; } while (!taken.Add(p));
-                item.Cell = p;
-            }
+            else for (int n = 0; n < items.Count; n++) items[n].Cell = new Point(n % cols, n / cols);
             foreach (var item in items) item.Box = new Rectangle(edge + item.Cell.X * cell.Width, edge + item.Cell.Y * cell.Height - (need ? scroll.Value : 0), cell.Width - S(6), cell.Height - S(4));
         }
         finally { laying = false; }
@@ -138,25 +135,32 @@ internal sealed class PulpitIcons : Control
 
     private Point CellAt(Point p) => new(Math.Clamp((p.X - S(10)) / Cell.Width, 0, cols - 1), Math.Clamp((p.Y - S(10) + (scroll.Visible ? scroll.Value : 0)) / Cell.Height, 0, rows - 1));
 
-    /// <summary>Zapisuje miejsca ikon na pulpicie; zajęte pole zastępuje najbliższym wolnym.</summary>
+    /// <summary>Układ jest zapamiętywany chwilę po ostatniej zmianie, osobno dla każdego rozmiaru pulpitu.</summary>
+    private void Settle()
+    {
+        settle.Stop();
+        if (place != Place.Desktop || items.Count == 0 || size.Cols == 0) return;
+        if (view.Settings.Layout.Keep(size.Cols, size.Rows, items.ToDictionary(i => i.Key, i => (i.Cell.X, i.Cell.Y), StringComparer.OrdinalIgnoreCase))) view.Settings.Save();
+    }
+
+    /// <summary>Ustawia wskazane ikony; zajęte pole zastępuje najbliższym wolnym.</summary>
     private void Put(List<(string Key, Point Want)> wanted)
     {
         var moving = wanted.Select(w => w.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var taken = items.Where(i => !moving.Contains(i.Key)).Select(i => i.Cell).ToHashSet();
-        foreach (var i in items.Where(i => !moving.Contains(i.Key))) view.Settings.Cells[i.Key] = new[] { i.Cell.X, i.Cell.Y };
+        var cells = items.Where(i => !moving.Contains(i.Key)).ToDictionary(i => i.Key, i => (i.Cell.X, i.Cell.Y), StringComparer.OrdinalIgnoreCase);
+        var taken = cells.Values.ToHashSet();
         foreach (var (key, want) in wanted)
         {
-            Point? best = null; int distance = int.MaxValue;
+            (int X, int Y)? best = null; int distance = int.MaxValue;
             for (int x = 0; x < cols; x++)
                 for (int y = 0; y < rows; y++)
                 {
                     int d = (x - want.X) * (x - want.X) + (y - want.Y) * (y - want.Y);
-                    if (d < distance && !taken.Contains(new Point(x, y))) { best = new Point(x, y); distance = d; }
+                    if (d < distance && !taken.Contains((x, y))) { best = (x, y); distance = d; }
                 }
-            if (best is not { } cell) { view.Settings.Cells.Remove(key); continue; }
-            taken.Add(cell); view.Settings.Cells[key] = new[] { cell.X, cell.Y };
+            if (best is { } cell) { taken.Add(cell); cells[key] = cell; }
         }
-        view.Settings.Save();
+        if (view.Settings.Layout.Keep(size.Cols, size.Rows, cells)) view.Settings.Save();
     }
 
     private void PutPaths(IEnumerable<string> paths, Point at)
@@ -232,7 +236,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        EndRename(true); Focus();
+        view.CloseSearch(); EndRename(true); Focus();
         down = e.Location; pressed = null; collapseOnUp = false;
         var item = At(e.Location);
         bool ctrl = (ModifierKeys & Keys.Control) != 0;
@@ -342,6 +346,7 @@ internal sealed class PulpitIcons : Control
         // plik z pulpitu upuszczony na pulpicie to samo ustawienie ikon
         if (target == null && drag is { } d && d.From == this && effect == DragDropEffects.Move)
         {
+            if (view.Settings.Locked) { view.Host.Say(L.Pick("Ikony są zablokowane. Odblokujesz je w menu pod prawym przyciskiem.", "Icons are locked. Unlock them in the right-click menu.")); return; }
             var from = CellAt(d.Start); var to = CellAt(at);
             Put(d.Items.Select(i => (i.Key, new Point(i.Cell.X + to.X - from.X, i.Cell.Y + to.Y - from.Y))).ToList());
             Arrange(); Invalidate(); return;
@@ -392,6 +397,20 @@ internal sealed class PulpitIcons : Control
             case Keys.Right: Step(1, 0); break;
             default: e.Handled = false; break;
         }
+    }
+
+    // pisanie na pulpicie od razu szuka
+    protected override void OnKeyPress(KeyPressEventArgs e)
+    {
+        base.OnKeyPress(e);
+        if (e.Handled || char.IsControl(e.KeyChar) || e.KeyChar == ' ') return;
+        e.Handled = true; view.OpenSearch(e.KeyChar.ToString());
+    }
+
+    public void SelectName(string name)
+    {
+        if (items.FirstOrDefault(i => Same(i.Key, name)) is not { } item) return;
+        selected.Clear(); selected.Add(item.Key); focused = item; Focus(); Invalidate();
     }
 
     private void Step(int dx, int dy)
@@ -492,7 +511,7 @@ internal sealed class PulpitIcons : Control
             else try
             {
                 var path = view.Store.Rename(item.Entry.Path, name);
-                if (view.Settings.Cells.Remove(item.Key, out var cell) && place == Place.Desktop) view.Settings.Cells[Path.GetFileName(path)] = cell;
+                if (place == Place.Desktop) view.Settings.Layout.Rename(item.Key, Path.GetFileName(path));
                 view.Settings.Save(); selected.Clear(); selected.Add(Path.GetFileName(path));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { view.Fail(e); }
@@ -559,7 +578,12 @@ internal sealed class PulpitIcons : Control
         menu.Line();
         if (place == Place.Desktop)
         {
-            menu.Add(L.Pick("Uporządkuj ikony", "Tidy up icons"), () => { view.Settings.Cells.Clear(); view.Settings.Save(); Reload(); });
+            var layout = menu.Sub(L.Pick("Układ ikon", "Icon layout"));
+            menu.Add(layout, L.Pick("Zablokuj ikony", "Lock icons"), () => { view.Settings.Locked = !view.Settings.Locked; view.Settings.Save(); }).Checked = view.Settings.Locked;
+            menu.Add(layout, L.Pick("Zapisz ten układ", "Save this layout"), () => { Settle(); view.Settings.SavedLayout = view.Settings.Layout.Copy(); view.Settings.SavedAt = DateTime.Now; view.Settings.Save(); view.Host.Say(L.Pick("Układ ikon zapisany.", "Icon layout saved.")); });
+            menu.Add(layout, L.Pick("Przywróć zapisany układ", "Restore saved layout") + (view.Settings.SavedAt is { } when && view.Settings.SavedLayout != null ? " (" + when.ToString("g") + ")" : ""),
+                () => { settle.Stop(); view.Settings.Layout = view.Settings.SavedLayout!.Copy(); view.Settings.Save(); Reload(); }, view.Settings.SavedLayout != null && !view.Settings.Locked);
+            menu.Add(layout, L.Pick("Uporządkuj ikony", "Tidy up icons"), () => { settle.Stop(); view.Settings.Layout.Reset(size.Cols, size.Rows); Reload(); }, !view.Settings.Locked);
             var walls = menu.Sub(L.Pick("Tapeta", "Wallpaper"));
             foreach (var (id, title) in new[] { ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) })
                 menu.Add(walls, title, () => view.SetWallpaper(id)).Checked = view.Settings.Wallpaper == id;

@@ -41,7 +41,18 @@ Start-Sleep 2; Shot 'pelny-ekran-pliki-z-zewnatrz'
 
 Drag (At 3 2) (At 3 1); Check (Test-Path (Join-Path $root 'Faktury\umowa.docx')) 'przeciągnięcie do folderu'
 Drag (At 5 2) (At 8 5); Check (!(Test-Path (Join-Path $root 'usun mnie.pdf')) -and (Get-ChildItem (Join-Path $root '.kosz') -Recurse -Filter 'usun mnie.pdf')) 'przeciągnięcie do kosza'
-Drag (At 4 2) (At 6 0); Check (((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Cells.'notatka.txt' -join ',') -eq '6,0') 'przestawienie ikony'
+Drag (At 4 2) (At 6 0); function Cell($name,$cols,$rows) { ((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes."${cols}x$rows".$name -join ',') }
+Start-Sleep 1; Check ((Cell 'notatka.txt' 9 6) -eq '6,0') 'przestawienie ikony'
+Check ((Cell 'zdjecie.png' 9 6) -eq '4,1') 'układ ze starszej wersji przeniesiony'
+# małe okno nie może zepsuć układu pełnego ekranu, a nowy plik niczego nie przesuwa
+$before = (Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes.'9x6' | ConvertTo-Json
+Keys '{F11}'; Start-Sleep 2; Shot 'male-okno'; Drag @(59,280) @(790,390); Start-Sleep 1; Keys '{F11}'; Start-Sleep 2
+Set-Content (Join-Path $root 'aaa nowy.txt') 'x'; Start-Sleep 2; Shot 'po-powrocie'
+$j = (Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes; $old = $before | ConvertFrom-Json
+Check (@($j.PSObject.Properties).Count -ge 3) 'osobny układ dla małego okna'
+Check (!($old.PSObject.Properties | Where-Object { ($j.'9x6'.($_.Name) -join ',') -ne ($_.Value -join ',') })) 'układ pełnego ekranu bez zmian'
+Remove-Item (Join-Path $root 'aaa nowy.txt'); Start-Sleep 1
+Click 590 560; Keys 'faktury'; Start-Sleep 2; Shot 'szukanie'; Keys '{ENTER}'; Start-Sleep 1; Shot 'szukanie-wynik'; Click 819 100; Start-Sleep 1
 $q = At 6 0; Click $q[0] $q[1]; Keys '{F2}'; Shot 'zmiana-nazwy'; Keys 'lista{ENTER}'; Check (Test-Path (Join-Path $root 'lista.txt')) 'zmiana nazwy'
 Keys '^c'; $q = At 3 1; Double $q[0] $q[1]; Start-Sleep 1; Keys '^v'; Start-Sleep 1; Check ((Test-Path (Join-Path $root 'Faktury\lista.txt')) -and (Test-Path (Join-Path $root 'lista.txt'))) 'kopiuj i wklej w folderze'
 Shot 'okno-folderu'
