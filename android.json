@@ -14,23 +14,23 @@
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.29",
+    "tag_name": "v1.8.30",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.29.apk",
+        "name": "Paker-1.8.30.apk",
         "state": "uploaded",
         "size": 25523057,
-        "digest": "sha256:cb11aceb7038788654b88768189b8d6fff244c10fa7354c5bc65b05590a06abf",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.29/Paker-1.8.29.apk"
+        "digest": "sha256:ddb11797ca7db80b08cbd3aaa816815ed315fae1577adc84b124368bcdbf93da",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.30/Paker-1.8.30.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
         "size": 25523057,
-        "digest": "sha256:cb11aceb7038788654b88768189b8d6fff244c10fa7354c5bc65b05590a06abf",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.29/Paker-Android.apk"
+        "digest": "sha256:ddb11797ca7db80b08cbd3aaa816815ed315fae1577adc84b124368bcdbf93da",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.30/Paker-Android.apk"
       }
     ]
   },
@@ -147,16 +147,16 @@
     ]
   },
   "jkusa87-art/Web-Browser-by-Paker": {
-    "tag_name": "v0.20.0",
+    "tag_name": "v0.20.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Web-Browser-Android.apk",
         "state": "uploaded",
-        "size": 177823536,
-        "digest": "sha256:ae653dcc3e2e4b9947e3202ce485bf9e6d7b53b6ead2073e492a5196b7026139",
-        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.20.0/Web-Browser-Android.apk"
+        "size": 177836948,
+        "digest": "sha256:6dbba580f3be9b53e5c44b2edd941784e82991324d48f493157e0021c4c3fa06",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.20.1/Web-Browser-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.12",
+    "tag_name": "v2.1.13",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 3939969,
-        "digest": "sha256:858cb239a331d22ed3020463ebb2eca80133409dd68823e93119cae6ae8bad0a",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.12/Video-Android.apk"
+        "size": 3948145,
+        "digest": "sha256:691a522ebc063b09813af3b26c5d429d7a29798458230dbc45b0597623cca108",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.13/Video-Android.apk"
       }
     ]
   },
