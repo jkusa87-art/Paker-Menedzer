@@ -70,6 +70,8 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 
 ## Pulpit Paker (wersja testowa)
 
+> **To na razie test.** Pulpit i zapis na Dysku Google są w wersji testowej, zachowaj kopię ważnych plików.
+
 Pierwsza zakładka Menedżera na Windows: ikony programów Paker, foldery, nowe dokumenty, kosz z przywracaniem, tapety i pełny ekran (F11). Pliki leżą w zwykłym folderze „Pulpit Paker” w Dokumentach. Po połączeniu z kontem Google (ikona chmury na pasku) pliki zapisują się też na Dysku Google i na innych komputerach z tym kontem. Program widzi tylko pliki utworzone przez programy Paker. Zdjęcia Google to na razie skrót do przeglądarki. [Prywatność](PRIVACY.md)
 
 ## Multimedia
