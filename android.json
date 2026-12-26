@@ -147,30 +147,30 @@
     ]
   },
   "jkusa87-art/Web-Browser-by-Paker": {
-    "tag_name": "v0.18.1",
+    "tag_name": "v0.20.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Web-Browser-Android.apk",
         "state": "uploaded",
-        "size": 177805625,
-        "digest": "sha256:84e1d7844d610c84ea7a55eeb73f553f49511fd8e79c18c625b1b76a412ac192",
-        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.18.1/Web-Browser-Android.apk"
+        "size": 177823536,
+        "digest": "sha256:ae653dcc3e2e4b9947e3202ce485bf9e6d7b53b6ead2073e492a5196b7026139",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.20.0/Web-Browser-Android.apk"
       }
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.10.0",
+    "tag_name": "v0.11.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
-        "size": 1515615,
-        "digest": "sha256:c1a582b19260b956e874fbff03466e848e8a06943c897ced6648c1aa38e7f769",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.10.0/Phone-Link-Android.apk"
+        "size": 1544347,
+        "digest": "sha256:dee942c2244f60259eb6e6e94b8adb850186e519a3ac4888e31398d1a593bbfe",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.11.0/Phone-Link-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.10",
+    "tag_name": "v2.1.11",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 3936171,
-        "digest": "sha256:3331e7c4dd9cb8536254f9e53379da1c1cc21ac883c23822febd5adcafd5cd98",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.10/Video-Android.apk"
+        "size": 3939365,
+        "digest": "sha256:e655374c705ae4c8ba49b2d9d32115dd12921ead294f4e608fcfd9acbf6b1193",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.11/Video-Android.apk"
       }
     ]
   },
