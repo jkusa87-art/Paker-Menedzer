@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -122,6 +123,9 @@ public sealed class GoogleLogin
 
 public sealed record DriveItem(string Id, string Name, string Parent, bool IsFolder, string Md5, long Size, DateTime Modified, bool Trashed, bool Native);
 
+/// <summary>Wersja pliku przechowywana przez Dysk. Latest = obecna treść pliku na Dysku, Pinned = zachowana na zawsze przez użytkownika.</summary>
+public sealed record DriveVersion(string Id, DateTime Time, long Size, string Md5, bool Pinned, bool Latest);
+
 /// <summary>Mały klient Google Drive v3 – tylko to, czego potrzebuje Pulpit.</summary>
 public sealed class DriveApi
 {
@@ -237,9 +241,48 @@ public sealed class DriveApi
         protected override bool TryComputeLength(out long length) { length = size; return true; }
     }
 
-    public async Task DownloadAsync(string id, string to, CancellationToken ct)
+    public Task DownloadAsync(string id, string to, CancellationToken ct) => FetchAsync($"{host}/drive/v3/files/{Uri.EscapeDataString(id)}?alt=media", to, ct);
+
+    private string Version(string id, string version) => $"{host}/drive/v3/files/{Uri.EscapeDataString(id)}/revisions/{Uri.EscapeDataString(version)}";
+
+    /// <summary>Wersje pliku, najnowsza na początku. Pusta lista, gdy pliku na Dysku już nie ma.</summary>
+    public async Task<List<DriveVersion>> VersionsAsync(string id, CancellationToken ct)
     {
-        using var resp = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, $"{host}/drive/v3/files/{Uri.EscapeDataString(id)}?alt=media"), ct);
+        var list = new List<DriveVersion>(); string page = "";
+        try
+        {
+            do
+            {
+                var url = $"{host}/drive/v3/files/{Uri.EscapeDataString(id)}/revisions?pageSize=200&fields=nextPageToken,revisions(id,modifiedTime,size,md5Checksum,keepForever){(page.Length > 0 ? "&pageToken=" + Uri.EscapeDataString(page) : "")}";
+                var json = await JsonAsync(() => new HttpRequestMessage(HttpMethod.Get, url), ct);
+                string S(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+                if (json.TryGetProperty("revisions", out var all))
+                    foreach (var e in all.EnumerateArray())
+                        list.Add(new DriveVersion(S(e, "id"), DateTime.TryParse(S(e, "modifiedTime"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t : DateTime.UnixEpoch,
+                            long.TryParse(S(e, "size"), out var size) ? size : 0, S(e, "md5Checksum"), e.TryGetProperty("keepForever", out var k) && k.ValueKind == JsonValueKind.True, false));
+                page = S(json, "nextPageToken");
+            } while (page.Length > 0);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { return list; }
+        // Google nie obiecuje kolejności, a OrderByDescending zachowuje ją przy równych czasach – stąd Reverse
+        list.Reverse(); list = list.OrderByDescending(v => v.Time).ToList();
+        if (list.Count > 0) list[0] = list[0] with { Latest = true };
+        return list;
+    }
+
+    /// <summary>Starszą wersję Google pozwala pobrać dopiero po oznaczeniu „zachowaj na zawsze”. Oznaczenie zdejmujemy od razu, bo takie wersje zajmują miejsce na Dysku.</summary>
+    public async Task DownloadVersionAsync(string id, DriveVersion v, string to, CancellationToken ct)
+    {
+        if (v.Latest) { await DownloadAsync(id, to, ct); return; }
+        Task Pin(bool on, CancellationToken c) => JsonAsync(() => new HttpRequestMessage(HttpMethod.Patch, Version(id, v.Id) + "?fields=id") { Content = JsonContent.Create(new { keepForever = on }) }, c);
+        if (!v.Pinned) await Pin(true, ct);
+        try { await FetchAsync(Version(id, v.Id) + "?alt=media", to, ct); }
+        finally { if (!v.Pinned) try { await Pin(false, CancellationToken.None); } catch (Exception e) when (e is HttpRequestException or IOException or DriveSignedOutException or OperationCanceledException) { } }
+    }
+
+    private async Task FetchAsync(string url, string to, CancellationToken ct)
+    {
+        using var resp = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, url), ct);
         await using var file = new FileStream(to, FileMode.Create, FileAccess.Write);
         await resp.Content.CopyToAsync(file, ct);
     }

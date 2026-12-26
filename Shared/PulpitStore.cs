@@ -71,7 +71,29 @@ public sealed class PulpitStore
         name.Length is > 0 and <= 200 && name.Trim() == name && !name.EndsWith('.') && !name.Any(c => c < 32 || Forbidden.Contains(c))
         && !Reserved.Contains(name.Split('.')[0].Trim()) && !name.Equals(TrashName, StringComparison.OrdinalIgnoreCase);
 
-    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+    // Android odróżnia wielkość liter, a Windows i drugi komputer nie: „a.txt” obok „A.txt” by się tam nie zmieściło
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path)
+        || !OperatingSystem.IsWindows() && Path.GetDirectoryName(path) is { } dir && Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any(e => Path.GetFileName(e).Equals(Path.GetFileName(path), Cmp));
+
+    /// <summary>Nazwa z obcego źródła (np. z telefonu) zamieniona na taką, którą przyjmie też Windows.</summary>
+    public static string SafeName(string? name)
+    {
+        var s = new string((name ?? "").Select(c => c < 32 || Forbidden.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.').Trim();
+        if (s.Length > 180) { var ext = Path.GetExtension(s); if (ext.Length > 12) ext = ""; s = s[..(180 - ext.Length)].Trim() + ext; }
+        return ValidName(s) && !s.StartsWith('.') ? s : ValidName("_" + s) ? "_" + s : "plik";
+    }
+
+    /// <summary>Zapisuje nowy plik ze strumienia; niedokończony nie pojawia się na pulpicie.</summary>
+    public string Import(Stream data, string dir, string? name)
+    {
+        dir = Folder(dir); var temp = Path.Combine(TrashDir, "pobierane-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) data.CopyTo(file);
+            var path = Free(dir, SafeName(name)); File.Move(temp, path); return path;
+        }
+        finally { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    }
 
     /// <summary>Wolna nazwa w folderze: „raport.docx”, potem „raport (2).docx”…</summary>
     public static string Free(string dir, string name, bool folder = false)
@@ -213,6 +235,28 @@ public sealed class PulpitStore
             throw;
         }
         return id;
+    }
+
+    /// <summary>Podmienia plik na inny z tego samego dysku, a dotychczasowy zostawia w koszu jako kopię.</summary>
+    public void Replace(string path, string fresh)
+    {
+        if (!Owns(path)) throw new IOException("Item outside the desktop.");
+        path = Path.GetFullPath(path);
+        if (!File.Exists(path)) throw new IOException("missing");
+        var box = Path.Combine(TrashDir, Guid.NewGuid().ToString("N"));
+        var data = Directory.CreateDirectory(Path.Combine(box, "dane")).FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(box, "info.json"), JsonSerializer.Serialize(new TrashInfo(Path.GetRelativePath(Root, path), DateTime.UtcNow)));
+            File.Copy(path, Path.Combine(data, Path.GetFileName(path)));
+            File.Move(fresh, path, true);
+        }
+        catch
+        {
+            // plik otwarty w innym programie: nic się nie zmieniło, więc kopia w koszu jest zbędna
+            try { Unlock(new DirectoryInfo(box)); Directory.Delete(box, true); } catch { }
+            throw;
+        }
     }
 
     public IReadOnlyList<Trashed> TrashItems()

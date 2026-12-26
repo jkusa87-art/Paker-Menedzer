@@ -185,7 +185,7 @@ public static class L
         if (Lang == "pl") return pl;
         if (Lang == "en") return en;
         int i = Array.IndexOf(Teksty.Codes, Lang);
-        return i >= 0 && Teksty.More.TryGetValue(pl, out var t) ? t[i] : en;
+        return i >= 0 && (Teksty.More.TryGetValue(pl, out var t) || global::PakerMenedzer.Teksty.More.TryGetValue(pl, out t)) ? t[i] : en;
     }
 
     private static readonly Dictionary<string, (string pl, string en)> T = new()

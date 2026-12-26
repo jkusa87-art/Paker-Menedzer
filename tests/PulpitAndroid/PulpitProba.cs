@@ -1,0 +1,38 @@
+using System.Text;
+using Paker.Desktop;
+
+namespace PakerMenedzer.Droid;
+
+/// <summary>Tylko w wersji do próby na emulatorze: przykładowe pliki z kilkoma wersjami oraz sprawdzenie szyfrowania zgody i prawdziwego połączenia HTTPS.</summary>
+internal static class PulpitProba
+{
+    private static bool done;
+    private static void Log(string text) => Android.Util.Log.Info("PAKERPROBA", text);
+
+    public static async Task RunAsync(PulpitLink link)
+    {
+        if (done) return;
+        done = true;
+        try
+        {
+            var root = link.Store.Root; string P(string n) => Path.Combine(root, n);
+            Directory.CreateDirectory(P("Faktury/2026")); File.WriteAllText(P("Faktury/styczeń.pdf"), "x"); Directory.CreateDirectory(P("Sejf A1B2C3.pakersejf")); File.WriteAllText(P("Sejf A1B2C3.pakersejf/klucz.json"), "{}"); File.WriteAllText(P("nowy.txt"), "zakupy\r\n");
+            using (var b = Android.Graphics.Bitmap.CreateBitmap(300, 200, Android.Graphics.Bitmap.Config.Argb8888!)!) { b.EraseColor(Android.Graphics.Color.SteelBlue); using var f = File.Create(P("zdjęcie.png")); b.Compress(Android.Graphics.Bitmap.CompressFormat.Png!, 90, f); }
+            for (int i = 1; i <= 3; i++) { File.WriteAllText(P("Umowa.docx"), new string('a', i * 1500)); File.SetLastWriteTimeUtc(P("Umowa.docx"), DateTime.UtcNow.AddMinutes(i - 60)); while (link.Now == PulpitLink.Mood.Working) await Task.Delay(50); await link.SyncAsync(false, true); }
+            Log("versions " + (await Task.Run(() => link.Versions(P("Umowa.docx"))!.ReadAsync(default))).List.Count);
+            var data = Encoding.UTF8.GetBytes("zgoda ąę"); var shut = PulpitLink.Lock(data); Log("keystore " + (PulpitLink.Unlock(shut).AsSpan().SequenceEqual(data) && !shut.AsSpan().EndsWith(data)));
+            // prawdziwe adresy Google bez zgody: 401 i 400 dowodzą, że TLS, PATCH i wysyłka działają na Androidzie
+            using var web = new HttpClient(PulpitLink.Handler()) { Timeout = TimeSpan.FromSeconds(30) };
+            var codes = await Task.Run(async () =>
+            {
+                var patch = await web.PatchAsync("https://www.googleapis.com/drive/v3/files/x", new StringContent("{}", Encoding.UTF8, "application/json"));
+                var token = await web.PostAsync("https://oauth2.googleapis.com/token", new StringContent("grant_type=refresh_token", Encoding.ASCII, "application/x-www-form-urlencoded"));
+                var keys = GoogleLogin.ReadKeys(await web.GetStringAsync("https://pakersoft.com/clouds/config.js"));
+                return (int)patch.StatusCode + " " + (int)token.StatusCode + " " + (keys != null);
+            });
+            Log("https " + codes);
+        }
+        catch (Exception e) { Log("error " + e.ToString().Replace('\n', ' ')); }
+        Log("done");
+    }
+}

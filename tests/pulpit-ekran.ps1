@@ -33,6 +33,8 @@ Stop-Process -Id $p.Id; Start-Sleep 2
 
 # 2. znany układ ikon
 @{ Root=$root; Wallpaper='noc'; Seeded=$true; Cells=@{ ':dokumenty'=@(0,0); ':dysk'=@(0,1); ':zdjecia'=@(0,2); ':kosz'=@(8,5); 'Faktury'=@(3,1); 'umowa.docx'=@(3,2); 'notatka.txt'=@(4,2); 'usun mnie.pdf'=@(5,2); 'zdjecie.png'=@(4,1) } } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $cfg 'pulpit.json') -Encoding utf8NoBOM
+$log = Join-Path $cfg 'pulpit-historia.json'; $t = (Get-Date).ToUniversalTime().ToString('o')
+Set-Content $log ('[{"Time":"' + $t + '","Kind":0,"Path":"umowa.docx","Folder":false,"Detail":""},{"Time":"' + $t + '","Kind":3,"Path":"notatka.txt","Folder":false,"Detail":""}]') -Encoding utf8NoBOM
 Launch; Keys '{F11}'
 New-Item -ItemType Directory (Join-Path $root 'Faktury') | Out-Null
 foreach ($f in 'umowa.docx','notatka.txt','usun mnie.pdf') { Set-Content (Join-Path $root $f) 'x' }
@@ -62,6 +64,7 @@ $q = At 6 5; Right $q[0] $q[1]; Shot 'menu'; Keys '{DOWN}{RIGHT}'; Shot 'menu-no
 $q = At 5 5; Right $q[0] $q[1]; Keys '{DOWN}{RIGHT}{DOWN}{ENTER}'; Start-Sleep 1; Keys '{ENTER}'; Check ((Get-Item (Join-Path $root 'Dokument.docx') -ErrorAction SilentlyContinue).Length -gt 500) 'nowy dokument'
 Click 878 702; Shot 'menu-chmury'; Keys '{DOWN}{ENTER}'; Shot 'pytanie-o-dysk'; Keys '{ENTER}'
 Check (!(Test-Path (Join-Path $cfg 'pulpit-google.bin'))) 'bez zgody nic nie łączy'
+Click 878 702; Keys '{UP}{ENTER}'; Start-Sleep 1; Shot 'historia-synchronizacji'; Keys '{ESC}'; Start-Sleep 1; $p.Refresh(); Check (!$p.HasExited -and (Test-Path $log)) 'historia otwarta i zamknięta'
 # Sejf: założenie, klucz awaryjny, wkładanie, edycja w innym programie, zamykanie i hasła
 function Cell-At($name) { $c = (Cell $name 9 6) -split ','; return (At ([int]$c[0]) ([int]$c[1])) }
 $desk = Join-Path $cfg 'sejf-otwarte'; Click 848 132; Click 816 100
@@ -105,6 +108,7 @@ $f = (Layout).Frames[0]; Check ($f.Title -eq 'Praca' -and $f.Items.Count -eq 2 -
 Drag @(420,122) @(212,434); Start-Sleep 2; Shot 'ramka-przesunieta'; Check ((Cell 'Faktury' 9 6) -eq '1,4' -and (Cell 'zdjecie.png' 9 6) -eq '2,4') 'ikony jadą razem z ramką'
 Drag @(312,520) @(416,624); Start-Sleep 2; Check (((Layout).Frames[0].Places.'9x6' -join ',') -eq '1,4,3,2') 'zmiana rozmiaru ramki'
 $q = Cell-At 'lista.txt'; Drag $q (At 3 4); Start-Sleep 2; Shot 'plik-w-ramce'; Check ((Layout).Frames[0].Items -contains 'lista.txt') 'plik włożony do ramki'
+$q = Cell-At 'lista.txt'; Right $q[0] $q[1]; Shot 'menu-pliku'; Keys '{DOWN}{DOWN}{ENTER}'; Shot 'wersje-bez-dysku'; Start-Sleep 7
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2

@@ -156,7 +156,7 @@ internal sealed class PulpitView : Panel
     public void LockPin()
     {
         if (!Pin.On || pinned) return;
-        pinned = true; Vaults.LockAll(); CloseSearch(); toast.Hide(); Usable(false); pinScreen.Open();
+        pinned = true; modal?.Close(); Vaults.LockAll(); CloseSearch(); toast.Hide(); Usable(false); pinScreen.Open();
     }
 
     private bool pinned;
@@ -420,7 +420,32 @@ internal sealed class PulpitView : Panel
             menu.Add(L.Pick("Otwórz folder na Dysku Google", "Open the folder on Google Drive"), () => OpenSystem(":dysk"));
             menu.Add(L.Pick("Odłącz to konto", "Disconnect this account"), () => { if (Ask(L.Pick("Odłączyć konto Google? Pliki zostaną na tym komputerze i na Dysku, ale przestaną się synchronizować.", "Disconnect the Google account? Your files stay on this computer and on Drive but will no longer sync."))) Cloud.Disconnect(); });
         }
+        if (Cloud.Now != PulpitCloud.Mood.Connecting && (Cloud.Connected || Cloud.History.Items.Count > 0)) { menu.Line(); menu.Add(L.Pick("Historia synchronizacji", "Sync history") + "…", ShowHistory); }
         menu.Show(owner, at, where);
+    }
+
+    // ───────── historia i wcześniejsze wersje ─────────
+    private Form? modal;
+
+    private void Modal(PulpitListForm form)
+    {
+        using (modal = form) try { form.ShowDialog(FindForm()); } finally { modal = null; }
+        if (!pinned && !IsDisposed) form.After?.Invoke();
+    }
+
+    public void ShowHistory() => Modal(new PulpitHistoryForm(Cloud.History, Store.Root, path =>
+    {
+        var dir = Path.GetDirectoryName(path)!;
+        if (dir.Equals(Store.Root, StringComparison.OrdinalIgnoreCase)) Select(Path.GetFileName(path)); else OpenFolder(dir);
+    }, ShowVersions));
+
+    public void ShowVersions(string path)
+    {
+        if (!Cloud.Connected) { Host.Say(L.Pick("Wcześniejsze wersje przechowuje Dysk Google. Połącz z nim Pulpit: kliknij chmurę na pasku.", "Google Drive keeps earlier versions. Connect the desktop to it: click the cloud on the taskbar.")); return; }
+        if (Cloud.Versions(path) is not { } versions) { Host.Say(L.Pick("Tego pliku nie ma jeszcze na Dysku Google. Spróbuj po synchronizacji.", "This file is not on Google Drive yet. Try again after syncing.")); return; }
+        Modal(new PulpitVersionsForm(versions,
+            v => { Cloud.Restored(path); RefreshAll(); Toast(L.Pick("Przywrócono wersję: {0}. Poprzedni plik jest w koszu.", "Version restored: {0}. The previous file is in the trash.").Replace("{0}", v.Time.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))); },
+            copy => { RefreshAll(); Toast(L.Pick("Zapisano obok pliku: {0}", "Saved next to the file: {0}").Replace("{0}", Path.GetFileName(copy))); }));
     }
 
     private void ConnectCloud()

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prawdziwe okna Menedżera z udawanym Dyskiem Google. Tylko do testów na Windows, nie trafia do wydania. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <StartupObject>OknaTest</StartupObject><ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../PakerMenedzer/*.cs" Link="Menedzer/%(Filename).cs" />
+    <Compile Include="../../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" />
+    <Compile Include="../Pulpit/FakeDrive.cs" />
+    <EmbeddedResource Include="../../PakerMenedzer/menedzer.ico" LogicalName="menedzer.ico" />
+    <EmbeddedResource Include="../../PakerMenedzer/apps.json" LogicalName="apps.json" />
+    <ProjectReference Include="../../sdk/Paker.Sdk/Paker.Sdk.csproj" />
+  </ItemGroup>
+</Project>

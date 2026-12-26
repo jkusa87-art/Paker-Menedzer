@@ -21,6 +21,10 @@ internal sealed class PulpitCloud : IDisposable
     private GoogleLogin login; private SyncState state;
     private CancellationTokenSource? signing; private bool running, again;
 
+    public PulpitHistory History { get; } = new(Path.Combine(App.DataDir, "pulpit-historia.json"));
+    // ścieżka → id na Dysku. Migawka, bo samą listę zmienia synchronizacja w tle
+    private volatile Dictionary<string, string> ids = new();
+
     public Mood Now { get; private set; }
     public string Message { get; private set; } = "";
     public bool Connected => login.Session != null;
@@ -30,7 +34,7 @@ internal sealed class PulpitCloud : IDisposable
     public PulpitCloud(PulpitView view)
     {
         this.view = view;
-        login = new GoogleLogin(http, LoadToken()); state = LoadState();
+        login = new GoogleLogin(http, LoadToken()); state = LoadState(); Snapshot();
         soon.Tick += (_, _) => { soon.Stop(); _ = SyncAsync(false); };
         every.Tick += (_, _) => _ = SyncAsync(false);
         if (Connected) { Set(Mood.Good, ""); soon.Start(); every.Start(); }
@@ -76,10 +80,17 @@ internal sealed class PulpitCloud : IDisposable
     /// <summary>Usuwa zgodę z tego komputera. Pliki zostają tu i na Dysku. Zgody nie cofamy u Google, bo jest wspólna z innymi programami Paker.</summary>
     public void Disconnect()
     {
-        soon.Stop(); every.Stop(); login = new GoogleLogin(http, null); state = new SyncState();
+        soon.Stop(); every.Stop(); login = new GoogleLogin(http, null); state = new SyncState(); Snapshot();
         foreach (var f in new[] { TokenFile, StateFile }) try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Set(Mood.Off, "");
     }
+
+    // ───────── wcześniejsze wersje ─────────
+    private void Snapshot() => ids = state.Items.Where(p => !p.Value.Folder).ToDictionary(p => p.Key, p => p.Value.Id, StringComparer.OrdinalIgnoreCase);
+    private string Rel(string path) => Path.GetRelativePath(view.Store.Root, path).Replace('\\', '/');
+    /// <summary>null, gdy pliku nie ma jeszcze na Dysku (nowy albo dopiero co przeniesiony).</summary>
+    public PulpitVersions? Versions(string path) => ids.TryGetValue(Rel(path), out var id) ? new PulpitVersions(view.Store, new DriveApi(http, login), id, path) : null;
+    public void Restored(string path) { History.Add(new[] { new SyncEvent(DateTime.UtcNow, SyncEvent.What.Restored, Rel(path)) }); Changed(); }
 
     // ───────── synchronizacja ─────────
     public async Task SyncAsync(bool allowDeletes)
@@ -87,11 +98,11 @@ internal sealed class PulpitCloud : IDisposable
         if (!Connected || Now == Mood.Connecting || life.IsCancellationRequested) return;
         if (running) { again = true; return; }
         running = true; soon.Stop();
-        var (session, now) = (login, state);
+        var (session, now) = (login, state); PulpitSync? sync = null; SyncEvent? trouble = null;
         try
         {
             Set(Mood.Working, L.Pick("Synchronizowanie z Dyskiem Google…", "Syncing with Google Drive…"));
-            var sync = new PulpitSync(view.Store, new DriveApi(http, session), now, L.Pick("Pulpit Paker", "Paker Desktop"), Computer, () => { if (ReferenceEquals(now, state)) SaveState(); });
+            sync = new PulpitSync(view.Store, new DriveApi(http, session), now, L.Pick("Pulpit Paker", "Paker Desktop"), Computer, () => { if (ReferenceEquals(now, state)) { SaveState(); Snapshot(); } });
             var report = await Task.Run(() => sync.RunAsync(allowDeletes, life.Token));
             if (life.IsCancellationRequested || !ReferenceEquals(session, login)) return;
             if (report.Changes + report.Conflicts > 0) view.RefreshAll();
@@ -103,12 +114,14 @@ internal sealed class PulpitCloud : IDisposable
         catch (Exception e)
         {
             if (life.IsCancellationRequested || !ReferenceEquals(session, login)) return;
+            if (e is not (OperationCanceledException or HttpRequestException { StatusCode: null })) trouble = new SyncEvent(DateTime.UtcNow, SyncEvent.What.Problem, "", false, Explain(e)); // brak internetu to nie wydarzenie
             if (e is DriveSignedOutException) { Disconnect(); view.Host.Say(Explain(e)); }
             else Set(Mood.Problem, Explain(e));
         }
         finally
         {
             running = false;
+            if (sync != null) History.Add(trouble == null ? sync.Report.Events : sync.Report.Events.Append(trouble));
             if (again) { again = false; Changed(); }
         }
     }
@@ -125,7 +138,7 @@ internal sealed class PulpitCloud : IDisposable
 
     private static string Computer => new(Environment.MachineName.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_').Take(20).DefaultIfEmpty('2').ToArray());
 
-    private static string Explain(Exception e) => e switch
+    internal static string Explain(Exception e) => e switch
     {
         DriveFullException => L.Pick("Na Dysku Google brakuje miejsca.", "Google Drive is out of space."),
         DriveSignedOutException { Message: "access_denied" } => L.Pick("Nie wyrażono zgody na stronie Google.", "Permission was not granted on the Google page."),
