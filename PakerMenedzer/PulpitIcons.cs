@@ -448,22 +448,25 @@ internal sealed class PulpitIcons : Control
             var data = new DataObject(); data.SetFileDropList(list);
             // „przenieś” albo „kopiuj” także dla Eksploratora
             data.SetData("Preferred DropEffect", new MemoryStream(new byte[] { (byte)(cutting ? 2 : 5), 0, 0, 0 }));
-            Clipboard.SetDataObject(data, true);
+            Clipboard.SetDataObject(data, true, 10, 50);
             cut = new(cutting ? paths : Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         }
         catch (System.Runtime.InteropServices.ExternalException) { view.Host.Say(L.Pick("Schowek jest zajęty przez inny program.", "The clipboard is in use by another program.")); }
         view.InvalidateIcons();
     }
 
-    private static string[] FromClipboard()
+    private static string[]? FromClipboard()
     {
-        try { return Clipboard.ContainsFileDropList() ? Clipboard.GetFileDropList().Cast<string>().ToArray() : Array.Empty<string>(); }
-        catch (System.Runtime.InteropServices.ExternalException) { return Array.Empty<string>(); }
+        // schowek bywa przez chwilę zajęty przez inny program
+        for (int i = 0; ; i++)
+            try { return Clipboard.ContainsFileDropList() ? Clipboard.GetFileDropList().Cast<string>().ToArray() : Array.Empty<string>(); }
+            catch (System.Runtime.InteropServices.ExternalException) { if (i >= 5) return null; Thread.Sleep(50); }
     }
 
     private async void Paste(Point? at)
     {
         var paths = FromClipboard();
+        if (paths == null) { view.Host.Say(L.Pick("Schowek jest zajęty przez inny program.", "The clipboard is in use by another program.")); return; }
         if (paths.Length == 0 || place == Place.Trash) return;
         bool move = cut.Count > 0 && cut.SetEquals(paths);
         cut = new(StringComparer.OrdinalIgnoreCase);
@@ -516,7 +519,7 @@ internal sealed class PulpitIcons : Control
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { view.Fail(e); }
         }
-        view.RefreshSoon();
+        Reload(); view.RefreshSoon(); // od razu, żeby zaznaczenie wskazywało plik pod nową nazwą
     }
 
     private void Purge()
@@ -574,7 +577,7 @@ internal sealed class PulpitIcons : Control
             var sub = menu.Sub(group.Key, programs);
             foreach (var app in group) menu.Add(sub, app.Title, () => Create(() => view.Store.AddShortcut(Dir, app.Id), at), true, app.Icon);
         }
-        menu.Add(L.Pick("Wklej", "Paste"), () => Paste(at), FromClipboard().Length > 0);
+        menu.Add(L.Pick("Wklej", "Paste"), () => Paste(at), FromClipboard() is not { Length: 0 });
         menu.Line();
         if (place == Place.Desktop)
         {
