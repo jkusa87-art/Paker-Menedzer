@@ -34,6 +34,7 @@ public sealed partial class MainForm
 
     private IEnumerable<Category> DisplayCategories()
     {
+        yield return PulpitTab();
         if(smartProfiles.Length>0)
             yield return new Category { Id=SmartCategory,Name=new(){["pl"]="Dla mnie",["en"]="For me"} };
         foreach(var c in catalog.Categories.Where(c=>rows.Any(r=>r.App.Category==c.Id))) yield return c;

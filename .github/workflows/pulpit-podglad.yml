@@ -1,0 +1,23 @@
+# Próba Pulpitu Paker na prawdziwym Windows: mysz, klawiatura i zdjęcia ekranu (w „Artifacts”).
+name: Podgląd Pulpitu
+on:
+  push:
+    branches: ['test-*']
+    paths: ['PakerMenedzer/Pulpit*', 'PakerMenedzer/MainForm*', 'Shared/PulpitStore.cs', 'tests/Pulpit/**', 'tests/pulpit-ekran.ps1', '.github/workflows/pulpit-podglad.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  ekran:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet run --project tests/Pulpit/Pulpit.csproj -c Release
+      - run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish
+      - shell: pwsh
+        run: ./tests/pulpit-ekran.ps1 -Exe (Resolve-Path publish/PakerMenedzer.exe).Path -Out zdjecia
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pulpit-zdjecia, path: zdjecia }

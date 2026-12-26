@@ -53,9 +53,10 @@ public sealed partial class MainForm : Form
 
     private int Px(int v) => (int)Math.Round(v * DeviceDpi / 96f);
 
-    public MainForm(bool afterSelfUpdate)
+    public MainForm(bool afterSelfUpdate, bool startOnPulpit = false)
     {
         startedByUpdate = afterSelfUpdate;
+        if (startOnPulpit) currentCat = PulpitCategory;
         Text = L.S("title");
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -212,6 +213,7 @@ public sealed partial class MainForm : Form
         list.Padding = new Padding(16, 4, 16, 8);
         list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
+        chrome = new Control[] { bar, head, foot };
         PakerAds.Attach(this, "menedzer"); // baner z programami Paker
         ActiveControl = btnRefresh;
         Shown += async (_, _) => await StartAsync();
@@ -265,6 +267,7 @@ public sealed partial class MainForm : Form
     private void SetStatus(string s, double? p = null)
     {
         status.Text = s;
+        if (fullScreen) pulpit?.Toast(s); // pasek stanu jest wtedy schowany
         progress.Visible = p != null;
         if (p != null) progress.Value = (int)Math.Clamp(p.Value * 100, 0, 100);
     }
@@ -322,7 +325,7 @@ public sealed partial class MainForm : Form
             foreach (var a in catalog.Apps)
                 if (!catalog.Categories.Any(c => c.Id == a.Category)) a.Category = catalog.Categories[0].Id;
             if(currentCat==null && smartProfiles.Length>0) currentCat=SmartCategory;
-            if (currentCat != SmartCategory && (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat))) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
+            if (currentCat != SmartCategory && currentCat != PulpitCategory && (currentCat == null || !catalog.Apps.Any(a => a.Category == currentCat))) currentCat = catalog.Categories.FirstOrDefault(c => catalog.Apps.Any(a => a.Category == c.Id))?.Id ?? catalog.Categories[0].Id;
 
             var seen = Registry2.Seen;
             bool firstRun = seen.Count == 0;
@@ -339,11 +342,11 @@ public sealed partial class MainForm : Form
 
             // gry też biorą ikonę ze strony (jedno źródło); wbudowana zostaje, gdy nie ma internetu
             var webOnly = rows.Where(r => r.App.NoInstall).ToList();
-            _ = Task.WhenAll(webOnly.Select(LoadIconAsync));
+            _ = LoadIconsAsync(webOnly);
             var programs = rows.Where(r => !r.App.NoInstall).ToList();
             if (StoreChannel.Active)
             {
-                _ = Task.WhenAll(programs.Select(LoadIconAsync));
+                _ = LoadIconsAsync(programs);
                 assistantSnapshotReady = true;
                 SetStatus(CatalogStore.FromWeb ? L.Pick("Instalacje i aktualizacje przez Microsoft Store", "Install and update through Microsoft Store") : L.S("catalogOffline"));
                 return;
@@ -354,7 +357,7 @@ public sealed partial class MainForm : Form
             foreach (var (r, (v, tag)) in results) { r.Latest = v; r.Tag = tag; r.BadRelease = tag != null && Registry2.BadTag(r.App.Id) == tag && r.Inst?.Version != null && v != null && v > r.Inst.Version; }
             await Task.WhenAll(released.Where(r => r.Tag != null && r.Latest != null && (r.Inst == null || (r.Inst.Version != null && r.Latest > r.Inst.Version)))
                 .Select(async r => r.Building = !await Net.AssetReadyAsync(r.App, r.Tag!)));
-            _ = Task.WhenAll(programs.Select(LoadIconAsync));
+            _ = LoadIconsAsync(programs);
             assistantSnapshotReady=true;
             var offline = released.All(r => r.Latest == null);
             SetStatus(offline ? L.S("offline") : !CatalogStore.FromWeb ? L.S("catalogOffline") : released.Any(r => r.NeedsUpdate || r.Inst == null) ? "" : L.S("allUpToDate"));
@@ -368,6 +371,7 @@ public sealed partial class MainForm : Form
         busy = on;
         btnRefresh.Enabled = !on;
         foreach (var r in rows) RefreshRow(r);
+        PulpitAppsChanged();
         UpdateAllButton();
     }
 
@@ -426,6 +430,8 @@ public sealed partial class MainForm : Form
 
     private void BuildTiles()
     {
+        ShowPulpit();
+        if (OnPulpit && !list.Visible) return;
         list.SuspendLayout();
         foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
         list.Controls.Clear();
@@ -756,12 +762,17 @@ public sealed partial class MainForm : Form
         return i > 0 ? (cmd[..(i + 4)], cmd[(i + 4)..].Trim()) : (cmd, "");
     }
 
-    private void Launch(Row r)
+    private void Launch(Row r, string? file = null)
     {
         var p = (r.App.Portable ? FindInstalled(r.App) : r.Inst)?.ExePath;
         if (p != null && Directory.Exists(p)) p = Path.Combine(p, r.App.Exe);
         if (p == null || !File.Exists(p)) { SetStatus(L.S("cannotOpen", r.App.Name)); return; }
-        try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! }); }
+        try
+        {
+            var start = new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! };
+            if (file != null) start.ArgumentList.Add(file);
+            Process.Start(start);
+        }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }
     }
 

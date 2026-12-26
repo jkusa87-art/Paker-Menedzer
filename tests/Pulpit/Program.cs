@@ -1,0 +1,55 @@
+// Testy plików Pulpitu Paker: na prawdziwym folderze tymczasowym. Argument = folder, do którego zapisać puste dokumenty.
+using Paker.Desktop;
+using static Paker.Desktop.PulpitStore;
+
+int n = 0;
+void Check(bool ok, string what) { n++; if (!ok) { Console.Error.WriteLine("BŁĄD: " + what); Environment.Exit(1); } }
+void Throws(Action a, string what) { try { a(); } catch (IOException) { n++; return; } Check(false, what); }
+
+var tmp = Directory.CreateTempSubdirectory("pulpit").FullName;
+var outside = Path.Combine(tmp, "obce"); Directory.CreateDirectory(outside);
+var s = new PulpitStore(Path.Combine(tmp, "Pulpit"));
+
+var doc = s.NewDocument(s.Root, "Dokument", DocKind.Document);
+var doc2 = s.NewDocument(s.Root, "Dokument", DocKind.Document);
+Check(Path.GetFileName(doc2) == "Dokument (2).docx", "wolna nazwa");
+var a = s.NewFolder(s.Root, "A"); var b = s.NewFolder(a, "B");
+var link = s.AddShortcut(s.Root, "office");
+Check(AppIdOf(link) == "office", "skrót"); Check(s.AddShortcut(s.Root, "office") == link, "skrót raz");
+Throws(() => s.AddShortcut(s.Root, "../zle"), "zły id");
+Check(s.List(s.Root).Count == 4 && s.List(s.Root)[0].IsFolder, "lista bez kosza");
+
+// przenoszenie i kopiowanie
+link = s.Move(link, b); Check(File.Exists(link) && s.List(b).Single().AppId == "office", "skrót w folderze");
+Throws(() => s.Move(a, b), "folder do własnego podfolderu"); Throws(() => s.Copy(a, a), "kopia folderu do siebie");
+Check(s.Move(doc, s.Root) == doc, "przeniesienie w to samo miejsce");
+var ext = Path.Combine(outside, "zewnetrzny.txt"); File.WriteAllText(ext, "x");
+Throws(() => s.Move(ext, a), "obcy plik tylko kopiowany"); Throws(() => s.Trash(ext), "obcy plik do kosza");
+Throws(() => s.Copy(ext, outside), "kopia poza pulpit"); Throws(() => s.List(outside), "lista spoza pulpitu");
+Throws(() => s.Trash(s.Root), "pulpit do kosza"); Throws(() => s.Trash(Path.Combine(s.Root, ".kosz")), "kosz do kosza");
+s.Copy(ext, a); Check(File.Exists(ext) && File.Exists(Path.Combine(a, "zewnetrzny.txt")), "kopia z zewnątrz");
+var ac = s.Copy(a, s.Root); Check(Path.GetFileName(ac) == "A (2)" && File.Exists(Path.Combine(ac, "B", "office.pakerapp")), "kopia folderu");
+
+// nazwy
+Throws(() => s.Rename(doc, "a/b"), "ukośnik"); Throws(() => s.Rename(doc, "CON.txt"), "nazwa zastrzeżona"); Throws(() => s.Rename(doc, ".."), "kropki");
+Throws(() => s.Rename(doc, "Dokument (2).docx"), "zajęta nazwa"); Throws(() => s.Rename(doc, ".kosz"), "nazwa kosza");
+doc = s.Rename(doc, "Umowa.docx"); Check(File.Exists(doc), "zmiana nazwy");
+ac = s.Rename(ac, "a KOPIA"); ac = s.Rename(ac, "A kopia"); Check(Directory.Exists(ac), "zmiana wielkości liter");
+
+// kosz
+Check(s.TrashEmpty, "kosz pusty na początku");
+var inB = s.NewDocument(b, "Notatka", DocKind.Text); s.Trash(inB); s.Trash(a);
+Check(s.TrashItems().Count == 2 && !Directory.Exists(a), "w koszu");
+var note = s.TrashItems().Single(t => t.Name == "Notatka.txt");
+Check(s.Restore(note) == inB && File.Exists(inB), "przywrócenie odtwarza folder");
+var back = s.Restore(s.TrashItems().Single()); Check(Path.GetFileName(back) == "A (2)" && s.TrashEmpty, "przywrócenie przy zajętej nazwie");
+var evil = s.Trash(doc);
+File.WriteAllText(Path.Combine(s.Root, ".kosz", evil, "info.json"), "{\"From\":\"../obce/wyrwal.docx\",\"Deleted\":\"2026-01-01T00:00:00Z\"}");
+Check(Path.GetDirectoryName(s.Restore(s.TrashItems().Single())) == s.Root, "przywrócenie nie wychodzi poza pulpit");
+var gone = s.Trash(doc2); s.Purge(gone); Check(s.TrashEmpty && !File.Exists(doc2), "usunięcie trwałe");
+Throws(() => s.Purge("../obce"), "zły id kosza"); Check(File.Exists(ext), "obcy plik nietknięty");
+File.WriteAllText(Path.Combine(s.Root, "zly.pakerapp"), "{{{"); Check(s.List(s.Root).Single(e => e.Name == "zly.pakerapp").AppId == null, "uszkodzony skrót");
+
+if (args.Length > 0) foreach (var k in Enum.GetValues<DocKind>()) File.WriteAllBytes(Path.Combine(args[0], k + (k == DocKind.Document ? ".docx" : k == DocKind.Sheet ? ".xlsx" : k == DocKind.Slides ? ".pptx" : ".txt")), PulpitDocs.Empty(k));
+Directory.Delete(tmp, true);
+Console.WriteLine($"Pulpit: {n} sprawdzeń OK");

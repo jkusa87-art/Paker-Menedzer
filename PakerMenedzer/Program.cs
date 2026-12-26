@@ -20,7 +20,7 @@ internal static class Program
         {
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             ApplicationConfiguration.Initialize();
-            Application.Run(new MainForm(afterSelfUpdate: args.Contains("--updated")));
+            Application.Run(new MainForm(afterSelfUpdate: args.Contains("--updated"), startOnPulpit: args.Contains("--pulpit")));
         }
         catch (Exception error)
         {
