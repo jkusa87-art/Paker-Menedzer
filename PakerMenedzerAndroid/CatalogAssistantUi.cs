@@ -20,6 +20,7 @@ public partial class MainActivity
         var input = new EditText(this) { Hint=words.Command };
         input.SetSingleLine(true);
         input.SetFilters(new Android.Text.IInputFilter[] { new Android.Text.InputFilterLengthFilter(256) });
+        PakerKlawiatura.Attach(this, input);
         SmartDialog().SetTitle(words.Title)!.SetMessage(assistant.Help)!.SetView(input)!
             .SetNegativeButton(L.S("cancel"), (_,_)=>{})!.SetPositiveButton(words.Run, (_,_)=>Info(words.Title,assistant.Run(input.Text)))!.Show();
     }

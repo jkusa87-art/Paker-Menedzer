@@ -139,6 +139,7 @@ public partial class MainActivity : Activity
         _search.SetTextSize(Android.Util.ComplexUnitType.Sp, 14);
         _search.SetPadding(Ui.Dp(this, 12), 0, Ui.Dp(this, 8), 0);
         _search.ImeOptions = Android.Views.InputMethods.ImeAction.Search;
+        PakerKlawiatura.Attach(this, _search);
         root.FocusableInTouchMode = true;
         root.RequestFocus();
         _side = PakerAds.Sideways(this);
