@@ -343,16 +343,16 @@
     ]
   },
   "jkusa87-art/termo-s0-40": {
-    "tag_name": "v0.9.14",
+    "tag_name": "v0.9.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "TermoS040-Paker-0.9.14.apk",
+        "name": "TermoS040-Paker-0.9.15.apk",
         "state": "uploaded",
         "size": 3000437,
-        "digest": "sha256:0772a012bdc353f7f1a00acf5fbe3f4b00c49e963157aaf7ddf422cf36689ec5",
-        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.14/TermoS040-Paker-0.9.14.apk"
+        "digest": "sha256:846d68df594a32361c687dfe432aa92ab6c7906a32319d3d970d850ad4a9ca49",
+        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.15/TermoS040-Paker-0.9.15.apk"
       }
     ]
   },
@@ -385,16 +385,16 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.13.1",
+    "tag_name": "v0.13.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "FileManager-Android.apk",
         "state": "uploaded",
-        "size": 1393422,
-        "digest": "sha256:75bb1e24f54e472815b907e2e24c1e31d06bd1c4caf6878b7c267753186cd5a3",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.1/FileManager-Android.apk"
+        "size": 1393566,
+        "digest": "sha256:ec9d1c9b15055737c5555005fd19f2983238ee11cf830f2502107030ce84fedb",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.2/FileManager-Android.apk"
       }
     ]
   },
