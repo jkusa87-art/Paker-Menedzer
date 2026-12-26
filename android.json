@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.49",
+    "tag_name": "v1.2.50",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 26552232,
-        "digest": "sha256:011cf34dd9bf603e666852388580725219ad3d4747c4d7d380224f17d660411f",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.49/Paker-Menedzer-Android.apk"
+        "size": 26650536,
+        "digest": "sha256:9d36e31585c2241341c35d2687f667f0f3cda248bff95aa3af03410a8f998e81",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.50/Paker-Menedzer-Android.apk"
       }
     ]
   },
