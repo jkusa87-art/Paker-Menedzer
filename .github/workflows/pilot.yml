@@ -35,7 +35,7 @@ jobs:
               B) adb shell input keyevent 4;; M) adb shell input keyevent 82;; C+) adb shell input keyevent 166;; T:*) adb shell input text "${k#T:}";; W*) sleep "${k#W}";;
               S) i=$((i+1)); sleep 1; adb exec-out screencap -p > "$n-$i.png"; convert "$n-$i.png" -resize 960x -quality 70 "$n-$i.jpg"; echo "OBRAZ $n-$i $(base64 -w0 "$n-$i.jpg")";;
             esac; sleep 0.6; done
-            adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: |chromium.*(Uncaught|SyntaxError)" | head -12; adb uninstall "$p" >/dev/null
+            adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime: |PAKER|chromium.*(Uncaught|SyntaxError)" | tail -14; adb uninstall "$p" >/dev/null
           done
           S
       - uses: reactivecircus/android-emulator-runner@v2
