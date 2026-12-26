@@ -6,6 +6,7 @@ on:
     inputs:
       apk: { description: 'adresy APK rozdzielone spacją', required: false }
       run: { description: 'numer przebiegu testowego', required: false }
+      repo: { description: 'repozytorium przebiegu (domyślnie to)', required: false }
       tv: { description: 'prawdziwy system Android TV (true)', required: false, default: 'false' }
       kroki: { description: 'naciśnięcia', required: true, default: 'S D S D S R S OK S' }
 permissions: { contents: read, actions: read }
@@ -14,13 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - env: { APK: '${{ inputs.apk }}', RUN: '${{ inputs.run }}', GH_TOKEN: '${{ github.token }}' }
+      - env: { APK: '${{ inputs.apk }}', RUN: '${{ inputs.run }}', REPO: '${{ inputs.repo }}', GH_TOKEN: '${{ github.token }}' }
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get install -y -q imagemagick >/dev/null; mkdir -p a
           n=0; for u in $APK; do n=$((n+1)); curl -sSfL "$u" -o "a/$n-$(echo "$u" | cut -d/ -f5).apk"; done
-          if [ -n "$RUN" ]; then gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D pobrane; find pobrane -name '*.apk' -exec cp {} a/menedzer.apk \; ; fi; ls -l a
+          if [ -n "$RUN" ]; then gh run download "$RUN" -R "${REPO:-$GITHUB_REPOSITORY}" -p "*ndroid*" -D pobrane || gh run download "$RUN" -R "${REPO:-$GITHUB_REPOSITORY}" -D pobrane; find pobrane -name '*.apk' -exec cp {} a/menedzer.apk \; ; fi; ls -l a
           cat > proba.sh <<'S'
           adb root; sleep 3; adb wait-for-device; adb shell settings put global window_animation_scale 0; adb shell settings put system accelerometer_rotation 0; adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings put global policy_control immersive.full=*
           adb shell getprop ro.build.version.sdk; adb shell dumpsys package com.google.android.webview com.android.webview | grep -m2 versionName
