@@ -23,7 +23,7 @@ def nodes():
 def find(text, last=False, wait=8):
     end = time.time() + wait
     while True:
-        m = [x for x in nodes() if re.fullmatch(text, x[0], re.S)]
+        m = [x for x in nodes() if re.fullmatch(text, x[0], re.S | re.I)]
         if m: return m[-1 if last else 0]
         if time.time() > end: return None
         time.sleep(0.5)

@@ -149,7 +149,7 @@ internal sealed class PulpitLink
 
     public void Refused() { Asking = null; stamp++; }
 
-    private static string Device => new((Android.OS.Build.Model ?? "").Where(c => char.IsLetterOrDigit(c) || c is '-' or '_' or ' ').Take(20).DefaultIfEmpty('2').ToArray()).Trim() is { Length: > 0 } s ? s : "2";
+    private static string Device => new string((Android.OS.Build.Model ?? "").Where(c => char.IsLetterOrDigit(c) || c is '-' or '_' or ' ').Take(20).DefaultIfEmpty('2').ToArray()).Trim() is { Length: > 0 } s ? s : "2";
     internal static bool Offline(Exception e) => e is HttpRequestException { StatusCode: null } or System.OperationCanceledException or HttpIOException;
 
     internal static string Explain(Exception e) => e switch
