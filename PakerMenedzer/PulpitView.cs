@@ -433,6 +433,14 @@ internal sealed class PulpitView : Panel
         if (!pinned && !IsDisposed) form.After?.Invoke();
     }
 
+    /// <summary>Kopiowanie wybranych zdjęć i filmów ze Zdjęć Google.</summary>
+    public void CopyPhotos()
+    {
+        using var photos = Cloud.Photos(); modal = photos.Window;
+        try { photos.Window.Open(FindForm()); } finally { modal = null; }
+        if (!pinned && !IsDisposed && photos.Show is { } dir) OpenFolder(dir);
+    }
+
     public void ShowHistory() => Modal(new PulpitHistoryForm(Cloud.History, Store.Root, path =>
     {
         var dir = Path.GetDirectoryName(path)!;
@@ -465,6 +473,7 @@ internal sealed class PulpitView : Panel
         }
         menu.Line();
         foreach (var (id, title) in SystemIcons) menu.Add(title, () => OpenSystem(id));
+        menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), CopyPhotos);
         if (Pin.On) { menu.Line(); menu.Add(L.Pick("Zablokuj Pulpit", "Lock the desktop"), LockPin); }
         menu.Show(bar, at, ToolStripDropDownDirection.AboveRight);
     }

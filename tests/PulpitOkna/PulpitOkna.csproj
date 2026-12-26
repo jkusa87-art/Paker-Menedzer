@@ -8,6 +8,7 @@
     <Compile Include="../../PakerMenedzer/*.cs" Link="Menedzer/%(Filename).cs" />
     <Compile Include="../../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" />
     <Compile Include="../Pulpit/FakeDrive.cs" />
+    <Compile Include="../Pulpit/FakePhotos.cs" />
     <EmbeddedResource Include="../../PakerMenedzer/menedzer.ico" LogicalName="menedzer.ico" />
     <EmbeddedResource Include="../../PakerMenedzer/apps.json" LogicalName="apps.json" />
     <ProjectReference Include="../../sdk/Paker.Sdk/Paker.Sdk.csproj" />

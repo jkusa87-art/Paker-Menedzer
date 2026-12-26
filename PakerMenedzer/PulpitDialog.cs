@@ -47,6 +47,8 @@ internal sealed class PulpitDialog : Form
     /// <summary>Pokazuje wpisane znaki we wszystkich polach.</summary>
     public void ShowSwitch(string text) { var hidden = secrets.Where(s => s.UseSystemPasswordChar).ToList(); Check(text).CheckedChanged += (o, _) => { foreach (var s in hidden) s.UseSystemPasswordChar = !((CheckBox)o!).Checked; }; }
 
+    public ProgressBar Progress() { var bar = new ProgressBar { Width = S(450), Height = S(14), Style = ProgressBarStyle.Continuous, Margin = new Padding(0, S(4), 0, S(4)) }; body.Controls.Add(bar); return bar; }
+
     public LinkLabel Link(string text, Action click)
     {
         var link = new LinkLabel { Text = text, AutoSize = true, UseMnemonic = false, LinkColor = MainForm.Notice, ActiveLinkColor = MainForm.Accent, Margin = new Padding(0, S(10), 0, 0) };

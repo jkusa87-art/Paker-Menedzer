@@ -68,6 +68,20 @@ static class OknaTest
             f.Find.Text = "umowa"; f.Older.PerformClick();
         });
         Check(older == file && shown == "", "przejście do wersji pliku"); using (var f = new PulpitHistoryForm(history, store.Root, p => shown = p, p => older = p)) Run(f, async () => { await Task.Delay(100); f.Reveal.PerformClick(); }); Check(shown == file, "pokaż plik");
+        // kopiowanie ze Zdjęć Google
+        var google = new FakePhotos(new FakeDrive()) { After = 1 }; var web = new HttpClient(google); foreach (var (name, mime, status) in new[] { ("IMG_1.jpg", "image/jpeg", ""), ("Film.mov", "video/mp4", "READY"), ("Nowy.mp4", "video/mp4", "PROCESSING") }) google.Picked.Add(new() { Id = name.Split('.')[0], Name = name, Mime = mime, Status = status, Data = new byte[5000] });
+        GoogleLogin.Saved? kept = new() { Id = "1", Secret = "s", Refresh = "r" }; int copies = 0; string site = "";
+        PulpitPhotosWindow Photos() { var login = new GoogleLogin(web, kept, scope: PhotosApi.Scope); return new(store, new PulpitPhotos(store, login, new PhotosApi(web, login) { RetryDelay = TimeSpan.Zero }), () => Task.FromResult(new GoogleLogin.Keys("1", "s")), u => site = u, "", true, kept != null, s => kept = s, () => copies++); }
+        void RunPhotos(PulpitPhotosWindow w, Func<Task> steps) { w.Window.Shown += async (_, _) => { try { await steps(); } catch (Exception e) { Check(false, e.ToString()); } finally { if (!w.Window.IsDisposed) w.Window.Close(); } }; w.Window.Open(null); }
+        using (var w = Photos()) RunPhotos(w, async () =>
+        {
+            Check(w.Forget.Visible && !w.Bar.Visible && !w.Again.Visible, "okno Zdjęć na start"); Shot(w.Window, "zdjecia-start"); w.Go.PerformClick(); await Until(() => w.Again.Visible && site.Length > 0); Check(site == "https://photos.google.com/picker/s1" && !w.Go.Enabled, "otwarta strona wyboru: " + w.Status.Text); Shot(w.Window, "zdjecia-wybor");
+            await Until(() => w.Go.Enabled); Check(copies == 1 && w.Status.Text.Contains('2') && w.Status.Text.Contains('1') && !w.Bar.Visible, "podsumowanie: " + w.Status.Text); Shot(w.Window, "zdjecia-koniec"); w.Go.PerformClick(); Check(w.Show != null && Directory.GetFiles(w.Show).Select(Path.GetFileName).Order().SequenceEqual(new[] { "Film.mp4", "IMG_1.jpg" }), "pokaż folder: " + w.Show);
+        });
+        foreach (var p in google.Picked) p.Code = 404; using (var w = Photos()) RunPhotos(w, async () => { w.Go.PerformClick(); await Until(() => !w.Go.Enabled); await Until(() => w.Go.Enabled); Shot(w.Window, "zdjecia-blad"); foreach (var p in google.Picked) p.Code = 0; int made = google.Created; w.Go.PerformClick(); await Until(() => !w.Go.Enabled); await Until(() => w.Go.Enabled); Check(google.Created == made && w.Status.Text.Length > 0, "ponowienie bez nowego wyboru: " + w.Status.Text); });
+        google.Off = true; using (var w = Photos()) RunPhotos(w, async () => { w.Go.PerformClick(); await Until(() => !w.Go.Enabled); await Until(() => w.Go.Enabled); Check(w.Status.Text == PhotoTexts.Explain(new GoogleOffException(), L.Pick), "usługa wyłączona: " + w.Status.Text); Shot(w.Window, "zdjecia-wylaczone"); });
+        google.Off = false; google.After = 1000; int dropped = google.Deleted; using (var w = Photos()) RunPhotos(w, async () => { w.Go.PerformClick(); await Until(() => w.Again.Visible && google.Created > 3); await Task.Delay(300); }); for (int i = 0; i < 50 && google.Deleted == dropped; i++) Thread.Sleep(100); Check(google.Deleted == dropped + 1, "zamknięcie okna kasuje wybór u Google");
+        using (var w = Photos()) RunPhotos(w, async () => { typeof(LinkLabel).GetMethod("OnLinkClicked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(w.Forget, new object[] { new LinkLabelLinkClickedEventArgs(w.Forget.Links[0]) }); await Task.Delay(50); Check(kept == null && !w.Forget.Visible, "usunięcie zgody: " + w.Status.Text); });
         try { Directory.Delete(tmp, true); } catch (IOException) { }
         return bad > 0 ? 1 : 0;
     }

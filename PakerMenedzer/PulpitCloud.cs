@@ -12,6 +12,8 @@ internal sealed class PulpitCloud : IDisposable
     private const string KeysUrl = "https://pakersoft.com/clouds/config.js";
     private static readonly byte[] Purpose = "Paker.Pulpit.Google"u8.ToArray();
     private static string TokenFile => Path.Combine(App.DataDir, "pulpit-google.bin");
+    // osobna zgoda: można ją usunąć, a Dysk działa dalej
+    private static string PhotosFile => Path.Combine(App.DataDir, "pulpit-zdjecia.bin");
     private static string StateFile => Path.Combine(App.DataDir, "pulpit-sync.json");
 
     private readonly PulpitView view;
@@ -34,7 +36,7 @@ internal sealed class PulpitCloud : IDisposable
     public PulpitCloud(PulpitView view)
     {
         this.view = view;
-        login = new GoogleLogin(http, LoadToken()); state = LoadState(); Snapshot();
+        login = new GoogleLogin(http, LoadToken(TokenFile)); state = LoadState(); Snapshot();
         soon.Tick += (_, _) => { soon.Stop(); _ = SyncAsync(false); };
         every.Tick += (_, _) => _ = SyncAsync(false);
         if (Connected) { Set(Mood.Good, ""); soon.Start(); every.Start(); }
@@ -48,6 +50,17 @@ internal sealed class PulpitCloud : IDisposable
     public void Changed() { if (!Connected || life.IsCancellationRequested) return; soon.Stop(); soon.Start(); }
 
     // ───────── logowanie ─────────
+    private async Task<GoogleLogin.Keys> KeysAsync(CancellationToken ct) => GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, ct)) ?? throw new HttpRequestException("config");
+
+    /// <summary>Kopiowanie ze Zdjęć Google na osobnej zgodzie. Działa też bez połączenia z Dyskiem.</summary>
+    public PulpitPhotosWindow Photos()
+    {
+        var saved = LoadToken(PhotosFile); var photos = new GoogleLogin(http, saved, scope: PhotosApi.Scope);
+        return new PulpitPhotosWindow(view.Store, new PulpitPhotos(view.Store, photos, new PhotosApi(http, photos)), () => KeysAsync(life.Token), url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(),
+            Email.Length > 0 ? Email : saved?.Email ?? "", Connected, saved != null, s => { if (s != null) SaveToken(PhotosFile, s); else { photos.Forget(); try { File.Delete(PhotosFile); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } } },
+            () => { view.RefreshAll(); Changed(); });
+    }
+
     public async Task ConnectAsync()
     {
         if (Now == Mood.Connecting) { signing?.Cancel(); return; }
@@ -55,11 +68,11 @@ internal sealed class PulpitCloud : IDisposable
         Set(Mood.Connecting, L.Pick("Dokończ logowanie w przeglądarce…", "Finish signing in in your browser…"));
         try
         {
-            var keys = GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, cancel.Token)) ?? throw new HttpRequestException("config");
+            var keys = await KeysAsync(cancel.Token);
             await login.SignInAsync(keys, url => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(),
                 L.Pick("Gotowe. Możesz zamknąć tę kartę i wrócić do Pulpitu Paker.", "Done. You can close this tab and return to Paker Desktop."), cancel.Token);
             if (life.IsCancellationRequested) return;
-            state = new SyncState(); SaveState(); SaveToken(); // inne konto = zaczynamy od porównania obu stron
+            state = new SyncState(); SaveState(); SaveToken(TokenFile, login.Session); // inne konto = zaczynamy od porównania obu stron
             view.FindForm()?.Activate(); every.Start();
             Set(Mood.Good, ""); await SyncAsync(false);
         }
@@ -148,13 +161,13 @@ internal sealed class PulpitCloud : IDisposable
     };
 
     // ───────── zapis na tym komputerze ─────────
-    private static GoogleLogin.Saved? LoadToken()
+    private static GoogleLogin.Saved? LoadToken(string file)
     {
-        try { return File.Exists(TokenFile) ? JsonSerializer.Deserialize<GoogleLogin.Saved>(ProtectedData.Unprotect(File.ReadAllBytes(TokenFile), Purpose, DataProtectionScope.CurrentUser)) is { Refresh.Length: > 0 } s ? s : null : null; }
+        try { return File.Exists(file) ? JsonSerializer.Deserialize<GoogleLogin.Saved>(ProtectedData.Unprotect(File.ReadAllBytes(file), Purpose, DataProtectionScope.CurrentUser)) is { Refresh.Length: > 0 } s ? s : null : null; }
         catch { return null; }
     }
 
-    private void SaveToken() { try { File.WriteAllBytes(TokenFile, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(login.Session), Purpose, DataProtectionScope.CurrentUser)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException) { } }
+    private static void SaveToken(string file, GoogleLogin.Saved? session) { try { File.WriteAllBytes(file, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(session), Purpose, DataProtectionScope.CurrentUser)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException) { } }
 
     private static SyncState LoadState()
     {

@@ -36,6 +36,7 @@ internal sealed class PulpitLink
     public bool WifiOnly { get => Prefs.GetBoolean("tylko-wifi", true); set => Prefs.Edit()!.PutBoolean("tylko-wifi", value)!.Apply(); }
     public string Wallpaper { get => Prefs.GetString("tapeta", "noc") ?? "noc"; set => Prefs.Edit()!.PutString("tapeta", value)!.Apply(); }
 
+    public PulpitFoto Photos { get; }
     /// <summary>Zmienił się stan (Message, Now); true = zmieniły się też pliki.</summary>
     public event Action<bool>? Changed;
     public event Action<string>? Said;
@@ -46,11 +47,12 @@ internal sealed class PulpitLink
     {
 #if PULPIT_TEST
         // próba na emulatorze: ten sam program, tylko zamiast Google odpowiada udawany Dysk
-        http = new HttpClient(new FakeDrive()); login = new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r", Email = "test@example.com" }); state = new SyncState();
+        http = new HttpClient(PulpitProba.Google()); login = new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r", Email = "test@example.com" }); state = new SyncState(); var foto = login.Session;
 #else
         http = new HttpClient(Handler()) { Timeout = TimeSpan.FromMinutes(30) };
-        login = new GoogleLogin(http, LoadToken()); state = LoadState();
+        login = new GoogleLogin(http, LoadToken("pulpit-google.bin")); state = LoadState(); var foto = LoadToken("pulpit-zdjecia.bin");
 #endif
+        Photos = new PulpitFoto(Store, http, foto, KeysAsync, Prefs, s => { if (s != null) SaveToken("pulpit-zdjecia.bin", s); else try { File.Delete(Data("pulpit-zdjecia.bin")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } });
         Snapshot(); if (Connected) Now = Mood.Good;
     }
 
@@ -60,6 +62,8 @@ internal sealed class PulpitLink
     private void Set(Mood mood, string message, bool files = false) { Now = mood; Message = message; Changed?.Invoke(files); }
 
     // ───────── logowanie ─────────
+    private async Task<GoogleLogin.Keys> KeysAsync(CancellationToken ct) => GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, ct)) ?? throw new HttpRequestException("config");
+
     public async Task ConnectAsync(Action<string> browser)
     {
         if (Now == Mood.Connecting) { signing?.Cancel(); return; }
@@ -71,10 +75,10 @@ internal sealed class PulpitLink
             var main = SynchronizationContext.Current!; Exception? failed = null;
             await Task.Run(async () =>
             {
-                var keys = GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, cancel.Token)) ?? throw new HttpRequestException("config");
+                var keys = await KeysAsync(cancel.Token);
                 await login.SignInAsync(keys, url => main.Post(_ => { try { browser(url); } catch (Exception e) { failed = e; cancel.Cancel(); } }, null), done, cancel.Token);
             });
-            state = new SyncState(); SaveState(); Snapshot(); SaveToken(); // inne konto = zaczynamy od porównania obu stron
+            state = new SyncState(); SaveState(); Snapshot(); SaveToken("pulpit-google.bin", login.Session); // inne konto = zaczynamy od porównania obu stron
             Set(Mood.Good, ""); await SyncAsync(false, true);
         }
         catch (Exception e)
@@ -179,12 +183,12 @@ internal sealed class PulpitLink
     internal static byte[] Lock(byte[] plain) { var c = Cipher.GetInstance("AES/GCM/NoPadding")!; c.Init(CipherMode.EncryptMode, Secret()); var body = c.DoFinal(plain)!; return c.GetIV()!.Concat(body).ToArray(); }
     internal static byte[] Unlock(byte[] data) { var c = Cipher.GetInstance("AES/GCM/NoPadding")!; c.Init(CipherMode.DecryptMode, Secret(), new GCMParameterSpec(128, data[..12])); return c.DoFinal(data[12..])!; }
 
-    private static GoogleLogin.Saved? LoadToken()
+    private static GoogleLogin.Saved? LoadToken(string file)
     {
-        try { return File.Exists(Data("pulpit-google.bin")) && JsonSerializer.Deserialize<GoogleLogin.Saved>(Unlock(File.ReadAllBytes(Data("pulpit-google.bin")))) is { Refresh.Length: > 0 } s ? s : null; }
+        try { return File.Exists(Data(file)) && JsonSerializer.Deserialize<GoogleLogin.Saved>(Unlock(File.ReadAllBytes(Data(file)))) is { Refresh.Length: > 0 } s ? s : null; }
         catch { return null; }
     }
-    private void SaveToken() { try { File.WriteAllBytes(Data("pulpit-google.bin"), Lock(JsonSerializer.SerializeToUtf8Bytes(login.Session))); } catch { } }
+    private static void SaveToken(string file, GoogleLogin.Saved? session) { try { File.WriteAllBytes(Data(file), Lock(JsonSerializer.SerializeToUtf8Bytes(session))); } catch { } }
 
     private static SyncState LoadState()
     {

@@ -7,6 +7,15 @@ namespace PakerMenedzer.Droid;
 internal static class PulpitProba
 {
     private static bool done;
+    /// <summary>Udawany Dysk i Zdjęcia: dwa obrazy, film i film jeszcze nieprzygotowany.</summary>
+    public static HttpMessageHandler Google()
+    {
+        var google = new FakePhotos(new FakeDrive()) { After = 3 };
+        byte[] Picture(Android.Graphics.Color color) { using var b = Android.Graphics.Bitmap.CreateBitmap(320, 240, Android.Graphics.Bitmap.Config.Argb8888!)!; b.EraseColor(color); using var m = new MemoryStream(); b.Compress(Android.Graphics.Bitmap.CompressFormat.Jpeg!, 90, m); return m.ToArray(); }
+        google.Picked.Add(new() { Id = "a", Name = "Morze.jpg", Data = Picture(Android.Graphics.Color.Teal) }); google.Picked.Add(new() { Id = "b", Name = "Plaża.HEIC", Data = Picture(Android.Graphics.Color.Orange) });
+        google.Picked.Add(new() { Id = "c", Name = "Fale.mov", Mime = "video/mp4", Status = "READY", Data = new byte[300_000] }); google.Picked.Add(new() { Id = "d", Name = "Nowy.mp4", Mime = "video/mp4", Status = "PROCESSING", Data = new byte[10] });
+        return google;
+    }
     private static void Log(string text) => Android.Util.Log.Info("PAKERPROBA", text);
 
     public static async Task RunAsync(PulpitLink link)

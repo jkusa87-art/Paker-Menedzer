@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -23,12 +24,12 @@ public sealed class GoogleLogin
     public sealed record Keys(string Id, string Secret);
     public sealed class Saved { public string Id { get; set; } = ""; public string Secret { get; set; } = ""; public string Refresh { get; set; } = ""; public string Email { get; set; } = ""; }
 
-    private readonly HttpClient http; private readonly string auth, token;
+    private readonly HttpClient http; private readonly string auth, token, wanted;
     private string access = ""; private DateTime expires;
     public Saved? Session { get; private set; }
 
-    public GoogleLogin(HttpClient http, Saved? session, string auth = "https://accounts.google.com/o/oauth2/v2/auth", string token = "https://oauth2.googleapis.com/token")
-    { this.http = http; Session = session; this.auth = auth; this.token = token; }
+    public GoogleLogin(HttpClient http, Saved? session, string auth = "https://accounts.google.com/o/oauth2/v2/auth", string token = "https://oauth2.googleapis.com/token", string scope = Scope)
+    { this.http = http; Session = session; this.auth = auth; this.token = token; wanted = scope; }
 
     /// <summary>Dane programu z pakersoft.com/clouds/config.js, wspólne dla programów Paker. Plik jest czytany jako tekst, nic się z niego nie uruchamia.</summary>
     public static Keys? ReadKeys(string text)
@@ -40,31 +41,39 @@ public sealed class GoogleLogin
     private static string Url64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     private static string Random() => Url64(RandomNumberGenerator.GetBytes(48));
 
-    public async Task<Saved> SignInAsync(Keys keys, Action<string> openBrowser, string donePage, CancellationToken ct)
+    /// <param name="hint">adres konta, które Google ma podpowiedzieć</param>
+    /// <param name="next">po udanym logowaniu: adres, do którego przechodzi ta sama karta przeglądarki</param>
+    public async Task<Saved> SignInAsync(Keys keys, Action<string> openBrowser, string donePage, CancellationToken ct, string hint = "", string failPage = "", Func<Task<string>>? next = null)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
         try
         {
             string back = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/", state = Random(), verifier = Random();
-            openBrowser(auth + "?" + Form(("client_id", keys.Id), ("redirect_uri", back), ("response_type", "code"), ("scope", Scope + " openid email"), ("state", state),
-                ("code_challenge", Url64(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))), ("code_challenge_method", "S256"), ("access_type", "offline"), ("prompt", "consent select_account")));
-            var code = await WaitAsync(listener, state, donePage, ct);
-            var json = await PostAsync(ct, ("client_id", keys.Id), ("client_secret", keys.Secret), ("code", code), ("code_verifier", verifier), ("grant_type", "authorization_code"), ("redirect_uri", back));
-            // na stronie zgody można odznaczyć dostęp do plików
-            if (!Str(json, "scope").Split(' ').Contains(Scope)) throw new DriveSignedOutException("scope");
-            var refresh = Str(json, "refresh_token");
-            if (refresh.Length == 0) throw new DriveSignedOutException("refresh");
-            Keep(json);
-            return Session = new Saved { Id = keys.Id, Secret = keys.Secret, Refresh = refresh, Email = EmailOf(Str(json, "id_token")) };
+            openBrowser(auth + "?" + Form(("client_id", keys.Id), ("redirect_uri", back), ("response_type", "code"), ("scope", wanted + " openid email"), ("state", state),
+                ("code_challenge", Url64(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))), ("code_challenge_method", "S256"), ("access_type", "offline"), ("prompt", "consent select_account")) + (hint.Length > 0 ? "&login_hint=" + Uri.EscapeDataString(hint) : ""));
+            Saved? made = null;
+            async Task ExchangeAsync(string code)
+            {
+                var json = await PostAsync(ct, ("client_id", keys.Id), ("client_secret", keys.Secret), ("code", code), ("code_verifier", verifier), ("grant_type", "authorization_code"), ("redirect_uri", back));
+                // na stronie zgody można odznaczyć dostęp do plików
+                if (!Str(json, "scope").Split(' ').Contains(wanted)) throw new DriveSignedOutException("scope");
+                var refresh = Str(json, "refresh_token");
+                if (refresh.Length == 0) throw new DriveSignedOutException("refresh");
+                Keep(json);
+                Session = made = new Saved { Id = keys.Id, Secret = keys.Secret, Refresh = refresh, Email = EmailOf(Str(json, "id_token")) };
+            }
+            if (next == null) await ExchangeAsync(await WaitAsync(listener, state, donePage, failPage, null, ct));
+            else await WaitAsync(listener, state, donePage, failPage, async code => { await ExchangeAsync(code); return await next(); }, ct);
+            return made!;
         }
         finally { listener.Stop(); }
     }
 
-    private static async Task<string> WaitAsync(TcpListener listener, string state, string donePage, CancellationToken ct)
+    private static async Task<string> WaitAsync(TcpListener listener, string state, string donePage, string failPage, Func<string, Task<string>>? next, CancellationToken ct)
     {
         while (true)
         {
-            using var client = await listener.AcceptTcpClientAsync(ct);
+            using var client = await listener.AcceptTcpClientAsync(ct); ExceptionDispatchInfo? answer = null;
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct); limit.CancelAfter(TimeSpan.FromSeconds(10));
             try
             {
@@ -74,16 +83,24 @@ public sealed class GoogleLogin
                 var query = Regex.Match(line, "^GET /\\?(\\S+) HTTP/") is { Success: true } m ? m.Groups[1].Value : "";
                 var args = query.Split('&').Select(p => p.Split('=', 2)).Where(p => p.Length == 2).GroupBy(p => p[0]).ToDictionary(g => g.Key, g => Uri.UnescapeDataString(g.First()[1].Replace('+', ' ')));
                 bool ours = args.GetValueOrDefault("state") is { } s && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(s), Encoding.ASCII.GetBytes(state));
+                args.TryGetValue("code", out var code); string? go = null; ExceptionDispatchInfo? failed = null;
+                if (ours && code != null && next != null) { limit.CancelAfter(Timeout.Infinite); try { go = await next(code); } catch (Exception e) { failed = ExceptionDispatchInfo.Capture(e); } limit.CancelAfter(TimeSpan.FromSeconds(10)); }
+                if (failed != null || code == null && failPage.Length > 0) donePage = failPage;
                 var body = Encoding.UTF8.GetBytes(ours ? "<!DOCTYPE html><meta charset=\"utf-8\"><title>PakerSoft</title><body style=\"font:20px Segoe UI,sans-serif;text-align:center;padding:15vh 8vw\">" + WebUtility.HtmlEncode(donePage) : "");
-                await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(ours ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"), limit.Token);
-                await stream.WriteAsync(body, limit.Token);
+                // karta przeglądarki mogła już zniknąć, ale zgoda jest – logowanie i tak się udało
+                try { await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(go != null ? "302 Found\r\nLocation: " + new Uri(go).AbsoluteUri : ours ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"), limit.Token); await stream.WriteAsync(body, limit.Token); }
+                catch (Exception e) when (code != null && ours && !ct.IsCancellationRequested && e is IOException or OperationCanceledException) { if (ct.IsCancellationRequested) throw; }
                 if (!ours) continue; // np. zapytanie przeglądarki o ikonę
-                if (args.TryGetValue("code", out var code)) return code;
-                throw new DriveSignedOutException(args.GetValueOrDefault("error", "denied"));
+                answer = failed; if (failed == null && code != null) return code;
+                answer ??= ExceptionDispatchInfo.Capture(new DriveSignedOutException(args.GetValueOrDefault("error", "denied")));
             }
             catch (Exception e) when (!ct.IsCancellationRequested && e is IOException or OperationCanceledException) { if (ct.IsCancellationRequested) throw; }
+            answer?.Throw(); // poza blokiem wyżej, żeby błąd logowania nie wyglądał jak zerwane połączenie
         }
     }
+
+    /// <summary>Zapomina zgodę, także w trwającym oknie: następnym razem Google zapyta od nowa.</summary>
+    public void Forget() { Session = null; access = ""; }
 
     public async Task<string> TokenAsync(bool renew, CancellationToken ct)
     {

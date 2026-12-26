@@ -38,7 +38,7 @@ public sealed class PulpitActivity : Activity
         base.OnCreate(state); Ui.Init(dark); link = PulpitLink.Get();
         dir = state?.GetString("dir") is { } old && Directory.Exists(old) ? old : Store.Root; trash = state?.GetBoolean("kosz") ?? false; saving = state?.GetString("zapis");
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) { Window!.SetDecorFitsSystemWindows(false); }
-        Build(); link.Changed += OnLink; link.Said += Say;
+        Build(); link.Changed += OnLink; link.Said += Say; link.Photos.Changed += OnPhotos; link.Photos.Done += PhotosDone;
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
         _ = LoadApps();
 #if PULPIT_TEST
@@ -46,12 +46,12 @@ public sealed class PulpitActivity : Activity
 #endif
     }
 
-    protected override void OnDestroy() { link.Changed -= OnLink; link.Said -= Say; base.OnDestroy(); }
+    protected override void OnDestroy() { link.Changed -= OnLink; link.Said -= Say; link.Photos.Changed -= OnPhotos; link.Photos.Done -= PhotosDone; base.OnDestroy(); }
     protected override void OnSaveInstanceState(Bundle outState) { base.OnSaveInstanceState(outState); outState.PutString("dir", dir); outState.PutBoolean("kosz", trash); outState.PutString("zapis", saving); }
 
     protected override void OnResume()
     {
-        base.OnResume(); front = true; Reload(); link.Soon(800); Ask(); _ = Rounds(++round);
+        base.OnResume(); front = true; Reload(); link.Soon(800); Ask(); link.Photos.Resume(); if (told is { } t) { told = null; PhotosDone(t.Text, t.Retry); } _ = Rounds(++round);
     }
     // plik mógł zostać zmieniony w innym programie, więc przy wyjściu i powrocie sprawdzamy od razu
     protected override void OnPause() { front = false; round++; link.Soon(300); base.OnPause(); }
@@ -149,7 +149,7 @@ public sealed class PulpitActivity : Activity
         if (trash) { Add(L.Pick("Opróżnij kosz", "Empty trash"), false, EmptyTrash); Add(L.Pick("Pulpit Paker", "Paker Desktop"), true, () => Up()); return; }
         Add("＋ " + L.Pick("Nowy", "New"), true, NewMenu); Add(L.Pick("Kosz", "Trash"), false, () => { trash = true; Fill(); Reload(); }, PulpitRys.Trash(TrashFull(), D(24)));
         Add(L.Pick("Dysk Google", "Google Drive"), false, CloudMenu, PulpitRys.Cloud(link.Now, D(24)));
-        note.Text = !link.Connected && link.Message.Length == 0 ? L.Pick("Pliki są tylko na tym urządzeniu. Znikną razem z Menedżerem, jeśli go odinstalujesz. Połącz Dysk Google, żeby mieć kopię.", "The files are only on this device. If you uninstall the manager, they go with it. Connect Google Drive to have a copy.") : link.Message;
+        note.Text = link.Photos.Message.Length > 0 ? link.Photos.Message : !link.Connected && link.Message.Length == 0 ? L.Pick("Pliki są tylko na tym urządzeniu. Znikną razem z Menedżerem, jeśli go odinstalujesz. Połącz Dysk Google, żeby mieć kopię.", "The files are only on this device. If you uninstall the manager, they go with it. Connect Google Drive to have a copy.") : link.Message;
         note.Visibility = note.Text?.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
     });
 
@@ -348,7 +348,7 @@ public sealed class PulpitActivity : Activity
             var path = Store.NewDocument(dir, n, kind); if (kind == PulpitStore.DocKind.Text) Edit(path);
         })));
         var folder = L.Pick("Nowy folder", "New folder");
-        Menu(L.Pick("Nowy", "New"), (L.Pick("Dodaj pliki…", "Add files…"), Pick), (L.Pick("Folder", "Folder"), () => AskName(folder, folder, n => Try(() => Store.NewFolder(dir, n)))),
+        Menu(L.Pick("Nowy", "New"), (L.Pick("Dodaj pliki…", "Add files…"), Pick), (L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), PhotosMenu), (L.Pick("Folder", "Folder"), () => AskName(folder, folder, n => Try(() => Store.NewFolder(dir, n)))),
             Doc(L.Pick("Plik tekstowy", "Text file"), PulpitStore.DocKind.Text), Doc(L.Pick("Dokument", "Document"), PulpitStore.DocKind.Document), Doc(L.Pick("Arkusz", "Spreadsheet"), PulpitStore.DocKind.Sheet), Doc(L.Pick("Prezentacja", "Presentation"), PulpitStore.DocKind.Slides),
             (L.Pick("Dodaj skrót do programu", "Add a program shortcut"), () => Menu(L.Pick("Dodaj skrót do programu", "Add a program shortcut"), (catalog?.Apps ?? new()).Select(a => ((string, Action)?)(a.Title, () => Try(() => Store.AddShortcut(dir, a.Id)))).ToArray())));
     }
@@ -421,6 +421,40 @@ public sealed class PulpitActivity : Activity
         var d = Dialog().SetTitle(Path.GetFileName(path))!.SetView(edit)!.SetPositiveButton(L.Pick("Zapisz", "Save"), (_, _) => Save())!.SetNegativeButton(L.S("cancel"), (_, _) => { })!.Create()!;
         d.SetCanceledOnTouchOutside(false); PakerKlawiatura.Attach(this, edit, d.Window); d.Show(); PakerPilot.Attach(d.Window); d.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
         return true;
+    }
+
+    // ───────── Zdjęcia Google ─────────
+    private (string Text, bool Retry)? told; // skończyło się, gdy użytkownik był w innej aplikacji
+
+    private void PhotosMenu()
+    {
+        var photos = link.Photos; var head = L.Pick("Zdjęcia Google", "Google Photos");
+#if PULPIT_TEST
+        void Browser(string url) => Android.Util.Log.Info("PAKERPROBA", "photos " + url); // na emulatorze nikt nie zaznaczy zdjęć na stronie Google
+#else
+        void Browser(string url) => StartActivity(new Intent(Intent.ActionView, Uri.Parse(url)));
+#endif
+        if (photos.Busy)
+        {
+            Menu(head, photos.Address.Length > 0 ? (L.Pick("Otwórz stronę ponownie", "Open the page again"), () => { try { if (photos.Address.Length > 0) Browser(photos.Address); } catch (ActivityNotFoundException e) { Fail(e); } }) : null, (L.Pick("Przerwij kopiowanie", "Stop copying"), photos.Cancel));
+            return;
+        }
+        var text = L.Pick("Zaznaczysz zdjęcia i filmy na stronie Google, a program skopiuje je na Pulpit. Zobaczy tylko to, co zaznaczysz. Oryginały zostaną w Zdjęciach Google.", "You choose photos and videos on the Google page, and the program copies them to the desktop. It sees only what you choose. The originals stay in Google Photos.")
+            + "\n\n" + L.Pick("Google usuwa z kopii miejsce zrobienia zdjęcia, a filmy zamienia na MP4.", "Google removes the location from the copies and converts videos to MP4.") + (link.Connected ? " " + L.Pick("Kopie trafią też na Dysk Google i zajmą tam miejsce.", "The copies will also go to Google Drive and take up space there.") : "");
+        var b = Dialog().SetTitle(head)!.SetMessage(text)!.SetPositiveButton(L.Pick("Wybierz zdjęcia…", "Choose photos…"), (_, _) => _ = photos.StartAsync(dir, link.Email.Length > 0 ? link.Email : photos.Email, Browser))!.SetNegativeButton(L.S("cancel"), (_, _) => { })!;
+        if (photos.Known) b.SetNeutralButton(L.Pick("Usuń zgodę", "Remove permission"), (_, _) => { photos.Forget(); Say(L.Pick("Zgoda usunięta z programu. Dysk Google działa dalej.", "The permission was removed from the program. Google Drive keeps working.")); });
+        Show(b);
+    }
+
+    private void OnPhotos(bool files) { if (IsDestroyed) return; Fill(); if (files) { Reload(); link.Soon(); } }
+
+    private void PhotosDone(string text, bool retry)
+    {
+        if (IsDestroyed || IsFinishing) return;
+        if (!front) { told = (text, retry); return; }
+        var b = Dialog().SetTitle(L.Pick("Zdjęcia Google", "Google Photos"))!.SetMessage(text)!;
+        if (retry) b.SetPositiveButton(L.Pick("Spróbuj ponownie", "Try again"), (_, _) => _ = link.Photos.RetryAsync())!.SetNegativeButton(L.S("cancel"), (_, _) => { }); else b.SetPositiveButton(L.S("ok"), (_, _) => { });
+        Show(b);
     }
 
     // ───────── Dysk Google ─────────

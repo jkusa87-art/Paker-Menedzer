@@ -109,6 +109,7 @@ Drag @(420,122) @(212,434); Start-Sleep 2; Shot 'ramka-przesunieta'; Check ((Cel
 Drag @(312,520) @(416,624); Start-Sleep 2; Check (((Layout).Frames[0].Places.'9x6' -join ',') -eq '1,4,3,2') 'zmiana rozmiaru ramki'
 $q = Cell-At 'lista.txt'; Drag $q (At 3 4); Start-Sleep 2; Shot 'plik-w-ramce'; Check ((Layout).Frames[0].Items -contains 'lista.txt') 'plik włożony do ramki'
 $q = Cell-At 'lista.txt'; Right $q[0] $q[1]; Shot 'menu-pliku'; Keys '{DOWN}{DOWN}{ENTER}'; Shot 'wersje-bez-dysku'; Start-Sleep 7
+$q = Cell-At ':zdjecia'; Right $q[0] $q[1]; Shot 'menu-zdjecia'; Keys '{DOWN}{DOWN}{ENTER}'; Start-Sleep 1; Shot 'zdjecia-google'; Check (!(Test-Path (Join-Path $cfg 'pulpit-zdjecia.bin'))) 'bez kliknięcia nic nie łączy ze Zdjęciami'; Keys '{ESC}'; Start-Sleep 1
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2

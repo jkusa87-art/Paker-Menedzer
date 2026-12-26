@@ -95,6 +95,35 @@ public sealed class PulpitStore
         finally { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
     }
 
+    /// <summary>Jak Import, ale pobiera w tle i zna nazwę dopiero po pobraniu. Taki sam plik nie powstaje drugi raz (Same = już tu był).</summary>
+    public async Task<(string Path, bool Same)> ImportAsync(Func<Stream, Task> write, string dir, Func<string?> name)
+    {
+        dir = Folder(dir); var temp = Path.Combine(TrashDir, "pobierane-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) await write(file);
+            var safe = SafeName(name()); var ext = Path.GetExtension(safe); var stem = safe[..^ext.Length];
+            for (int i = 1; ; i++) // także „zdjęcie (2).jpg” z poprzedniego kopiowania
+            {
+                var old = Path.Combine(dir, i == 1 ? safe : $"{stem} ({i}){ext}"); if (!File.Exists(old)) break;
+                if (Equal(old, temp)) return (old, true);
+            }
+            var path = Free(dir, safe); File.Move(temp, path); return (path, false);
+        }
+        finally { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    }
+
+    private static bool Equal(string a, string b)
+    {
+        try
+        {
+            if (new FileInfo(a).Length != new FileInfo(b).Length) return false;
+            using var x = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); using var y = File.OpenRead(b); using var sha = System.Security.Cryptography.SHA256.Create();
+            return sha.ComputeHash(x).AsSpan().SequenceEqual(sha.ComputeHash(y));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     /// <summary>Wolna nazwa w folderze: „raport.docx”, potem „raport (2).docx”…</summary>
     public static string Free(string dir, string name, bool folder = false)
     {

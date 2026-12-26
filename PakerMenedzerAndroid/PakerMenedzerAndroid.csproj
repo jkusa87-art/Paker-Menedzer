@@ -12,7 +12,7 @@
     <ApplicationId>io.github.jkusa87art.pakermenedzer</ApplicationId>
     <ApplicationTitle>Menedżer Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.1.14 -> 1.1.14 / 10114) -->
-    <ApplicationDisplayVersion>1.2.58</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.2.59</ApplicationDisplayVersion>
     <ApplicationVersion>10248</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/Paker-Menedzer</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -37,7 +37,7 @@
   </ItemGroup>
   <!-- tylko do próby na emulatorze (-p:PulpitTest=true): udawany Dysk Google zamiast prawdziwego -->
   <PropertyGroup Condition="'$(PulpitTest)' == 'true'"><DefineConstants>$(DefineConstants);PULPIT_TEST</DefineConstants><RuntimeIdentifiers>android-x64</RuntimeIdentifiers></PropertyGroup>
-  <ItemGroup Condition="'$(PulpitTest)' == 'true'"><Compile Include="..\tests\Pulpit\FakeDrive.cs" /><Compile Include="..\tests\PulpitAndroid\*.cs" /></ItemGroup>
+  <ItemGroup Condition="'$(PulpitTest)' == 'true'"><Compile Include="..\tests\Pulpit\FakeDrive.cs" /><Compile Include="..\tests\Pulpit\FakePhotos.cs" /><Compile Include="..\tests\PulpitAndroid\*.cs" /></ItemGroup>
   <ItemGroup>
     <!-- wbudowana lista programów (ta sama co w Menedżerze na Windows) i gry działające bez internetu -->
     <AndroidAsset Include="..\PakerMenedzer\apps.json" Link="Assets\apps.json" />

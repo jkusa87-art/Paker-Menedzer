@@ -56,4 +56,4 @@ Throws(() => s.Import(new MemoryStream(), outside, "x"), "dodanie poza pulpit");
 
 if (args.Length > 0) foreach (var k in Enum.GetValues<DocKind>()) File.WriteAllBytes(Path.Combine(args[0], k + (k == DocKind.Document ? ".docx" : k == DocKind.Sheet ? ".xlsx" : k == DocKind.Slides ? ".pptx" : ".txt")), PulpitDocs.Empty(k));
 Directory.Delete(tmp, true);
-Console.WriteLine($"Pulpit: {n} sprawdzeń OK, układ i wyszukiwanie: {LayoutTests.Run()} OK, ramki i dodatki: {ExtrasTests.Run()} OK, synchronizacja: {await SyncTests.RunAsync()} OK, historia i wersje: {await HistoryTests.RunAsync()} OK, Sejf i PIN: {await VaultTests.RunAsync()} OK");
+Console.WriteLine($"Pulpit: {n} sprawdzeń OK, układ i wyszukiwanie: {LayoutTests.Run()} OK, ramki i dodatki: {ExtrasTests.Run()} OK, synchronizacja: {await SyncTests.RunAsync()} OK, historia i wersje: {await HistoryTests.RunAsync()} OK, Zdjęcia Google: {await PhotosTests.RunAsync()} OK, Sejf i PIN: {await VaultTests.RunAsync()} OK");
