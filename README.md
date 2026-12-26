@@ -76,6 +76,8 @@ Pierwsza zakładka Menedżera na Windows: ikony programów Paker, foldery, nowe 
 
 **Sejf** (prawy przycisk → Nowy → Sejf) to folder na hasło bez limitu liczby plików. Nazwy i treść są szyfrowane (AES-256-GCM, hasło przez scrypt), więc na Dysk Google trafia tylko szyfrogram. Sejf zamyka się sam po bezczynności, przy blokadzie Windows i uśpieniu. Zapomnianego hasła nie da się odzyskać, ratuje tylko klucz awaryjny do wydruku. Plik otwarty z Sejfu w innym programie leży na czas pracy odszyfrowany w prywatnym folderze użytkownika i znika po zamknięciu Sejfu. Zwykłe usunięcie nie daje pewności, że danych nie da się odczytać z dysku specjalistycznym narzędziem, dlatego warto mieć też włączone szyfrowanie dysku (BitLocker).
 
+**Na Androidzie** (telefon, tablet, telewizor) jest pierwsza wersja Pulpitu: pliki, foldery, skróty, kosz, prosty edytor tekstu, dodawanie i udostępnianie plików, tapety, synchronizacja z Dyskiem Google (domyślnie tylko przez Wi‑Fi), historia i wcześniejsze wersje plików. Pliki leżą w pamięci Menedżera i znikają razem z nim, jeśli go odinstalujesz, dlatego warto połączyć Dysk. Sejf na Androidzie widać, ale na razie otwiera go tylko Menedżer na Windows. Ramek, karteczek, zegara i PIN-u jeszcze tam nie ma.
+
 **PIN na wejście** tylko zasłania Pulpit. Pliki poza Sejfem widać nadal w Eksploratorze.
 
 ## Multimedia

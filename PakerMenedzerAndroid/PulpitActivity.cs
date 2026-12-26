@@ -118,7 +118,7 @@ public sealed class PulpitActivity : Activity
         empty = Ui.Label(this, "", 15, Color.White); empty.Gravity = GravityFlags.Center; empty.SetPadding(D(32), D(32), D(32), D(32)); empty.SetShadowLayer(D(2), 0, D(1), Color.Black);
         place.AddView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
 
-        note = Ui.Label(this, "", 12, Ui.Muted); note.SetPadding(D(14), D(6), D(14), 0); note.SetMaxLines(3);
+        note = Ui.Label(this, "", 12, Ui.Muted); note.SetPadding(D(14), D(6), D(14), 0); note.SetMaxLines(side ? 14 : 4);
         tasks = new LinearLayout(this) { Orientation = side ? Orientation.Vertical : Orientation.Horizontal }; tasks.SetPadding(D(8), D(6), D(8), D(6));
         var bar = new LinearLayout(this) { Orientation = Orientation.Vertical }; bar.SetBackgroundColor(Ui.Card);
         if (side)
@@ -156,7 +156,12 @@ public sealed class PulpitActivity : Activity
     private bool TrashFull() { try { return !Store.TrashEmpty; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; } }
 
     private void OnLink(bool files) { if (IsDestroyed) return; Fill(); if (files) Reload(); Ask(); }
-    private void Say(string text) { if (!IsDestroyed) Toast.MakeText(this, text, ToastLength.Long)?.Show(); }
+    private void Say(string text)
+    {
+        if (IsDestroyed) return;
+        // dymek mieści od Androida 12 tylko dwie linijki
+        if (text.Length > 70 && front && !IsFinishing) Show(Dialog().SetMessage(text)!.SetPositiveButton(L.S("ok"), (_, _) => { })!); else Toast.MakeText(this, text, ToastLength.Long)?.Show();
+    }
     private void Fail(Exception e) => Say(PulpitLink.Explain(e));
 
     private void Try(Action act) { try { act(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(e); } Fill(); Reload(); link.Soon(); }
@@ -307,7 +312,7 @@ public sealed class PulpitActivity : Activity
     {
         if (c.Trashed is { } t)
         {
-            Menu(Shown(c), (L.Pick("Przywróć", "Restore"), () => Try(() => Store.Restore(t))),
+            Menu(Shown(c) + "  ·  " + t.Deleted.ToLocalTime().ToString("g"), (L.Pick("Przywróć", "Restore"), () => Try(() => Store.Restore(t))),
                 (L.Pick("Usuń na zawsze", "Delete permanently"), () => Confirm(L.Pick("Usunąć na zawsze „{0}”? Tego nie da się cofnąć.", "Permanently delete “{0}”? This can’t be undone.").Replace("{0}", Shown(c)), L.Pick("Usuń na zawsze", "Delete permanently"), () => Try(() => Store.Purge(t.Id)))));
             return;
         }
@@ -407,7 +412,7 @@ public sealed class PulpitActivity : Activity
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or DecoderFallbackException) { return false; }
         bool crlf = text.Contains("\r\n"); var plain = text.Replace("\r\n", "\n");
         var edit = new EditText(this) { Text = plain, Gravity = GravityFlags.Top | GravityFlags.Start, Background = null }; edit.SetTextColor(Ui.Ink); edit.SetTextSize(Android.Util.ComplexUnitType.Sp, 16); edit.SetMinLines(8);
-        edit.InputType = Android.Text.InputTypes.ClassText | Android.Text.InputTypes.TextFlagMultiLine | Android.Text.InputTypes.TextFlagCapSentences; edit.SetPadding(D(20), D(8), D(20), D(8));
+        edit.InputType = Android.Text.InputTypes.ClassText | Android.Text.InputTypes.TextFlagMultiLine | Android.Text.InputTypes.TextFlagCapSentences; edit.SetPadding(D(24), D(8), D(24), D(8)); edit.SetSelection(edit.Text?.Length ?? 0);
         void Save()
         {
             var now = (edit.Text ?? "").Replace("\r\n", "\n"); if (now == plain) return;
@@ -451,7 +456,7 @@ public sealed class PulpitActivity : Activity
     /// <summary>Okno z listą; zwraca funkcje do podmiany wierszy i komunikatu.</summary>
     private (AlertDialog Window, Action<List<Row>> Rows, Action<string> Status) ListWindow(string head, string about, Action<string>? find, (string Text, Action Run)? extra)
     {
-        var rows = new List<Row>(); var box = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetPadding(D(16), D(6), D(16), 0);
+        var rows = new List<Row>(); var box = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetPadding(D(24), D(6), D(24), 0);
         box.AddView(Ui.Label(this, about, 13, Ui.Muted));
         if (find != null)
         {
