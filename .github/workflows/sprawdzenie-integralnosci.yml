@@ -19,6 +19,8 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Testy metadanych i integralności (bez uruchamiania instalatorów)
         run: dotnet run --project tests/ReleaseIntegrity/ReleaseIntegrity.csproj -c Release -- PakerMenedzer/apps.json
+      - name: Pliki i kosz Pulpitu Paker
+        run: dotnet run --project tests/Pulpit/Pulpit.csproj -c Release
       - name: Local assistant contracts
         run: dotnet run --project tests/AssistantCatalog/AssistantCatalog.csproj -c Release
       - name: Pack reusable SDK (preview only)
