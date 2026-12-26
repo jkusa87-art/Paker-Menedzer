@@ -37,6 +37,8 @@ internal sealed class PulpitIcons : Control
     private bool collapseOnUp, laying;
     private Rectangle? band;
     private TextBox? renaming;
+    // ramki (tylko pulpit): gdzie są teraz i która jest właśnie przesuwana albo rozciągana
+    private List<PulpitLayout.Area> areas = new(); private (PulpitLayout.Area Area, bool Grow, Point From)? pulling; private Rectangle? ghost;
     private Bitmap? wallpaper;
     private int cols = 1, rows = 1; private (int Cols, int Rows) size;
     private readonly System.Windows.Forms.Timer settle = new() { Interval = 1000 };
@@ -105,10 +107,21 @@ internal sealed class PulpitIcons : Control
     private static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
     private IEnumerable<Item> Picked => items.Where(i => selected.Contains(i.Key));
 
-    public void NewWallpaper() { wallpaper?.Dispose(); wallpaper = null; Invalidate(); }
+    public void NewWallpaper() { wallpaper?.Dispose(); wallpaper = null; Invalidate(true); }
 
     // ───────── układ ─────────
     protected override void OnResize(EventArgs e) { base.OnResize(e); if (place == Place.Desktop) { wallpaper?.Dispose(); wallpaper = null; } EndRename(true); Arrange(); }
+
+    public void Rearrange() { Arrange(); Invalidate(); }
+
+    /// <summary>Pola zasłonięte karteczką, zegarem albo kalendarzem.</summary>
+    private HashSet<(int, int)> Covered()
+    {
+        var result = new HashSet<(int, int)>(); if (view.Widgets == null) return result;
+        foreach (var r in view.Widgets.Taken)
+            for (int x = 0; x < cols; x++) for (int y = 0; y < rows; y++) if (Rectangle.Inflate(new Rectangle(S(10) + x * Cell.Width, S(10) + y * Cell.Height, Cell.Width - S(6), Cell.Height - S(4)), -S(6), -S(6)).IntersectsWith(r)) result.Add((x, y));
+        return result;
+    }
 
     private void Arrange()
     {
@@ -135,13 +148,16 @@ internal sealed class PulpitIcons : Control
 
             if (place == Place.Desktop)
             {
-                size = (wide, visible);
-                var cells = view.Settings.Layout.Place(items.Select(i => i.Key).ToList(), wide, visible, cols, rows);
+                size = (wide, visible); view.Widgets?.Fit(wide, visible, new Size(Width - (need ? scroll.Width : 0), Height));
+                var cells = view.Settings.Layout.Place(items.Select(i => i.Key).ToList(), wide, visible, cols, rows, need ? null : Covered());
+                areas = view.Settings.Layout.Areas(wide, visible, cols);
                 foreach (var item in items) item.Cell = new Point(cells[item.Key].X, cells[item.Key].Y);
                 settle.Stop(); settle.Start();
             }
             else for (int n = 0; n < items.Count; n++) items[n].Cell = new Point(n % cols, n / cols);
             foreach (var item in items) item.Box = new Rectangle(edge + item.Cell.X * cell.Width, edge + item.Cell.Y * cell.Height - (need ? scroll.Value : 0), cell.Width - S(6), cell.Height - S(4));
+            // w pierwszym rzędzie ramki u góry jest jej tytuł
+            foreach (var item in items) if (areas.Any(a => a.Y == item.Cell.Y && a.Has(item.Cell.X, item.Cell.Y))) item.Box = new Rectangle(item.Box.X, item.Box.Y + S(22), item.Box.Width, item.Box.Height - S(22));
         }
         finally { laying = false; }
     }
@@ -161,7 +177,7 @@ internal sealed class PulpitIcons : Control
     {
         var moving = wanted.Select(w => w.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var cells = items.Where(i => !moving.Contains(i.Key)).ToDictionary(i => i.Key, i => (i.Cell.X, i.Cell.Y), StringComparer.OrdinalIgnoreCase);
-        var taken = cells.Values.ToHashSet();
+        var taken = cells.Values.ToHashSet(); if (!scroll.Visible) taken.UnionWith(Covered());
         foreach (var (key, want) in wanted)
         {
             (int X, int Y)? best = null; int distance = int.MaxValue;
@@ -173,7 +189,74 @@ internal sealed class PulpitIcons : Control
                 }
             if (best is { } cell) { taken.Add(cell); cells[key] = cell; }
         }
-        if (view.Settings.Layout.Keep(size.Cols, size.Rows, cells)) view.Settings.Save();
+        view.Settings.Layout.Settle(size.Cols, size.Rows, cells, moving);
+        view.Settings.Layout.Keep(size.Cols, size.Rows, cells); view.Settings.Save();
+    }
+
+    // ───────── ramki ─────────
+    private Rectangle BoxOf(int x, int y, int w, int h) => new(S(10) + x * Cell.Width - S(3), S(10) + y * Cell.Height - S(3) - (scroll.Visible ? scroll.Value : 0), w * Cell.Width - S(1), h * Cell.Height - S(1));
+    private Rectangle BoxOf(PulpitLayout.Area a) => BoxOf(a.X, a.Y, a.W, a.H);
+    private PulpitLayout.Area? HeadAt(Point p) => areas.FirstOrDefault(a => { var b = BoxOf(a); return b.Contains(p) && p.Y < b.Y + S(24); });
+    private PulpitLayout.Area? GripAt(Point p) => areas.FirstOrDefault(a => { var b = BoxOf(a); return b.Contains(p) && p.X > b.Right - S(14) && p.Y > b.Bottom - S(14); });
+
+    private void DrawFrames(Graphics g)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var center = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter }; using var bold = new Font("Segoe UI Semibold", 9.5F);
+        foreach (var a in areas)
+        {
+            var b = BoxOf(a); var color = PulpitWidgets.ColorOf(a.Frame.Color).Head; using var path = PulpitArt.Box(b, S(10));
+            using (var fill = new SolidBrush(Color.FromArgb(110, 15, 23, 42))) g.FillPath(fill, path);
+            var state = g.Save(); g.SetClip(path, CombineMode.Intersect); using (var head = new SolidBrush(Color.FromArgb(215, color))) g.FillRectangle(head, b.X, b.Y, b.Width, S(24)); g.Restore(state);
+            using (var pen = new Pen(Color.FromArgb(200, color))) g.DrawPath(pen, path);
+            using (var ink = new SolidBrush(Color.FromArgb(28, 25, 23))) g.DrawString(a.Frame.Title, bold, ink, new RectangleF(b.X + S(6), b.Y, b.Width - S(12), S(24)), center);
+            using var grip = new Pen(Color.FromArgb(220, color)); foreach (int k in new[] { 4, 8 }) g.DrawLine(grip, b.Right - S(3 + k), b.Bottom - S(4), b.Right - S(4), b.Bottom - S(3 + k));
+        }
+        if (ghost is { } r) { using var path = PulpitArt.Box(BoxOf(r.X, r.Y, r.Width, r.Height), S(10)); using var pen = new Pen(MainForm.Accent, S(2)) { DashStyle = DashStyle.Dash }; g.DrawPath(pen, path); }
+    }
+
+    private Dictionary<string, (int X, int Y)> Cells() => items.ToDictionary(i => i.Key, i => (i.Cell.X, i.Cell.Y), StringComparer.OrdinalIgnoreCase);
+
+    private void Pull(Point p)
+    {
+        var (a, grow, from) = pulling!.Value; int dx = (int)Math.Round((p.X - from.X) / (double)Cell.Width), dy = (int)Math.Round((p.Y - from.Y) / (double)Cell.Height);
+        ghost = grow ? new Rectangle(a.X, a.Y, Math.Clamp(a.W + dx, 1, size.Cols - a.X), Math.Clamp(a.H + dy, 1, size.Rows - a.Y)) : new Rectangle(Math.Clamp(a.X + dx, 0, size.Cols - a.W), Math.Clamp(a.Y + dy, 0, size.Rows - a.H), a.W, a.H);
+        Invalidate();
+    }
+
+    private void Drop()
+    {
+        var a = pulling!.Value.Area; var to = ghost; pulling = null; ghost = null; Invalidate();
+        if (to is not { } r || r == new Rectangle(a.X, a.Y, a.W, a.H)) return;
+        if (view.Settings.Layout.ChangeFrame(a.Frame, size.Cols, size.Rows, r.X, r.Y, r.Width, r.Height, Cells())) { view.Settings.Save(); Rearrange(); }
+        else view.Host.Say(L.Pick("W tym miejscu stoi już inna ramka.", "Another frame is already there."));
+    }
+
+    /// <summary>Nowa ramka: pusta w miejscu kliknięcia albo od razu z zaznaczonymi ikonami.</summary>
+    private void NewFrame(Point at, string[] icons)
+    {
+        Settle(); var cell = CellAt(at); int w = icons.Length == 0 ? 3 : Math.Min(Math.Min(4, size.Cols), icons.Length), h = icons.Length == 0 ? 2 : (icons.Length + w - 1) / w;
+        try
+        {
+            var f = view.Settings.Layout.AddFrame(L.Pick("Ramka", "Frame"), "niebieski", size.Cols, size.Rows, cell.X, cell.Y, w, h, icons);
+            view.Settings.Save(); selected.Clear(); Rearrange(); RenameFrame(f);
+        }
+        catch (IOException) { view.Host.Say(L.Pick("Nie ma miejsca na nową ramkę.", "There is no room for a new frame.")); }
+    }
+
+    private void RenameFrame(PulpitLayout.Frame f)
+    {
+        if (areas.FirstOrDefault(a => a.Frame == f) is not { } a) return;
+        EndRename(true); var b = BoxOf(a);
+        Editing(new TextBox { Text = f.Title, Tag = f, TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.FixedSingle, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, MaxLength = 60, AccessibleName = L.Pick("Zmień nazwę", "Rename") }, new Rectangle(b.X, b.Y, b.Width, S(24)));
+        renaming!.SelectAll();
+    }
+
+    private void FrameMenu(PulpitMenu menu, PulpitLayout.Frame f)
+    {
+        menu.Add(L.Pick("Zmień nazwę", "Rename"), () => RenameFrame(f));
+        var colors = menu.Sub(L.Pick("Kolor", "Colour")); foreach (var c in PulpitWidgets.Colors) menu.Add(colors, c.Title, () => { f.Color = c.Id; view.Settings.Save(); Invalidate(); }).Checked = PulpitWidgets.ColorOf(f.Color).Id == c.Id;
+        menu.Line(); menu.Add(L.Pick("Usuń ramkę (ikony zostaną)", "Remove the frame (icons stay)"), () => { Settle(); view.Settings.Layout.Frames.Remove(f); view.Settings.Save(); Rearrange(); });
     }
 
     private void PutPaths(IEnumerable<string> paths, Point at)
@@ -194,6 +277,7 @@ internal sealed class PulpitIcons : Control
         g.TextRenderingHint = place == Place.Desktop ? System.Drawing.Text.TextRenderingHint.AntiAliasGridFit : System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         using var format = new StringFormat(StringFormatFlags.LineLimit) { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
         using var light = new SolidBrush(Color.White); using var shade = new SolidBrush(Color.FromArgb(190, 0, 0, 0)); using var ink = new SolidBrush(ForeColor);
+        if (place == Place.Desktop) DrawFrames(g);
         foreach (var item in items)
         {
             if (!item.Box.IntersectsWith(e.ClipRectangle)) continue;
@@ -253,6 +337,13 @@ internal sealed class PulpitIcons : Control
         if (place == Place.Vault) view.Vaults.Touch();
         view.CloseSearch(); EndRename(true); Focus();
         down = e.Location; pressed = null; collapseOnUp = false;
+        if (e.Button == MouseButtons.Left && (GripAt(e.Location) ?? HeadAt(e.Location)) is { } area)
+        {
+            selected.Clear(); focused = null; Invalidate();
+            if (view.Settings.Locked) view.Host.Say(L.Pick("Ikony są zablokowane. Odblokujesz je w menu pod prawym przyciskiem.", "Icons are locked. Unlock them in the right-click menu."));
+            else { Settle(); pulling = (area, GripAt(e.Location) != null, e.Location); }
+            return;
+        }
         var item = At(e.Location);
         bool ctrl = (ModifierKeys & Keys.Control) != 0;
         if (item == null)
@@ -276,7 +367,8 @@ internal sealed class PulpitIcons : Control
     {
         base.OnMouseMove(e);
         if (place == Place.Vault) view.Vaults.Touch();
-        if (e.Button != MouseButtons.Left) return;
+        if (e.Button != MouseButtons.Left) { if (place == Place.Desktop) Cursor = GripAt(e.Location) != null ? Cursors.SizeNWSE : HeadAt(e.Location) != null ? Cursors.SizeAll : Cursors.Default; return; }
+        if (pulling != null) { Pull(e.Location); return; }
         if (band != null)
         {
             band = Rectangle.FromLTRB(Math.Min(down.X, e.X), Math.Min(down.Y, e.Y), Math.Max(down.X, e.X), Math.Max(down.Y, e.Y));
@@ -290,6 +382,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if (pulling != null) { Drop(); return; }
         band = null; pressed = null;
         if (collapseOnUp && focused != null) { selected.Clear(); selected.Add(focused.Key); }
         collapseOnUp = false; Invalidate();
@@ -299,6 +392,7 @@ internal sealed class PulpitIcons : Control
     protected override void OnMouseDoubleClick(MouseEventArgs e)
     {
         base.OnMouseDoubleClick(e);
+        if (e.Button == MouseButtons.Left && HeadAt(e.Location) is { } head) { pulling = null; ghost = null; RenameFrame(head.Frame); return; }
         if (e.Button == MouseButtons.Left && At(e.Location) is { } item) { pressed = null; Open(item); }
     }
 
@@ -547,9 +641,13 @@ internal sealed class PulpitIcons : Control
         EndRename(false);
         var box = new TextBox { Text = current, Tag = item, TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.FixedSingle, BackColor = MainForm.Surface, ForeColor = MainForm.Ink, MaxLength = 200,
             AccessibleName = L.Pick("Zmień nazwę", "Rename") };
-        box.SetBounds(item.Box.X - S(12), item.Box.Y + S(56), item.Box.Width + S(24), box.Height);
-        renaming = box; Controls.Add(box); box.BringToFront(); box.Focus();
+        Editing(box, new Rectangle(item.Box.X - S(12), item.Box.Y + S(56), item.Box.Width + S(24), box.Height));
         box.Select(0, item.IsFolder ? box.TextLength : Path.GetFileNameWithoutExtension(current).Length);
+    }
+
+    private void Editing(TextBox box, Rectangle at)
+    {
+        box.Bounds = at; renaming = box; Controls.Add(box); box.BringToFront(); box.Focus();
         box.KeyDown += (_, e) => { if (e.KeyCode is Keys.Enter or Keys.Escape) { e.SuppressKeyPress = true; EndRename(e.KeyCode == Keys.Enter); Focus(); } };
         box.LostFocus += (_, _) => { if (renaming == box) EndRename(true); };
     }
@@ -558,9 +656,11 @@ internal sealed class PulpitIcons : Control
     {
         if (renaming is not { } box) return;
         renaming = null; // najpierw, bo usunięcie pola wywoła LostFocus
-        var item = (Item)box.Tag!; var name = box.Text.Trim();
+        var name = box.Text.Trim();
         Controls.Remove(box);
         if (IsHandleCreated) BeginInvoke(new Action(box.Dispose)); else box.Dispose();
+        if (box.Tag is PulpitLayout.Frame f) { if (save && name.Length > 0) { f.Title = name; view.Settings.Save(); } Reload(); return; }
+        var item = (Item)box.Tag!;
         if (save && name != NameOf(item))
         {
             if (!PulpitStore.ValidName(name)) view.Host.Say(L.Pick("Tej nazwy nie można użyć. Usuń z niej znaki \\ / : * ? \" < > |", "This name can’t be used. Remove the characters \\ / : * ? \" < > |"));
@@ -602,6 +702,7 @@ internal sealed class PulpitIcons : Control
             menu.Add(L.Pick("Opróżnij kosz", "Empty trash"), view.EmptyTrash, items.Count > 0);
         }
         else if (place == Place.Vault) { if (Vault is { } v) VaultMenu(menu, v, picked); else return; }
+        else if (picked.Count == 0 && HeadAt(at) is { } head) FrameMenu(menu, head.Frame);
         else if (picked.Count == 0) SurfaceMenu(menu, at);
         else
         {
@@ -621,6 +722,7 @@ internal sealed class PulpitIcons : Control
                 menu.Add(L.Pick("Przenieś do kosza", "Move to trash"), () => view.ToTrash(picked.Where(i => i.Entry != null).Select(i => i.Entry!.Path).ToArray()));
             }
         }
+        if (place == Place.Desktop && picked.Count > 1) { menu.Line(); menu.Add(L.Pick("Zrób ramkę z zaznaczonych", "Make a frame from the selection"), () => NewFrame(picked.MinBy(i => i.Cell.X + i.Cell.Y)!.Box.Location, picked.Select(i => i.Key).ToArray()), !view.Settings.Locked); }
         menu.Show(this, at);
     }
 
@@ -666,6 +768,13 @@ internal sealed class PulpitIcons : Control
             var sub = menu.Sub(group.Key, programs);
             foreach (var app in group) menu.Add(sub, app.Title, () => Create(() => view.Store.AddShortcut(Dir, app.Id), at), true, app.Icon);
         }
+        if (place == Place.Desktop && view.Widgets is { } extras)
+        {
+            var add = menu.Sub(L.Pick("Dodaj na Pulpit", "Add to the desktop"));
+            menu.Add(add, L.Pick("Karteczka", "Sticky note"), () => extras.Add(PulpitExtra.Note, at));
+            menu.Add(add, L.Pick("Ramka na ikony", "Icon frame"), () => NewFrame(at, Array.Empty<string>()), !view.Settings.Locked);
+            foreach (var (kind, title) in new[] { (PulpitExtra.Clock, L.Pick("Zegar", "Clock")), (PulpitExtra.Calendar, L.Pick("Kalendarz", "Calendar")) }) menu.Add(add, title, () => extras.Toggle(kind)).Checked = extras.Has(kind);
+        }
         menu.Add(L.Pick("Wklej", "Paste"), () => Paste(at), FromClipboard() is not { Length: 0 });
         menu.Line();
         if (place == Place.Desktop)
@@ -674,7 +783,7 @@ internal sealed class PulpitIcons : Control
             menu.Add(layout, L.Pick("Zablokuj ikony", "Lock icons"), () => { view.Settings.Locked = !view.Settings.Locked; view.Settings.Save(); }).Checked = view.Settings.Locked;
             menu.Add(layout, L.Pick("Zapisz ten układ", "Save this layout"), () => { Settle(); view.Settings.SavedLayout = view.Settings.Layout.Copy(); view.Settings.SavedAt = DateTime.Now; view.Settings.Save(); view.Host.Say(L.Pick("Układ ikon zapisany.", "Icon layout saved.")); });
             menu.Add(layout, L.Pick("Przywróć zapisany układ", "Restore saved layout") + (view.Settings.SavedAt is { } when && view.Settings.SavedLayout != null ? " (" + when.ToString("g") + ")" : ""),
-                () => { settle.Stop(); view.Settings.Layout = view.Settings.SavedLayout!.Copy(); view.Settings.Save(); Reload(); }, view.Settings.SavedLayout != null && !view.Settings.Locked);
+                () => { settle.Stop(); var back = view.Settings.SavedLayout!.Copy(); if (back.Frames.Count == 0) back.Frames = view.Settings.Layout.Frames; view.Settings.Layout = back; view.Settings.Save(); Reload(); }, view.Settings.SavedLayout != null && !view.Settings.Locked);
             menu.Add(layout, L.Pick("Uporządkuj ikony", "Tidy up icons"), () => { settle.Stop(); view.Settings.Layout.Reset(size.Cols, size.Rows); Reload(); }, !view.Settings.Locked);
             var walls = menu.Sub(L.Pick("Tapeta", "Wallpaper"));
             foreach (var (id, title) in new[] { ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) })

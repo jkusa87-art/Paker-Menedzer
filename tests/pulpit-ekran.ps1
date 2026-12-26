@@ -94,8 +94,19 @@ Start-Sleep 75; Check (!(Get-ChildItem $desk -Recurse -File)) 'Sejf sam zamkną�
 $q = At 7 5; Right $q[0] $q[1]; Keys '{UP}{UP}{UP}{RIGHT}'; Shot 'menu-pin'; Keys '{ENTER}'; Start-Sleep 1; Keys '2580{TAB}2580'; Shot 'ustawianie-pin'; Keys '{ENTER}'; Start-Sleep 1
 $pin = Join-Path $cfg 'pulpit-pin.json'; Check ((Test-Path $pin) -and (Get-Content $pin -Raw) -notmatch '2580') 'PIN zapisany jako skrót'
 Right $q[0] $q[1]; Keys '{UP}{UP}{UP}{RIGHT}{ENTER}'; Start-Sleep 1; Shot 'zablokowany'; Keys '^f'; Keys '1111{ENTER}'; Shot 'zly-pin'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'odblokowany'
+# karteczka, zegar, kalendarz i ramka
+function Layout { (Get-Content (Join-Path $cfg 'pulpit.json') -Raw | ConvertFrom-Json).Layout }
+$q = At 4 3; Right $q[0] $q[1]; Keys '{DOWN}{DOWN}{DOWN}{RIGHT}'; Shot 'menu-dodaj'; Keys '{ENTER}'; Start-Sleep 1; Keys 'Kupic mleko{ENTER}i chleb'; Start-Sleep 2
+$extra = Join-Path $cfg 'pulpit-dodatki.json'; Check ((Test-Path $extra) -and (Get-Content $extra -Raw | ConvertFrom-Json)[0].Text -eq "Kupic mleko`r`ni chleb") 'karteczka zapisana'; Shot 'karteczka'
+$q = At 3 5; Right $q[0] $q[1]; Keys '{DOWN}{DOWN}{DOWN}{RIGHT}{DOWN}{DOWN}{ENTER}'; Start-Sleep 1; Right $q[0] $q[1]; Keys '{DOWN}{DOWN}{DOWN}{RIGHT}{DOWN}{DOWN}{DOWN}{ENTER}'; Start-Sleep 2; Shot 'zegar-i-kalendarz'
+Drag @(500,362) @(500,262); Start-Sleep 2; Shot 'karteczka-przesunieta'; Check ((Cell 'usun mnie.pdf' 9 6) -ne '5,2' -and (Cell 'Faktury' 9 6) -eq '3,1' -and (Cell 'lista.txt' 9 6) -eq '6,0') 'ikona spod karteczki przeszła obok, reszta stoi'
+Drag @(305,108) @(520,215); Shot 'zaznaczone'; $q = At 3 1; Right $q[0] $q[1]; Keys '{UP}'; Shot 'menu-ramka'; Keys '{ENTER}'; Start-Sleep 1; Keys 'Praca{ENTER}'; Start-Sleep 2; Shot 'ramka'
+$f = (Layout).Frames[0]; Check ($f.Title -eq 'Praca' -and $f.Items.Count -eq 2 -and $f.Items -contains 'Faktury') 'ramka z zaznaczonych ikon'
+Drag @(420,122) @(212,434); Start-Sleep 2; Shot 'ramka-przesunieta'; Check ((Cell 'Faktury' 9 6) -eq '1,4' -and (Cell 'zdjecie.png' 9 6) -eq '2,4') 'ikony jadą razem z ramką'
+Drag @(312,520) @(416,624); Start-Sleep 2; Check (((Layout).Frames[0].Places.'9x6' -join ',') -eq '1,4,3,2') 'zmiana rozmiaru ramki'
+$q = Cell-At 'lista.txt'; Drag $q (At 3 4); Start-Sleep 2; Shot 'plik-w-ramce'; Check ((Layout).Frames[0].Items -contains 'lista.txt') 'plik włożony do ramki'
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2
-Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Keys '{F11}'; Start-Sleep 2; Shot 'po-ponownym-starcie'; Check ((Layout).Frames[0].Items.Count -eq 3 -and (Cell 'Faktury' 9 6) -eq '1,4') 'ramka po ponownym uruchomieniu'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
 if ($script:bad) { exit 1 }

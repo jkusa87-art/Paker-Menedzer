@@ -81,6 +81,7 @@ internal sealed class PulpitView : Panel
     public bool TrashFull { get; private set; }
     public PulpitCloud Cloud { get; }
     public PulpitVaults Vaults { get; }
+    public PulpitWidgets? Widgets { get; }
     public PulpitPin Pin { get; } = new(Path.Combine(App.DataDir, "pulpit-pin.json"));
     private readonly PulpitPinScreen pinScreen;
 
@@ -108,9 +109,10 @@ internal sealed class PulpitView : Panel
         search = new PulpitSearchPanel(this);
         pinScreen = new PulpitPinScreen(this); Controls.Add(pinScreen);
         Controls.Add(toast); Controls.Add(search); Controls.Add(desktop); Controls.Add(bar);
+        Widgets = new PulpitWidgets(this, desktop); desktop.Rearrange();
         soon.Tick += (_, _) => { soon.Stop(); RefreshAll(); };
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); toast.Hide(); };
-        clock.Tick += (_, _) => bar.Tick(); clock.Start();
+        clock.Tick += (_, _) => { bar.Tick(); Widgets?.Tick(); }; clock.Start();
         try
         {
             // zmiany zrobione poza Pulpitem (Eksplorator, zapis z programu) widać od razu
@@ -132,13 +134,15 @@ internal sealed class PulpitView : Panel
     {
         if (disposing)
         {
-            Vaults.Dispose(); Cloud.Dispose(); watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
+            Widgets?.Dispose(); Vaults.Dispose(); Cloud.Dispose(); watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
             foreach (var t in thumbs.Values) t.Image?.Dispose();
         }
         base.Dispose(disposing);
     }
 
     public bool Renaming => desktop.Renaming || windows.Any(w => w.Icons.Renaming);
+    /// <summary>Kursor stoi w karteczce: Esc ma wyjść z niej, a nie z pełnego ekranu.</summary>
+    public bool Writing => Widgets is { Writing: true };
     public bool Searching => search.Visible;
     public void OpenSearch(string start) { if (!PinLocked) search.Open(start); }
     public void CloseSearch() => search?.CloseSearch();
@@ -500,6 +504,7 @@ internal sealed class PulpitView : Panel
             using var small = new Font("Segoe UI", 9F);
             int clockWidth = TextRenderer.MeasureText(g, time, small).Width + S(10);
             TextRenderer.DrawText(g, time, small, new Rectangle(Width - clockWidth - S(6), 0, clockWidth, Height), ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            zones.Add((new Rectangle(Width - clockWidth - S(6), 0, clockWidth, Height), () => view.Widgets?.Toggle(PulpitExtra.Calendar)));
             var full = new Rectangle(Width - clockWidth - S(12) - h, y, h, h);
             Button(full, false, false, view.Host.ToggleFullScreen);
             using (var pen = new Pen(ForeColor, S(2)))
