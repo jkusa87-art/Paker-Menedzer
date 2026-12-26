@@ -71,7 +71,29 @@ public sealed class PulpitStore
         name.Length is > 0 and <= 200 && name.Trim() == name && !name.EndsWith('.') && !name.Any(c => c < 32 || Forbidden.Contains(c))
         && !Reserved.Contains(name.Split('.')[0].Trim()) && !name.Equals(TrashName, StringComparison.OrdinalIgnoreCase);
 
-    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+    // Android odróżnia wielkość liter, a Windows i drugi komputer nie: „a.txt” obok „A.txt” by się tam nie zmieściło
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path)
+        || !OperatingSystem.IsWindows() && Path.GetDirectoryName(path) is { } dir && Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any(e => Path.GetFileName(e).Equals(Path.GetFileName(path), Cmp));
+
+    /// <summary>Nazwa z obcego źródła (np. z telefonu) zamieniona na taką, którą przyjmie też Windows.</summary>
+    public static string SafeName(string? name)
+    {
+        var s = new string((name ?? "").Select(c => c < 32 || Forbidden.Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.').Trim();
+        if (s.Length > 180) { var ext = Path.GetExtension(s); if (ext.Length > 12) ext = ""; s = s[..(180 - ext.Length)].Trim() + ext; }
+        return ValidName(s) && !s.StartsWith('.') ? s : ValidName("_" + s) ? "_" + s : "plik";
+    }
+
+    /// <summary>Zapisuje nowy plik ze strumienia; niedokończony nie pojawia się na pulpicie.</summary>
+    public string Import(Stream data, string dir, string? name)
+    {
+        dir = Folder(dir); var temp = Path.Combine(TrashDir, "pobierane-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) data.CopyTo(file);
+            var path = Free(dir, SafeName(name)); File.Move(temp, path); return path;
+        }
+        finally { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    }
 
     /// <summary>Wolna nazwa w folderze: „raport.docx”, potem „raport (2).docx”…</summary>
     public static string Free(string dir, string name, bool folder = false)

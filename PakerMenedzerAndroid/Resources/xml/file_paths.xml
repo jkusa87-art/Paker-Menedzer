@@ -3,4 +3,6 @@
   <cache-path name="update" path="update/" />
   <!-- Only the dedicated, synthetic sample; never a user's files. -->
   <cache-path name="default_samples" path="default_samples/" />
+  <!-- Pulpit Paker: tylko pliki, które użytkownik sam otwiera albo udostępnia -->
+  <files-path name="pulpit" path="Pulpit/" />
 </paths>

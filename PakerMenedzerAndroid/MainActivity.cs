@@ -39,6 +39,8 @@ public partial class MainActivity : Activity
     private bool _dark;
     private string _tab = "";
     private string _note = "";
+    /// <summary>Ostatnio wczytana lista programów i nazwa, której ma poszukać Menedżer po powrocie z Pulpitu.</summary>
+    internal static Catalog? Loaded; internal static string? Wanted;
 
     private LinearLayout _tabs = null!, _list = null!;
     private ScrollView _scroll = null!;
@@ -113,6 +115,7 @@ public partial class MainActivity : Activity
         base.OnResume();
         _foreground = true;
         PresentPakerPack();
+        if (Wanted is { } wanted) { Wanted = null; _search.Text = wanted; }
         if (_cat.Apps.Count > 0 && !_busy) { RefreshInstalled(); Render(); }
         PresentFileDefaults();
     }
@@ -280,7 +283,7 @@ public partial class MainActivity : Activity
         _building.Clear();
         _icons.Clear();
         SetNote(L.S("checking"));
-        _cat = await CatalogStore.LoadAsync(this);
+        _cat = await CatalogStore.LoadAsync(this); Loaded = _cat;
         RefreshInstalled();
         BuildTabs();
         Render();
@@ -417,6 +420,13 @@ public partial class MainActivity : Activity
         {
             _tabs.RemoveAllViews();
             View? selected = null;
+            // Pulpit ma własny ekran, więc nie jest jedną z grup przesuwanych palcem
+            var desk = Ui.Label(this, L.Pick("Pulpit Paker (wersja testowa)", "Paker Desktop (test version)"), 14, Ui.Ink);
+            desk.Gravity = GravityFlags.Center; desk.SetSingleLine(!_side); desk.Focusable = true;
+            desk.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 10), Ui.Dp(this, 12), Ui.Dp(this, 10));
+            desk.Background = Ui.Round(this, Ui.Card, 18, Ui.Accent);
+            desk.Click += (_, _) => StartActivity(new Intent(this, typeof(PulpitActivity)));
+            _tabs.AddView(desk, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 2, 0, 2, this) : Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             foreach (var c in tabs)
             {
                 var id = c.Id;
@@ -647,7 +657,7 @@ public partial class MainActivity : Activity
         var builtin = BuiltinIcon(a);
         if (builtin != null) iv.SetImageBitmap(builtin);
         else iv.SetImageResource(Resource.Mipmap.appicon);
-        var bmp = await FetchWebIcon(a);
+        var bmp = await FetchWebIcon(this, a);
         if (bmp != null)
         {
             _icons[a.Id] = bmp;
@@ -657,16 +667,16 @@ public partial class MainActivity : Activity
     }
 
     private async Task<Bitmap?> FetchIcon(AppEntry a) =>
-        await FetchWebIcon(a) ?? BuiltinIcon(a);
+        await FetchWebIcon(this, a) ?? BuiltinIcon(a);
 
-    private async Task<Bitmap?> FetchWebIcon(AppEntry a)
+    internal static async Task<Bitmap?> FetchWebIcon(Context c, AppEntry a)
     {
         var icon = a.Icon;
         if (!Paker.Security.ReleaseIntegrity.IsHttps(icon)) return null;
         await IconRequests.WaitAsync();
         try
         {
-            var dir = new Java.IO.File(CacheDir, "icons-v2"); dir.Mkdirs();
+            var dir = new Java.IO.File(c.CacheDir, "icons-v2"); dir.Mkdirs();
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(icon!)));
             var f = System.IO.Path.Combine(dir.AbsolutePath!, hash + ".png");
             if (File.Exists(f))

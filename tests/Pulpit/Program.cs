@@ -50,6 +50,10 @@ var gone = s.Trash(doc2); s.Purge(gone); Check(s.TrashEmpty && !File.Exists(doc2
 Throws(() => s.Purge("../obce"), "zły id kosza"); Check(File.Exists(ext), "obcy plik nietknięty");
 File.WriteAllText(Path.Combine(s.Root, "zly.pakerapp"), "{{{"); Check(s.List(s.Root).Single(e => e.Name == "zly.pakerapp").AppId == null, "uszkodzony skrót");
 
+Check(SafeName("a/b:c?.txt") == "a_b_c_.txt" && SafeName(" .ukryty ") == "_.ukryty" && SafeName("CON") == "_CON" && SafeName("x. ") == "x" && SafeName(null) == "_" && SafeName(new string('z', 400) + ".docx") is { Length: 180 } long1 && long1.EndsWith(".docx"), "nazwa z telefonu");
+var got = s.Import(new MemoryStream(new byte[] { 1, 2 }), s.Root, "zdjęcie.jpg"); Check(new FileInfo(got).Length == 2 && Path.GetFileName(s.Import(new MemoryStream(new byte[] { 3 }), s.Root, "ZDJĘCIE.jpg")) == "ZDJĘCIE (2).jpg", "dodanie z telefonu i ta sama nazwa wielkimi literami");
+Throws(() => s.Import(new MemoryStream(), outside, "x"), "dodanie poza pulpit");
+
 if (args.Length > 0) foreach (var k in Enum.GetValues<DocKind>()) File.WriteAllBytes(Path.Combine(args[0], k + (k == DocKind.Document ? ".docx" : k == DocKind.Sheet ? ".xlsx" : k == DocKind.Slides ? ".pptx" : ".txt")), PulpitDocs.Empty(k));
 Directory.Delete(tmp, true);
 Console.WriteLine($"Pulpit: {n} sprawdzeń OK, układ i wyszukiwanie: {LayoutTests.Run()} OK, ramki i dodatki: {ExtrasTests.Run()} OK, synchronizacja: {await SyncTests.RunAsync()} OK, historia i wersje: {await HistoryTests.RunAsync()} OK, Sejf i PIN: {await VaultTests.RunAsync()} OK");

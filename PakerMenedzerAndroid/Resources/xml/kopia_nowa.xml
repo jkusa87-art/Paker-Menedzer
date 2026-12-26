@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Przenoszenie na nowy telefon (device-transfer) zabiera Pulpit; kopia w chmurze nie, bo ma limit 25 MB. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="file" path="Pulpit/" />
+  </cloud-backup>
+</data-extraction-rules>
