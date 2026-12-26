@@ -527,6 +527,7 @@ internal sealed class PulpitIcons : Control
             menu.Add(app is { Ready: false } ? L.S("install") : L.Pick("Otwórz", "Open"), () => { foreach (var i in picked) Open(i); }).Font = new Font(menu.Font, FontStyle.Bold);
             if (one is { Entry: not null, AppId: null, IsFolder: false } && view.Host.OpenerFor(Path.GetExtension(one.Entry.Name)) != null)
                 menu.Add(L.Pick("Otwórz w domyślnym programie Windows", "Open in the default Windows program"), () => view.OpenFile(one.Entry.Path, true));
+            if (one is { IsSystem: true, Key: ":dysk" } && !view.Cloud.Connected) menu.Add(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), () => view.CloudMenu(this, at, ToolStripDropDownDirection.BelowRight));
             if (one?.Key == ":kosz") menu.Add(L.Pick("Opróżnij kosz", "Empty trash"), view.EmptyTrash, view.TrashFull);
             if (picked.Any(i => i.Entry != null))
             {

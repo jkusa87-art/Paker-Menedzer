@@ -69,6 +69,7 @@ internal sealed class PulpitView : Panel
     public PulpitStore Store { get; }
     public Image? OwnWallpaper { get; private set; }
     public bool TrashFull { get; private set; }
+    public PulpitCloud Cloud { get; }
 
     private readonly PulpitIcons desktop;
     private readonly TaskBar bar;
@@ -98,18 +99,23 @@ internal sealed class PulpitView : Panel
         {
             // zmiany zrobione poza Pulpitem (Eksplorator, zapis z programu) widać od razu
             watcher = new FileSystemWatcher(Store.Root) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite };
-            void Changed() { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(RefreshSoon)); } catch (InvalidOperationException) { } }
-            watcher.Created += (_, _) => Changed(); watcher.Deleted += (_, _) => Changed(); watcher.Renamed += (_, _) => Changed(); watcher.Changed += (_, _) => Changed();
+            void Changed(string path)
+            {
+                bool trash = path.Contains(Path.DirectorySeparatorChar + PulpitStore.TrashName, StringComparison.OrdinalIgnoreCase);
+                try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => { RefreshSoon(); if (!trash) Cloud?.Changed(); })); } catch (InvalidOperationException) { }
+            }
+            watcher.Created += (_, e) => Changed(e.FullPath); watcher.Deleted += (_, e) => Changed(e.FullPath); watcher.Renamed += (_, e) => Changed(e.FullPath); watcher.Changed += (_, e) => Changed(e.FullPath);
             watcher.EnableRaisingEvents = true;
         }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
+        Cloud = new PulpitCloud(this);
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
+            Cloud.Dispose(); watcher?.Dispose(); soon.Dispose(); clock.Dispose(); toastTimer.Dispose(); OwnWallpaper?.Dispose();
             foreach (var t in thumbs.Values) t.Image?.Dispose();
         }
         base.Dispose(disposing);
@@ -220,7 +226,7 @@ internal sealed class PulpitView : Panel
         {
             case ":kosz": Show(new PulpitWindow(this, PulpitIcons.Place.Trash, Store.Root)); break;
             case ":dokumenty": Start(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); break;
-            case ":dysk": Start("https://drive.google.com/"); break;
+            case ":dysk": Start(Cloud.FolderUrl ?? "https://drive.google.com/"); break;
             case ":zdjecia": Start("https://photos.google.com/"); break;
         }
     }
@@ -322,6 +328,32 @@ internal sealed class PulpitView : Panel
         foreach (var w in windows) w.Fit();
     }
 
+    public void CloudChanged() { if (!IsDisposed) bar?.Invalidate(); }
+
+    /// <summary>Menu Dysku Google: stan, połączenie i rozłączenie.</summary>
+    public void CloudMenu(Control owner, Point at, ToolStripDropDownDirection where)
+    {
+        var menu = new PulpitMenu(this);
+        if (Cloud.Connected && Cloud.Email.Length > 0) menu.Add(Cloud.Email, null, false);
+        if (Cloud.Message.Length > 0) menu.Add(Cloud.Message.Length > 90 ? Cloud.Message[..90] + "…" : Cloud.Message, null, false);
+        if (menu.Items.Count > 0) menu.Line();
+        if (Cloud.Now == PulpitCloud.Mood.Connecting) menu.Add(L.Pick("Anuluj", "Cancel"), () => _ = Cloud.ConnectAsync());
+        else if (!Cloud.Connected) menu.Add(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), ConnectCloud);
+        else
+        {
+            menu.Add(L.Pick("Synchronizuj teraz", "Sync now"), () => _ = Cloud.SyncAsync(false), Cloud.Now != PulpitCloud.Mood.Working);
+            menu.Add(L.Pick("Otwórz folder na Dysku Google", "Open the folder on Google Drive"), () => OpenSystem(":dysk"));
+            menu.Add(L.Pick("Odłącz to konto", "Disconnect this account"), () => { if (Ask(L.Pick("Odłączyć konto Google? Pliki zostaną na tym komputerze i na Dysku, ale przestaną się synchronizować.", "Disconnect the Google account? Your files stay on this computer and on Drive but will no longer sync."))) Cloud.Disconnect(); });
+        }
+        menu.Show(owner, at, where);
+    }
+
+    private void ConnectCloud()
+    {
+        if (Ask(L.Pick("Pliki z Pulpitu będą zapisywane w folderze „Pulpit Paker” na Twoim Dysku Google i na innych komputerach z tym kontem. Program zobaczy tylko pliki utworzone przez programy Paker, nie resztę Dysku. Połączyć?",
+            "Files from the desktop will be saved in the “Paker Desktop” folder on your Google Drive and on other computers using this account. The program will see only files created by Paker programs, not the rest of your Drive. Connect?"))) _ = Cloud.ConnectAsync();
+    }
+
     /// <summary>Menu „Paker” na pasku: programy według kategorii.</summary>
     private void StartMenu(Point at)
     {
@@ -402,10 +434,18 @@ internal sealed class PulpitView : Panel
                     g.DrawLines(pen, new[] { new Point(px + dx * c, py), new Point(px, py), new Point(px, py + dy * c) });
             }
 
+            // chmura: kreska = niepołączona, kropka = stan
+            var cloud = new Rectangle(full.X - h - S(6), y, h, h); var mood = view.Cloud?.Now ?? PulpitCloud.Mood.Off;
+            Button(cloud, false, false, () => view.CloudMenu(this, new Point(cloud.Right, 0), ToolStripDropDownDirection.AboveLeft));
+            PulpitArt.SystemIcon(g, Rectangle.Inflate(cloud, -S(5), -S(5)), ":dysk", false);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            if (mood == PulpitCloud.Mood.Off) { using var off = new Pen(ForeColor, S(3)); g.DrawLine(off, cloud.X + S(7), cloud.Bottom - S(7), cloud.Right - S(7), cloud.Y + S(7)); }
+            else { using var dot = new SolidBrush(mood switch { PulpitCloud.Mood.Good => Color.FromArgb(34, 197, 94), PulpitCloud.Mood.Problem => Color.FromArgb(239, 68, 68), _ => Color.FromArgb(250, 204, 21) }); using var ring = new Pen(BackColor, S(2)); var at = new Rectangle(cloud.Right - S(15), cloud.Bottom - S(14), S(11), S(11)); g.FillEllipse(dot, at); g.DrawEllipse(ring, at); }
+
             // kolejność otwierania, nie aktywności – przyciski nie przeskakują
             var open = view.windows.OrderBy(w => w.Number).ToList();
             if (open.Count == 0) return;
-            int width = Math.Min(S(180), (full.Left - S(10) - x) / open.Count - S(6));
+            int width = Math.Min(S(180), (cloud.Left - S(10) - x) / open.Count - S(6));
             if (width < S(30)) return;
             foreach (var w in open)
             {

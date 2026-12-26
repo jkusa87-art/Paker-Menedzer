@@ -49,6 +49,8 @@ $q = At 8 5; Double $q[0] $q[1]; Shot 'kosz'
 Right 278 190; Keys '{DOWN}{ENTER}'; Start-Sleep 1; Check (Test-Path (Join-Path $root 'usun mnie.pdf')) 'przywrócenie z kosza'
 $q = At 6 5; Right $q[0] $q[1]; Shot 'menu'; Keys '{DOWN}{RIGHT}'; Shot 'menu-nowy'; Keys '{ENTER}'; Start-Sleep 1; Keys 'Moje{ENTER}'; Check (Test-Path (Join-Path $root 'Moje') -PathType Container) 'nowy folder z menu'
 $q = At 5 5; Right $q[0] $q[1]; Keys '{DOWN}{RIGHT}{DOWN}{ENTER}'; Start-Sleep 1; Keys '{ENTER}'; Check ((Get-Item (Join-Path $root 'Dokument.docx') -ErrorAction SilentlyContinue).Length -gt 500) 'nowy dokument'
+Click 878 702; Shot 'menu-chmury'; Keys '{DOWN}{ENTER}'; Shot 'pytanie-o-dysk'; Keys '{ESC}'
+Check (!(Test-Path (Join-Path $cfg 'pulpit-google.bin'))) 'bez zgody nic nie łączy'
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
