@@ -49,7 +49,7 @@ $before = (Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout
 Keys '{F11}'; Start-Sleep 2; Shot 'male-okno'; Drag @(59,280) @(790,390); Start-Sleep 1; Keys '{F11}'; Start-Sleep 2
 Set-Content (Join-Path $root 'aaa nowy.txt') 'x'; Start-Sleep 2; Shot 'po-powrocie'
 $j = (Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes; $old = $before | ConvertFrom-Json
-Check (@($j.PSObject.Properties).Count -ge 3) 'osobny układ dla małego okna'
+Check ($j.'9x2' -and ($j.'9x2'.':kosz' -join ',') -ne ($j.'9x6'.':kosz' -join ',')) 'osobny układ dla małego okna'
 Check (!($old.PSObject.Properties | Where-Object { ($j.'9x6'.($_.Name) -join ',') -ne ($_.Value -join ',') })) 'układ pełnego ekranu bez zmian'
 Remove-Item (Join-Path $root 'aaa nowy.txt'); Start-Sleep 1
 Click 590 560; Keys 'faktury'; Start-Sleep 2; Shot 'szukanie'; Keys '{ENTER}'; Start-Sleep 1; Shot 'szukanie-wynik'; Click 819 100; Start-Sleep 1
