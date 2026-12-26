@@ -57,6 +57,14 @@ internal abstract class PulpitListForm : Form
         b.FlatAppearance.BorderColor = primary ? MainForm.Accent : MainForm.Line; b.Click += (_, _) => click();
         // wyłączony przycisk główny nie może udawać czynnego
         b.EnabledChanged += (_, _) => { if (primary) { b.BackColor = b.Enabled ? MainForm.Accent : MainForm.Line; b.FlatAppearance.BorderColor = b.BackColor; } };
+        // Windows rysuje napis wyłączonego przycisku ciemnym cieniem, którego na ciemnym tle nie widać
+        b.Paint += (_, e) =>
+        {
+            if (b.Enabled) return;
+            using var back = new SolidBrush(b.BackColor); e.Graphics.FillRectangle(back, Rectangle.Inflate(b.ClientRectangle, -2, -2));
+            var dim = Color.FromArgb((MainForm.Muted.R + b.BackColor.R) / 2, (MainForm.Muted.G + b.BackColor.G) / 2, (MainForm.Muted.B + b.BackColor.B) / 2);
+            TextRenderer.DrawText(e.Graphics, b.Text, b.Font, b.ClientRectangle, dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        };
         buttons.Controls.Add(b); return b;
     }
 
