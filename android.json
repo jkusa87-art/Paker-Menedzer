@@ -1,36 +1,36 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.58",
+    "tag_name": "v1.2.60",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 30077649,
-        "digest": "sha256:50eb7899b3ec9af56701dc4b528bfae8fd950a251648a5ba4c1b6ae04f67193e",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.58/Paker-Menedzer-Android.apk"
+        "size": 30790353,
+        "digest": "sha256:5f041f0a7ae1c3a0b97fd0b227a135b15b08ee9948a7fc284c42e0d77a83ebdb",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.60/Paker-Menedzer-Android.apk"
       }
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.34",
+    "tag_name": "v1.8.35",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.34.apk",
+        "name": "Paker-1.8.35.apk",
         "state": "uploaded",
-        "size": 25695089,
-        "digest": "sha256:26dd098d0a6872c52ad29ca512bee86a9306ec40657fadf1a047503109772652",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.34/Paker-1.8.34.apk"
+        "size": 25699185,
+        "digest": "sha256:7edcf0c0b6d595ae696f902b1ee18b21cd855678f93b1666c012a1be843fcd25",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.35/Paker-1.8.35.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
-        "size": 25695089,
-        "digest": "sha256:26dd098d0a6872c52ad29ca512bee86a9306ec40657fadf1a047503109772652",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.34/Paker-Android.apk"
+        "size": 25699185,
+        "digest": "sha256:7edcf0c0b6d595ae696f902b1ee18b21cd855678f93b1666c012a1be843fcd25",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.35/Paker-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.39",
+    "tag_name": "v0.65.40",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5060494,
-        "digest": "sha256:0b57da1bdd284bd4af830690ff30ad4ca4cd69c0108894799cf2a9b058d32285",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.39/Office-Android.apk"
+        "size": 5135850,
+        "digest": "sha256:45aabedda7ab87430e2faafe9339f1840a2d569e73c7d605af7ed85e0603ebe0",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.40/Office-Android.apk"
       }
     ]
   },
@@ -161,21 +161,21 @@
     ]
   },
   "jkusa87-art/Mail-by-Paker": {
-    "tag_name": "v0.11.0",
+    "tag_name": "v0.11.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Mail-Android.apk",
         "state": "uploaded",
-        "size": 1670047,
-        "digest": "sha256:a4ce9fda86dddee47723cfac6901e60f4b26ee5927e500b18f66b846e4eea3a6",
-        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.11.0/Mail-Android.apk"
+        "size": 1674143,
+        "digest": "sha256:9d7d662e41c5e9c88dd98763460cdf957d949108c3c03798836e59c3391f6ab4",
+        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.11.1/Mail-Android.apk"
       }
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.11.0",
+    "tag_name": "v0.11.1",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -183,22 +183,22 @@
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
         "size": 1544347,
-        "digest": "sha256:dee942c2244f60259eb6e6e94b8adb850186e519a3ac4888e31398d1a593bbfe",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.11.0/Phone-Link-Android.apk"
+        "digest": "sha256:7cfbda018803a1ca29db8b5adae25cde1079f670a1c42a2e61a29a50f1929f73",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.11.1/Phone-Link-Android.apk"
       }
     ]
   },
   "jkusa87-art/Keyboard-by-Paker": {
-    "tag_name": "v0.12.0",
+    "tag_name": "v0.12.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Keyboard-Android.apk",
         "state": "uploaded",
-        "size": 50936664,
-        "digest": "sha256:09c9c3e578dabf4877c734f947dfa69e83179ddbb3184164a30e973258c90f27",
-        "browser_download_url": "https://github.com/jkusa87-art/Keyboard-by-Paker/releases/download/v0.12.0/Keyboard-Android.apk"
+        "size": 50940760,
+        "digest": "sha256:e0db3efaaebfb2fde76f2ab364dc3c5f8a177b922162bfd2198f5d16d2d6b208",
+        "browser_download_url": "https://github.com/jkusa87-art/Keyboard-by-Paker/releases/download/v0.12.1/Keyboard-Android.apk"
       }
     ]
   },
