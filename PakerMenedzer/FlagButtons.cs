@@ -177,6 +177,7 @@ public static class PakerFlags
 public sealed class PakerRoundButton : Control
 {
     private bool _hover;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Image? Picture { get; set; }
     public PakerRoundButton(int size = 34)
     {

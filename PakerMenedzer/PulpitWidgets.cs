@@ -95,7 +95,9 @@ internal abstract class PulpitWidget : Control
     protected readonly PulpitView View; protected readonly PulpitWidgets Owner; private Point grab; private Rectangle start; private int mode; // 1 przesuwanie, 2 rozmiar
     public PulpitExtra Data { get; }
     public bool Moving => mode != 0;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool Fits { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Rectangle Place { get; set; }
     protected int S(int v) => LogicalToDeviceUnits(v);
 
