@@ -15,24 +15,7 @@ dotnet publish $project -p:RuntimeFrameworkVersion=10.0.16 -c Release -r win-x64
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
 # Preserve original application licence and source provenance in this review package.
 Copy-Item -LiteralPath 'LICENSE.txt','PRIVACY.md' -Destination "$stage\Manager"
-if (!$env:GITHUB_SHA -or $env:GITHUB_SHA -notmatch '^[a-f0-9]{40}
-$icon = [Drawing.Icon]::new((Resolve-Path 'PakerMenedzer\menedzer.ico').Path,256,256)
-$original = $icon.ToBitmap()
-foreach ($size in 44,50,150) {
-    $bmp = [Drawing.Bitmap]::new($original,$size,$size)
-    $bmp.Save("$stage\Assets\Logo$size.png",[Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-}
-$original.Dispose()
-$icon.Dispose()
-$tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe' | Sort-Object FullName -Descending | Select-Object -First 1
-if (!$tool) { throw 'Install Windows SDK' }
-New-Item -ItemType Directory -Force out | Out-Null
-$file = "out\PakerManager-$version-x64.msix"
-& $tool.FullName pack /o /d $stage /p $file
-if ($LASTEXITCODE -ne 0) { throw 'MSIX validation failed' }
-Get-FileHash $file
-) { throw 'Exact source commit required' }
+if (!$env:GITHUB_SHA -or $env:GITHUB_SHA -notmatch '^[a-f0-9]{40}$') { throw 'Exact source commit required' }
 @("Source: https://github.com/jkusa87-art/Paker-Menedzer/tree/$env:GITHUB_SHA",
   "Source archive: https://github.com/jkusa87-art/Paker-Menedzer/archive/$env:GITHUB_SHA.zip",
   "Application licence: GPL v3 (see LICENSE.txt).",
