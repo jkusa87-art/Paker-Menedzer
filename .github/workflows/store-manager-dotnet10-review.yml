@@ -1,0 +1,37 @@
+name: Manager 1.2.60 Store .NET 10 review (no publication)
+on:
+  push:
+    branches: ['store-manager-dotnet10-review-20261227']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.405'
+      - name: Build exact review package
+        shell: pwsh
+        run: |
+          if ((dotnet --version).Trim() -ne '10.0.405') { throw 'Wrong SDK' }
+          ./store/Build.ps1
+      - name: Audit exact MSIX and test registered installation
+        shell: powershell
+        run: ./store/ReviewInstall.ps1
+      - name: Capture actual Polish and English review UI
+        shell: pwsh
+        run: ./store/Smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Manager-1.2.60-Store-review
+          path: |
+            out/*.msix
+            out/manager-*.png
+            out/store-review.json
+          if-no-files-found: error
+          retention-days: 7
