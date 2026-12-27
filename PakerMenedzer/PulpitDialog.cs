@@ -63,7 +63,7 @@ internal sealed class PulpitDialog : Form
         buttons.Controls.Add(b); if (primary) AcceptButton = b; return b;
     }
 
-    public void AddCancel() { var b = Button(L.Pick("Anuluj", "Cancel"), false, Close); b.DialogResult = DialogResult.Cancel; CancelButton = b; }
+    public Button AddCancel() { var b = Button(L.Pick("Anuluj", "Cancel"), false, Close); b.DialogResult = DialogResult.Cancel; CancelButton = b; return b; }
 
     public void Fail(string text) { error.Text = text; error.Visible = true; }
 

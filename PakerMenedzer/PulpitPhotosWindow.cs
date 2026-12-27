@@ -5,7 +5,7 @@ namespace PakerMenedzer;
 /// <summary>Okno kopiowania ze Zdjęć Google: zgoda i wybór w przeglądarce, postęp i podsumowanie.</summary>
 internal sealed class PulpitPhotosWindow : IDisposable
 {
-    public readonly PulpitDialog Window; internal readonly Label Status; internal readonly Button Go, Again; internal readonly ProgressBar Bar; internal readonly LinkLabel Forget;
+    public readonly PulpitDialog Window; internal readonly Label Status; internal readonly Button Go, Again, Leave; internal readonly ProgressBar Bar; internal readonly LinkLabel Forget;
     /// <summary>Folder ze zdjęciami, gdy użytkownik chce go zobaczyć po zamknięciu okna.</summary>
     public string? Show { get; private set; }
     private readonly PulpitStore store; private readonly PulpitPhotos photos; private readonly Func<Task<GoogleLogin.Keys>> keys; private readonly Action<string> browser; private readonly string hint; private readonly Action<GoogleLogin.Saved?> keep; private readonly Action copied;
@@ -22,7 +22,7 @@ internal sealed class PulpitPhotosWindow : IDisposable
         Window.Note(L.Pick("Google usuwa z kopii miejsce zrobienia zdjęcia, a filmy zamienia na MP4.", "Google removes the location from the copies and converts videos to MP4.") + (synced ? " " + L.Pick("Kopie trafią też na Dysk Google i zajmą tam miejsce.", "The copies will also go to Google Drive and take up space there.") : ""));
         Status = Window.Note("", true); Status.Visible = false; Status.AccessibleRole = AccessibleRole.Alert; Bar = Window.Progress(); Bar.Visible = false;
         Forget = Window.Link(L.Pick("Usuń zapisaną zgodę na Zdjęcia Google", "Remove the saved Google Photos permission"), () => { keep(null); Forget!.Visible = false; Say(L.Pick("Zgoda usunięta z programu. Dysk Google działa dalej.", "The permission was removed from the program. Google Drive keeps working.")); }); Forget.Visible = known;
-        Go = Window.Button(L.Pick("Wybierz zdjęcia…", "Choose photos…"), true, Start); Window.AddCancel();
+        Go = Window.Button(L.Pick("Wybierz zdjęcia…", "Choose photos…"), true, Start); Leave = Window.AddCancel();
         Again = Window.Button(L.Pick("Otwórz stronę ponownie", "Open the page again"), false, () => { if (address.Length > 0) browser(address); }); Again.Visible = false;
         Window.FormClosed += (_, _) => life.Cancel();
     }
@@ -70,7 +70,7 @@ internal sealed class PulpitPhotosWindow : IDisposable
             if (Gone) return;
             running = false; Say(PhotoTexts.Summary(report, L.Pick));
             if (report.Failed > 0) { session = s with { Ready = true }; retry = true; } else { session = null; finished = report.Copied + report.Already > 0; }
-            if (finished) Go.Text = L.Pick("Pokaż folder", "Show the folder");
+            if (finished) { Go.Text = L.Pick("Pokaż folder", "Show the folder"); Leave.Text = L.Pick("Zamknij", "Close"); }
         }
         catch (Exception e)
         {
