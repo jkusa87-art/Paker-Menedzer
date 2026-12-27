@@ -2,4 +2,5 @@
 <resources>
   <string name="app_name">Paker 管理器</string>
   <string name="games_name">游戏 by Paker</string>
+  <string name="desk_name">Paker 桌面</string>
 </resources>

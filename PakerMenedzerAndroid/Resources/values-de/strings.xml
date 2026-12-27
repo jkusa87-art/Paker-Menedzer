@@ -2,4 +2,5 @@
 <resources>
   <string name="app_name">Paker-Manager</string>
   <string name="games_name">Spiele by Paker</string>
+  <string name="desk_name">Paker-Desktop</string>
 </resources>

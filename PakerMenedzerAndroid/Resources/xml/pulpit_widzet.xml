@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pulpit Paker na ekranie telefonu: od małego do całej strony -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="300dp" android:targetCellWidth="4" android:targetCellHeight="5"
+    android:minResizeWidth="120dp" android:minResizeHeight="110dp" android:resizeMode="horizontal|vertical"
+    android:initialLayout="@layout/pulpit_widzet" android:previewLayout="@layout/pulpit_widzet" android:previewImage="@mipmap/appicon"
+    android:updatePeriodMillis="0" android:widgetCategory="home_screen" />

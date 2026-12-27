@@ -81,7 +81,7 @@ internal sealed class PulpitLink
     /// <summary>Przekierowania wyłączone, żeby token nie trafił pod inny adres.</summary>
     internal static HttpMessageHandler Handler() => new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(20) };
 
-    private void Set(Mood mood, string message, bool files = false) { Now = mood; Message = message; Changed?.Invoke(files); }
+    private void Set(Mood mood, string message, bool files = false) { Now = mood; Message = message; Changed?.Invoke(files); if (files) PulpitWidzet.Refresh(App); }
 
     // ───────── logowanie ─────────
     private async Task<GoogleLogin.Keys> KeysAsync(CancellationToken ct) => GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, ct)) ?? throw new HttpRequestException("config");

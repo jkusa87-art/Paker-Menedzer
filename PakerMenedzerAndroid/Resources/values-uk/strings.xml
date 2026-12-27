@@ -2,4 +2,5 @@
 <resources>
   <string name="app_name">Менеджер Paker</string>
   <string name="games_name">Ігри by Paker</string>
+  <string name="desk_name">Стільниця Paker</string>
 </resources>

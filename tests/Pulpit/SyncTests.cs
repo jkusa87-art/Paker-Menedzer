@@ -30,10 +30,10 @@ static class SyncTests
 
         // obce pliki tego samego projektu Google nie mogą trafić na pulpit
         drive.Add("obcy.txt", "moj-dysk", Encoding.UTF8.GetBytes("nie ruszać")); drive.Add("Inny folder", "moj-dysk", null);
-        Write(a, "umowa.txt", "v1"); Write(a, "Faktury/styczeń & 1.txt", "100 zł"); Write(a, "Faktury/2026/puste.txt", ""); a.AddShortcut(a.Root, "office"); a.NewFolder(a.Root, "Pusty"); Write(a, "~$umowa.docx", "x"); Write(a, "duzy.bin", new string('d', 6_000_000));
+        Write(a, "umowa.txt", "v1"); Write(a, "Faktury/styczeń & 1.txt", "100 zł"); Write(a, "Faktury/2026/puste.txt", ""); a.AddShortcut(a.Root, "office"); a.AddPhone(a.Root, "com.example/a.B", "Telefon"); a.NewFolder(a.Root, "Pusty"); Write(a, "~$umowa.docx", "x"); Write(a, "duzy.bin", new string('d', 6_000_000));
         drive.Fail = 2; drive.Expire = 1; var r = await Sync(a, sa); Check(r.Uploaded == 5 && r.Errors.Count == 0, "pierwsze wysłanie mimo limitu i wygasłego dostępu");
         r = await Sync(b, sb); Check(r.Downloaded == 5 && Read(b, "Faktury/styczeń & 1.txt") == "100 zł" && Read(b, "Faktury/2026/puste.txt") == "" && Directory.Exists(P(b, "Pusty")) && new FileInfo(P(b, "duzy.bin")).Length == 6_000_000, "drugi komputer");
-        Check(!File.Exists(P(b, "obcy.txt")) && !File.Exists(P(b, "~$umowa.docx")) && PulpitStore.AppIdOf(P(b, "office.pakerapp")) == "office", "tylko swoje pliki");
+        Check(!File.Exists(P(b, "obcy.txt")) && !File.Exists(P(b, "~$umowa.docx")) && !drive.Files.Any(f => f.Name.EndsWith(PulpitStore.PhoneExt)) && File.Exists(P(a, "Telefon.telefon")) && PulpitStore.AppIdOf(P(b, "office.pakerapp")) == "office", "tylko swoje pliki");
         await Quiet("pierwszej synchronizacji");
 
         // zmiana, zmiana nazwy i przeniesienie

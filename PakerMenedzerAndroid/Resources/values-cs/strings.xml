@@ -2,4 +2,5 @@
 <resources>
   <string name="app_name">Správce Paker</string>
   <string name="games_name">Hry by Paker</string>
+  <string name="desk_name">Plocha Paker</string>
 </resources>

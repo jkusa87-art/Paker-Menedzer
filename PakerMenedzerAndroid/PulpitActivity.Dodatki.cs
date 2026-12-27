@@ -33,7 +33,7 @@ public sealed partial class PulpitActivity
     private void ShowBoard()
     {
         bool on = HasBoard; view.Visibility = on ? ViewStates.Gone : ViewStates.Visible; board.Visibility = on ? ViewStates.Visible : ViewStates.Gone;
-        if (!on) { ticks.Clear(); boardBox.RemoveAllViews(); return; }
+        spots.Clear(); plates.Clear(); if (!on) { ticks.Clear(); boardBox.RemoveAllViews(); return; }
         empty.Text = "";
         PakerPilot.Keep(boardBox, () =>
         {
@@ -64,7 +64,7 @@ public sealed partial class PulpitActivity
         foreach (var i in which)
         {
             var c = cells[i]; var v = CellView(i, null, null); v.Clickable = true; v.Focusable = true; v.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(Color.Argb(70, 255, 255, 255)), null, Ui.Round(this, Color.White, 10));
-            v.Click += (_, _) => Open(c); v.LongClick += (_, e) => { e.Handled = true; CellMenu(c); }; flow.AddView(v);
+            v.Click += (_, _) => Open(c); v.LongClick += (_, e) => { e.Handled = true; Hold(c, v); }; v.ContextClick += (_, e) => { e.Handled = true; CellMenu(c); }; flow.AddView(v); spots.Add((v, i));
         }
         return flow;
     }
@@ -81,7 +81,7 @@ public sealed partial class PulpitActivity
         box.AddView(Act(head, () => FrameMenu(f), () => FrameMenu(f)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         if (icons.Count > 0) box.AddView(Icons(icons), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         else { var hint = Ui.Label(this, L.Pick("Pusta ramka. Dotknij tytułu, żeby wybrać ikony.", "Empty frame. Tap the title to choose icons."), 13, Color.White); hint.Gravity = GravityFlags.Center; hint.SetPadding(D(12), D(14), D(12), D(14)); box.AddView(hint); }
-        return box;
+        plates.Add((box, f)); return box;
     }
 
     private void NewFrame()
@@ -127,13 +127,7 @@ public sealed partial class PulpitActivity
     private void PickColor(string now, Action<string> done) => Menu(L.Pick("Kolor", "Colour"), Colors.Select(c => ((string, Action)?)((c.Id == ColorOf(now).Id ? "☑ " : "☐ ") + c.Title, () => done(c.Id))).ToArray());
 
     // ───────── karteczki ─────────
-    private void ExtrasMenu()
-    {
-        void Toggle(string kind) { if (link.Extras.List.RemoveAll(e => e.Kind == kind) == 0) link.Extras.List.Add(new PulpitExtra { Kind = kind }); SaveExtras(); }
-        string Mark(string kind) => link.Extras.List.Any(e => e.Kind == kind) ? "☑ " : "☐ ";
-        Menu(L.Pick("Dodaj na Pulpit", "Add to the desktop"), (L.Pick("Karteczka", "Sticky note"), () => EditNote(null)), (L.Pick("Ramka na ikony", "Icon frame"), NewFrame),
-            (Mark(PulpitExtra.Clock) + L.Pick("Zegar", "Clock"), () => Toggle(PulpitExtra.Clock)), (Mark(PulpitExtra.Calendar) + L.Pick("Kalendarz", "Calendar"), () => Toggle(PulpitExtra.Calendar)));
-    }
+    private void Toggle(string kind) { if (link.Extras.List.RemoveAll(e => e.Kind == kind) == 0) link.Extras.List.Add(new PulpitExtra { Kind = kind }); SaveExtras(); }
 
     private View NoteView(PulpitExtra e)
     {

@@ -10,7 +10,7 @@ namespace PakerMenedzer.Droid;
 internal static class PulpitRys
 {
     public static readonly string[] Wallpapers = { "noc", "swit", "las", "jasna" };
-    private static readonly Dictionary<string, Bitmap> Ready = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Bitmap> Ready = new(); // widżet rysuje w innym wątku
 
     private static Paint P(string hex) => new(PaintFlags.AntiAlias) { Color = Color.ParseColor(hex) };
     private static Paint Pen(string hex, float w) { var p = P(hex); p.SetStyle(Paint.Style.Stroke); p.StrokeWidth = w; p.StrokeCap = Paint.Cap.Round; p.StrokeJoin = Paint.Join.Round; return p; }
@@ -61,6 +61,13 @@ internal static class PulpitRys
         using (var spoke = Pen("#fdba74", 2.6f)) for (int i = 0; i < 3; i++) { double t = Math.PI / 3 * i; float dx = (float)Math.Cos(t) * 10, dy = (float)Math.Sin(t) * 10; c.DrawLine(25 - dx, 23 - dy, 25 + dx, 23 + dy, spoke); }
         using (var dial = P("#f97316")) c.DrawCircle(25, 23, 6, dial); using var hub = P("#ffedd5"); c.DrawCircle(25, 23, 2, hub);
     });
+
+    public static Bitmap Note(int size) => Draw("karteczka", size, c => { Box(c, "#fef08a", 6, 5, 36, 38, 4); Box(c, "#facc15", 6, 5, 36, 9, 4); using var line = Pen("#a16207", 2); c.DrawLine(12, 22, 35, 22, line); c.DrawLine(12, 28, 35, 28, line); c.DrawLine(12, 34, 26, 34, line); });
+    public static Bitmap Frame(int size) => Draw("ramka", size, c => { Box(c, "#60a5fa", 3, 6, 42, 36, 5); Box(c, "#0f172a", 6, 16, 36, 23, 3); Box(c, "#fdba74", 10, 21, 8, 8, 2); Box(c, "#86efac", 20, 21, 8, 8, 2); Box(c, "#fca5a5", 30, 21, 8, 8, 2); });
+    public static Bitmap ClockIcon(int size) => Draw("zegar", size, c => { using (var rim = P("#f97316")) c.DrawCircle(24, 24, 20, rim); using (var face = P("#ffffff")) c.DrawCircle(24, 24, 16.5f, face); using var hand = Pen("#0f172a", 3); c.DrawLine(24, 24, 24, 13, hand); c.DrawLine(24, 24, 32, 28, hand); });
+    public static Bitmap CalendarIcon(int size) => Draw("kalendarz", size, c => { Box(c, "#ffffff", 5, 7, 38, 36, 5); Box(c, "#dc2626", 5, 7, 38, 11, 5); Box(c, "#dc2626", 5, 13, 38, 5, 0); for (int i = 0; i < 9; i++) Box(c, i == 4 ? "#f97316" : "#94a3b8", 10 + i % 3 * 11, 21 + i / 3 * 7, 6, 5, 1); });
+    public static Bitmap WidgetIcon(int size) => Draw("widzet", size, c => { Box(c, "#0f172a", 11, 2, 26, 44, 5); Box(c, "#1e293b", 13, 6, 22, 35, 2); for (int i = 0; i < 6; i++) Box(c, i % 3 == 0 ? "#f97316" : i % 3 == 1 ? "#60a5fa" : "#86efac", 15.5f + i % 2 * 9.5f, 10 + i / 2 * 9.5f, 7, 7, 2); });
+    public static Bitmap SortIcon(int size) => Draw("uloz", size, c => { Box(c, "#f97316", 5, 6, 16, 16, 4); Box(c, "#60a5fa", 27, 6, 16, 16, 4); Box(c, "#86efac", 5, 27, 16, 16, 4); Box(c, "#facc15", 27, 27, 16, 16, 4); });
 
     /// <summary>Chmura ze stanem: kreska = niepołączona, kropka = stan.</summary>
     public static Bitmap Cloud(PulpitLink.Mood mood, int size) => Draw("chmura" + mood, size, c =>

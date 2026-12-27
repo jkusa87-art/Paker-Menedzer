@@ -50,6 +50,10 @@ var gone = s.Trash(doc2); s.Purge(gone); Check(s.TrashEmpty && !File.Exists(doc2
 Throws(() => s.Purge("../obce"), "zły id kosza"); Check(File.Exists(ext), "obcy plik nietknięty");
 File.WriteAllText(Path.Combine(s.Root, "zly.pakerapp"), "{{{"); Check(s.List(s.Root).Single(e => e.Name == "zly.pakerapp").AppId == null, "uszkodzony skrót");
 
+var tel = s.AddPhone(s.Root, "com.example.app/com.example.app.Main$1", "Moja: apka/2"); Check(Path.GetFileName(tel) == "Moja_ apka_2.telefon" && PhoneOf(tel) == "com.example.app/com.example.app.Main$1" && AppIdOf(tel) == null, "skrót do aplikacji z telefonu");
+Check(Path.GetFileName(s.AddPhone(s.Root, "a.b/c", "Moja: apka/2")) == "Moja_ apka_2 (2).telefon", "druga aplikacja o tej samej nazwie"); Throws(() => s.AddPhone(s.Root, "a.b/c;rm", "x"), "zła nazwa okna"); Throws(() => s.AddPhone(s.Root, "a.b", "x"), "brak okna");
+File.WriteAllText(tel, "{\"android\":\"../x y\"}"); Check(PhoneOf(tel) == null, "uszkodzony skrót do aplikacji"); foreach (var x in s.List(s.Root).Where(e => e.Name.EndsWith(PhoneExt)).ToList()) File.Delete(x.Path);
+
 Check(SafeName("a/b:c?.txt") == "a_b_c_.txt" && SafeName(" .ukryty ") == "_.ukryty" && SafeName("CON") == "_CON" && SafeName("x. ") == "x" && SafeName(null) == "_" && SafeName(new string('z', 400) + ".docx") is { Length: 180 } long1 && long1.EndsWith(".docx"), "nazwa z telefonu");
 var got = s.Import(new MemoryStream(new byte[] { 1, 2 }), s.Root, "zdjęcie.jpg"); Check(new FileInfo(got).Length == 2 && Path.GetFileName(s.Import(new MemoryStream(new byte[] { 3 }), s.Root, "ZDJĘCIE.jpg")) == "ZDJĘCIE (2).jpg", "dodanie z telefonu i ta sama nazwa wielkimi literami");
 Throws(() => s.Import(new MemoryStream(), outside, "x"), "dodanie poza pulpit");

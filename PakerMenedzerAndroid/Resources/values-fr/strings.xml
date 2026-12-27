@@ -2,4 +2,5 @@
 <resources>
   <string name="app_name">Gestionnaire Paker</string>
   <string name="games_name">Jeux by Paker</string>
+  <string name="desk_name">Bureau Paker</string>
 </resources>

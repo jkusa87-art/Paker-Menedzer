@@ -106,6 +106,13 @@ public static class CatalogStore
         return Filter(Known(Embedded(ctx)));
     }
 
+    /// <summary>Ostatnio pobrana lista bez łączenia się z siecią – dla widżetu.</summary>
+    public static Catalog Saved(Context ctx)
+    {
+        try { var cache = Path.Combine(ctx.FilesDir!.AbsolutePath, "apps.json"); if (File.Exists(cache) && Parse(File.ReadAllText(cache)) is { } c && Filter(Known(c)) is { Apps.Count: > 0 } k) return k; } catch { }
+        return Filter(Known(Embedded(ctx)));
+    }
+
     /// <summary>Pakiety aplikacji na Androida – zapasowo w kodzie, żeby lista (apps.json) po edycji nie zgubiła przycisku „Zainstaluj”.</summary>
     private static readonly Dictionary<string, string> KnownPackages = new()
     {

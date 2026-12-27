@@ -19,7 +19,7 @@ namespace PakerMenedzer.Droid;
 public sealed partial class PulpitActivity : Activity
 {
     private const int PickFiles = 71, SaveFile = 72, SaveKey = 73;
-    private sealed record Cell(string Name, string Path, bool Folder, bool Vault, AppEntry? App, PulpitStore.Trashed? Trashed, PulpitVault.Item? Inner = null);
+    private sealed record Cell(string Name, string Path, bool Folder, bool Vault, AppEntry? App, PulpitStore.Trashed? Trashed, PulpitVault.Item? Inner = null, string? Phone = null);
 
     private PulpitLink link = null!; private PulpitStore Store => link.Store;
     private Catalog? catalog; private string dir = ""; private bool trash, dark, side, front, asked;
@@ -40,7 +40,7 @@ public sealed partial class PulpitActivity : Activity
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) { Window!.SetDecorFitsSystemWindows(false); }
         Build(); link.Changed += OnLink; link.Said += Say; link.Photos.Changed += OnPhotos; link.Photos.Done += PhotosDone; Sejf.Closed += OnVaultClosed; Sejf.Changed += OnVaultChanged; link.LockChanged += Shield; Shield();
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
-        _ = LoadApps();
+        _ = LoadApps(); if (state == null) Follow(Intent);
 #if PULPIT_TEST
         _ = PulpitProba.RunAsync(link);
 #endif
@@ -55,7 +55,8 @@ public sealed partial class PulpitActivity : Activity
     }
     // plik mógł zostać zmieniony w innym programie, więc przy wyjściu i powrocie sprawdzamy od razu
     protected override void OnPause() { front = false; round++; link.Soon(300); base.OnPause(); }
-    protected override void OnStop() { link.Left(); base.OnStop(); }
+    protected override void OnStop() { link.Left(); PulpitWidzet.Refresh(this); base.OnStop(); }
+    protected override void OnNewIntent(Intent? intent) { base.OnNewIntent(intent); Follow(intent); }
     public override void OnUserInteraction() { base.OnUserInteraction(); Sejf.Touch(); }
     private async Task Clock(int mine) { while (mine == round && !IsDestroyed) { foreach (var t in ticks.ToList()) t(); await Task.Delay(60_050 - DateTime.Now.Second * 1000 - DateTime.Now.Millisecond); } }
     private async Task Rounds(int mine) { while (mine == round && !IsDestroyed) { await Task.Delay(120_000); if (mine == round) link.Soon(0); } }
@@ -64,11 +65,12 @@ public sealed partial class PulpitActivity : Activity
     {
         base.OnConfigurationChanged(newConfig);
         if (dark != PakerBar.IsDark(this)) { Recreate(); return; }
-        Build(); Shield(); Reload();
+        bool adding = sheet != null; Build(); Shield(); Reload(); if (adding && !link.Locked) AddSheet();
     }
 
     public override void OnBackPressed()
     {
+        if (!link.Locked && sheet != null) { HideSheet(); return; }
         if (!link.Locked && Up()) return;
 #pragma warning disable CA1422
         base.OnBackPressed();
@@ -79,6 +81,7 @@ public sealed partial class PulpitActivity : Activity
     {
         if (e == null || view == null) return base.DispatchKeyEvent(e);
         if (link.Locked) return PinKey(e) || PakerPilot.Key(this, e) || base.DispatchKeyEvent(e);
+        if (sheet != null) return PakerPilot.Key(this, e, sheet.FindViewWithTag("rozdzial") ?? sheet) || base.DispatchKeyEvent(e);
         if (e.Action == KeyEventActions.Down && e.KeyCode is Keycode.Menu or Keycode.Settings)
         {
             if (e.RepeatCount == 0) { if (HasBoard) { if (board.FindFocus() is not { } on || on == board || !on.PerformLongClick()) ShowSettings(); } else if (view.HasFocus && view.SelectedItemPosition is >= 0 and var i && i < cells.Count) CellMenu(cells[i]); else ShowSettings(); }
@@ -100,11 +103,11 @@ public sealed partial class PulpitActivity : Activity
     private void Build()
     {
         side = PakerAds.Sideways(this);
-        root = new LinearLayout(this) { Orientation = Orientation.Vertical }; lockView = null; root.SetBackgroundColor(Ui.Bg);
+        root = new LinearLayout(this) { Orientation = Orientation.Vertical }; lockView = null; sheet = null; root.SetBackgroundColor(Ui.Bg);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
         var top = PakerBar.Build(this, ShowSettings); top.Tag = "paker-top"; top.SetBackgroundColor(Ui.Card); top.SetGravity(GravityFlags.CenterVertical);
         top.SetPadding(D(4), D(2), D(12), D(2)); top.SetMinimumHeight(D(side ? 44 : 52));
-        var back = Ui.Label(this, "←", 24, Ui.Ink); back.Gravity = GravityFlags.Center; back.Focusable = true; back.ContentDescription = L.Pick("Wstecz", "Back"); back.Click += (_, _) => { if (!Up()) Finish(); };
+        var back = upButton = Ui.Label(this, "←", 24, Ui.Ink); back.Gravity = GravityFlags.Center; back.Focusable = true; back.ContentDescription = L.Pick("Wstecz", "Back"); back.Click += (_, _) => { if (!Up()) Finish(); };
         top.AddView(back, 0, new LinearLayout.LayoutParams(D(44), D(44)));
         var names = new LinearLayout(this) { Orientation = Orientation.Vertical };
         title = Ui.Label(this, "", 16, Ui.Ink, true); title.SetSingleLine(true); title.Ellipsize = Android.Text.TextUtils.TruncateAt.Start; names.AddView(title);
@@ -118,12 +121,13 @@ public sealed partial class PulpitActivity : Activity
         view = new GridView(this) { StretchMode = StretchMode.StretchColumnWidth, VerticalScrollBarEnabled = false, Adapter = grid, ContentDescription = L.Pick("Pulpit Paker", "Paker Desktop") };
         view.SetNumColumns(-1); view.SetColumnWidth(D(92)); view.SetVerticalSpacing(D(4)); view.SetPadding(D(6), D(8), D(6), D(8)); view.SetClipToPadding(false);
         view.ItemClick += (_, e) => { if (e.Position < cells.Count) Open(cells[e.Position]); };
-        view.ItemLongClick += (_, e) => { e.Handled = true; if (e.Position < cells.Count) CellMenu(cells[e.Position]); };
+        view.ItemLongClick += (_, e) => { e.Handled = true; if (e.Position < cells.Count && e.View != null) Hold(cells[e.Position], e.View); };
         place.AddView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         board = new ScrollView(this) { VerticalScrollBarEnabled = false, Visibility = ViewStates.Gone }; boardBox = new LinearLayout(this) { Orientation = Orientation.Vertical }; boardBox.SetPadding(D(8), D(10), D(8), D(10)); board.AddView(boardBox);
         place.AddView(board, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         empty = Ui.Label(this, "", 15, Color.White); empty.Gravity = GravityFlags.Center; empty.SetPadding(D(32), D(32), D(32), D(32)); empty.SetShadowLayer(D(2), 0, D(1), Color.Black);
         place.AddView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
+        line = new View(this) { Visibility = ViewStates.Gone, Background = Ui.Round(this, Ui.Accent, 3) }; place.AddView(line, new FrameLayout.LayoutParams(D(5), D(70))); root.Drag += (_, e) => e.Handled = e.Event != null && OnDrag(e.Event);
 
         note = Ui.Label(this, "", 12, Ui.Muted); note.SetPadding(D(14), D(6), D(14), 0); note.SetMaxLines(side ? 14 : 4);
         tasks = new LinearLayout(this) { Orientation = side ? Orientation.Vertical : Orientation.Horizontal }; tasks.SetPadding(D(8), D(6), D(8), D(6));
@@ -146,7 +150,7 @@ public sealed partial class PulpitActivity : Activity
     /// <summary>Przyciski pod Pulpitem.</summary>
     private void Fill() => PakerPilot.Keep(tasks, () =>
     {
-        tasks.RemoveAllViews();
+        tasks.RemoveAllViews(); trashButton = null;
         void Add(string text, bool primary, Action run, Bitmap? icon = null)
         {
             var b = Ui.Btn(this, text, primary, run);
@@ -159,7 +163,7 @@ public sealed partial class PulpitActivity : Activity
             Add("＋ " + L.Pick("Nowy", "New"), true, VaultNew); Add(L.Pick("Zamknij Sejf", "Close the vault"), false, () => Sejf.Close(), PulpitRys.Vault(D(24))); Add(L.Pick("Hasło", "Password"), false, VaultMenu);
             note.Text = L.Pick("Pliki tutaj są zaszyfrowane. Sejf zamknie się sam po {0} min bezczynności.", "The files here are encrypted. The vault closes by itself after {0} min of inactivity.").Replace("{0}", Sejf.Minutes.ToString()); note.Visibility = ViewStates.Visible; return;
         }
-        Add("＋ " + L.Pick("Nowy", "New"), true, NewMenu); Add(L.Pick("Kosz", "Trash"), false, () => { trash = true; Fill(); Reload(); }, PulpitRys.Trash(TrashFull(), D(24)));
+        Add("＋ " + L.Pick("Dodaj", "Add"), true, AddSheet); Add(L.Pick("Kosz", "Trash"), false, () => { trash = true; Fill(); Reload(); }, PulpitRys.Trash(TrashFull(), D(24))); trashButton = tasks.GetChildAt(tasks.ChildCount - 1);
         Add(L.Pick("Dysk Google", "Google Drive"), false, CloudMenu, PulpitRys.Cloud(link.Now, D(24)));
         note.Text = link.Photos.Message.Length > 0 ? link.Photos.Message : !link.Connected && link.Message.Length == 0 ? L.Pick("Pliki są tylko na tym urządzeniu. Znikną razem z Menedżerem, jeśli go odinstalujesz. Połącz Dysk Google, żeby mieć kopię.", "The files are only on this device. If you uninstall the manager, they go with it. Connect Google Drive to have a copy.") : link.Message;
         note.Visibility = note.Text?.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
@@ -192,17 +196,18 @@ public sealed partial class PulpitActivity : Activity
         try
         {
             cells = V is { } v ? v.Children(node).Select(i => new Cell(i.Name, "sejf:" + i.Id, i.Folder, false, null, null, i)).ToList() : trash ? Store.TrashItems().Where(t => !t.Inner).Select(t => new Cell(t.Name, t.DataPath, t.IsFolder, PulpitVault.IsVault(t.Name), null, t)).ToList()
-                : Store.List(dir).Select(e => new Cell(e.Name, e.Path, e.IsFolder, PulpitVault.IsVault(e.Name), e.AppId is { } id ? catalog?.Apps.FirstOrDefault(a => a.Id == id) : null, null))
+                : PulpitKolejnosc.Sort(Here, Store.List(dir), e => e.Name).Select(e => new Cell(e.Name, e.Path, e.IsFolder, PulpitVault.IsVault(e.Name), e.AppId is { } id ? catalog?.Apps.FirstOrDefault(a => a.Id == id) : null, null, null, PulpitStore.PhoneOf(e.Path)))
                     // skróty do programów, których nie ma na Androida, zostają na Dysku i na komputerze
                     .Where(c => c.App != null || !c.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { cells = new(); Fail(e); }
         var rel = Path.GetRelativePath(Store.Root, dir); title.Text = V is { } at ? PulpitVault.Title(at.Dir) + (node.Length > 0 ? " › " + at.PathOf(node) : "") : trash ? L.Pick("Kosz", "Trash") : rel == "." ? L.Pick("Pulpit Paker", "Paker Desktop") : rel.Replace("/", " › ");
-        empty.Text = cells.Count > 0 ? "" : trash ? L.Pick("Kosz jest pusty.", "The trash is empty.") : L.Pick("Pusto. Dodaj coś przyciskiem „Nowy”.", "Nothing here yet. Add something with “New”.");
+        empty.Text = cells.Count > 0 ? "" : trash ? L.Pick("Kosz jest pusty.", "The trash is empty.") : L.Pick("Pusto. Dodaj coś przyciskiem „Dodaj”.", "Nothing here yet. Add something with “Add”.");
         grid.NotifyDataSetChanged(); ShowBoard();
     }
 
-    private static string Shown(Cell c) => c.App?.Title ?? (c.Vault ? PulpitVault.Title(c.Name) : c.Name);
+    private static string Shown(Cell c) => c.App?.Title ?? NameShown(c.Name);
+    internal static string NameShown(string name) => PulpitVault.IsVault(name) ? PulpitVault.Title(name) : name.EndsWith(PulpitStore.PhoneExt, StringComparison.OrdinalIgnoreCase) ? name[..^PulpitStore.PhoneExt.Length] : name;
 
     private View CellView(int index, View? old, ViewGroup? parent)
     {
@@ -215,8 +220,9 @@ public sealed partial class PulpitActivity : Activity
             box.AddView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         }
         else { icon = (ImageView)box.GetChildAt(0)!; text = (TextView)box.GetChildAt(1)!; }
-        var c = cells[index]; text.Text = Shown(c); box.ContentDescription = Shown(c); icon.Tag = c.Path; int size = D(54);
+        var c = cells[index]; text.Text = Shown(c); box.ContentDescription = Shown(c); icon.Tag = c.Path; icon.ImageAlpha = 255; int size = D(54);
         if (c.App is { } app) AppIcon(icon, app, c.Path);
+        else if (c.Phone != null) PhoneIcon(icon, c.Phone, c.Path);
         else if (c.Vault) icon.SetImageBitmap(PulpitRys.Vault(size));
         else if (c.Folder) icon.SetImageBitmap(PulpitRys.Folder(size));
         else { icon.SetImageBitmap(PulpitRys.FileIcon(Path.GetExtension(c.Name), size)); if (c.Inner == null) Thumb(icon, c.Path, size); }
@@ -233,7 +239,7 @@ public sealed partial class PulpitActivity : Activity
 
     private async void Thumb(ImageView into, string path, int size)
     {
-        if (Path.GetExtension(path).ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".bmp" or ".heic")) return;
+        if (!IsPicture(path)) return;
         long time; try { time = File.GetLastWriteTimeUtc(path).Ticks; } catch (IOException) { return; }
         if (Thumbs.TryGetValue(path, out var known) && known.Time == time) { if (known.Image != null) into.SetImageBitmap(known.Image); return; }
         await ThumbGate.WaitAsync(); Bitmap? image;
@@ -242,7 +248,8 @@ public sealed partial class PulpitActivity : Activity
         Thumbs[path] = (time, image); if (image != null && !IsDestroyed && into.Tag?.ToString() == path) into.SetImageBitmap(image);
     }
 
-    private static Bitmap? Small(string path, int size)
+    internal static bool IsPicture(string path) => Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".webp" or ".gif" or ".bmp" or ".heic";
+    internal static Bitmap? Small(string path, int size)
     {
         try
         {
@@ -272,6 +279,7 @@ public sealed partial class PulpitActivity : Activity
         if (c.Trashed != null) { CellMenu(c); return; }
         if (c.Inner != null) { if (V is { } v) OpenInner(v, c.Inner); return; }
         if (c.App is { } app) { OpenApp(app); return; }
+        if (c.Phone != null) { OpenPhone(c); return; }
         if (c.Vault) { OpenVault(c.Path); return; }
         if (c.Folder) { dir = c.Path; Reload(); view.SetSelection(0); return; }
         if (Path.GetExtension(c.Name).ToLowerInvariant() is ".txt" or ".md" or ".csv" or ".log" && Edit(c.Path)) return;
@@ -337,14 +345,16 @@ public sealed partial class PulpitActivity : Activity
                 (L.Pick("Usuń na zawsze", "Delete permanently"), () => Confirm(L.Pick("Usunąć na zawsze „{0}”? Tego nie da się cofnąć.", "Permanently delete “{0}”? This can’t be undone.").Replace("{0}", Shown(c)), L.Pick("Usuń na zawsze", "Delete permanently"), () => Try(() => Store.Purge(t.Id)))));
             return;
         }
-        bool file = !c.Folder && c.App == null;
+        bool file = !c.Folder && c.App == null && c.Phone == null, remote = Window?.DecorView is { IsInTouchMode: false };
         Menu(Shown(c), (L.Pick("Otwórz", "Open"), () => Open(c)),
             file ? (L.Pick("Otwórz w innej aplikacji", "Open in another app"), () => OpenWith(c.Path)) : null,
             file ? (L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => ShowVersions(c.Path)) : null,
             file ? (L.Pick("Udostępnij", "Share"), () => Share(c.Path)) : null,
             file ? (L.Pick("Zapisz kopię poza Pulpitem…", "Save a copy outside the desktop…"), () => SaveOutside(c.Path)) : null,
-            c.App == null && !c.Vault ? (L.Pick("Zmień nazwę", "Rename"), () => AskName(L.Pick("Zmień nazwę", "Rename"), c.Name, name => Try(() => { var now = Store.Rename(c.Path, name); if (AtRoot) { link.Layout.Rename(c.Name, Path.GetFileName(now)); link.SaveLayout(); } }))) : null,
-            c.App == null && !c.Vault ? (L.Pick("Włóż do Sejfu…", "Put in the vault…"), () => IntoVault(c)) : null,
+            c.App == null && !c.Vault ? (L.Pick("Zmień nazwę", "Rename"), () => AskName(L.Pick("Zmień nazwę", "Rename"), c.Phone != null ? Shown(c) : c.Name, name => Try(() => { var now = Store.Rename(c.Path, c.Phone != null ? name + PulpitStore.PhoneExt : name); PulpitKolejnosc.Rename(Here, c.Name, Path.GetFileName(now)); if (AtRoot) { link.Layout.Rename(c.Name, Path.GetFileName(now)); link.SaveLayout(); } }))) : null,
+            c.Phone != null ? (L.Pick("Informacje o aplikacji", "App info"), () => AppInfo(c)) : null,
+            remote && cells.IndexOf(c) > 0 ? (L.Pick("Przesuń w lewo", "Move left"), () => Shift(c, -1)) : null, remote && cells.IndexOf(c) < cells.Count - 1 ? (L.Pick("Przesuń w prawo", "Move right"), () => Shift(c, 1)) : null,
+            c.App == null && c.Phone == null && !c.Vault ? (L.Pick("Włóż do Sejfu…", "Put in the vault…"), () => IntoVault(c)) : null,
             AtRoot && link.Layout.Frames.Count > 0 ? (L.Pick("Do ramki…", "To a frame…"), () => IntoFrame(c)) : null,
             (L.Pick("Przenieś do folderu…", "Move to a folder…"), () => MoveMenu(c)),
             (L.Pick("Przenieś do kosza", "Move to trash"), () =>
@@ -362,19 +372,6 @@ public sealed partial class PulpitActivity : Activity
         places.Insert(0, Store.Root); places.RemoveAll(p => p.Equals(Path.GetDirectoryName(c.Path), StringComparison.OrdinalIgnoreCase));
         if (places.Count == 0) { Say(L.Pick("Nie ma jeszcze innego folderu. Najpierw go utwórz.", "There is no other folder yet. Create one first.")); return; }
         Menu(L.Pick("Przenieś do folderu…", "Move to a folder…"), places.Select(p => ((string, Action)?)(p == Store.Root ? L.Pick("Pulpit Paker", "Paker Desktop") : Path.GetRelativePath(Store.Root, p).Replace("/", " › "), () => Try(() => Store.Move(c.Path, p)))).ToArray());
-    }
-
-    private void NewMenu()
-    {
-        (string, Action)? Doc(string name, PulpitStore.DocKind kind) => (name, () => AskName(name, name, n => Try(() =>
-        {
-            var path = Store.NewDocument(dir, n, kind); if (kind == PulpitStore.DocKind.Text) Edit(path);
-        })));
-        var folder = L.Pick("Nowy folder", "New folder");
-        Menu(L.Pick("Nowy", "New"), (L.Pick("Dodaj pliki…", "Add files…"), Pick), PhotosApi.Ready || link.Photos.Known ? (L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), PhotosMenu) : null, (L.Pick("Folder", "Folder"), () => AskName(folder, folder, n => Try(() => Store.NewFolder(dir, n)))),
-            Doc(L.Pick("Plik tekstowy", "Text file"), PulpitStore.DocKind.Text), Doc(L.Pick("Dokument", "Document"), PulpitStore.DocKind.Document), Doc(L.Pick("Arkusz", "Spreadsheet"), PulpitStore.DocKind.Sheet), Doc(L.Pick("Prezentacja", "Presentation"), PulpitStore.DocKind.Slides),
-            AtRoot ? (L.Pick("Nowy Sejf", "New vault") + "…", () => NewVault()) : null, AtRoot ? (L.Pick("Dodaj na Pulpit", "Add to the desktop") + "…", ExtrasMenu) : null,
-            (L.Pick("Dodaj skrót do programu", "Add a program shortcut"), () => Menu(L.Pick("Dodaj skrót do programu", "Add a program shortcut"), (catalog?.Apps ?? new()).Select(a => ((string, Action)?)(a.Title, () => Try(() => Store.AddShortcut(dir, a.Id)))).ToArray())));
     }
 
     private void EmptyTrash()
@@ -638,7 +635,7 @@ public sealed partial class PulpitActivity : Activity
     // ───────── ustawienia ─────────
     private void ShowSettings()
     {
-        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
+        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Ułóż ikony", "Arrange icons"), SortMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
         PakerSettings.Show(this, dark, PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }

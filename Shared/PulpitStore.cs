@@ -13,6 +13,8 @@ public sealed class PulpitStore
 {
     public const string TrashName = ".kosz";
     public const string ShortcutExt = ".pakerapp";
+    /// <summary>Skrót do aplikacji zainstalowanej w telefonie. Ma sens tylko na tym urządzeniu, więc nie trafia na Dysk Google.</summary>
+    public const string PhoneExt = ".telefon";
     public enum DocKind { Text, Document, Sheet, Slides }
     public sealed record Entry(string Path, string Name, bool IsFolder, string? AppId);
     public sealed record Trashed(string Id, string DataPath, string Name, string From, DateTime Deleted, bool IsFolder, string? AppId)
@@ -163,6 +165,31 @@ public sealed class PulpitStore
         var path = Path.Combine(dir, appId + ShortcutExt);
         if (!File.Exists(path)) File.WriteAllText(path, JsonSerializer.Serialize(new { app = appId }));
         return path;
+    }
+
+    /// <summary>Skrót do aplikacji z telefonu: „pakiet/okno”. Nazwę pliku można potem zmienić jak każdą inną.</summary>
+    public string AddPhone(string dir, string component, string label)
+    {
+        if (!ValidComponent(component)) throw new IOException("Invalid component.");
+        var name = SafeName(label); if (name.Length > 100) name = name[..100].Trim().TrimEnd('.');
+        var path = Free(Folder(dir), name + PhoneExt);
+        File.WriteAllText(path, JsonSerializer.Serialize(new { android = component }));
+        return path;
+    }
+
+    private static bool ValidComponent(string c) => c.Length is > 2 and <= 400 && c.Count(x => x == '/') == 1 && c[0] != '/' && c[^1] != '/' && c.All(x => char.IsAsciiLetterOrDigit(x) || x is '.' or '_' or '$' or '/' or '-');
+
+    /// <summary>Aplikacja z telefonu, do której prowadzi skrót; null dla innych plików i uszkodzonych skrótów.</summary>
+    public static string? PhoneOf(string path)
+    {
+        if (!path.EndsWith(PhoneExt, Cmp)) return null;
+        try
+        {
+            var file = new FileInfo(path); if (!file.Exists || file.Length > 4096) return null;
+            using var json = JsonDocument.Parse(File.ReadAllText(path));
+            return json.RootElement.TryGetProperty("android", out var v) && v.GetString() is { } c && ValidComponent(c) ? c : null;
+        }
+        catch { return null; }
     }
 
     private static bool ValidId(string id) => id.Length is > 0 and <= 64 && id.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
