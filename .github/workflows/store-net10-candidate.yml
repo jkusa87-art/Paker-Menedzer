@@ -7,7 +7,9 @@
       ],
       "paths": [
         ".github/workflows/store-net10-candidate.yml",
-        "store/Build.ps1"
+        "store/Build.ps1",
+        "PakerMenedzer/**",
+        "sdk/**"
       ]
     }
   },

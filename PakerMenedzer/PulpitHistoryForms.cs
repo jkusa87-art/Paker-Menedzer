@@ -13,6 +13,7 @@ internal abstract class PulpitListForm : Form
     private readonly Label note; private readonly FlowLayoutPanel buttons; private readonly Panel top;
     protected readonly CancellationTokenSource Life = new();
     /// <summary>Co zrobić po zamknięciu okna, np. pokazać plik na Pulpicie.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Action? After { get; protected set; }
     protected int S(int v) => LogicalToDeviceUnits(v);
 
