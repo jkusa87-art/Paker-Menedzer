@@ -1,0 +1,70 @@
+{
+  "name": "Manager .NET 10 Store candidate, original screenshots and install review",
+  "on": {
+    "push": {
+      "branches": [
+        "store-candidate-net10-20261227"
+      ],
+      "paths": [
+        ".github/workflows/store-net10-candidate.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "manager-store-net10-candidate",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "package": {
+      "if": "github.repository == 'jkusa87-art/Paker-Menedzer' && github.ref == 'refs/heads/store-candidate-net10-20261227'",
+      "runs-on": "windows-latest",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/setup-dotnet@v4",
+          "with": {
+            "dotnet-version": "10.0.x"
+          }
+        },
+        {
+          "name": "Build unsigned Store package with .NET 10 and runtime notices",
+          "shell": "pwsh",
+          "run": "./store/Build.ps1"
+        },
+        {
+          "name": "Capture original PL and EN windows from same unsigned package",
+          "shell": "pwsh",
+          "run": "./store/Smoke.ps1"
+        },
+        {
+          "name": "Install, activate and uninstall exact package using disposable test copy",
+          "shell": "powershell",
+          "run": "$ErrorActionPreference='Stop'\nif($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Disposable hosted runner required'}\n$original=(Get-Item out\\PakerManager-*-x64.msix).FullName\n$hash=(Get-FileHash $original -Algorithm SHA256).Hash\n$root=Join-Path $env:RUNNER_TEMP 'manager-install-review'\nNew-Item -ItemType Directory -Force $root|Out-Null\n$copy=Join-Path $root 'temporary-test.msix';Copy-Item $original $copy\nAdd-Type -AssemblyName System.IO.Compression.FileSystem\n$layout=Join-Path $root 'original'\n[IO.Compression.ZipFile]::ExtractToDirectory($original,$layout)\n[xml]$m=Get-Content (Join-Path $layout 'AppxManifest.xml') -Raw\n$v=([xml](Get-Content 'PakerMenedzer/PakerMenedzer.csproj' -Raw)).Project.PropertyGroup.Version\n$name='JacekKusa.MenederaplikacjiPaker';$exeName='Manager\\PakerMenedzer.exe';$appId='PakerManager'\nif($m.Package.Identity.Name -cne $name -or $m.Package.Identity.Publisher -cne 'CN=40E89852-A1EC-4C78-9613-D5CF88CF9602' -or $m.Package.Identity.Version -cne \"$v.0\" -or $m.Package.Identity.ProcessorArchitecture -cne 'x64' -or @($m.Package.Resources.Resource).Count -ne 2){throw 'Unexpected package identity'}\n$sign=Get-ChildItem 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\*\\x64\\signtool.exe'|Sort-Object FullName|Select-Object -Last 1\nif(-not $sign){throw 'SignTool missing'}\n$cert=$null;$package=$null;$exe=$null\ntry{\n if(Get-AppxPackage -Name $name){throw 'Unexpected existing package in test VM'}\n $cert=New-SelfSignedCertificate -Type CodeSigningCert -Subject $m.Package.Identity.Publisher -CertStoreLocation 'Cert:\\CurrentUser\\My' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddDays(1)\n $cer=Join-Path $root 'temporary-test.cer'; Export-Certificate -Cert $cert -FilePath $cer|Out-Null; Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\\LocalMachine\\TrustedPeople'|Out-Null\n & $sign.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $copy\n if($LASTEXITCODE -ne 0){throw 'Test copy signing failed'}\n & $sign.FullName verify /pa $copy\n if($LASTEXITCODE -ne 0){throw 'Test copy signature verification failed'}\n Add-AppxPackage -Path $copy -ErrorAction Stop\n $package=Get-AppxPackage -Name $name\n if(-not $package -or [string]$package.Version -ne \"$v.0\" -or $package.Status -ne 'Ok'){throw 'Install registration mismatch'}\n $registered=Get-AppxPackageManifest -Package $package\n if($registered.Package.Identity.Name -cne $name -or $registered.Package.Applications.Application.Id -cne $appId){throw 'Application registration mismatch'}\n $exe=Join-Path $package.InstallLocation $exeName\n foreach($rel in @($exeName,'Manager/PakerMenedzer.dll','Manager/LICENSE.txt','Manager/CORRESPONDING-SOURCE.txt')){if((Get-FileHash (Join-Path $layout $rel) -Algorithm SHA256).Hash -ne (Get-FileHash (Join-Path $package.InstallLocation $rel) -Algorithm SHA256).Hash){throw 'Installed payload mismatch'}}\n Add-Type @'\nusing System; using System.Runtime.InteropServices;\n[ComImport, Guid(\"2e941141-7f97-4756-ba1d-9decde894a3d\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IActivation { uint ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string args, uint options, out uint pid); }\n[ComImport, Guid(\"45BA127D-10A8-46EA-8AB7-56EA9078943C\")] class ActivationManager {}\npublic static class StoreActivate { public static uint Launch(string id) { var a=(IActivation)new ActivationManager(); uint pid; uint hr=a.ActivateApplication(id,null,0,out pid); if(hr!=0) Marshal.ThrowExceptionForHR((int)hr); return pid; } }\n'@\n $activated=[StoreActivate]::Launch($package.PackageFamilyName+'!'+$appId)\n if($activated -eq 0){throw 'Activation failed'}\n $found=$null\n for($n=0;$n -lt 60;$n++){\n   $found=Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exeName)) -ErrorAction SilentlyContinue|Where-Object {$_.Path -eq $exe -and $_.MainWindowHandle -ne [IntPtr]::Zero}|Select-Object -First 1\n   if($found){break}; Start-Sleep -Seconds 1\n }\n if(-not $found){throw 'No visible main window from installed app'}\n Start-Sleep -Seconds 3; $found.Refresh(); if($found.HasExited){throw 'App exited unexpectedly'}\n Write-Host 'PASS: signed disposable test copy, Add-AppxPackage, identity, installed payload, registered activation and main window.'\n}finally{\n if($exe){Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exeName)) -ErrorAction SilentlyContinue|Where-Object {$_.Path -eq $exe}|Stop-Process -Force -ErrorAction SilentlyContinue}\n if($package){Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop}\n if($cert){Remove-Item -LiteralPath ('Cert:\\LocalMachine\\TrustedPeople\\'+$cert.Thumbprint) -ErrorAction SilentlyContinue;Remove-Item -LiteralPath ('Cert:\\CurrentUser\\My\\'+$cert.Thumbprint) -ErrorAction SilentlyContinue}\n if((Get-FileHash $original -Algorithm SHA256).Hash -ne $hash){throw 'Original package changed'}\n}\nif(Get-AppxPackage -Name $name){throw 'Package still registered after uninstall'}\nWrite-Host 'PASS: uninstall verified.'"
+        },
+        {
+          "name": "Immutable provenance and screenshot hashes",
+          "shell": "pwsh",
+          "run": "$p=Get-Item out/PakerManager-*-x64.msix\n$imgs=@(Get-Item out/manager-pl.png,out/manager-en.png|ForEach-Object{[ordered]@{name=$_.Name;sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant();bytes=$_.Length}})\n[ordered]@{package=$p.Name;sha256=(Get-FileHash $p.FullName -Algorithm SHA256).Hash.ToLowerInvariant();sourceCommit=$env:GITHUB_SHA;run=$env:GITHUB_RUN_ID;screenshots=$imgs;licenseClearance='pending full review';storeSubmission='not submitted'} | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 out/store-candidate-provenance.json"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "Manager-net10-Store-candidate-review",
+            "path": "out/*.msix\nout/manager-*.png\nout/store-candidate-provenance.json",
+            "if-no-files-found": "error",
+            "retention-days": 7
+          }
+        }
+      ]
+    }
+  }
+}
