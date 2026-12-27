@@ -530,7 +530,7 @@
   function off() { return !!window.PakerPilotHold || H.classList.contains('tv') || H.getAttribute('data-pilot') === 'off'; }
   function css() {
     if (css.done || window.PakerPilotCss) return; css.done = true; /* w przeglądarce styl dodaje rozszerzenie */
-    var t = 'html.paker-pilot :focus{outline:3px solid #f97316!important;outline-offset:2px!important;box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(249,115,22,.35)!important}html.paker-pilot [data-strona]:focus,html.paker-pilot [data-okno]:focus{outline-offset:-3px!important;box-shadow:none!important}html.paker-pilot{scroll-padding:70px 0}';
+    var t = 'html.paker-pilot :focus{outline:4px solid #f97316!important;outline-offset:-4px!important;box-shadow:inset 0 0 0 6px #fff!important}html.paker-pilot [data-strona]:focus,html.paker-pilot [data-okno]:focus{outline-offset:-3px!important;box-shadow:none!important}html.paker-pilot{scroll-padding:70px 0}';
     try { var s = new CSSStyleSheet(); s.replaceSync(t); document.adoptedStyleSheets = document.adoptedStyleSheets.concat([s]); }
     catch (e) { var st = document.createElement('style'); st.textContent = t; (document.head || H).appendChild(st); }
   }

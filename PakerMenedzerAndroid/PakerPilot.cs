@@ -36,7 +36,7 @@ internal static class PakerPilot
             if (v != null && !decor.IsInTouchMode && v.IsShown && v is not Android.Webkit.WebView && !Whole(decor, v))
             {
                 v.GetDrawingRect(now);
-                try { decor.OffsetDescendantRectToMyCoords(v, now); now.Inset((int)(-3 * d), (int)(-3 * d)); } catch (Java.Lang.IllegalArgumentException) { now.SetEmpty(); }
+                try { decor.OffsetDescendantRectToMyCoords(v, now); } catch (Java.Lang.IllegalArgumentException) { now.SetEmpty(); }
             }
             if (now.Equals(was)) return;
             was.Set(now); ring.Bounds = now; var inner = new Rect(now); if (!now.IsEmpty) inner.Inset((int)(3 * d), (int)(3 * d)); gap.Bounds = inner; decor.Invalidate();

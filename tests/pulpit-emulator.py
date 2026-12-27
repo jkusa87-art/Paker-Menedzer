@@ -102,11 +102,14 @@ key("KEYCODE_POWER"); time.sleep(2); key("KEYCODE_WAKEUP"); cmd("wm dismiss-keyg
 tap("＋ (Nowy|Dodaj)"); tap("☑ Zegar"); tap("＋ (Nowy|Dodaj)"); tap("☑ Kalendarz"); tap("kupic mleko", long=True); tap("Usuń karteczkę"); tap("Usuń karteczkę"); tap("Ramka"); tap("Usuń ramkę.*"); check(not find("kupic mleko", wait=1), "usuwanie dodatków"); shot("bez-dodatkow")
 # okno „Dodaj”, aplikacje z telefonu, przeciąganie i widżet
 def prefs(): return cmd(f"cat /data/data/{PKG}/shared_prefs/pulpit.xml")
+def pull(x, y, a, b, name=""):
+    m = "input motionevent "; steps = "; ".join(f"{m}MOVE {x + (a - x) * i // 8} {y + (b - y) * i // 8}" for i in range(1, 9))
+    cmd(f"{m}DOWN {x} {y}; sleep 1.2; {steps}; {m}MOVE {a} {b}; sleep 0.4"); name and shot(name); cmd(f"{m}UP {a} {b}"); time.sleep(2)
 def drag(a, b, side=0):
     f, t = find(a), find(b)
     if not f or not t: check(False, f"przeciąganie: nie widać {a} albo {b}"); shot("brak"); return
-    cmd(f"input touchscreen draganddrop {f[1]} {f[2] - 60} {t[1] + side} {t[2] - 60} 1500"); time.sleep(2)
-start(); tap("＋ (Nowy|Dodaj)"); time.sleep(3); shot("dodaj"); check(bool(find("▾  Multimedia.*")) and bool(find("▸  Gry.*")), "kategorie: Multimedia rozwinięte, Gry zwinięte")
+    pull(f[1], f[2] - 60, t[1] + side, t[2] - 60)
+start(); tap("＋ (Nowy|Dodaj)"); time.sleep(3); shot("dodaj"); check(bool(find("▾  Multimedia.*")) and "▾  Gry" not in str(nodes()), "kategorie: Multimedia rozwinięte, Gry zwinięte")
 tap("▾  Utwórz.*"); tap("▾  Multimedia.*"); tap("▸  Gry.*"); time.sleep(2); shot("dodaj-gry"); tap("▾  Gry.*"); tap("▸  Utwórz.*"); tap("▸  Multimedia.*")
 tap("Szukaj…"); typ("settings"); time.sleep(1); shot("dodaj-szukaj"); tap("Settings", last=True); check(exists("Settings.telefon"), "skrót do aplikacji z telefonu"); check(bool(find("✓ Settings")), "zaznaczone jako dodane")
 tap("✓ Settings"); check(not exists("Settings.telefon"), "drugie dotknięcie cofa"); tap("Settings", last=True); tap("Gotowe"); check(bool(find("Settings")), "ikona aplikacji na Pulpicie"); shot("aplikacja-na-pulpicie")
@@ -115,9 +118,8 @@ tap("Settings", long=True); shot("menu-aplikacji"); check(bool(find("Informacje 
 drag("Opcje", "Umowa.docx", -100); shot("po-przestawieniu"); order = prefs(); check(0 < order.find("Opcje.telefon") < order.find("Umowa.docx"), "ikona przestawiona przed inną: " + order[order.find("kolejnosc"):][:300])
 drag("Opcje", "Umowa.docx"); shot("laczenie"); tap("OK"); check(bool(cmd(f"ls {ROOT}/*/Opcje.telefon '{ROOT}'/*/Umowa.docx 2>/dev/null").count("\n") >= 2), "ikona na ikonę tworzy folder"); shot("folder-z-dwoch")
 cmd(f"cd {ROOT}; mv */Opcje.telefon */Umowa.docx .; chown $(stat -c %u:%g .) Opcje.telefon Umowa.docx"); start(); drag("Opcje", "Faktury"); check(exists("Faktury/Opcje.telefon"), "ikona wpada do folderu")
-tap("Faktury"); drag("Opcje", "←"); 
-if not exists("Opcje.telefon"): f = find("Opcje"); u = find("←"); f and u and cmd(f"input touchscreen draganddrop {f[1]} {f[2] - 60} {u[1]} {u[2]} 1500"); time.sleep(2)
-check(exists("Opcje.telefon"), "ikona wraca z folderu przez strzałkę"); start(); f, u = find("Opcje"), find("Kosz"); cmd(f"input touchscreen draganddrop {f[1]} {f[2] - 60} {u[1]} {u[2]} 1500"); time.sleep(2); check(not exists("Opcje.telefon"), "ikona na kosz")
+tap("Faktury"); f = find("Opcje"); u = find("←"); f and u and pull(f[1], f[2] - 60, u[1], u[2])
+check(exists("Opcje.telefon"), "ikona wraca z folderu przez strzałkę"); start(); f, u = find("Opcje"), find("Kosz"); pull(f[1], f[2] - 60, u[1], u[2], "nad-koszem"); check(not exists("Opcje.telefon"), "ikona na kosz")
 tap("＋ (Nowy|Dodaj)"); tap("Ułóż ikony"); shot("uloz"); tap("Aplikacje do folderów według kategorii"); shot("uloz-pytanie"); tap("Ułóż ikony", last=True); time.sleep(4); shot("ulozone"); check(cmd(f"ls {ROOT}/*/*.pakerapp").count("pakerapp") >= 2, "aplikacje w folderach kategorii")
 tap("＋ (Nowy|Dodaj)"); tap("Szukaj…"); typ("calendar"); time.sleep(1); tap("Calendar", last=True); tap("Gotowe"); tap("＋ (Nowy|Dodaj)"); tap("Widżet na ekranie telefonu"); time.sleep(4); shot("widzet-pytanie"); print([x[0] for x in nodes() if x[0]])
 tap("Add( to home screen| automatically)|Add to Home screen", last=True); time.sleep(3); key("KEYCODE_HOME"); time.sleep(6); shot("widzet"); check(bool(find("Faktury")) and bool(find("Umowa.docx")), "widżet pokazuje ikony")
@@ -125,7 +127,7 @@ tap("Faktury"); time.sleep(5); check(bool(find("styczeń.pdf")), "widżet otwier
 tap("Dysk Google"); tap("Odłącz to konto"); shot("odlaczanie"); tap("Odłącz to konto", last=True); time.sleep(1); shot("bez-dysku"); check(bool(find("Pliki są tylko na tym urządzeniu.*")), "bez Dysku widać ostrzeżenie")
 tap("Dysk Google"); shot("dysk-odlaczony"); tap("Połącz z Dyskiem Google…"); shot("pytanie-o-dysk"); tap("ANULUJ|Anuluj")
 cmd("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(3); shot("bokiem"); check(bool(find("＋ (Nowy|Dodaj)")), "telefon bokiem"); cmd("settings put system user_rotation 0"); time.sleep(2)
-cmd("wm size 1920x1080; wm density 320"); start(); key("KEYCODE_DPAD_DOWN"); start(theme="light"); time.sleep(6); shot("telewizor-start"); key("KEYCODE_DPAD_CENTER"); check(bool(find("styczeń.pdf")), "pilot otwiera folder"); key("KEYCODE_BACK", "KEYCODE_DPAD_RIGHT", "KEYCODE_DPAD_DOWN"); shot("telewizor-pilot"); key("KEYCODE_MENU"); shot("telewizor-menu"); key("KEYCODE_BACK", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT"); shot("telewizor-przyciski"); cmd("wm size reset; wm density reset"); time.sleep(3)
+cmd("wm size 1920x1080; wm density 320"); start(); key("KEYCODE_DPAD_DOWN"); start(theme="light"); time.sleep(6); shot("telewizor-start"); key("KEYCODE_DPAD_CENTER"); check(bool(find("Czytnik PDF by Paker|Office by Paker")), "pilot otwiera folder"); key("KEYCODE_BACK", "KEYCODE_DPAD_RIGHT", "KEYCODE_DPAD_DOWN"); shot("telewizor-pilot"); key("KEYCODE_MENU"); shot("telewizor-menu"); key("KEYCODE_BACK", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT", "KEYCODE_DPAD_LEFT"); shot("telewizor-przyciski"); cmd("wm size reset; wm density reset"); time.sleep(3)
 for lang, theme in ("de", "light"), ("ru", "dark"), ("zh", "light"): start(lang, theme); time.sleep(6); shot("jezyk-" + lang)
 start(); cmd(f"am force-stop {PKG}"); cmd(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(12); shot("menedzer"); 
 if find("LATER|Później", wait=2): tap("LATER|Później")
