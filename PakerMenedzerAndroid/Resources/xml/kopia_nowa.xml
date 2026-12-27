@@ -3,5 +3,9 @@
 <data-extraction-rules>
   <cloud-backup>
     <exclude domain="file" path="Pulpit/" />
+    <exclude domain="file" path="sejf-otwarte/" />
   </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="sejf-otwarte/" />
+  </device-transfer>
 </data-extraction-rules>

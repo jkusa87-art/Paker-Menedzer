@@ -25,8 +25,14 @@ internal static class PulpitProba
         try
         {
             var root = link.Store.Root; string P(string n) => Path.Combine(root, n);
-            Directory.CreateDirectory(P("Faktury/2026")); File.WriteAllText(P("Faktury/styczeń.pdf"), "x"); Directory.CreateDirectory(P("Sejf A1B2C3.pakersejf")); File.WriteAllText(P("Sejf A1B2C3.pakersejf/klucz.json"), "{}"); File.WriteAllText(P("nowy.txt"), "zakupy\r\n");
+            Directory.CreateDirectory(P("Faktury/2026")); File.WriteAllText(P("Faktury/styczeń.pdf"), "x"); File.WriteAllText(P("nowy.txt"), "zakupy\r\n");
             using (var b = Android.Graphics.Bitmap.CreateBitmap(300, 200, Android.Graphics.Bitmap.Config.Argb8888!)!) { b.EraseColor(Android.Graphics.Color.SteelBlue); using var f = File.Create(P("zdjęcie.png")); b.Compress(Android.Graphics.Bitmap.CompressFormat.Png!, 90, f); }
+            if (!Directory.GetDirectories(root, "Sejf*").Any()) await Task.Run(() =>
+            {
+                var (v, _) = PulpitVault.Create(link.Store, root, "Sejf", "tajne haslo"); v.Add(new MemoryStream(Encoding.UTF8.GetBytes("sekret")), "tajne.txt", "", DateTime.UtcNow); v.Add(P("zdjęcie.png"), ""); v.Add(P("Faktury"), ""); v.Dispose();
+                foreach (int k in new[] { 1, 4, 8 }) { var w = System.Diagnostics.Stopwatch.StartNew(); var key = VaultCrypto.Scrypt(new byte[] { 1 }, new byte[] { 2 }, 1 << 17, 8, 1, 32, k); Log($"scrypt 1/{k}: {w.ElapsedMilliseconds} ms {Convert.ToHexString(key)[..8]}"); }
+                Log("stride " + VaultCrypto.Stride(1L << 27));
+            });
             for (int i = 1; i <= 3; i++) { File.WriteAllText(P("Umowa.docx"), new string('a', i * 1500)); File.SetLastWriteTimeUtc(P("Umowa.docx"), DateTime.UtcNow.AddMinutes(i - 60)); while (link.Now == PulpitLink.Mood.Working) await Task.Delay(50); await link.SyncAsync(false, true); }
             Log("versions " + (await Task.Run(() => link.Versions(P("Umowa.docx"))!.ReadAsync(default))).List.Count);
             var data = Encoding.UTF8.GetBytes("zgoda ąę"); var shut = PulpitLink.Lock(data); Log("keystore " + (PulpitLink.Unlock(shut).AsSpan().SequenceEqual(data) && !shut.AsSpan().EndsWith(data)));

@@ -16,15 +16,15 @@ namespace PakerMenedzer.Droid;
 /// <summary>Pulpit Paker na Androidzie: pliki, foldery i skróty na tapecie, kosz, synchronizacja z Dyskiem Google, historia i wcześniejsze wersje.</summary>
 [Activity(Name = "io.github.jkusa87art.pakermenedzer.PulpitActivity", Label = "Paker", Exported = false, Theme = "@style/PakerTheme", WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.Navigation)]
-public sealed class PulpitActivity : Activity
+public sealed partial class PulpitActivity : Activity
 {
-    private const int PickFiles = 71, SaveFile = 72;
-    private sealed record Cell(string Name, string Path, bool Folder, bool Vault, AppEntry? App, PulpitStore.Trashed? Trashed);
+    private const int PickFiles = 71, SaveFile = 72, SaveKey = 73;
+    private sealed record Cell(string Name, string Path, bool Folder, bool Vault, AppEntry? App, PulpitStore.Trashed? Trashed, PulpitVault.Item? Inner = null);
 
     private PulpitLink link = null!; private PulpitStore Store => link.Store;
     private Catalog? catalog; private string dir = ""; private bool trash, dark, side, front, asked;
     private List<Cell> cells = new(); private Items grid = null!; private GridView view = null!; private PulpitRys.Wall wall = null!;
-    private TextView title = null!, note = null!, empty = null!; private LinearLayout tasks = null!; private string? saving; private int round;
+    private TextView title = null!, note = null!, empty = null!; private LinearLayout tasks = null!, root = null!; private string? saving; private int round;
     private static readonly Dictionary<string, Bitmap?> AppIcons = new(); private static readonly Dictionary<string, (long Time, Bitmap? Image)> Thumbs = new(); private static readonly SemaphoreSlim ThumbGate = new(2);
     private int D(float v) => Ui.Dp(this, v);
 
@@ -36,9 +36,9 @@ public sealed class PulpitActivity : Activity
 #endif
         dark = PakerBar.IsDark(this); SetTheme(dark ? Resource.Style.PakerThemeDark : Resource.Style.PakerTheme);
         base.OnCreate(state); Ui.Init(dark); link = PulpitLink.Get();
-        dir = state?.GetString("dir") is { } old && Directory.Exists(old) ? old : Store.Root; trash = state?.GetBoolean("kosz") ?? false; saving = state?.GetString("zapis");
+        dir = state?.GetString("dir") is { } old && Directory.Exists(old) ? old : Store.Root; trash = state?.GetBoolean("kosz") ?? false; saving = state?.GetString("zapis"); node = V != null ? state?.GetString("wezel") ?? "" : ""; pickInto = state?.GetString("do-sejfu") ?? ""; if (V is { } still && state != null) dir = Path.GetDirectoryName(still.Dir)!; else Sejf.Close();
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) { Window!.SetDecorFitsSystemWindows(false); }
-        Build(); link.Changed += OnLink; link.Said += Say; link.Photos.Changed += OnPhotos; link.Photos.Done += PhotosDone;
+        Build(); link.Changed += OnLink; link.Said += Say; link.Photos.Changed += OnPhotos; link.Photos.Done += PhotosDone; Sejf.Closed += OnVaultClosed; Sejf.Changed += OnVaultChanged; link.LockChanged += Shield; Shield();
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
         _ = LoadApps();
 #if PULPIT_TEST
@@ -46,27 +46,30 @@ public sealed class PulpitActivity : Activity
 #endif
     }
 
-    protected override void OnDestroy() { link.Changed -= OnLink; link.Said -= Say; link.Photos.Changed -= OnPhotos; link.Photos.Done -= PhotosDone; base.OnDestroy(); }
-    protected override void OnSaveInstanceState(Bundle outState) { base.OnSaveInstanceState(outState); outState.PutString("dir", dir); outState.PutBoolean("kosz", trash); outState.PutString("zapis", saving); }
+    protected override void OnDestroy() { link.Changed -= OnLink; link.Said -= Say; link.Photos.Changed -= OnPhotos; link.Photos.Done -= PhotosDone; Sejf.Closed -= OnVaultClosed; Sejf.Changed -= OnVaultChanged; link.LockChanged -= Shield; if (IsFinishing) Sejf.Close(); base.OnDestroy(); }
+    protected override void OnSaveInstanceState(Bundle outState) { base.OnSaveInstanceState(outState); outState.PutString("dir", dir); outState.PutBoolean("kosz", trash); outState.PutString("zapis", saving); outState.PutString("wezel", node); outState.PutString("do-sejfu", pickInto); }
 
     protected override void OnResume()
     {
-        base.OnResume(); front = true; Reload(); link.Soon(800); Ask(); link.Photos.Resume(); if (told is { } t) { told = null; PhotosDone(t.Text, t.Retry); } _ = Rounds(++round);
+        base.OnResume(); front = true; bool was = link.Locked; link.Back(); if (link.Locked != was || link.Locked) Shield(); Reload(); link.Soon(800); Ask(); link.Photos.Resume(); if (told is { } t) { told = null; PhotosDone(t.Text, t.Retry); } _ = Rounds(++round); _ = Clock(round);
     }
     // plik mógł zostać zmieniony w innym programie, więc przy wyjściu i powrocie sprawdzamy od razu
     protected override void OnPause() { front = false; round++; link.Soon(300); base.OnPause(); }
+    protected override void OnStop() { link.Left(); base.OnStop(); }
+    public override void OnUserInteraction() { base.OnUserInteraction(); Sejf.Touch(); }
+    private async Task Clock(int mine) { while (mine == round && !IsDestroyed) { foreach (var t in ticks.ToList()) t(); await Task.Delay(60_050 - DateTime.Now.Second * 1000 - DateTime.Now.Millisecond); } }
     private async Task Rounds(int mine) { while (mine == round && !IsDestroyed) { await Task.Delay(120_000); if (mine == round) link.Soon(0); } }
 
     public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
     {
         base.OnConfigurationChanged(newConfig);
         if (dark != PakerBar.IsDark(this)) { Recreate(); return; }
-        Build(); Reload();
+        Build(); Shield(); Reload();
     }
 
     public override void OnBackPressed()
     {
-        if (Up()) return;
+        if (!link.Locked && Up()) return;
 #pragma warning disable CA1422
         base.OnBackPressed();
 #pragma warning restore CA1422
@@ -75,18 +78,20 @@ public sealed class PulpitActivity : Activity
     public override bool DispatchKeyEvent(KeyEvent? e)
     {
         if (e == null || view == null) return base.DispatchKeyEvent(e);
+        if (link.Locked) return PinKey(e) || PakerPilot.Key(this, e) || base.DispatchKeyEvent(e);
         if (e.Action == KeyEventActions.Down && e.KeyCode is Keycode.Menu or Keycode.Settings)
         {
-            if (e.RepeatCount == 0) { if (view.HasFocus && view.SelectedItemPosition is >= 0 and var i && i < cells.Count) CellMenu(cells[i]); else ShowSettings(); }
+            if (e.RepeatCount == 0) { if (HasBoard) { if (board.FindFocus() is not { } on || on == board || !on.PerformLongClick()) ShowSettings(); } else if (view.HasFocus && view.SelectedItemPosition is >= 0 and var i && i < cells.Count) CellMenu(cells[i]); else ShowSettings(); }
             return true;
         }
-        return PakerPilot.Key(this, e, cells.Count > 0 ? view : tasks.GetChildAt(0)) || base.DispatchKeyEvent(e);
+        return PakerPilot.Key(this, e, HasBoard ? boardBox : cells.Count > 0 ? view : tasks.GetChildAt(0)) || base.DispatchKeyEvent(e);
     }
 
     /// <summary>Folder wyżej albo z kosza na pulpit; false = jesteśmy już na samej górze.</summary>
     private bool Up()
     {
         if (trash) { trash = false; Fill(); Reload(); return true; }
+        if (V is { } v) { if (node.Length > 0) { node = v.Find(node)?.Parent ?? ""; Reload(); } else Sejf.Close(); return true; }
         if (dir.Equals(Store.Root, StringComparison.OrdinalIgnoreCase)) return false;
         dir = Path.GetDirectoryName(dir)!; Reload(); return true;
     }
@@ -95,7 +100,7 @@ public sealed class PulpitActivity : Activity
     private void Build()
     {
         side = PakerAds.Sideways(this);
-        var root = new LinearLayout(this) { Orientation = Orientation.Vertical }; root.SetBackgroundColor(Ui.Bg);
+        root = new LinearLayout(this) { Orientation = Orientation.Vertical }; lockView = null; root.SetBackgroundColor(Ui.Bg);
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
         var top = PakerBar.Build(this, ShowSettings); top.Tag = "paker-top"; top.SetBackgroundColor(Ui.Card); top.SetGravity(GravityFlags.CenterVertical);
         top.SetPadding(D(4), D(2), D(12), D(2)); top.SetMinimumHeight(D(side ? 44 : 52));
@@ -115,6 +120,8 @@ public sealed class PulpitActivity : Activity
         view.ItemClick += (_, e) => { if (e.Position < cells.Count) Open(cells[e.Position]); };
         view.ItemLongClick += (_, e) => { e.Handled = true; if (e.Position < cells.Count) CellMenu(cells[e.Position]); };
         place.AddView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        board = new ScrollView(this) { VerticalScrollBarEnabled = false, Visibility = ViewStates.Gone }; boardBox = new LinearLayout(this) { Orientation = Orientation.Vertical }; boardBox.SetPadding(D(8), D(10), D(8), D(10)); board.AddView(boardBox);
+        place.AddView(board, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         empty = Ui.Label(this, "", 15, Color.White); empty.Gravity = GravityFlags.Center; empty.SetPadding(D(32), D(32), D(32), D(32)); empty.SetShadowLayer(D(2), 0, D(1), Color.Black);
         place.AddView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
 
@@ -147,6 +154,11 @@ public sealed class PulpitActivity : Activity
             tasks.AddView(b, side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 3, 0, 3, this) : Ui.Lp(0, ViewGroup.LayoutParams.MatchParent, 1f, 3, 0, 3, 0, this));
         }
         if (trash) { Add(L.Pick("Opróżnij kosz", "Empty trash"), false, EmptyTrash); Add(L.Pick("Pulpit Paker", "Paker Desktop"), true, () => Up()); return; }
+        if (V != null)
+        {
+            Add("＋ " + L.Pick("Nowy", "New"), true, VaultNew); Add(L.Pick("Zamknij Sejf", "Close the vault"), false, () => Sejf.Close(), PulpitRys.Vault(D(24))); Add(L.Pick("Hasło", "Password"), false, VaultMenu);
+            note.Text = L.Pick("Pliki tutaj są zaszyfrowane. Sejf zamknie się sam po {0} min bezczynności.", "The files here are encrypted. The vault closes by itself after {0} min of inactivity.").Replace("{0}", Sejf.Minutes.ToString()); note.Visibility = ViewStates.Visible; return;
+        }
         Add("＋ " + L.Pick("Nowy", "New"), true, NewMenu); Add(L.Pick("Kosz", "Trash"), false, () => { trash = true; Fill(); Reload(); }, PulpitRys.Trash(TrashFull(), D(24)));
         Add(L.Pick("Dysk Google", "Google Drive"), false, CloudMenu, PulpitRys.Cloud(link.Now, D(24)));
         note.Text = link.Photos.Message.Length > 0 ? link.Photos.Message : !link.Connected && link.Message.Length == 0 ? L.Pick("Pliki są tylko na tym urządzeniu. Znikną razem z Menedżerem, jeśli go odinstalujesz. Połącz Dysk Google, żeby mieć kopię.", "The files are only on this device. If you uninstall the manager, they go with it. Connect Google Drive to have a copy.") : link.Message;
@@ -155,7 +167,13 @@ public sealed class PulpitActivity : Activity
 
     private bool TrashFull() { try { return !Store.TrashEmpty; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; } }
 
-    private void OnLink(bool files) { if (IsDestroyed) return; Fill(); if (files) Reload(); Ask(); }
+    private void OnLink(bool files)
+    {
+        if (IsDestroyed) return;
+        // zmiany Sejfu z Dysku; w trakcie synchronizacji folder jest w połowie drogi
+        if (V is { } v && link.Now != PulpitLink.Mood.Working) try { if (Directory.Exists(v.Dir)) { if (v.Scan()) files = true; } else Sejf.Close(true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Fill(); if (files) Reload(); Ask();
+    }
     private void Say(string text)
     {
         if (IsDestroyed) return;
@@ -169,18 +187,19 @@ public sealed class PulpitActivity : Activity
     // ───────── ikony ─────────
     private void Reload()
     {
+        if (link.Locked) { cells = new(); grid.NotifyDataSetChanged(); ShowBoard(); return; }
         if (!Directory.Exists(dir)) dir = Store.Root;
         try
         {
-            cells = trash ? Store.TrashItems().Where(t => !t.Inner).Select(t => new Cell(t.Name, t.DataPath, t.IsFolder, PulpitVault.IsVault(t.Name), null, t)).ToList()
+            cells = V is { } v ? v.Children(node).Select(i => new Cell(i.Name, "sejf:" + i.Id, i.Folder, false, null, null, i)).ToList() : trash ? Store.TrashItems().Where(t => !t.Inner).Select(t => new Cell(t.Name, t.DataPath, t.IsFolder, PulpitVault.IsVault(t.Name), null, t)).ToList()
                 : Store.List(dir).Select(e => new Cell(e.Name, e.Path, e.IsFolder, PulpitVault.IsVault(e.Name), e.AppId is { } id ? catalog?.Apps.FirstOrDefault(a => a.Id == id) : null, null))
                     // skróty do programów, których nie ma na Androida, zostają na Dysku i na komputerze
                     .Where(c => c.App != null || !c.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { cells = new(); Fail(e); }
-        var rel = Path.GetRelativePath(Store.Root, dir); title.Text = trash ? L.Pick("Kosz", "Trash") : rel == "." ? L.Pick("Pulpit Paker", "Paker Desktop") : rel.Replace("/", " › ");
+        var rel = Path.GetRelativePath(Store.Root, dir); title.Text = V is { } at ? PulpitVault.Title(at.Dir) + (node.Length > 0 ? " › " + at.PathOf(node) : "") : trash ? L.Pick("Kosz", "Trash") : rel == "." ? L.Pick("Pulpit Paker", "Paker Desktop") : rel.Replace("/", " › ");
         empty.Text = cells.Count > 0 ? "" : trash ? L.Pick("Kosz jest pusty.", "The trash is empty.") : L.Pick("Pusto. Dodaj coś przyciskiem „Nowy”.", "Nothing here yet. Add something with “New”.");
-        grid.NotifyDataSetChanged();
+        grid.NotifyDataSetChanged(); ShowBoard();
     }
 
     private static string Shown(Cell c) => c.App?.Title ?? (c.Vault ? PulpitVault.Title(c.Name) : c.Name);
@@ -200,7 +219,7 @@ public sealed class PulpitActivity : Activity
         if (c.App is { } app) AppIcon(icon, app, c.Path);
         else if (c.Vault) icon.SetImageBitmap(PulpitRys.Vault(size));
         else if (c.Folder) icon.SetImageBitmap(PulpitRys.Folder(size));
-        else { icon.SetImageBitmap(PulpitRys.FileIcon(Path.GetExtension(c.Name), size)); Thumb(icon, c.Path, size); }
+        else { icon.SetImageBitmap(PulpitRys.FileIcon(Path.GetExtension(c.Name), size)); if (c.Inner == null) Thumb(icon, c.Path, size); }
         return box;
     }
 
@@ -244,15 +263,16 @@ public sealed class PulpitActivity : Activity
             var ids = catalog.Apps.Where(a => a.Android != null && Installer.InstalledVersion(this, a.Android.Package) != null).Select(a => a.Id).Take(12).Concat(new[] { "office", "pdf-reader", "qr" }.Where(id => catalog.Apps.Any(a => a.Id == id))).Distinct();
             try { foreach (var id in ids) Store.AddShortcut(Store.Root, id); seen.Edit()!.PutBoolean("skroty", true)!.Apply(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        Reload(); if (Window?.DecorView is { IsInTouchMode: false }) view.RequestFocus(); // pilot zaczyna od ikon
+        Reload(); if (!link.Locked && Window?.DecorView is { IsInTouchMode: false }) { if (HasBoard) boardBox.RequestFocus(); else view.RequestFocus(); } // pilot zaczyna od ikon
     }
 
     // ───────── otwieranie ─────────
     private void Open(Cell c)
     {
         if (c.Trashed != null) { CellMenu(c); return; }
+        if (c.Inner != null) { if (V is { } v) OpenInner(v, c.Inner); return; }
         if (c.App is { } app) { OpenApp(app); return; }
-        if (c.Vault) { Say(L.Pick("Sejf otworzysz na razie tylko w Menedżerze na Windows. Tutaj leży zaszyfrowany i synchronizuje się z Dyskiem.", "For now the vault can be opened only in the manager on Windows. Here it stays encrypted and syncs with Drive.")); return; }
+        if (c.Vault) { OpenVault(c.Path); return; }
         if (c.Folder) { dir = c.Path; Reload(); view.SetSelection(0); return; }
         if (Path.GetExtension(c.Name).ToLowerInvariant() is ".txt" or ".md" or ".csv" or ".log" && Edit(c.Path)) return;
         OpenWith(c.Path);
@@ -290,7 +310,7 @@ public sealed class PulpitActivity : Activity
 
     // ───────── okna ─────────
     private AlertDialog.Builder Dialog() => new(this, dark ? Resource.Style.PakerDialogDark : Resource.Style.PakerDialogLight);
-    private AlertDialog Show(AlertDialog.Builder b) { var d = b.Create()!; d.Show(); PakerPilot.Attach(d.Window); return d; }
+    private AlertDialog Show(AlertDialog.Builder b) { var d = b.Create()!; if (V != null) Private(d.Window); d.Show(); PakerPilot.Attach(d.Window); Track(d); return d; }
     private void Confirm(string text, string yes, Action run) => Show(Dialog().SetMessage(text)!.SetPositiveButton(yes, (_, _) => run())!.SetNegativeButton(L.S("cancel"), (_, _) => { })!);
 
     private void Menu(string head, params (string Text, Action Run)?[] items)
@@ -304,12 +324,13 @@ public sealed class PulpitActivity : Activity
         var edit = new EditText(this) { Text = text }; edit.SetSingleLine(true); edit.SetTextColor(Ui.Ink); var pad = new FrameLayout(this); pad.SetPadding(D(20), D(8), D(20), 0); pad.AddView(edit);
         void Ok() { var name = edit.Text?.Trim() ?? ""; if (!PulpitStore.ValidName(name) || name.StartsWith('.')) { Say(L.Pick("Takiej nazwy nie można użyć.", "This name can’t be used.")); return; } done(name); }
         var d = Dialog().SetTitle(head)!.SetView(pad)!.SetPositiveButton(L.S("ok"), (_, _) => Ok())!.SetNegativeButton(L.S("cancel"), (_, _) => { })!.Create()!;
-        PakerKlawiatura.Attach(this, edit, d.Window); d.Show(); PakerPilot.Attach(d.Window);
+        PakerKlawiatura.Attach(this, edit, d.Window); if (V != null) Private(d.Window); d.Show(); PakerPilot.Attach(d.Window); Track(d);
         int dot = text.LastIndexOf('.'); edit.RequestFocus(); edit.SetSelection(0, dot > 0 ? dot : text.Length); d.Window?.SetSoftInputMode(SoftInput.StateVisible);
     }
 
     private void CellMenu(Cell c)
     {
+        if (c.Inner != null) { if (V is { } v) InnerMenu(v, c.Inner); return; }
         if (c.Trashed is { } t)
         {
             Menu(Shown(c) + "  ·  " + t.Deleted.ToLocalTime().ToString("g"), (L.Pick("Przywróć", "Restore"), () => Try(() => Store.Restore(t))),
@@ -322,7 +343,9 @@ public sealed class PulpitActivity : Activity
             file ? (L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => ShowVersions(c.Path)) : null,
             file ? (L.Pick("Udostępnij", "Share"), () => Share(c.Path)) : null,
             file ? (L.Pick("Zapisz kopię poza Pulpitem…", "Save a copy outside the desktop…"), () => SaveOutside(c.Path)) : null,
-            c.App == null && !c.Vault ? (L.Pick("Zmień nazwę", "Rename"), () => AskName(L.Pick("Zmień nazwę", "Rename"), c.Name, name => Try(() => Store.Rename(c.Path, name)))) : null,
+            c.App == null && !c.Vault ? (L.Pick("Zmień nazwę", "Rename"), () => AskName(L.Pick("Zmień nazwę", "Rename"), c.Name, name => Try(() => { var now = Store.Rename(c.Path, name); if (AtRoot) { link.Layout.Rename(c.Name, Path.GetFileName(now)); link.SaveLayout(); } }))) : null,
+            c.App == null && !c.Vault ? (L.Pick("Włóż do Sejfu…", "Put in the vault…"), () => IntoVault(c)) : null,
+            AtRoot && link.Layout.Frames.Count > 0 ? (L.Pick("Do ramki…", "To a frame…"), () => IntoFrame(c)) : null,
             (L.Pick("Przenieś do folderu…", "Move to a folder…"), () => MoveMenu(c)),
             (L.Pick("Przenieś do kosza", "Move to trash"), () =>
             {
@@ -348,8 +371,9 @@ public sealed class PulpitActivity : Activity
             var path = Store.NewDocument(dir, n, kind); if (kind == PulpitStore.DocKind.Text) Edit(path);
         })));
         var folder = L.Pick("Nowy folder", "New folder");
-        Menu(L.Pick("Nowy", "New"), (L.Pick("Dodaj pliki…", "Add files…"), Pick), (L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), PhotosMenu), (L.Pick("Folder", "Folder"), () => AskName(folder, folder, n => Try(() => Store.NewFolder(dir, n)))),
+        Menu(L.Pick("Nowy", "New"), (L.Pick("Dodaj pliki…", "Add files…"), Pick), PhotosApi.Ready || link.Photos.Known ? (L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), PhotosMenu) : null, (L.Pick("Folder", "Folder"), () => AskName(folder, folder, n => Try(() => Store.NewFolder(dir, n)))),
             Doc(L.Pick("Plik tekstowy", "Text file"), PulpitStore.DocKind.Text), Doc(L.Pick("Dokument", "Document"), PulpitStore.DocKind.Document), Doc(L.Pick("Arkusz", "Spreadsheet"), PulpitStore.DocKind.Sheet), Doc(L.Pick("Prezentacja", "Presentation"), PulpitStore.DocKind.Slides),
+            AtRoot ? (L.Pick("Nowy Sejf", "New vault") + "…", () => NewVault()) : null, AtRoot ? (L.Pick("Dodaj na Pulpit", "Add to the desktop") + "…", ExtrasMenu) : null,
             (L.Pick("Dodaj skrót do programu", "Add a program shortcut"), () => Menu(L.Pick("Dodaj skrót do programu", "Add a program shortcut"), (catalog?.Apps ?? new()).Select(a => ((string, Action)?)(a.Title, () => Try(() => Store.AddShortcut(dir, a.Id)))).ToArray())));
     }
 
@@ -362,6 +386,7 @@ public sealed class PulpitActivity : Activity
     // ───────── pliki z telefonu i do telefonu ─────────
     private void Pick()
     {
+        pickInto = V?.Id ?? "";
         var i = new Intent(Intent.ActionOpenDocument); i.AddCategory(Intent.CategoryOpenable); i.SetType("*/*"); i.PutExtra(Intent.ExtraAllowMultiple, true); Picker(i, PickFiles);
     }
     private void SaveOutside(string path)
@@ -372,15 +397,21 @@ public sealed class PulpitActivity : Activity
 
     protected override async void OnActivityResult(int code, Result result, Intent? data)
     {
-        base.OnActivityResult(code, result, data); if (result != Result.Ok || data == null) return;
+        base.OnActivityResult(code, result, data); if (result != Result.Ok || data == null) { if (code == PickFiles) pickInto = ""; if (code == SaveKey) savingText = null; return; }
         var resolver = ContentResolver!; var into = Directory.Exists(dir) ? dir : Store.Root;
         try
         {
             if (code == PickFiles)
             {
                 var uris = new List<Uri>(); if (data.ClipData is { } clip) for (int i = 0; i < clip.ItemCount; i++) { if (clip.GetItemAt(i)?.Uri is { } u) uris.Add(u); } else if (data.Data is { } u) uris.Add(u);
+                if (pickInto.Length > 0) { await PickedIntoVault(uris); if (IsDestroyed) return; Reload(); link.Soon(); return; }
                 Say(L.Pick("Kopiowanie…", "Copying…"));
                 await Task.Run(() => { foreach (var uri in uris) { using var from = resolver.OpenInputStream(uri) ?? throw new IOException("missing"); Store.Import(from, into, NameOf(uri)); } });
+            }
+            else if (code == SaveKey && savingText is { } key && data.Data is { } where)
+            {
+                savingText = null; await Task.Run(() => { using var file = resolver.OpenOutputStream(where, "wt") ?? throw new IOException("missing"); file.Write(Encoding.UTF8.GetBytes(string.Join("\r\n", key))); });
+                Say(L.Pick("Kopia zapisana.", "Copy saved."));
             }
             else if (code == SaveFile && saving is { } path && data.Data is { } to)
             {
@@ -403,23 +434,32 @@ public sealed class PulpitActivity : Activity
     /// <summary>false = to nie jest mały plik w UTF-8, więc otwiera go inna aplikacja.</summary>
     private bool Edit(string path)
     {
+        byte[] data; try { if (new FileInfo(path).Length > 300_000) return false; data = File.ReadAllBytes(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        return EditData(Path.GetFileName(path), data, bytes => Try(() => { var temp = Path.Combine(Store.Root, PulpitStore.TrashName, "pobierane-" + Guid.NewGuid().ToString("N")); File.WriteAllBytes(temp, bytes); File.Move(temp, path, true); }));
+    }
+
+    /// <param name="inner">plik z Sejfu: niezapisany tekst zapisze się, gdy Sejf zamknie się sam</param>
+    private bool EditData(string name, byte[] data, Action<byte[]> save, string inner = "")
+    {
         string text; bool mark;
         try
         {
-            if (new FileInfo(path).Length > 300_000) return false;
-            var data = File.ReadAllBytes(path); mark = data.AsSpan().StartsWith(Encoding.UTF8.Preamble); text = new UTF8Encoding(false, true).GetString(data, mark ? 3 : 0, data.Length - (mark ? 3 : 0));
+            mark = data.AsSpan().StartsWith(Encoding.UTF8.Preamble); text = new UTF8Encoding(false, true).GetString(data, mark ? 3 : 0, data.Length - (mark ? 3 : 0));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or DecoderFallbackException) { return false; }
+        catch (DecoderFallbackException) { return false; }
         bool crlf = text.Contains("\r\n"); var plain = text.Replace("\r\n", "\n");
         var edit = new EditText(this) { Text = plain, Gravity = GravityFlags.Top | GravityFlags.Start, Background = null }; edit.SetTextColor(Ui.Ink); edit.SetTextSize(Android.Util.ComplexUnitType.Sp, 16); edit.SetMinLines(8);
         edit.InputType = Android.Text.InputTypes.ClassText | Android.Text.InputTypes.TextFlagMultiLine | Android.Text.InputTypes.TextFlagCapSentences; edit.SetPadding(D(24), D(8), D(24), D(8)); edit.SetSelection(edit.Text?.Length ?? 0);
-        void Save()
+        byte[]? Now()
         {
-            var now = (edit.Text ?? "").Replace("\r\n", "\n"); if (now == plain) return;
-            Try(() => { var temp = Path.Combine(Store.Root, PulpitStore.TrashName, "pobierane-" + Guid.NewGuid().ToString("N")); File.WriteAllText(temp, crlf ? now.Replace("\n", "\r\n") : now, new UTF8Encoding(mark)); File.Move(temp, path, true); });
+            var now = (edit.Text ?? "").Replace("\r\n", "\n"); if (now == plain) return null;
+            var bytes = Encoding.UTF8.GetBytes(crlf ? now.Replace("\n", "\r\n") : now); return mark ? Encoding.UTF8.GetPreamble().Concat(bytes).ToArray() : bytes;
         }
-        var d = Dialog().SetTitle(Path.GetFileName(path))!.SetView(edit)!.SetPositiveButton(L.Pick("Zapisz", "Save"), (_, _) => Save())!.SetNegativeButton(L.S("cancel"), (_, _) => { })!.Create()!;
-        d.SetCanceledOnTouchOutside(false); PakerKlawiatura.Attach(this, edit, d.Window); d.Show(); PakerPilot.Attach(d.Window); d.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+        void Save() { if (inner.Length > 0) Sejf.Draft = null; if (Now() is { } bytes) save(bytes); }
+        if (inner.Length > 0) { edit.TextChanged += (_, _) => Sejf.Touch(); Sejf.Draft = () => Now() is { } bytes ? (inner, bytes) : null; }
+        var d = Dialog().SetTitle(name)!.SetView(edit)!.SetPositiveButton(L.Pick("Zapisz", "Save"), (_, _) => Save())!.SetNegativeButton(L.S("cancel"), (_, _) => { })!.Create()!;
+        d.SetCanceledOnTouchOutside(false); PakerKlawiatura.Attach(this, edit, d.Window); if (inner.Length > 0) { Private(d.Window); d.DismissEvent += (_, _) => { if (V != null) Sejf.Draft = null; }; }
+        d.Show(); PakerPilot.Attach(d.Window); Track(d, inner.Length > 0 ? null : Save); d.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
         return true;
     }
 
@@ -451,7 +491,7 @@ public sealed class PulpitActivity : Activity
     private void PhotosDone(string text, bool retry)
     {
         if (IsDestroyed || IsFinishing) return;
-        if (!front) { told = (text, retry); return; }
+        if (!front || link.Locked) { told = (text, retry); return; }
         var b = Dialog().SetTitle(L.Pick("Zdjęcia Google", "Google Photos"))!.SetMessage(text)!;
         if (retry) b.SetPositiveButton(L.Pick("Spróbuj ponownie", "Try again"), (_, _) => _ = link.Photos.RetryAsync())!.SetNegativeButton(L.S("cancel"), (_, _) => { }); else b.SetPositiveButton(L.S("ok"), (_, _) => { });
         Show(b);
@@ -476,7 +516,7 @@ public sealed class PulpitActivity : Activity
     /// <summary>Zniknęło dużo naraz: bez zgody nic nie trafia do kosza.</summary>
     private void Ask()
     {
-        if (link.Asking is not { } report || !front || asked || IsFinishing) return;
+        if (link.Asking is not { } report || !front || link.Locked || asked || IsFinishing) return;
         asked = true;
         var text = report.FromDrive ? L.Pick("Na tym urządzeniu usunięto dużo elementów ({0}). Przenieść je do kosza także na Dysku Google?", "Many items ({0}) were deleted on this device. Move them to the trash on Google Drive too?")
             : L.Pick("Na Dysku Google usunięto dużo elementów ({0}). Przenieść je do kosza także na tym urządzeniu?", "Many items ({0}) were deleted on Google Drive. Move them to the trash on this device too?");
@@ -507,7 +547,7 @@ public sealed class PulpitActivity : Activity
         });
         list.Adapter = items; list.ItemClick += (_, e) => { if (e.Position < rows.Count) rows[e.Position].Click(); }; box.AddView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
         var b = Dialog().SetTitle(head)!.SetView(box)!.SetNegativeButton(L.Pick("Zamknij", "Close"), (_, _) => { })!; if (extra is { } x) b.SetNeutralButton(x.Text, (_, _) => x.Run());
-        var d = b.Create()!; d.Show(); PakerPilot.Attach(d.Window); d.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent); d.Window?.SetSoftInputMode(SoftInput.StateHidden | SoftInput.AdjustResize);
+        var d = b.Create()!; d.Show(); PakerPilot.Attach(d.Window); Track(d); d.Window?.SetLayout(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent); d.Window?.SetSoftInputMode(SoftInput.StateHidden | SoftInput.AdjustResize);
         return (d, r => { rows = r; items.NotifyDataSetChanged(); }, s => { status.Text = s; status.Visibility = s.Length > 0 ? ViewStates.Visible : ViewStates.Gone; });
     }
 
@@ -532,7 +572,7 @@ public sealed class PulpitActivity : Activity
         if (!file && !folder) { Say(e.Path.Length == 0 ? Describe(e) : L.Pick("Tego pliku już nie ma.", "This file no longer exists.")); return; }
         Menu(NameOf(e), (L.Pick("Pokaż plik", "Show the file"), () =>
         {
-            close(); trash = false; dir = Path.GetDirectoryName(path)!; Fill(); Reload(); int at = cells.FindIndex(c => c.Path.Equals(path, StringComparison.OrdinalIgnoreCase)); if (at >= 0) { view.SetSelection(at); view.RequestFocus(); }
+            close(); Sejf.Close(); trash = false; dir = Path.GetDirectoryName(path)!; Fill(); Reload(); int at = cells.FindIndex(c => c.Path.Equals(path, StringComparison.OrdinalIgnoreCase)); if (at >= 0) { view.SetSelection(at); view.RequestFocus(); }
         }), file && PulpitStore.AppIdOf(path!) == null ? (L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => { close(); ShowVersions(path!); }) : null);
     }
 
@@ -598,7 +638,7 @@ public sealed class PulpitActivity : Activity
     // ───────── ustawienia ─────────
     private void ShowSettings()
     {
-        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
+        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
         PakerSettings.Show(this, dark, PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }

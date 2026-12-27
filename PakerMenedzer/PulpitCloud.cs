@@ -52,6 +52,7 @@ internal sealed class PulpitCloud : IDisposable
     // ───────── logowanie ─────────
     private async Task<GoogleLogin.Keys> KeysAsync(CancellationToken ct) => GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, ct)) ?? throw new HttpRequestException("config");
 
+    public bool PhotosShown => PhotosApi.Ready || File.Exists(PhotosFile);
     /// <summary>Kopiowanie ze Zdjęć Google na osobnej zgodzie. Działa też bez połączenia z Dyskiem.</summary>
     public PulpitPhotosWindow Photos()
     {

@@ -713,7 +713,7 @@ internal sealed class PulpitIcons : Control
             if (one is { Entry: not null, AppId: null, IsFolder: false }) menu.Add(L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => view.ShowVersions(one.Entry.Path));
             if (one is { IsSystem: true, Key: ":dysk" } && !view.Cloud.Connected) menu.Add(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), () => view.CloudMenu(this, at, ToolStripDropDownDirection.BelowRight));
             if (one is { IsVault: true } && view.Vaults.Get(one.Entry!.Path) != null) menu.Add(L.Pick("Zamknij Sejf", "Close the vault"), () => view.Vaults.Lock(one.Entry.Path));
-            if (one?.Key == ":zdjecia") menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), view.CopyPhotos);
+            if (one?.Key == ":zdjecia" && view.Cloud.PhotosShown) menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), view.CopyPhotos);
             if (one?.Key == ":kosz") menu.Add(L.Pick("Opróżnij kosz", "Empty trash"), view.EmptyTrash, view.TrashFull);
             if (picked.Any(i => i.Entry != null))
             {
@@ -776,7 +776,7 @@ internal sealed class PulpitIcons : Control
             menu.Add(add, L.Pick("Karteczka", "Sticky note"), () => extras.Add(PulpitExtra.Note, at));
             menu.Add(add, L.Pick("Ramka na ikony", "Icon frame"), () => NewFrame(at, Array.Empty<string>()), !view.Settings.Locked);
             foreach (var (kind, title) in new[] { (PulpitExtra.Clock, L.Pick("Zegar", "Clock")), (PulpitExtra.Calendar, L.Pick("Kalendarz", "Calendar")) }) menu.Add(add, title, () => extras.Toggle(kind)).Checked = extras.Has(kind);
-            menu.Add(add, L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), view.CopyPhotos);
+            if (view.Cloud.PhotosShown) menu.Add(add, L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), view.CopyPhotos);
         }
         menu.Add(L.Pick("Wklej", "Paste"), () => Paste(at), FromClipboard() is not { Length: 0 });
         menu.Line();

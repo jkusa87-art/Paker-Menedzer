@@ -473,7 +473,7 @@ internal sealed class PulpitView : Panel
         }
         menu.Line();
         foreach (var (id, title) in SystemIcons) menu.Add(title, () => OpenSystem(id));
-        menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), CopyPhotos);
+        if (Cloud.PhotosShown) menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), CopyPhotos);
         if (Pin.On) { menu.Line(); menu.Add(L.Pick("Zablokuj Pulpit", "Lock the desktop"), LockPin); }
         menu.Show(bar, at, ToolStripDropDownDirection.AboveRight);
     }

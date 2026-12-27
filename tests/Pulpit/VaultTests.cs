@@ -16,6 +16,9 @@ static class VaultTests
         Check(Sc("password", "NaCl", 1024, 8, 16) == "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640", "scrypt 2");
         Check(Sc("pleaseletmein", "SodiumChloride", 16384, 8, 1) == "7023bdcb3afd7348461c06cd81fd38ebfda8fbba904f8e3ea9b543f6545da1f2d5432955613f0fcf62d49705242a9af9e61e85dc0d651e40dfcf017b45575887", "scrypt 3");
 
+        foreach (int stride in new[] { 2, 4, 8, 64 }) Check(VaultCrypto.Scrypt(B("pleaseletmein"), B("SodiumChloride"), 16384, 8, 1, 64, stride).AsSpan().SequenceEqual(VaultCrypto.Scrypt(B("pleaseletmein"), B("SodiumChloride"), 16384, 8, 1, 64, 1)), "scrypt z oszczędzaniem pamięci " + stride);
+        { long asked = 0; var was = VaultCrypto.Stride; VaultCrypto.Stride = b => { asked = b; return 8; }; Check(Sc("password", "NaCl", 1024, 8, 16).StartsWith("fdbabe1c9d347200") && asked == 1 << 20, "wybór pamięci"); VaultCrypto.Stride = was; }
+
         // pliki: granice kawałków, każda ingerencja wykryta
         var key = RandomNumberGenerator.GetBytes(32);
         foreach (int size in new[] { 0, 1, (1 << 20) - 1, 1 << 20, (1 << 20) + 1, 3 << 20 })
@@ -94,7 +97,7 @@ static class VaultTests
         var pin = new PulpitPin(Path.Combine(tmp, "pin.json")); var now = DateTime.UtcNow; Check(!pin.On && !PulpitPin.Valid("12a4") && !PulpitPin.Valid("123"), "PIN wyłączony"); pin.Set("2580"); Check(pin.On && pin.Check("2580", now) && !File.ReadAllText(pin.File).Contains("2580"), "PIN");
         for (int i = 0; i < 5; i++) Check(!pin.Check("0000", now), "zły PIN"); Check(!pin.Check("2580", now) && pin.Wait(now).TotalSeconds > 25 && pin.Check("2580", now.AddSeconds(31)), "przerwa po pięciu pomyłkach"); pin.Clear(); Check(!pin.On && pin.Check("1", now), "usunięcie pliku wyłącza PIN");
 
-        PulpitVault.Cost = 1 << 17; var watch = System.Diagnostics.Stopwatch.StartNew(); VaultCrypto.Scrypt(B("x"), B("y"), 1 << 17, 8, 1, 32); Console.WriteLine($"  hasło liczone {watch.ElapsedMilliseconds} ms");
+        PulpitVault.Cost = 1 << 17; var watch = System.Diagnostics.Stopwatch.StartNew(); VaultCrypto.Scrypt(B("x"), B("y"), 1 << 17, 8, 1, 32); foreach (var k in new[] { 4, 8 }) { var slow = System.Diagnostics.Stopwatch.StartNew(); VaultCrypto.Scrypt(B("x"), B("y"), 1 << 17, 8, 1, 32, k); Console.WriteLine($"  z 1/{k} pamięci: {slow.ElapsedMilliseconds} ms"); } Console.WriteLine($"  hasło liczone {watch.ElapsedMilliseconds} ms");
         Directory.Delete(tmp, true); return n;
     }
 }

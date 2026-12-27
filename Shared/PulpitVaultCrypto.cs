@@ -17,19 +17,34 @@ public static class VaultCrypto
 
     // ───────── hasło ─────────
     /// <summary>scrypt (RFC 7914): celowo powolny i pamięciożerny, żeby odgadywanie hasła z pliku skopiowanego z Dysku było drogie.</summary>
-    public static byte[] Scrypt(byte[] password, byte[] salt, int n, int r, int p, int length)
+    /// <param name="stride">co który blok zostaje w pamięci (1 = każdy). Wynik jest ten sam: 4 to ćwierć pamięci i ok. 1,75× dłużej, 8 to jedna ósma i ok. 2,75× dłużej.</param>
+    public static byte[] Scrypt(byte[] password, byte[] salt, int n, int r, int p, int length, int stride = 0)
     {
+        if (stride > 0) return Derive(password, salt, n, r, p, length, stride);
+        for (stride = Stride((long)n * r * 128); ; stride *= 4)
+            try { return Derive(password, salt, n, r, p, length, stride); } catch (OutOfMemoryException) when (stride < 64) { }
+    }
+
+    /// <summary>Ile pamięci wolno zająć: dostaje pełne zapotrzebowanie w bajtach, oddaje stride. Android ustawia to według wolnej pamięci telefonu.</summary>
+    public static Func<long, int> Stride { get; set; } = _ => 1;
+
+    private static byte[] Derive(byte[] password, byte[] salt, int n, int r, int p, int length, int stride)
+    {
+        if (stride < 1 || !BitOperations.IsPow2(stride)) throw new ArgumentOutOfRangeException(nameof(stride));
+        stride = Math.Min(stride, Math.Max(1, n));
         if (n < 2 || !BitOperations.IsPow2(n) || r < 1 || p < 1 || (long)n * r * 128 > 1L << 30) throw new ArgumentOutOfRangeException(nameof(n));
         var b = Rfc2898DeriveBytes.Pbkdf2(password, salt, 1, HashAlgorithmName.SHA256, p * 128 * r);
-        int words = 32 * r; var x = new uint[words]; var y = new uint[words]; var v = new uint[(long)words * n];
+        int words = 32 * r; var x = new uint[words]; var y = new uint[words]; var v = new uint[(long)words * (n / stride)]; var t = stride > 1 ? new uint[words] : Array.Empty<uint>();
         for (int part = 0; part < p; part++)
         {
             var block = b.AsSpan(part * 128 * r, 128 * r);
             for (int i = 0; i < words; i++) x[i] = BinaryPrimitives.ReadUInt32LittleEndian(block[(i * 4)..]);
-            for (int i = 0; i < n; i++) { x.CopyTo(v.AsSpan(i * words, words)); Mix(x, y, r); }
+            for (int i = 0; i < n; i++) { if (i % stride == 0) x.CopyTo(v.AsSpan(i / stride * words, words)); Mix(x, y, r); }
             for (int i = 0; i < n; i++)
             {
-                var from = v.AsSpan((int)(x[words - 16] & (uint)(n - 1)) * words, words);
+                int j = (int)(x[words - 16] & (uint)(n - 1)); var from = v.AsSpan(j / stride * words, words);
+                // brakujący blok liczymy od najbliższego zapamiętanego
+                if (j % stride != 0) { from.CopyTo(t); for (int k = j % stride; k > 0; k--) Mix(t, y, r); from = t; }
                 Xor(x, from); Mix(x, y, r);
             }
             for (int i = 0; i < words; i++) BinaryPrimitives.WriteUInt32LittleEndian(block[(i * 4)..], x[i]);

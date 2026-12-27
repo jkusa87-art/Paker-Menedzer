@@ -5,4 +5,6 @@
   <cache-path name="default_samples" path="default_samples/" />
   <!-- Pulpit Paker: tylko pliki, które użytkownik sam otwiera albo udostępnia -->
   <files-path name="pulpit" path="Pulpit/" />
+  <!-- plik z Sejfu odszyfrowany na chwilę dla innej aplikacji -->
+  <files-path name="sejf" path="sejf-otwarte/" />
 </paths>

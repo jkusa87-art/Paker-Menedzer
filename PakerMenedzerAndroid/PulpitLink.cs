@@ -37,6 +37,26 @@ internal sealed class PulpitLink
     public string Wallpaper { get => Prefs.GetString("tapeta", "noc") ?? "noc"; set => Prefs.Edit()!.PutString("tapeta", value)!.Apply(); }
 
     public PulpitFoto Photos { get; }
+    // poza Pulpitem, więc odszyfrowana kopia nie trafi na Dysk Google; z kopii zapasowej Androida też jest wyłączona
+    public PulpitSejf Sejf { get; } = new(Path.Combine(App.FilesDir!.AbsolutePath, "sejf-otwarte"), Prefs);
+
+    // ───────── PIN, karteczki i ramki ─────────
+    public PulpitPin Pin { get; } = new(Data("pulpit-pin.json"));
+    /// <summary>Pulpit czeka na PIN.</summary>
+    public bool Locked { get; set; }
+    public event Action? LockChanged;
+    private DateTime? left;
+    public void LockNow() { if (!Pin.On) return; Locked = true; Sejf.Close(true); LockChanged?.Invoke(); }
+    public void Left() => left = DateTime.UtcNow;
+    /// <summary>Powrót na Pulpit: po minucie gdzie indziej trzeba podać PIN, a Sejf mógł się już zamknąć.</summary>
+    public void Back() { if (left is { } at && Pin.On && DateTime.UtcNow - at > TimeSpan.FromMinutes(1)) { Locked = true; Sejf.Close(); } left = null; Sejf.Check(); }
+
+    public PulpitExtras Extras { get; } = new(Path.Combine(App.FilesDir!.AbsolutePath, "pulpit-dodatki.json"));
+    private static string LayoutFile => Path.Combine(App.FilesDir!.AbsolutePath, "pulpit-uklad.json");
+    public PulpitLayout Layout { get; } = LoadLayout();
+    private static PulpitLayout LoadLayout() { try { if (File.Exists(LayoutFile)) return (JsonSerializer.Deserialize<PulpitLayout>(File.ReadAllText(LayoutFile)) ?? new()).Clean(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { } return new(); }
+    public void SaveLayout() { File.WriteAllText(LayoutFile + ".tmp", JsonSerializer.Serialize(Layout)); File.Move(LayoutFile + ".tmp", LayoutFile, true); }
+
     /// <summary>Zmienił się stan (Message, Now); true = zmieniły się też pliki.</summary>
     public event Action<bool>? Changed;
     public event Action<string>? Said;
@@ -54,6 +74,8 @@ internal sealed class PulpitLink
 #endif
         Photos = new PulpitFoto(Store, http, foto, KeysAsync, Prefs, s => { if (s != null) SaveToken("pulpit-zdjecia.bin", s); else try { File.Delete(Data("pulpit-zdjecia.bin")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } });
         Snapshot(); if (Connected) Now = Mood.Good;
+        Locked = Pin.On; Sejf.Failed += e => Said?.Invoke(Explain(e));
+        App.RegisterReceiver(new PulpitSejf.Screen(() => { Sejf.ScreenOff(); LockNow(); }), new IntentFilter(Intent.ActionScreenOff));
     }
 
     /// <summary>Przekierowania wyłączone, żeby token nie trafił pod inny adres.</summary>
@@ -163,6 +185,11 @@ internal sealed class PulpitLink
         DriveSignedOutException => L.Pick("Zgoda Google wygasła. Połącz Pulpit z Dyskiem ponownie.", "The Google permission has expired. Connect the desktop to Drive again."),
         ActivityNotFoundException => L.Pick("Na tym urządzeniu nie ma przeglądarki internetowej.", "There is no web browser on this device."),
         IOException { Message: "md5" } => L.Pick("Ta wersja pobrała się z błędem. Spróbuj ponownie.", "This version was downloaded with an error. Try again."),
+        IOException { Message: "damaged" } => L.Pick("Zaszyfrowany plik jest uszkodzony.", "The encrypted file is damaged."),
+        IOException { Message: "locked" } => L.Pick("Sejf jest zamknięty.", "The vault is closed."),
+        IOException { Message: "nohead" } => L.Pick("Brakuje pliku z kluczem Sejfu. Poczekaj, aż skończy się synchronizacja z Dyskiem Google.", "The vault’s key file is missing. Wait until syncing with Google Drive finishes."),
+        IOException { Message: "notyet" } => L.Pick("Ten plik nie pobrał się jeszcze z Dysku Google.", "This file has not been downloaded from Google Drive yet."),
+        IOException { Message: "link" } => L.Pick("Folder zawiera łącze do innego miejsca, więc nie da się go włożyć do Sejfu.", "The folder contains a link to another place, so it can’t be put in the vault."),
         IOException { Message: "missing" } => L.Pick("Tego pliku już nie ma.", "This file no longer exists."),
         IOException { Message: "exists" } => L.Pick("Taka nazwa już jest w tym folderze.", "This name already exists in this folder."),
         IOException { Message: "loop" } => L.Pick("Nie można włożyć folderu do niego samego.", "A folder can’t be placed inside itself."),

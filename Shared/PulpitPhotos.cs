@@ -17,6 +17,8 @@ public sealed record PhotoItem(string Id, string Name, string Mime, string Addre
 public sealed class PhotosApi
 {
     public const string Scope = "https://www.googleapis.com/auth/photospicker.mediaitems.readonly";
+    /// <summary>Do czasu weryfikacji przez Google funkcję widzi tylko ten, kto wyraził już zgodę w wersji testowej. Po weryfikacji: true.</summary>
+    public static readonly bool Ready = false;
     private readonly HttpClient http; private readonly GoogleLogin login; private readonly string host;
     public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(1);
     /// <summary>Tyle czekamy na kolejny kawałek pliku, zanim uznamy połączenie za zerwane.</summary>

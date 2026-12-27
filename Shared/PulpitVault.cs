@@ -407,6 +407,14 @@ public sealed class PulpitVault : IDisposable
         catch { try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } throw; }
     }
 
+    /// <summary>Odszyfrowuje plik do pamięci, bez kopii na dysku. Nadaje się do małych plików.</summary>
+    public byte[] Read(string id, CancellationToken ct = default)
+    {
+        Item item; lock (gate) item = Need(id).Copy();
+        if (item.Folder) throw new IOException("missing"); if (!Ready(item)) throw new IOException("notyet");
+        using var from = Reading(DataPath(item.Blob)); using var to = new MemoryStream((int)Math.Min(item.Size, int.MaxValue / 2)); VaultCrypto.Decrypt(from, to, item.Key, ct); return to.ToArray();
+    }
+
     /// <summary>Lista plików z rozmiarami i datami: czy oryginał nie zmienił się od zaszyfrowania.</summary>
     public static string Snapshot(string path)
     {

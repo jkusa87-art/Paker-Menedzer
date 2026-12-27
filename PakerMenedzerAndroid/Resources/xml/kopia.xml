@@ -2,4 +2,5 @@
 <!-- Pliki Pulpitu zapisuje Dysk Google na życzenie; kopia systemowa ma limit 25 MB i przez nie w ogóle by się nie zrobiła. -->
 <full-backup-content>
   <exclude domain="file" path="Pulpit/" />
+  <exclude domain="file" path="sejf-otwarte/" />
 </full-backup-content>
