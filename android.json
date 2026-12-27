@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.38",
+    "tag_name": "v0.65.39",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5045485,
-        "digest": "sha256:ca0774cc38ec3e729457e670eba65e1df9d742da8e485d5325a8b9321970f1f9",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.38/Office-Android.apk"
+        "size": 5060494,
+        "digest": "sha256:0b57da1bdd284bd4af830690ff30ad4ca4cd69c0108894799cf2a9b058d32285",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.39/Office-Android.apk"
       }
     ]
   },
@@ -203,44 +203,44 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.2",
+    "tag_name": "v0.7.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1433995,
-        "digest": "sha256:0bcb8f3aad538e55cbaf6b8d515fcf3f8fe0a179ca60d59bd95d378eb5208984",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.2/BatteryInfo-Android.apk"
+        "size": 1435191,
+        "digest": "sha256:5302222cc0746885bdcf0c0a6bc6d9fae2c56c7bd48e8829b67fa3f8a01335cd",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.3/BatteryInfo-Android.apk"
       }
     ]
   },
   "jkusa87-art/HardCheck-by-Paker": {
-    "tag_name": "v0.1.34",
+    "tag_name": "v0.1.35",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "HardCheck-Android.apk",
         "state": "uploaded",
-        "size": 1685449,
-        "digest": "sha256:e77dc4fbecd9ace59fdfe0deb16ad49033d8ba00056aa1a98d4dc9003f090206",
-        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.34/HardCheck-Android.apk"
+        "size": 1739261,
+        "digest": "sha256:3b63cb6561a7ef38a9cfc758d15c897389cbb0ed5339b73d74b76f013a70ded7",
+        "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.35/HardCheck-Android.apk"
       }
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.13.6",
+    "tag_name": "v1.13.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 775977,
-        "digest": "sha256:a475650e52ec58e7f4e48035add4d0a05a3484f7212e7b6222358b3b76f7d67f",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.6/PhoneBackup-Android.apk"
+        "size": 776741,
+        "digest": "sha256:db1ac0db7abd2d8e4eabfccdb9c6e42272087d5aa583eeb0fec0cc2b80beca94",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.7/PhoneBackup-Android.apk"
       }
     ]
   },
@@ -357,16 +357,16 @@
     ]
   },
   "jkusa87-art/termo-s0-40": {
-    "tag_name": "v0.9.15",
+    "tag_name": "v0.9.16",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "TermoS040-Paker-0.9.15.apk",
+        "name": "TermoS040-Paker-0.9.16.apk",
         "state": "uploaded",
-        "size": 3000437,
-        "digest": "sha256:846d68df594a32361c687dfe432aa92ab6c7906a32319d3d970d850ad4a9ca49",
-        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.15/TermoS040-Paker-0.9.15.apk"
+        "size": 3000433,
+        "digest": "sha256:b5b3a2e11d11ae99f970d927ad73250537a698e5efc20acfc21242f5e360ddc9",
+        "browser_download_url": "https://github.com/jkusa87-art/termo-s0-40/releases/download/v0.9.16/TermoS040-Paker-0.9.16.apk"
       }
     ]
   },
@@ -399,16 +399,16 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.13.6",
+    "tag_name": "v0.13.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "FileManager-Android.apk",
         "state": "uploaded",
-        "size": 1405314,
-        "digest": "sha256:815e47c240f8fe71f7ed10f06d632649b9e8b4a9f81dc211fbcf70ae3100e1de",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.6/FileManager-Android.apk"
+        "size": 1407006,
+        "digest": "sha256:77008603cced0f4116a9d8e350e7c2d8a0a936cf37f72f9b9e4b5585f508c4a0",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.13.7/FileManager-Android.apk"
       }
     ]
   },
@@ -469,30 +469,30 @@
     ]
   },
   "jkusa87-art/CAD-by-Paker": {
-    "tag_name": "v0.1.17",
+    "tag_name": "v0.1.18",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "CAD-Android.apk",
         "state": "uploaded",
-        "size": 2122468,
-        "digest": "sha256:69f14f59dc8f8ae589fdac2d103544b639e0dcb828f2b3080e2ae0bc9bd332b6",
-        "browser_download_url": "https://github.com/jkusa87-art/CAD-by-Paker/releases/download/v0.1.17/CAD-Android.apk"
+        "size": 2124128,
+        "digest": "sha256:b44a4641199fcc300b4282217c78648a06d3eaabbefcbbc137826683c0b8ed1c",
+        "browser_download_url": "https://github.com/jkusa87-art/CAD-by-Paker/releases/download/v0.1.18/CAD-Android.apk"
       }
     ]
   },
   "jkusa87-art/Schematics-by-Paker": {
-    "tag_name": "v0.10.18",
+    "tag_name": "v0.10.19",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Schematics-Android.apk",
         "state": "uploaded",
-        "size": 5275066,
-        "digest": "sha256:5c7a3bd6e69b361b7baa2edb4be45bb3f864c044e277028f9a0b74b8abfe8626",
-        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.18/Schematics-Android.apk"
+        "size": 5276730,
+        "digest": "sha256:bd35a6bdfbb67c43d27805d275978872ac0d0df1e5b291efc767f77f9953ed30",
+        "browser_download_url": "https://github.com/jkusa87-art/Schematics-by-Paker/releases/download/v0.10.19/Schematics-Android.apk"
       }
     ]
   }
