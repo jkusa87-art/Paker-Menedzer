@@ -25,24 +25,7 @@ New-Item -ItemType Directory -Force $licenseDir|Out-Null
 foreach($fx in $frameworks){
   $packName=switch($fx.name){'Microsoft.NETCore.App'{'microsoft.netcore.app.runtime.win-x64'} 'Microsoft.WindowsDesktop.App'{'microsoft.windowsdesktop.app.runtime.win-x64'} default{throw "Unknown runtime framework: $($fx.name)"}}
   $pack=Join-Path (Join-Path $nugetRoot $packName) $fx.version
-  $docs=@(Get-ChildItem -LiteralPath $pack -File|Where-Object {$_.Name -match '^(LICENSE|THIRD.?PARTY.?NOTICES)(\..*)?
-$icon = [Drawing.Icon]::new((Resolve-Path 'PakerMenedzer\menedzer.ico').Path,256,256)
-$original = $icon.ToBitmap()
-foreach ($size in 44,50,150) {
-    $bmp = [Drawing.Bitmap]::new($original,$size,$size)
-    $bmp.Save("$stage\Assets\Logo$size.png",[Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-}
-$original.Dispose()
-$icon.Dispose()
-$tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe' | Sort-Object FullName -Descending | Select-Object -First 1
-if (!$tool) { throw 'Install Windows SDK' }
-New-Item -ItemType Directory -Force out | Out-Null
-$file = "out\PakerManager-$version-x64.msix"
-& $tool.FullName pack /o /d $stage /p $file
-if ($LASTEXITCODE -ne 0) { throw 'MSIX validation failed' }
-Get-FileHash $file
-})
+  $docs=@(Get-ChildItem -LiteralPath $pack -File|Where-Object {$_.Name -match '^(LICENSE|THIRD.?PARTY.?NOTICES)(\..*)?$'})
   if(-not($docs|Where-Object {$_.Name -match '^LICENSE'}) -or -not($docs|Where-Object {$_.Name -match '^THIRD'})){throw "Runtime licence or notices missing: $packName $($fx.version)"}
   foreach($doc in $docs){Copy-Item -LiteralPath $doc.FullName -Destination (Join-Path $licenseDir "$packName-$($fx.version)-$($doc.Name)")}
 }

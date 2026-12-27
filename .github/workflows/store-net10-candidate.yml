@@ -6,7 +6,8 @@
         "store-candidate-net10-20261227"
       ],
       "paths": [
-        ".github/workflows/store-net10-candidate.yml"
+        ".github/workflows/store-net10-candidate.yml",
+        "store/Build.ps1"
       ]
     }
   },
