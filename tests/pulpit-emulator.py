@@ -74,13 +74,14 @@ if find("OK", wait=2): tap("OK")
 tap("Zamknij Sejf"); check(bool(find("Umowa.docx")), "Sejf zamknięty"); tap("Sejf"); typ("nowe haslo 2"); key("KEYCODE_ENTER"); check(bool(find("Nowy folder", wait=20)), "nowe hasło działa"); key("KEYCODE_POWER"); time.sleep(3); key("KEYCODE_WAKEUP"); cmd("wm dismiss-keyguard"); time.sleep(2)
 if find("OK", wait=3): tap("OK")
 check(bool(find("Umowa.docx")), "zgaszenie ekranu zamyka Sejf")
-tap("lista.txt|Dokument.docx", long=True); tap("Włóż do Sejfu…"); typ("nowe haslo 2"); tap("Otwórz"); check(bool(find("Pliki są już w Sejfie.*", wait=25)), "pytanie o oryginał"); shot("sejf-wlozone"); tap("Usuń na zawsze"); check(not exists("Dokument.docx"), "oryginał usunięty"); check(bool(find("Dokument.docx")), "plik w Sejfie"); key("KEYCODE_BACK")
-tap("＋ Nowy"); tap("Nowy Sejf…"); shot("sejf-nowy"); typ("abc"); tap("Załóż Sejf"); check(bool(find("Hasło musi mieć.*")), "za krótkie hasło"); typ("drugie haslo"); key("KEYCODE_ENTER"); typ("drugie haslo"); tap("Załóż Sejf"); check(bool(find("To jedyny ratunek.*", wait=25)), "klucz awaryjny"); shot("sejf-klucz"); K = [x[0] for x in nodes() if re.fullmatch(r"[0-9A-Z-]{19}\n[0-9A-Z-]{19}", x[0])]
+start(); tap("Dokument.docx", long=True); tap("Włóż do Sejfu…"); typ("nowe haslo 2"); tap("Otwórz"); check(bool(find("Pliki są już w Sejfie.*", wait=25)), "pytanie o oryginał"); shot("sejf-wlozone"); tap("Usuń na zawsze"); check(not exists("Dokument.docx"), "oryginał usunięty"); check(bool(find("Dokument.docx")), "plik w Sejfie"); key("KEYCODE_BACK")
+start(); tap("＋ Nowy"); tap("Nowy Sejf…"); shot("sejf-nowy"); typ("abc"); tap("Załóż Sejf"); check(bool(find("Hasło musi mieć.*")), "za krótkie hasło"); typ("drugie haslo"); key("KEYCODE_ENTER"); typ("drugie haslo"); tap("Załóż Sejf"); check(bool(find("To jedyny ratunek.*", wait=25)), "klucz awaryjny"); shot("sejf-klucz"); K = [x[0] for x in nodes() if re.fullmatch(r"[0-9A-Z-]{19}\n[0-9A-Z-]{19}", x[0])]
 tap("Mam ten klucz.*"); tap("Gotowe"); check(bool(find("Pusto.*")), "nowy Sejf jest pusty"); key("KEYCODE_BACK"); tap("Sejf", last=True); drugi = not find("Dokument.docx", wait=1)
 if find("Nie pamiętam hasła", wait=2):
     a = vault(); tap("Nie pamiętam hasła"); shot("sejf-ratunek"); typ(K[0].replace("\n", "-") if K else "x"); key("KEYCODE_ENTER"); typ("trzecie haslo"); key("KEYCODE_ENTER"); typ("trzecie haslo"); tap("Otwórz"); ok = bool(find("Pusto.*", wait=25)); 
     if not ok: tap("ANULUJ|Anuluj"); tap("Sejf"); tap("Nie pamiętam hasła"); typ(K[0].replace("\n", "-") if K else "x"); key("KEYCODE_ENTER"); typ("trzecie haslo"); key("KEYCODE_ENTER"); typ("trzecie haslo"); tap("Otwórz"); ok = bool(find("Pusto.*", wait=25))
     check(ok, "klucz awaryjny otwiera Sejf"); key("KEYCODE_BACK")
+start()
 # karteczki, ramki, zegar, kalendarz
 def add(what): tap("＋ Nowy"); tap("Dodaj na Pulpit…"); tap(what)
 add("Karteczka"); typ("kupic mleko"); shot("karteczka-edycja"); tap("Gotowe"); check(bool(find("kupic mleko")), "karteczka"); add("☐ Zegar"); add("☐ Kalendarz"); shot("dodatki")
@@ -89,6 +90,7 @@ tap("Ramka"); shot("ramka-menu"); tap("Kolor"); tap("☐ Zielony"); tap("Umowa.d
 tap("Umowa.docx", long=True); tap("Do ramki…"); tap("Wyjmij z ramki"); check("Umowa.docx" not in cmd(f"cat /data/data/{PKG}/files/pulpit-uklad.json").split('"Sizes"')[0].split('"Frames"')[-1], "wyjęcie z ramki")
 start(); check(bool(find("kupic mleko")) and bool(find("Ramka")), "dodatki po ponownym uruchomieniu"); shot("dodatki-po-starcie"); start(theme="light"); shot("dodatki-jasny"); cmd("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(3); shot("dodatki-bokiem"); cmd("settings put system user_rotation 0"); time.sleep(2)
 cmd("wm size 1920x1080; wm density 320"); start(); time.sleep(3); key("KEYCODE_DPAD_DOWN"); shot("dodatki-telewizor"); key("KEYCODE_DPAD_RIGHT", "KEYCODE_DPAD_RIGHT", "KEYCODE_DPAD_DOWN"); shot("dodatki-pilot"); key("KEYCODE_MENU"); shot("dodatki-pilot-menu"); key("KEYCODE_BACK"); cmd("wm size reset; wm density reset"); time.sleep(3); start()
+start()
 # PIN
 def cog():
     x = [n for n in nodes() if n[3] and re.search("Ustawienia", n[3])]; cmd(f"input tap {x[0][1]} {x[0][2]}") if x else check(False, "przycisk ustawień: " + str([n[3] for n in nodes() if n[3]])); time.sleep(1.5)

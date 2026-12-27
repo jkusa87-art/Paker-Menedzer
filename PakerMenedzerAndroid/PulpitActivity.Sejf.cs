@@ -42,7 +42,7 @@ public sealed partial class PulpitActivity
         foreach (var f in fields)
         {
             var e = new EditText(this) { Hint = f.Hint }; e.SetSingleLine(true); e.SetTextColor(Ui.Ink); e.SetHintTextColor(Ui.Muted); e.SetTextSize(Android.Util.ComplexUnitType.Sp, 16);
-            e.InputType = f.Digits ? InputTypes.ClassNumber | InputTypes.NumberVariationPassword : f.Secret ? InputTypes.ClassText | InputTypes.TextVariationPassword : InputTypes.ClassText | InputTypes.TextFlagCapCharacters | InputTypes.TextFlagNoSuggestions;
+            e.InputType = f.Digits ? InputTypes.ClassNumber | InputTypes.NumberVariationPassword : f.Secret ? InputTypes.ClassText | InputTypes.TextVariationPassword : InputTypes.ClassText | InputTypes.TextFlagCapCharacters | InputTypes.TextFlagNoSuggestions; e.Typeface = Typeface.Default;
             e.ImeOptions = (edits.Count + 1 < fields.Length ? Android.Views.InputMethods.ImeAction.Next : Android.Views.InputMethods.ImeAction.Done) | (Android.Views.InputMethods.ImeAction)0x1000000; // klawiatura ma się tego nie uczyć
             edits.Add(e); box.AddView(e);
         }
@@ -63,7 +63,12 @@ public sealed partial class PulpitActivity
             ok.Enabled = true; Status(problem); edits[0].RequestFocus(); edits[0].SelectAll();
         }
         ok.SetOnClickListener(new Clicked(Run)); // zwykła obsługa przycisku zamknęłaby okno także przy błędzie
-        edits[^1].EditorAction += (_, e) => { e.Handled = e.ActionId == Android.Views.InputMethods.ImeAction.Done; if (e.Handled) Run(); };
+        // także Enter z prawdziwej klawiatury (bez numeru akcji): dalej, a z ostatniego pola – zatwierdź
+        for (int i = 0; i < edits.Count; i++)
+        {
+            var next = i + 1 < edits.Count ? edits[i + 1] : null;
+            edits[i].EditorAction += (_, e) => { e.Handled = e.ActionId is Android.Views.InputMethods.ImeAction.Next or Android.Views.InputMethods.ImeAction.Done || e.Event is { Action: KeyEventActions.Down, RepeatCount: 0 }; if (!e.Handled) return; if (next != null) next.RequestFocus(); else Run(); };
+        }
         edits[0].RequestFocus(); d.Window?.SetSoftInputMode(SoftInput.StateVisible | SoftInput.AdjustResize);
     }
     private sealed class Clicked : Java.Lang.Object, View.IOnClickListener { private readonly Action run; public Clicked(Action run) => this.run = run; public void OnClick(View? v) => run(); }
