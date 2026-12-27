@@ -25,9 +25,14 @@ New-Item -ItemType Directory -Force $licenseDir|Out-Null
 foreach($fx in $frameworks){
   $packName=switch($fx.name){'Microsoft.NETCore.App'{'microsoft.netcore.app.runtime.win-x64'} 'Microsoft.WindowsDesktop.App'{'microsoft.windowsdesktop.app.runtime.win-x64'} default{throw "Unknown runtime framework: $($fx.name)"}}
   $pack=Join-Path (Join-Path $nugetRoot $packName) $fx.version
-  $docs=@(Get-ChildItem -LiteralPath $pack -File|Where-Object {$_.Name -match '^(LICENSE|THIRD.?PARTY.?NOTICES)(\..*)?$'})
-  if(-not($docs|Where-Object {$_.Name -match '^LICENSE'}) -or -not($docs|Where-Object {$_.Name -match '^THIRD'})){throw "Runtime licence or notices missing: $packName $($fx.version)"}
-  foreach($doc in $docs){Copy-Item -LiteralPath $doc.FullName -Destination (Join-Path $licenseDir "$packName-$($fx.version)-$($doc.Name)")}
+  $docs=@(Get-ChildItem -LiteralPath $pack -Recurse -File|Where-Object {$_.Name -match '^(LICENSE|THIRD.?PARTY.?NOTICES?)(\..*)?$'})
+  Write-Host "Runtime pack $packName $($fx.version) notice files:"
+  $docs|ForEach-Object{Write-Host ($_.FullName.Substring($pack.Length).TrimStart('\','/'))}
+  if(-not($docs|Where-Object {$_.Name -match '^LICENSE'}) -or -not($docs|Where-Object {$_.Name -match '^THIRD'})){
+    Get-ChildItem -LiteralPath $pack -Recurse -File | Where-Object {$_.Extension -in '.txt','.md','.html','.nuspec' } | ForEach-Object{Write-Host ('Package metadata: '+$_.FullName.Substring($pack.Length).TrimStart('\','/'))}
+    throw "Runtime licence or notices missing: $packName $($fx.version)"
+  }
+  $n=0;foreach($doc in $docs){$n++; Copy-Item -LiteralPath $doc.FullName -Destination (Join-Path $licenseDir "$packName-$($fx.version)-$n-$($doc.Name)")}
 }
 $frameworks | ConvertTo-Json | Set-Content -Encoding UTF8 "$stage\Manager\Runtime-Licenses\frameworks.json"
 Add-Type -AssemblyName System.Drawing
