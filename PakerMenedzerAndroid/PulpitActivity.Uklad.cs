@@ -196,7 +196,7 @@ public sealed partial class PulpitActivity
     private void AddSheet()
     {
         if (link.Locked || trash || V != null || sheet != null) return;
-        var box = sheet = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetBackgroundColor(Ui.Bg);
+        var box = new LinearLayout(this) { Orientation = Orientation.Vertical }; sheet = box; box.SetBackgroundColor(Ui.Bg);
         var top = new LinearLayout(this); top.SetGravity(GravityFlags.CenterVertical); top.SetPadding(D(6), D(4), D(10), D(4)); top.SetBackgroundColor(Ui.Card);
         var search = new EditText(this) { Hint = L.Pick("Szukaj…", "Search…") }; search.SetSingleLine(true); search.SetTextColor(Ui.Ink); search.SetHintTextColor(Ui.Muted); search.SetTextSize(Android.Util.ComplexUnitType.Sp, 16); search.ImeOptions = Android.Views.InputMethods.ImeAction.Search; PakerKlawiatura.Attach(this, search);
         top.AddView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f)); top.AddView(Ui.Btn(this, L.Pick("Gotowe", "Done"), true, HideSheet), Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 8, 0, 0, 0, this));

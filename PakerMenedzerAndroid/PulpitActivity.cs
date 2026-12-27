@@ -107,7 +107,7 @@ public sealed partial class PulpitActivity : Activity
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
         var top = PakerBar.Build(this, ShowSettings); top.Tag = "paker-top"; top.SetBackgroundColor(Ui.Card); top.SetGravity(GravityFlags.CenterVertical);
         top.SetPadding(D(4), D(2), D(12), D(2)); top.SetMinimumHeight(D(side ? 44 : 52));
-        var back = upButton = Ui.Label(this, "←", 24, Ui.Ink); back.Gravity = GravityFlags.Center; back.Focusable = true; back.ContentDescription = L.Pick("Wstecz", "Back"); back.Click += (_, _) => { if (!Up()) Finish(); };
+        var back = Ui.Label(this, "←", 24, Ui.Ink); upButton = back; back.Gravity = GravityFlags.Center; back.Focusable = true; back.ContentDescription = L.Pick("Wstecz", "Back"); back.Click += (_, _) => { if (!Up()) Finish(); };
         top.AddView(back, 0, new LinearLayout.LayoutParams(D(44), D(44)));
         var names = new LinearLayout(this) { Orientation = Orientation.Vertical };
         title = Ui.Label(this, "", 16, Ui.Ink, true); title.SetSingleLine(true); title.Ellipsize = Android.Text.TextUtils.TruncateAt.Start; names.AddView(title);
