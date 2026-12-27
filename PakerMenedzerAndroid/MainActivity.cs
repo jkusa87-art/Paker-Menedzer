@@ -47,6 +47,9 @@ public partial class MainActivity : Activity
     private HorizontalScrollView _tabScroll = null!;
     private static readonly SemaphoreSlim IconRequests = new(6);
     private TextView _noteView = null!;
+    private LinearLayout _noteRow = null!;
+    private ProgressBar _noteBar = null!;
+    private CancellationTokenSource? _noteRun;
     private LinearLayout _actions = null!;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -208,8 +211,14 @@ public partial class MainActivity : Activity
 
         _noteView = Ui.Label(this, "", 12, Ui.Muted);
         _noteView.SetPadding(Ui.Dp(this, 18), 0, Ui.Dp(this, 18), Ui.Dp(this, 4));
-        _noteView.Visibility = ViewStates.Gone;
-        content.AddView(_noteView);
+        // Obok drobnego napisu ruchomy pasek: widać, że instalacja trwa, a program się nie zawiesił.
+        _noteRow = new LinearLayout(this) { Orientation = Orientation.Horizontal, Visibility = ViewStates.Gone };
+        _noteRow.SetGravity(GravityFlags.CenterVertical);
+        _noteRow.AddView(_noteView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        _noteBar = new ProgressBar(this, null, Android.Resource.Attribute.ProgressBarStyleHorizontal) { Max = 1000, Visibility = ViewStates.Gone };
+        _noteBar.ProgressTintList = Android.Content.Res.ColorStateList.ValueOf(Ui.Accent);
+        _noteRow.AddView(_noteBar, Ui.Lp(0, Ui.Dp(this, 14), 1f, 0, 0, 18, 4, this));
+        content.AddView(_noteRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         _scroll = new ScrollView(this) { VerticalScrollBarEnabled = false };
         _scroll.SetClipChildren(true);
@@ -332,8 +341,40 @@ public partial class MainActivity : Activity
         RunOnUiThread(() =>
         {
             _noteView.Text = text;
-            _noteView.Visibility = text.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
+            _noteRow.Visibility = text.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
         });
+    }
+
+    /// <summary>Instalowanie trwa: pasek idzie do przodu coraz wolniej i licznik sekund rośnie, bo system nie podaje postępu.
+    /// Pasek rysujemy sami: na telewizorach z wyłączonymi animacjami zwykły ruchomy pasek stoi w miejscu.</summary>
+    private async Task RunNoteAsync(string text, CancellationToken stop)
+    {
+        var from = DateTime.UtcNow;
+        SetNote(text);
+        RunOnUiThread(() => { _noteView.SetMaxWidth((int)(_scroll.Width * .6f)); _noteBar.Progress = 0; _noteBar.Visibility = ViewStates.Visible; }); // długa nazwa nie wypycha paska
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(200, stop);
+                var s = (DateTime.UtcNow - from).TotalSeconds;
+                RunOnUiThread(() =>
+                {
+                    if (stop.IsCancellationRequested || IsDestroyed) return;
+                    _noteBar.Progress = (int)(960 * (1 - Math.Exp(-s / 12)));
+                    _noteView.Text = $"{text}  {(int)s} s";
+                });
+            }
+        }
+        catch (System.OperationCanceledException) { }
+    }
+
+    private void StopNote()
+    {
+        try { _noteRun?.Cancel(); } catch (ObjectDisposedException) { }
+        _noteRun = null;
+        RunOnUiThread(() => { _noteBar.Visibility = ViewStates.Gone; _noteView.SetMaxWidth(int.MaxValue); });
+        SetNote("");
     }
 
     // ───────── zakładki i lista ─────────
@@ -778,7 +819,8 @@ public partial class MainActivity : Activity
                     .SetNeutralButton("GitHub", (_, _) => OpenUrl($"https://github.com/{repo}/releases/latest"))!.Show();
                 return false;
             }
-            if (progressNote != null) SetNote(progressNote);
+            _noteRun = new CancellationTokenSource();
+            _ = RunNoteAsync(progressNote ?? L.S("installing", title), _noteRun.Token);
             if (done.IsCompleted) return await done;
             // instalator sesyjny: czekamy na wynik (sukces / anulowanie / błąd), najdłużej 15 minut
             var finished = await Task.WhenAny(done, Task.Delay(TimeSpan.FromMinutes(15)));
@@ -787,7 +829,7 @@ public partial class MainActivity : Activity
         catch (System.OperationCanceledException) { dlg.Dismiss(); return false; }
         catch (Paker.Security.ReleaseLimitException limit) { dlg.Dismiss(); ShowLimit(title, limit); return false; }
         catch (Exception e) { dlg.Dismiss(); Info(title, L.S("failed", e is Java.Lang.Throwable t ? t.ToString().Split('\n')[0] : e.Message)); return false; }
-        finally { if (progressNote != null) SetNote(""); }
+        finally { if (_noteRun != null) StopNote(); }
     }
 
     private void ShowLimit(string title, Paker.Security.ReleaseLimitException limit)
