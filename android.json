@@ -287,16 +287,16 @@
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.14",
+    "tag_name": "v2.1.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 3956193,
-        "digest": "sha256:76050af38ca0bc1593d30ab3628a149247d8d8c04ca193e2a834664401207ed2",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.14/Video-Android.apk"
+        "size": 3958745,
+        "digest": "sha256:4749691485a962b16289393bd8708db215de1a4a75d80ceae3bd4f554b04b676",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.15/Video-Android.apk"
       }
     ]
   },
