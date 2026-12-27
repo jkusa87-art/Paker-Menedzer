@@ -3,4 +3,7 @@
 <full-backup-content>
   <exclude domain="file" path="Pulpit/" />
   <exclude domain="file" path="sejf-otwarte/" />
+  <exclude domain="file" path="pulpit-dodatki.json" />
+  <exclude domain="file" path="pulpit-dodatki.json.bak" />
+  <exclude domain="file" path="pulpit-uklad.json" />
 </full-backup-content>
