@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.60",
+    "tag_name": "v1.2.61",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 30790353,
-        "digest": "sha256:5f041f0a7ae1c3a0b97fd0b227a135b15b08ee9948a7fc284c42e0d77a83ebdb",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.60/Paker-Menedzer-Android.apk"
+        "size": 30802641,
+        "digest": "sha256:3156fd4e05c70561a1a333e598d27a99cff3e47e1485661eea67ba16f5a8deb9",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.61/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.40",
+    "tag_name": "v0.65.41",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5135850,
-        "digest": "sha256:45aabedda7ab87430e2faafe9339f1840a2d569e73c7d605af7ed85e0603ebe0",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.40/Office-Android.apk"
+        "size": 5265646,
+        "digest": "sha256:96fb5e12f30f9d6de4d48bf6199137df06df68805d914dcd7c3edd879982f0e4",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.41/Office-Android.apk"
       }
     ]
   },
@@ -105,16 +105,16 @@
     ]
   },
   "jkusa87-art/WiFi-Scanner-by-Paker": {
-    "tag_name": "v1.1.28",
+    "tag_name": "v1.1.29",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "WiFiScanner-Android.apk",
         "state": "uploaded",
-        "size": 1322909,
-        "digest": "sha256:800f07a88f51d886f29b0536e821bb48857307c8d468bfa09195b778d4136867",
-        "browser_download_url": "https://github.com/jkusa87-art/WiFi-Scanner-by-Paker/releases/download/v1.1.28/WiFiScanner-Android.apk"
+        "size": 1324941,
+        "digest": "sha256:cb6ca71708465f3248908ca2640ef35be979a6ecfd7c1bb04f75af2ebb13b875",
+        "browser_download_url": "https://github.com/jkusa87-art/WiFi-Scanner-by-Paker/releases/download/v1.1.29/WiFiScanner-Android.apk"
       }
     ]
   },
@@ -147,16 +147,16 @@
     ]
   },
   "jkusa87-art/Web-Browser-by-Paker": {
-    "tag_name": "v0.20.4",
+    "tag_name": "v0.20.5",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Web-Browser-Android.apk",
         "state": "uploaded",
-        "size": 177848568,
-        "digest": "sha256:ed4110bf1afa7469972c03fdf1d0a59b98b2631fc18d6c67c14f5559c944f8ab",
-        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.20.4/Web-Browser-Android.apk"
+        "size": 177849552,
+        "digest": "sha256:d7f6d3734ab5d3107317de1766c6bfa6248b7859c56bc62fc27b7f8c794a6dcf",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.20.5/Web-Browser-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.3",
+    "tag_name": "v0.7.4",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1435191,
-        "digest": "sha256:5302222cc0746885bdcf0c0a6bc6d9fae2c56c7bd48e8829b67fa3f8a01335cd",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.3/BatteryInfo-Android.apk"
+        "size": 1436795,
+        "digest": "sha256:8b3b10dec81b9a20b2cd66589f332aebffc7be141b5063c65cacd35d84d9ed86",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.4/BatteryInfo-Android.apk"
       }
     ]
   },
@@ -231,30 +231,30 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.13.7",
+    "tag_name": "v1.13.8",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 776741,
-        "digest": "sha256:db1ac0db7abd2d8e4eabfccdb9c6e42272087d5aa583eeb0fec0cc2b80beca94",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.7/PhoneBackup-Android.apk"
+        "size": 777993,
+        "digest": "sha256:f9e031bc89cedf8b8f8f12d3418c4064b5643b53ce15b5471d23dd2b950c9e2e",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.8/PhoneBackup-Android.apk"
       }
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.6.1",
+    "tag_name": "v2.7.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5163981,
-        "digest": "sha256:a621c795e4dedaa6241519a90e21f7edfcc2885a7bbace56a1c72accd5a49163",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.6.1/IPTV-Android.apk"
+        "size": 5221131,
+        "digest": "sha256:1018ecebfff283ac2e7ae34a809cf5e977b308d9d7154ab5ca4d6c26ec59ebce",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.7.1/IPTV-Android.apk"
       }
     ]
   },
