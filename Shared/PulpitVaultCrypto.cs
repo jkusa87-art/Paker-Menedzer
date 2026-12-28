@@ -92,7 +92,7 @@ public static class VaultCrypto
     {
         var result = new byte[Salt + Tag + plain.Length]; RandomNumberGenerator.Fill(result.AsSpan(0, Salt));
         var sub = HKDF.DeriveKey(HashAlgorithmName.SHA256, key, 32, result[..Salt], Encoding.UTF8.GetBytes(purpose));
-        using var aes = new AesGcm(sub, Tag); CryptographicOperations.ZeroMemory(sub);
+        using var aes = Gcm(sub); CryptographicOperations.ZeroMemory(sub);
         aes.Encrypt(new byte[Nonce], plain, result.AsSpan(Salt + Tag), result.AsSpan(Salt, Tag));
         return result;
     }
@@ -102,7 +102,7 @@ public static class VaultCrypto
     {
         if (data.Length < Salt + Tag) return null;
         var sub = HKDF.DeriveKey(HashAlgorithmName.SHA256, key, 32, data[..Salt], Encoding.UTF8.GetBytes(purpose));
-        using var aes = new AesGcm(sub, Tag); CryptographicOperations.ZeroMemory(sub);
+        using var aes = Gcm(sub); CryptographicOperations.ZeroMemory(sub);
         var plain = new byte[data.Length - Salt - Tag];
         try { aes.Decrypt(new byte[Nonce], data.AsSpan(Salt + Tag), data.AsSpan(Salt, Tag), plain); return plain; }
         catch (CryptographicException) { return null; }
@@ -114,7 +114,7 @@ public static class VaultCrypto
     /// <summary>Klucz musi być nowy dla każdego pliku. Zwraca długość i skrót SHA-256 odczytanej treści.</summary>
     public static (long Size, byte[] Hash) Encrypt(Stream from, Stream to, byte[] key, CancellationToken ct)
     {
-        using var aes = new AesGcm(key, Tag); using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        using var aes = Gcm(key); using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] now = new byte[Chunk], next = new byte[Chunk], cipher = new byte[Chunk]; var tag = new byte[Tag]; long size = 0;
         to.Write(Magic);
         try
@@ -136,8 +136,13 @@ public static class VaultCrypto
     /// <summary>Wyjątek IOException("damaged"), gdy choć jeden bajt się nie zgadza, brakuje końca albo coś dopisano.</summary>
     public static (long Size, byte[] Hash) Decrypt(Stream from, Stream to, byte[] key, CancellationToken ct)
     {
-        using var aes = new AesGcm(key, Tag); using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        using var aes = Gcm(key); using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         const int Part = Chunk + Tag;
+#if WIN7
+        private static AesGcm Gcm(ReadOnlySpan<byte> key) => new(key);
+#else
+        private static AesGcm Gcm(ReadOnlySpan<byte> key) => new(key, Tag);
+#endif
         byte[] now = new byte[Part], next = new byte[Part], plain = new byte[Chunk]; var magic = new byte[Magic.Length]; long size = 0;
         if (from.ReadAtLeast(magic, magic.Length, false) != magic.Length || !magic.AsSpan().SequenceEqual(Magic)) throw new IOException("damaged");
         try
