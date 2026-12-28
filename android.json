@@ -35,23 +35,23 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.26",
+    "tag_name": "v0.11.28",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.26.apk",
+        "name": "PDFReader-0.11.28.apk",
         "state": "uploaded",
-        "size": 20264915,
-        "digest": "sha256:cbe14d2dbc94c95cfafcb195856aeb852db2a2f1cd62049791e399c0811e602a",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.26/PDFReader-0.11.26.apk"
+        "size": 20277203,
+        "digest": "sha256:da332b94ee640f7de70a3b6efbd10ca2a0e8c8e9e479a4cff6ea04fd44c429b0",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.28/PDFReader-0.11.28.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
-        "size": 20264915,
-        "digest": "sha256:cbe14d2dbc94c95cfafcb195856aeb852db2a2f1cd62049791e399c0811e602a",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.26/PDFReader-Android.apk"
+        "size": 20277203,
+        "digest": "sha256:da332b94ee640f7de70a3b6efbd10ca2a0e8c8e9e479a4cff6ea04fd44c429b0",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.28/PDFReader-Android.apk"
       }
     ]
   },
@@ -91,7 +91,7 @@
     ]
   },
   "jkusa87-art/Print-to-PDF-by-Paker": {
-    "tag_name": "v0.10.21",
+    "tag_name": "v0.10.22",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -99,8 +99,8 @@
         "name": "PrintToPDF-Android.apk",
         "state": "uploaded",
         "size": 19038808,
-        "digest": "sha256:ae00b3a146d2b7eb800d98f850ff1261ef75252837c47872589fdc4abc55458c",
-        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.21/PrintToPDF-Android.apk"
+        "digest": "sha256:24b9e1af6f7f3f46cc2768b0579256bb31739054a800f77800cd624b59840bad",
+        "browser_download_url": "https://github.com/jkusa87-art/Print-to-PDF-by-Paker/releases/download/v0.10.22/PrintToPDF-Android.apk"
       }
     ]
   },
@@ -175,7 +175,7 @@
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.11.2",
+    "tag_name": "v0.11.3",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -183,8 +183,8 @@
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
         "size": 1560731,
-        "digest": "sha256:8825aeccffa254129861850fc6fa02bdc357889f91445de90908118ecd558e6a",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.11.2/Phone-Link-Android.apk"
+        "digest": "sha256:02bc3538b9b26dc5c89aaf8b5984fc196d4762fde0d2036175a5a8bdee9d9bc3",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.11.3/Phone-Link-Android.apk"
       }
     ]
   },
@@ -455,16 +455,16 @@
     ]
   },
   "jkusa87-art/Monitor-by-Paker": {
-    "tag_name": "v0.2.13",
+    "tag_name": "v0.2.14",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Monitor-Android.apk",
         "state": "uploaded",
-        "size": 2134243,
-        "digest": "sha256:149e64207cd4fc44355d99ffe12481ceab2c6a138a56c6bcd9e0105f8c3ef444",
-        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.13/Monitor-Android.apk"
+        "size": 2134239,
+        "digest": "sha256:f0a30764c4a40e24a9ff7503905b297046bfaabd6566f574ef3b360184455079",
+        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.14/Monitor-Android.apk"
       }
     ]
   },
