@@ -25,9 +25,21 @@ $script:bad = 0
 function Check($ok,$what) { if ($ok) { "OK   $what" } else { $script:bad++; "BŁĄD $what" } }
 function Launch { $script:p = Start-Process $Exe '--pulpit' -PassThru; Start-Sleep 25; if ($script:p.HasExited) { Shot 'zamkniety'; throw "Program się zamknął: $($script:p.ExitCode)" } }
 
-# 1. pierwsze uruchomienie: pulpit zakłada się sam
+# udawane programy: notatnik zainstalowany, Office tylko jako skrót z innego komputera
+$uninst = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\'
+$cat = (Get-Content (Join-Path $PSScriptRoot '..\PakerMenedzer\apps.json') -Raw | ConvertFrom-Json).apps; $note = ($cat | Where-Object id -eq 'notepad').uninstallKey; $radio = ($cat | Where-Object id -eq 'radio').uninstallKey
+function Install-Fake($key) { New-Item -Force ($uninst + $key) | Out-Null; Set-ItemProperty ($uninst + $key) DisplayVersion '99.0.0'; Set-ItemProperty ($uninst + $key) DisplayIcon "$env:WINDIR\notepad.exe" }
+if (!$note) { throw 'Brak notatnika w apps.json' }
+Install-Fake $note; New-Item -ItemType Directory -Force $root | Out-Null; Set-Content (Join-Path $root 'office.pakerapp') '{"app":"office"}'
+
+# 1. pierwsze uruchomienie: pulpit zakłada się sam, ikony mają tylko zainstalowane programy
 Launch; Shot 'pierwszy-start'
-Check (Test-Path (Join-Path $root 'office.pakerapp')) 'skróty na start'
+Check (Test-Path (Join-Path $root 'notepad.pakerapp')) 'zainstalowany program ma ikonę'
+Check (((Get-ChildItem $root -Filter *.pakerapp).Name -join ',') -eq 'notepad.pakerapp,office.pakerapp') 'bez skrótów do niezainstalowanych'
+$seen = ((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes.PSObject.Properties.Value | ForEach-Object { $_.PSObject.Properties.Name })
+Check ($seen -contains 'notepad.pakerapp' -and $seen -notcontains 'office.pakerapp') 'niezainstalowany Office ukryty na Pulpicie'
+Keys '^f'; Keys 'office'; Start-Sleep 2; Shot 'szukanie-tylko-zainstalowane'; Keys '{ESC}'
+Remove-Item ($uninst + $note) -Recurse; Remove-Item (Join-Path $root '*.pakerapp')
 Check (((Get-Item (Join-Path $root '.kosz') -Force).Attributes -band 2) -eq 2) 'ukryty kosz'
 Stop-Process -Id $p.Id; Start-Sleep 2
 

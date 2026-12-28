@@ -51,7 +51,7 @@ public sealed partial class PulpitActivity : Activity
 
     protected override void OnResume()
     {
-        base.OnResume(); front = true; bool was = link.Locked; link.Back(); if (link.Locked != was || link.Locked) Shield(); Reload(); link.Soon(800); Ask(); link.Photos.Resume(); if (told is { } t) { told = null; PhotosDone(t.Text, t.Retry); } _ = Rounds(++round); _ = Clock(round);
+        base.OnResume(); front = true; bool was = link.Locked; link.Back(); if (link.Locked != was || link.Locked) Shield(); GiveIcons(); Reload(); link.Soon(800); Ask(); link.Photos.Resume(); if (told is { } t) { told = null; PhotosDone(t.Text, t.Retry); } _ = Rounds(++round); _ = Clock(round);
     }
     // plik mógł zostać zmieniony w innym programie, więc przy wyjściu i powrocie sprawdzamy od razu
     protected override void OnPause() { front = false; round++; link.Soon(300); base.OnPause(); }
@@ -197,8 +197,8 @@ public sealed partial class PulpitActivity : Activity
         {
             cells = V is { } v ? v.Children(node).Select(i => new Cell(i.Name, "sejf:" + i.Id, i.Folder, false, null, null, i)).ToList() : trash ? Store.TrashItems().Where(t => !t.Inner).Select(t => new Cell(t.Name, t.DataPath, t.IsFolder, PulpitVault.IsVault(t.Name), null, t)).ToList()
                 : PulpitKolejnosc.Sort(Here, Store.List(dir), e => e.Name).Select(e => new Cell(e.Name, e.Path, e.IsFolder, PulpitVault.IsVault(e.Name), e.AppId is { } id ? catalog?.Apps.FirstOrDefault(a => a.Id == id) : null, null, null, PulpitStore.PhoneOf(e.Path)))
-                    // skróty do programów, których nie ma na Androida, zostają na Dysku i na komputerze
-                    .Where(c => c.App != null || !c.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)).ToList();
+                    // widać tylko programy zainstalowane na tym urządzeniu; skróty do pozostałych zostają w plikach dla komputera i innych urządzeń
+                    .Where(c => c.App != null ? IsHere(c.App) : !c.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { cells = new(); Fail(e); }
         var rel = Path.GetRelativePath(Store.Root, dir); title.Text = V is { } at ? PulpitVault.Title(at.Dir) + (node.Length > 0 ? " › " + at.PathOf(node) : "") : trash ? L.Pick("Kosz", "Trash") : rel == "." ? L.Pick("Pulpit Paker", "Paker Desktop") : rel.Replace("/", " › ");
@@ -263,14 +263,18 @@ public sealed partial class PulpitActivity : Activity
     private async Task LoadApps()
     {
         catalog = MainActivity.Loaded ?? await CatalogStore.LoadAsync(this); if (IsDestroyed) return;
-        var seen = GetSharedPreferences("pulpit", FileCreationMode.Private)!;
-        if (!seen.GetBoolean("skroty", false) && catalog.Apps.Count > 0)
-        {
-            // pierwsze uruchomienie: skróty do zainstalowanych programów i kilku podstawowych
-            var ids = catalog.Apps.Where(a => a.Android != null && Installer.InstalledVersion(this, a.Android.Package) != null).Select(a => a.Id).Take(12).Concat(new[] { "office", "pdf-reader", "qr" }.Where(id => catalog.Apps.Any(a => a.Id == id))).Distinct();
-            try { foreach (var id in ids) Store.AddShortcut(Store.Root, id); seen.Edit()!.PutBoolean("skroty", true)!.Apply(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        }
-        Reload(); if (!link.Locked && Window?.DecorView is { IsInTouchMode: false }) { if (HasBoard) boardBox.RequestFocus(); else view.RequestFocus(); } // pilot zaczyna od ikon
+        GiveIcons(); Reload(); if (!link.Locked && Window?.DecorView is { IsInTouchMode: false }) { if (HasBoard) boardBox.RequestFocus(); else view.RequestFocus(); } // pilot zaczyna od ikon
+    }
+
+    private bool IsHere(AppEntry a) => Installer.IsHere(this, a);
+
+    /// <summary>Każdy zainstalowany program Paker dostaje ikonę: za pierwszym razem i po każdej nowej instalacji.</summary>
+    private void GiveIcons()
+    {
+        if (catalog is not { Apps.Count: > 0 } || link.Locked) return;
+        var saved = GetSharedPreferences("pulpit", FileCreationMode.Private)!; var given = saved.GetString("ikony", null)?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        var ids = catalog.Apps.Where(IsHere).Select(a => a.Id).ToList(); if (given != null && given.Length == ids.Count && !ids.Except(given).Any()) return;
+        try { saved.Edit()!.PutString("ikony", string.Join(',', Store.GiveIcons(ids, given)))!.Apply(); link.Soon(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     // ───────── otwieranie ─────────

@@ -241,7 +241,7 @@ public sealed partial class PulpitActivity
         }
         make.Add(new(L.Pick("Ułóż ikony", "Arrange icons"), PulpitRys.SortIcon, Run: () => Then(SortMenu))); if (!PulpitTelefon.Tv(this)) make.Add(new(L.Pick("Widżet na ekranie telefonu", "Widget on the phone’s screen"), PulpitRys.WidgetIcon, Run: () => Then(PinWidget)));
         yield return ("utworz", L.Pick("Utwórz", "Create"), make);
-        var apps = (catalog?.Apps ?? new()).Select(a => (Kind: KindOf(a.Category ?? "inne"), Tile: new Tile(a.Title, App: a))).Concat((phone ?? new()).Select(p => (Kind: KindOf(p.Category), Tile: new Tile(p.Label, Phone: p)))).ToLookup(x => x.Kind, x => x.Tile);
+        var apps = (catalog?.Apps ?? new()).Where(IsHere).Select(a => (Kind: KindOf(a.Category ?? "inne"), Tile: new Tile(a.Title, App: a))).Concat((phone ?? new()).Select(p => (Kind: KindOf(p.Category), Tile: new Tile(p.Label, Phone: p)))).ToLookup(x => x.Kind, x => x.Tile);
         foreach (var id in KindOrder) if (apps[id].Any()) yield return (id, CategoryTitle(id), apps[id].ToList());
     }
 

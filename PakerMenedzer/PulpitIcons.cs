@@ -89,7 +89,7 @@ internal sealed class PulpitIcons : Control
             {
                 if (Vault is { } v) { if (Node.Length > 0 && v.Find(Node) is not { Folder: true }) { GoNode(""); return; } foreach (var x in v.Children(Node)) next.Add(new Item { Key = x.Id, Title = x.Name, Inside = x }); }
             }
-            else foreach (var e in view.Store.List(Dir)) next.Add(new Item { Key = e.Name, Title = TitleOf(e.Name, e.AppId), Entry = e });
+            else foreach (var e in view.Store.List(Dir).Where(e => !view.Absent(e.AppId))) next.Add(new Item { Key = e.Name, Title = TitleOf(e.Name, e.AppId), Entry = e });
             // dwa Sejfy obok siebie: dopiero wtedy potrzebna jest losowa końcówka nazwy
             foreach (var same in next.Where(x => x.IsVault).GroupBy(x => PulpitVault.Title(x.Entry!.Name))) foreach (var x in same) x.Title = same.Count() == 1 ? same.Key : Path.GetFileNameWithoutExtension(x.Entry!.Name);
         }
@@ -764,8 +764,8 @@ internal sealed class PulpitIcons : Control
         menu.Add(fresh, L.Pick("Folder", "Folder"), () => Create(() => view.Store.NewFolder(Dir, L.Pick("Nowy folder", "New folder")), at));
         foreach (var (kind, title) in Kinds) menu.Add(fresh, title, () => Create(() => view.Store.NewDocument(Dir, title, kind), at));
         menu.Add(fresh, L.Pick("Sejf", "Vault") + "…", () => view.Vaults.Create(Dir, path => PutPaths(new[] { path }, at)));
-        var programs = menu.Sub(L.Pick("Dodaj skrót do programu", "Add a program shortcut"));
-        foreach (var group in view.Host.Apps.GroupBy(a => a.Category))
+        var programs = view.Installed.Any() ? menu.Sub(L.Pick("Dodaj skrót do programu", "Add a program shortcut")) : null;
+        if (programs != null) foreach (var group in view.Installed.GroupBy(a => a.Category))
         {
             var sub = menu.Sub(group.Key, programs);
             foreach (var app in group) menu.Add(sub, app.Title, () => Create(() => view.Store.AddShortcut(Dir, app.Id), at), true, app.Icon);

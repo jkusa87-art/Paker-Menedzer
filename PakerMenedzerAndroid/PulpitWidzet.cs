@@ -74,7 +74,7 @@ public sealed class PulpitWidzetDane : RemoteViewsService
                 if (PulpitWidzet.Pinned(c)) { list = new(); return; }
                 var store = new PulpitStore(Path.Combine(c.FilesDir!.AbsolutePath, "Pulpit")); var catalog = MainActivity.Loaded ?? CatalogStore.Saved(c);
                 list = PulpitKolejnosc.Sort(".", store.List(store.Root).Select(e => (e, e.AppId is { } id ? catalog.Apps.FirstOrDefault(a => a.Id == id) : null, PulpitStore.PhoneOf(e.Path)))
-                    .Where(i => i.Item2 != null || !i.e.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)), i => i.e.Name);
+                    .Where(i => i.Item2 != null ? Installer.IsHere(c, i.Item2) : !i.e.Name.EndsWith(PulpitStore.ShortcutExt, StringComparison.OrdinalIgnoreCase)), i => i.e.Name);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { Android.Util.Log.Warn("PAKER", "widget: " + e.Message); }
         }

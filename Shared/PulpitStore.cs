@@ -167,6 +167,24 @@ public sealed class PulpitStore
         return path;
     }
 
+    /// <summary>
+    /// Pulpit ma ikony tylko zainstalowanych programów: nowo zainstalowany dostaje skrót, chyba że leży już w którymś folderze.
+    /// given = programy, które swoją ikonę już dostały (null przy pierwszym razie); usunięta ikona wraca dopiero po ponownej instalacji.
+    /// Zwraca nową listę do zapamiętania. Skrótów niezainstalowanych nie usuwa, bo na innym urządzeniu z tym samym Dyskiem mogą być potrzebne.
+    /// </summary>
+    public List<string> GiveIcons(IEnumerable<string> installed, IReadOnlyCollection<string>? given)
+    {
+        var now = installed.Where(ValidId).Distinct().ToList(); var fresh = now.Where(id => given?.Contains(id) != true).ToList();
+        if (fresh.Count > 0)
+        {
+            var have = Directory.EnumerateFiles(Root, "*" + ShortcutExt, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint })
+                .Where(p => given == null || Owns(p)) // za pierwszym razem ikona wyrzucona wcześniej do kosza zostaje w koszu
+                .Select(AppIdOf).ToHashSet();
+            foreach (var id in fresh) if (!have.Contains(id)) AddShortcut(Root, id);
+        }
+        return now;
+    }
+
     /// <summary>Skrót do aplikacji z telefonu: „pakiet/okno”. Nazwę pliku można potem zmienić jak każdą inną.</summary>
     public string AddPhone(string dir, string component, string label)
     {

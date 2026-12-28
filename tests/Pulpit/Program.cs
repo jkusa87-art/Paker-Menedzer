@@ -19,6 +19,17 @@ Check(AppIdOf(link) == "office", "skrót"); Check(s.AddShortcut(s.Root, "office"
 Throws(() => s.AddShortcut(s.Root, "../zle"), "zły id");
 Check(s.List(s.Root).Count == 4 && s.List(s.Root)[0].IsFolder, "lista bez kosza");
 
+// ikony tylko dla zainstalowanych
+{
+    var d = new PulpitStore(Path.Combine(outside, "ikony")); bool On(string id) => File.Exists(Path.Combine(d.Root, id + ShortcutExt));
+    var g = d.GiveIcons(new[] { "office", "radio" }, null); Check(On("office") && On("radio") && g.Count == 2, "zainstalowane dostają ikony");
+    d.Trash(Path.Combine(d.Root, "radio" + ShortcutExt)); g = d.GiveIcons(new[] { "office", "radio" }, g); Check(!On("radio"), "usunięta ikona nie wraca sama");
+    Check(d.GiveIcons(new[] { "office", "radio" }, null).Count == 2 && !On("radio"), "przejście ze starej wersji szanuje kosz");
+    g = d.GiveIcons(new[] { "office" }, g); g = d.GiveIcons(new[] { "office", "radio" }, g); Check(On("radio"), "po ponownej instalacji ikona wraca");
+    d.Move(Path.Combine(d.Root, "office" + ShortcutExt), d.NewFolder(d.Root, "Praca")); d.GiveIcons(new[] { "office" }, new[] { "radio" }); Check(!On("office"), "ikona leżąca w folderze nie powstaje drugi raz");
+    d.GiveIcons(Array.Empty<string>(), g); Check(On("radio"), "odinstalowanie nie kasuje skrótu z plików");
+}
+
 // przenoszenie i kopiowanie
 link = s.Move(link, b); Check(File.Exists(link) && s.List(b).Single().AppId == "office", "skrót w folderze");
 Throws(() => s.Move(a, b), "folder do własnego podfolderu"); Throws(() => s.Copy(a, a), "kopia folderu do siebie");

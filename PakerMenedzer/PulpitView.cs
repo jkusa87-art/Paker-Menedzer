@@ -26,7 +26,8 @@ internal sealed class PulpitSettings
     public const string OwnWallpaper = "wlasna";
     public string Root { get; set; } = "";
     public string Wallpaper { get; set; } = "noc";
-    public bool Seeded { get; set; }
+    /// <summary>Zainstalowane programy, które dostały już ikonę; null = jeszcze żaden (albo wersja sprzed 1.2.64).</summary>
+    public List<string>? Given { get; set; }
     public PulpitLayout Layout { get; set; } = new();
     public PulpitLayout? SavedLayout { get; set; }
     public DateTime? SavedAt { get; set; }
@@ -180,13 +181,18 @@ internal sealed class PulpitView : Panel
 
     public void ClearPin() { try { Pin.Clear(); Toast(L.Pick("PIN wyłączony.", "PIN turned off.")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Fail(e); } }
 
-    /// <summary>Pierwsze uruchomienie: skróty do zainstalowanych programów i do kilku podstawowych.</summary>
+    /// <summary>Programy zainstalowane przez Menedżera – tylko takie widać na Pulpicie, w menu i w szukaniu.</summary>
+    public IEnumerable<PulpitApp> Installed => Host.Apps.Where(a => a.Installed);
+    /// <summary>Skrót do programu, którego nie ma na tym komputerze.</summary>
+    public bool Absent(string? appId) => appId != null && !Installed.Any(a => a.Id == appId);
+
+    /// <summary>Każdy zainstalowany program dostaje ikonę: przy pierwszym uruchomieniu i po każdej nowej instalacji.</summary>
     private void Seed()
     {
-        if (Settings.Seeded || Host.Apps.Count == 0) return;
-        var ids = Host.Apps.Where(a => a.Installed).Select(a => a.Id).Take(12)
-            .Concat(new[] { "office", "pdf-reader", "photo", "notepad", "paker" }.Where(id => Host.Apps.Any(a => a.Id == id))).Distinct();
-        try { foreach (var id in ids) Store.AddShortcut(Store.Root, id); Settings.Seeded = true; Settings.Save(); }
+        if (Host.Apps.Count == 0) return;
+        var ids = Installed.Select(a => a.Id).ToList();
+        if (Settings.Given is { } given && given.Count == ids.Count && !ids.Except(given).Any()) return;
+        try { Settings.Given = Store.GiveIcons(ids, Settings.Given); Settings.Save(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
@@ -466,12 +472,12 @@ internal sealed class PulpitView : Panel
     private void StartMenu(Point at)
     {
         var menu = new PulpitMenu(this);
-        foreach (var group in Host.Apps.GroupBy(a => a.Category))
+        foreach (var group in Installed.GroupBy(a => a.Category))
         {
             var sub = menu.Sub(group.Key);
-            foreach (var app in group) menu.Add(sub, app.Title + (app.Ready ? "" : " – " + L.S("install").ToLower(CultureInfo.CurrentCulture)), () => Host.OpenApp(app.Id, null), true, app.Icon);
+            foreach (var app in group) menu.Add(sub, app.Title, () => Host.OpenApp(app.Id, null), true, app.Icon);
         }
-        menu.Line();
+        if (Installed.Any()) menu.Line();
         foreach (var (id, title) in SystemIcons) menu.Add(title, () => OpenSystem(id));
         if (Cloud.PhotosShown) menu.Add(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), CopyPhotos);
         if (Pin.On) { menu.Line(); menu.Add(L.Pick("Zablokuj Pulpit", "Lock the desktop"), LockPin); }

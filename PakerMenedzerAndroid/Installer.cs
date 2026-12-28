@@ -26,6 +26,9 @@ public static class Installer
     }
 
     /// <summary>Zainstalowana wersja pakietu albo null, gdy aplikacji nie ma.</summary>
+    /// <summary>Program Paker zainstalowany na tym urządzeniu (gry i strony internetowe się nie liczą).</summary>
+    public static bool IsHere(Context c, AppEntry a) => a.Android != null && InstalledVersion(c, a.Android.Package) != null;
+
     public static Version? InstalledVersion(Context c, string package)
     {
         try

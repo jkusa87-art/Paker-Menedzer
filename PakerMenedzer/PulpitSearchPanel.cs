@@ -77,7 +77,7 @@ internal sealed class PulpitSearchPanel : Panel
         var words = PulpitSearch.Words(box.Text); var found = new List<Found>(); var chosen = (list.SelectedItem as Found)?.Title;
         if (words.Length > 0)
         {
-            foreach (var a in view.Host.Apps) if (PulpitSearch.Score(a.Title, words) is > 0 and var s) found.Add(new Found(a.Title, a.Ready ? a.Category : a.Category + " · " + L.S("install"), s + 5000, a, null));
+            foreach (var a in view.Installed) if (PulpitSearch.Score(a.Title, words) is > 0 and var s) found.Add(new Found(a.Title, a.Category, s + 5000, a, null));
             // świeżo dodane pliki z pulpitu, zanim odświeży się cały spis
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var hit in PulpitSearch.Index(new[] { view.Store.Root }, 5000, CancellationToken.None).Concat(index ?? new()))
