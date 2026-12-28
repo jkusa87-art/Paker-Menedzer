@@ -230,8 +230,18 @@ public static class CatalogStore
         return Filter(Embedded());
     }
 
+    /// <summary>Windows 7–8.1 albo 32-bitowy: programy mają tam osobny plik (downloads → „windows-old”). Bez niego zostaje najwyżej wersja w przeglądarce.</summary>
+    public static bool OldWindows => !Environment.Is64BitOperatingSystem || !OperatingSystem.IsWindowsVersionAtLeast(10);
+
+    public static void ForOldWindows(AppEntry a)
+    {
+        a.Asset = a.Downloads?.GetValueOrDefault("windows-old") ?? "";
+        a.Downloads?.Remove("windows"); // paczka ZIP jest tylko 64-bitowa
+    }
+
     private static Catalog Filter(Catalog c)
     {
+        if (OldWindows) foreach (var a in c.Apps) ForOldWindows(a);
         // plik programu przypiętej bety pochodzi z kodu, nie z katalogu
         foreach (var a in c.Apps.Where(a => a.PinnedBeta)) a.Exe = SecurityWindowsBeta.Exe;
         c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)

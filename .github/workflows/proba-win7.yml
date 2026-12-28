@@ -1,0 +1,21 @@
+# Próba: czy Menedżer buduje się i rusza jako program 32-bitowy na .NET 6 (Windows 7 i nowsze). Nic nie publikuje.
+name: Próba Windows 7
+on:
+  push:
+    branches: ['proba-win7']
+jobs:
+  menedzer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Budowanie
+        run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish -p:Win7=true
+      - name: Start programu
+        run: |
+          $f = Get-Item publish/PakerMenedzer.exe; "rozmiar $($f.Length)"
+          $b = [IO.File]::ReadAllBytes($f.FullName); $pe = [BitConverter]::ToInt32($b, 0x3c); "maszyna {0:x}, podsystem {1}.{2}" -f [BitConverter]::ToUInt16($b, $pe + 4), [BitConverter]::ToUInt16($b, $pe + 24 + 48), [BitConverter]::ToUInt16($b, $pe + 24 + 50)
+          $p = Start-Process $f.FullName -PassThru; Start-Sleep 25; $p.Refresh()
+          if ($p.HasExited) { Get-WinEvent -LogName Application -MaxEvents 8 | Format-List TimeCreated, ProviderName, Message | Out-String | Write-Host; throw "program się zamknął: $($p.ExitCode)" }
+          "okno: $($p.MainWindowTitle) / $($p.MainWindowHandle)"; if ($p.MainWindowHandle -eq 0) { throw 'brak okna' }; $p | Stop-Process -Force
