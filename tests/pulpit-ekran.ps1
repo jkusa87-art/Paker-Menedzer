@@ -27,7 +27,7 @@ function Launch { $script:p = Start-Process $Exe '--pulpit' -PassThru; Start-Sle
 
 # udawane programy: notatnik zainstalowany, Office tylko jako skrót z innego komputera
 $uninst = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\'
-$cat = (Get-Content (Join-Path $PSScriptRoot '..\PakerMenedzer\apps.json') -Raw | ConvertFrom-Json).apps; $note = ($cat | Where-Object id -eq 'notepad').uninstallKey; $radio = ($cat | Where-Object id -eq 'radio').uninstallKey
+$cat = (Get-Content (Join-Path $PSScriptRoot '..\PakerMenedzer\apps.json') -Raw | ConvertFrom-Json).apps; $note = ($cat | Where-Object id -eq 'notepad').uninstallKey
 function Install-Fake($key) { New-Item -Force ($uninst + $key) | Out-Null; Set-ItemProperty ($uninst + $key) DisplayVersion '99.0.0'; Set-ItemProperty ($uninst + $key) DisplayIcon "$env:WINDIR\notepad.exe" }
 if (!$note) { throw 'Brak notatnika w apps.json' }
 Install-Fake $note; New-Item -ItemType Directory -Force $root | Out-Null; Set-Content (Join-Path $root 'office.pakerapp') '{"app":"office"}'
@@ -39,7 +39,7 @@ Check (((Get-ChildItem $root -Filter *.pakerapp).Name -join ',') -eq 'notepad.pa
 $seen = ((Get-Content (Join-Path $cfg 'pulpit.json') | ConvertFrom-Json).Layout.Sizes.PSObject.Properties.Value | ForEach-Object { $_.PSObject.Properties.Name })
 Check ($seen -contains 'notepad.pakerapp' -and $seen -notcontains 'office.pakerapp') 'niezainstalowany Office ukryty na Pulpicie'
 Keys '^f'; Keys 'office'; Start-Sleep 2; Shot 'szukanie-tylko-zainstalowane'; Keys '{ESC}'
-Remove-Item ($uninst + $note) -Recurse; Remove-Item (Join-Path $root '*.pakerapp')
+Remove-Item (Join-Path $root 'office.pakerapp')
 Check (((Get-Item (Join-Path $root '.kosz') -Force).Attributes -band 2) -eq 2) 'ukryty kosz'
 Stop-Process -Id $p.Id; Start-Sleep 2
 
