@@ -119,16 +119,16 @@
     ]
   },
   "jkusa87-art/QR-by-Paker": {
-    "tag_name": "v1.1.29",
+    "tag_name": "v1.1.30",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "QR-Android.apk",
         "state": "uploaded",
-        "size": 2086110,
-        "digest": "sha256:6abad52d0a794e55ef271d66aef65bed09dfac167510c7346f5d6a71d401e742",
-        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.29/QR-Android.apk"
+        "size": 2101338,
+        "digest": "sha256:0437a36fac378bdae1bdfb7788929013a80d69102afa4180361967b55b65c2f9",
+        "browser_download_url": "https://github.com/jkusa87-art/QR-by-Paker/releases/download/v1.1.30/QR-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.4",
+    "tag_name": "v0.7.5",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1436795,
-        "digest": "sha256:8b3b10dec81b9a20b2cd66589f332aebffc7be141b5063c65cacd35d84d9ed86",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.4/BatteryInfo-Android.apk"
+        "size": 1439827,
+        "digest": "sha256:f65b5f9e43e1a517662806a9dd70a26e4003c63aa5b38e07495699c9dba7aa62",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.5/BatteryInfo-Android.apk"
       }
     ]
   },
@@ -227,6 +227,20 @@
         "size": 1739261,
         "digest": "sha256:3b63cb6561a7ef38a9cfc758d15c897389cbb0ed5339b73d74b76f013a70ded7",
         "browser_download_url": "https://github.com/jkusa87-art/HardCheck-by-Paker/releases/download/v0.1.35/HardCheck-Android.apk"
+      }
+    ]
+  },
+  "jkusa87-art/Launcher-by-Paker": {
+    "tag_name": "v0.2.0",
+    "draft": false,
+    "prerelease": false,
+    "assets": [
+      {
+        "name": "Launcher-Android.apk",
+        "state": "uploaded",
+        "size": 206898,
+        "digest": "sha256:948735820d8d1b1d01e32b8f157e242f209fe431875c2224eb9f6ce083e95a92",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.2.0/Launcher-Android.apk"
       }
     ]
   },
@@ -273,16 +287,16 @@
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.15",
+    "tag_name": "v0.5.16",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 4622811,
-        "digest": "sha256:e1ba7dcf2b041c2ebde968aa846f9ef12f2fb8cc17fe0fae909900a3f02f6f0e",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.15/Music-Android.apk"
+        "size": 4626995,
+        "digest": "sha256:788e9e5c636be7e4507ab70e150fb217b534d0f7753f758334d71f0665d5f438",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.16/Music-Android.apk"
       }
     ]
   },
@@ -315,16 +329,16 @@
     ]
   },
   "jkusa87-art/Photo-by-Paker": {
-    "tag_name": "v2.0.16",
+    "tag_name": "v2.0.18",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Photo-Android.apk",
         "state": "uploaded",
-        "size": 55571956,
-        "digest": "sha256:27ee75a95c45b26b3c925bb052be9215e730359178df424fbdb6f472b3374ee7",
-        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.16/Photo-Android.apk"
+        "size": 55586796,
+        "digest": "sha256:50f153ca20ba0043c7a9c5c02a459b4e5cb24e81fcff0a754deffa5a7e4c6535",
+        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.18/Photo-Android.apk"
       }
     ]
   },
@@ -455,16 +469,16 @@
     ]
   },
   "jkusa87-art/Downloads-by-Paker": {
-    "tag_name": "v0.7.4",
+    "tag_name": "v0.7.5",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Downloads-Android.apk",
         "state": "uploaded",
-        "size": 20029360,
-        "digest": "sha256:a14f02d6027ad71904da4f59ac8992e85c637a6dae2992ae9aa67989ba2925dc",
-        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.4/Downloads-Android.apk"
+        "size": 20044280,
+        "digest": "sha256:31b3d76ff0555dd47b4b385d61340cbfb4466dcfd45a9549daf81eeabfe16441",
+        "browser_download_url": "https://github.com/jkusa87-art/Downloads-by-Paker/releases/download/v0.7.5/Downloads-Android.apk"
       }
     ]
   },
