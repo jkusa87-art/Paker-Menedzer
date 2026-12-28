@@ -55,7 +55,7 @@ public sealed class PulpitVault : IDisposable
     public static string Title(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path); int cut = name.Length - 7;
-        return cut > 0 && name[cut] == ' ' && name[(cut + 1)..].All(char.IsAsciiHexDigit) ? name[..cut] : name;
+        return cut > 0 && name[cut] == ' ' && name[(cut + 1)..].All(StarszeNet.IsAsciiHexDigit) ? name[..cut] : name;
     }
 
     public static (PulpitVault Vault, string Recovery) Create(PulpitStore store, string dir, string name, string password)

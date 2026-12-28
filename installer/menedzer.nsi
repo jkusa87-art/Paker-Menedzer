@@ -14,7 +14,11 @@ ManifestDPIAware true
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerMenedzer"
 
 Name "${APPNAME}"
+!ifdef LEGACY ; 32 bity, Windows 7 i nowsze
+OutFile "Paker-Menedzer-Windows7.exe"
+!else
 OutFile "PakerMenedzer-Setup-${VERSION}.exe"
+!endif
 InstallDir "$LOCALAPPDATA\Programs\Paker Menedzer"
 InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 RequestExecutionLevel user
@@ -31,6 +35,9 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!ifdef LEGACY
+  !include "WinVer.nsh"
+!endif
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
 !insertmacro GetParameters
@@ -50,7 +57,11 @@ VIAddVersionKey "CompanyName" "Paker"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
-!define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!ifdef LEGACY
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)$\r$\n$\r$\n$(T_WIN7)"
+!else
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!endif
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
@@ -147,6 +158,9 @@ FunctionEnd
 !insertmacro MUI_LANGUAGE "Turkish"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !include "langpage.nsh"
+!ifdef LEGACY
+  !include "win7.nsh"
+!endif
 !insertmacro MUI_RESERVEFILE_LANGDLL
 
 LangString T_WELCOME ${LANG_POLISH} "Menedżer aplikacji Paker"
@@ -288,6 +302,12 @@ FunctionEnd
 
 Function .onInit
   Call LangParse
+!ifdef LEGACY
+  ${IfNot} ${AtLeastWin7}
+    MessageBox MB_ICONSTOP "$(M_WIN7)"
+    Abort
+  ${EndIf}
+!endif
   ; aktualizacja: zachowaj wcześniej wybrany język (także przy cichej /S)
   ${If} $LpId == ""
     ReadRegStr $0 HKCU "Software\Paker\Menedzer" "InstallerLanguage"

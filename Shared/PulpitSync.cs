@@ -131,7 +131,7 @@ public sealed class PulpitSync
                 var info = new FileInfo(e.Path); long size = info.Length, ticks = info.LastWriteTimeUtc.Ticks;
                 var known = Known.GetValueOrDefault(path);
                 if (known is { Folder: false } && known.Size == size && known.Ticks == ticks) { result[path] = new Local(false, size, ticks, known.Md5, false); continue; }
-                try { using var file = Open(e.Path); result[path] = new Local(false, size, ticks, Convert.ToHexString(MD5.HashData(file)).ToLowerInvariant(), false); }
+                try { using var file = Open(e.Path); result[path] = new Local(false, size, ticks, Convert.ToHexString(Md5(file)).ToLowerInvariant(), false); }
                 catch (Exception x) when (x is IOException or UnauthorizedAccessException) { result[path] = new Local(false, size, ticks, "", true); } // otwarty w programie – następnym razem
             }
         }
@@ -142,7 +142,9 @@ public sealed class PulpitSync
 
     internal static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
-    internal static async Task<string> Md5Async(Stream data, CancellationToken ct) => Convert.ToHexString(await MD5.HashDataAsync(data, ct)).ToLowerInvariant();
+    private static byte[] Md5(Stream data) { using var md5 = MD5.Create(); return md5.ComputeHash(data); }
+    private static async Task<byte[]> Md5Hash(Stream data, CancellationToken ct) { using var md5 = MD5.Create(); return await md5.ComputeHashAsync(data, ct); }
+    internal static async Task<string> Md5Async(Stream data, CancellationToken ct) => Convert.ToHexString(await Md5Hash(data, ct)).ToLowerInvariant();
 
     // ───────── zmiana nazwy albo miejsca na Dysku ─────────
     private void FollowDriveMoves(SyncReport report)

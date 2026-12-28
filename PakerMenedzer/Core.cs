@@ -21,7 +21,7 @@ public sealed class AppEntry
     [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
     /// <summary>Wiersz bez instalowania i aktualizowania (gra wbudowana, program tylko online albo bez instalatora na Windows).</summary>
     /// <summary>Przypięta wersja testowa ze strony (adres i sumy są w kodzie, nie w katalogu). Instalowana tylko po kliknięciu, nigdy zbiorczo.</summary>
-    [JsonIgnore] public bool PinnedBeta => Id == SecurityWindowsBeta.AppId && WebOnly && !StoreChannel.Active;
+    [JsonIgnore] public bool PinnedBeta => !CatalogStore.OldWindows && Id == SecurityWindowsBeta.AppId && WebOnly && !StoreChannel.Active;
     [JsonIgnore] public bool NoInstall => Game != null || (WebOnly && !PinnedBeta) || (Asset.Length == 0 && !Portable && !PinnedBeta);
     /// <summary>Pozycja widoczna na Windows: gra, program w przeglądarce albo instalator na Windows (bez samych aplikacji na Androida).</summary>
     [JsonIgnore] public bool Visible => Game != null || Asset.Length > 0 || Portable || !string.IsNullOrWhiteSpace(Web);
@@ -99,7 +99,11 @@ public static class Net
 
     private static HttpClient Create(bool redirects)
     {
-        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = redirects }) { Timeout = TimeSpan.FromMinutes(10) };
+        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = redirects
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            , SslProtocols = System.Security.Authentication.SslProtocols.Tls12
+#endif
+        }) { Timeout = TimeSpan.FromMinutes(10) };
         c.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PakerMenedzer", App.Version.ToString()));
         return c;
     }
@@ -230,8 +234,18 @@ public static class CatalogStore
         return Filter(Embedded());
     }
 
+    /// <summary>Windows 7–8.1 albo 32-bitowy: programy mają tam osobny plik (downloads → „windows-old”). Bez niego zostaje najwyżej wersja w przeglądarce.</summary>
+    public static bool OldWindows => !Environment.Is64BitOperatingSystem || !OperatingSystem.IsWindowsVersionAtLeast(10);
+
+    public static void ForOldWindows(AppEntry a)
+    {
+        a.Asset = a.Downloads?.GetValueOrDefault("windows-old") ?? "";
+        a.Downloads?.Remove("windows"); // paczka ZIP jest tylko 64-bitowa
+    }
+
     private static Catalog Filter(Catalog c)
     {
+        if (OldWindows) foreach (var a in c.Apps) ForOldWindows(a);
         // plik programu przypiętej bety pochodzi z kodu, nie z katalogu
         foreach (var a in c.Apps.Where(a => a.PinnedBeta)) a.Exe = SecurityWindowsBeta.Exe;
         c.Apps = c.Apps.Where(a => ReleaseIntegrity.IsId(a.Id)
@@ -387,7 +401,11 @@ public static class App
     public static Version Version { get; } = Net.ParseVersion(
         Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion) ?? new Version(1, 0, 0);
     public const string Repo = "jkusa87-art/Paker-Menedzer";
+#if WIN7
+    public const string SelfAsset = "Paker-Menedzer-Windows7.exe";
+#else
     public const string SelfAsset = "Paker-Menedzer-Windows.exe";
+#endif
     public static string DataDir
     {
         get

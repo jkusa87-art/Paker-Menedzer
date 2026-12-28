@@ -24,6 +24,7 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 | System | Plik |
 |---|---|
 | **Windows 10 i 11** | [`Paker-Menedzer-Windows.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) |
+| **Windows 7, 8.1 i komputery 32-bitowe (wersja testowa)** | [`Paker-Menedzer-Windows7.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows7.exe) |
 | **Android** | [`Paker-Menedzer-Android.apk`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Android.apk) |
 
 Windows może pokazać ostrzeżenie SmartScreen, bo pliki nie mają płatnego podpisu cyfrowego. Sumy kontrolne są w pliku `SHA256SUMS.txt` przy wydaniu.

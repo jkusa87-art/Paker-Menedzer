@@ -12,7 +12,11 @@ public static class ApprovedPngMotion
     public const int DelayMs = 200;
     private static readonly HashSet<string> Approved = new(StringComparer.Ordinal)
         { "backup", "speedtest", "monitor", "downloads", "cad", "notepad", "books", "termo-s0-40" };
-    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            , SslProtocols = System.Security.Authentication.SslProtocols.Tls12
+#endif
+        });
     private static readonly SemaphoreSlim Slots = new(2);
 
     public static Uri[]? Sources(string id, string[]? frames)

@@ -10,7 +10,7 @@
     <AssemblyName>PakerMenedzer</AssemblyName>
     <ApplicationIcon>menedzer.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.2.64</Version>
+    <Version>1.2.65</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Company>Paker</Company>
     <Description>Menedżer aplikacji Paker – instaluje i aktualizuje programy z rodziny Paker</Description>
@@ -22,6 +22,14 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <SatelliteResourceLanguages>pl;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!-- Wydanie 32-bitowe dla starszych Windows (dotnet publish -p:Win7=true): .NET 6 to ostatni, który działa na Windows 7 i 8.1 -->
+  <PropertyGroup Condition="'$(Win7)' == 'true'">
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x86</RuntimeIdentifier>
+    <LangVersion>12</LangVersion>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <DefineConstants>$(DefineConstants);WIN7</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\Pulpit*.cs" Link="Wspolne\%(Filename).cs" />

@@ -428,6 +428,8 @@ public static class SecurityWindowsBeta
         using (response) throw new InvalidDataException("Unexpected answer from the beta download address: " + (int)response.StatusCode);
     }
 
+    private static byte[] Sha256(Stream data) { using var sha = SHA256.Create(); return sha.ComputeHash(data); }
+
     public static string Extract(string archive, string folder, long size, string sha256)
     {
         var path = Path.Combine(folder, SetupName);
@@ -449,7 +451,7 @@ public static class SecurityWindowsBeta
                 }
             }
             using (var check = File.OpenRead(path))
-                if (check.Length != size || !Convert.ToHexString(SHA256.HashData(check)).Equals(sha256, StringComparison.OrdinalIgnoreCase))
+                if (check.Length != size || !Convert.ToHexString(Sha256(check)).Equals(sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Beta installer integrity check failed (size or SHA-256).");
             return path;
         }

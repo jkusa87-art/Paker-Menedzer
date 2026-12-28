@@ -13,7 +13,7 @@ public sealed class PulpitPin
 
     public string File => file;
     public bool On => System.IO.File.Exists(file);
-    public static bool Valid(string pin) => pin.Length is >= 4 and <= 12 && pin.All(char.IsAsciiDigit);
+    public static bool Valid(string pin) => pin.Length is >= 4 and <= 12 && pin.All(StarszeNet.IsAsciiDigit);
     private static byte[] Hash(string pin, byte[] salt) => Rfc2898DeriveBytes.Pbkdf2(Encoding.ASCII.GetBytes(pin), salt, 200_000, HashAlgorithmName.SHA256, 32);
 
     public void Set(string pin)

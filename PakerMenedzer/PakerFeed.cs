@@ -45,7 +45,11 @@ internal static class PakerFeed
     {
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 300_000 };
+            using var http = new HttpClient(new HttpClientHandler {
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            SslProtocols = System.Security.Authentication.SslProtocols.Tls12
+#endif
+        }) { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 300_000 };
             var json = await http.GetStringAsync(Site + "banners.json").ConfigureAwait(false);
             var items = Parse(json, platform, me);
             if (items == null) return false;

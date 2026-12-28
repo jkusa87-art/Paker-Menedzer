@@ -24,6 +24,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`Paker-Menedzer-Windows.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers (test version)** | [`Paker-Menedzer-Windows7.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows7.exe) |
 | **Android** | [`Paker-Menedzer-Android.apk`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Android.apk) |
 
 Windows may show a SmartScreen warning because the files have no paid digital signature. Checksums are in `SHA256SUMS.txt` next to the release.

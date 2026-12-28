@@ -17,7 +17,11 @@ internal sealed class PulpitCloud : IDisposable
     private static string StateFile => Path.Combine(App.DataDir, "pulpit-sync.json");
 
     private readonly PulpitView view;
-    private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(30) };
+    private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false
+#if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
+            , SslProtocols = System.Security.Authentication.SslProtocols.Tls12
+#endif
+        }) { Timeout = TimeSpan.FromMinutes(30) };
     private readonly System.Windows.Forms.Timer soon = new() { Interval = 5000 }, every = new() { Interval = 120_000 };
     private readonly CancellationTokenSource life = new();
     private GoogleLogin login; private SyncState state;

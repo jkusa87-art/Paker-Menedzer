@@ -30,6 +30,19 @@ jobs:
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
           & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DSRCDIR=..\publish installer\menedzer.nsi
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Wydanie 32-bitowe dla starszych Windows (.NET 6)
+        run: |
+          dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish7 -p:Win7=true -p:Version=${{ env.VERSION }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          node tests/win7-pliki.cjs publish7
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=${{ env.VERSION }} /DLEGACY /DSRCDIR=..\publish7 installer\menedzer.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Start-Process installer\Paker-Menedzer-Windows7.exe -ArgumentList '/S' -Wait
+          $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerMenedzer'
+          if ($k.DisplayVersion -ne '${{ env.VERSION }}') { throw "wersja $($k.DisplayVersion)" }
+          $p = Start-Process (Join-Path $k.InstallLocation 'PakerMenedzer.exe') -ArgumentList '--updated' -PassThru; Start-Sleep 25; $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowHandle -eq 0) { throw 'program nie pokazał okna' }; $p | Stop-Process -Force
       - uses: actions/upload-artifact@v4
         with:
           name: PakerMenedzer-test-${{ env.VERSION }}

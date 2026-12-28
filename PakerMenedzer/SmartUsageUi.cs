@@ -78,7 +78,7 @@ public sealed partial class MainForm
         var day=UsageToday;var tick=Stopwatch.GetTimestamp();var cap=CurrentUsageCapability();
         if(previousUsageTick!=0)
         {
-            int seconds=SmartUsage.ObservedSeconds(previousUsageCapability,cap,previousUsageDay,day,Stopwatch.GetElapsedTime(previousUsageTick,tick).TotalSeconds);
+            int seconds=SmartUsage.ObservedSeconds(previousUsageCapability,cap,previousUsageDay,day,StarszeNet.GetElapsedTime(previousUsageTick,tick).TotalSeconds);
             if(seconds>0){usageRows=SmartUsage.Record(usageRows,day,cap,seconds);usageDirty=true;}
         }
         previousUsageCapability=cap;previousUsageDay=day;previousUsageTick=tick;
