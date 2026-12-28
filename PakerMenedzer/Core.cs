@@ -334,7 +334,8 @@ public static class Setup
     {
         if (StoreChannel.Active) throw new InvalidOperationException("Microsoft Store");
         var psi = new ProcessStartInfo(path, args) { UseShellExecute = true };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Process.Start");
+        // poza wątkiem okna: Windows sprawdza plik i pyta o zgodę, a to potrafi trwać kilka sekund
+        using var p = await Task.Run(() => Process.Start(psi)) ?? throw new InvalidOperationException("Process.Start");
         await p.WaitForExitAsync();
         return p.ExitCode;
     }

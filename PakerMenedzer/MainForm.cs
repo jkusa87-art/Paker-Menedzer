@@ -24,7 +24,8 @@ public sealed partial class MainForm : Form
 
     private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
     private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
-    private readonly Label status = new() { AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
+    // stała wysokość wiersza: pokazanie i schowanie paska postępu nie przesuwa stopki
+    private readonly Label status = new() { AutoSize = true, MinimumSize = new Size(0, 26), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
     private readonly ProgressBar progress = new() { Visible = false };
     private readonly Button btnAll = new(), btnRefresh = new(), btnFb = new();
     private readonly CheckBox chkAuto = new() { AutoSize = true, Text = L.S("auto"), Checked = Registry2.AutoUpdate, Margin = new Padding(0, 6, 0, 0) };
@@ -204,7 +205,7 @@ public sealed partial class MainForm : Form
         foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         foot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
         chkAuto.CheckedChanged += (_, _) => Registry2.AutoUpdate = chkAuto.Checked;
-        progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, 9, 0, 0);
+        progress.Anchor = AnchorStyles.Left | AnchorStyles.Right; progress.Height = 18; progress.Margin = new Padding(0, 6, 0, 0);
         chkAuto.Visible = !StoreChannel.Active;
         foot.Controls.Add(chkAuto, 0, 0); foot.SetColumnSpan(chkAuto, 2);
         foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
@@ -270,6 +271,8 @@ public sealed partial class MainForm : Form
         if (fullScreen) pulpit?.Toast(s); // pasek stanu jest wtedy schowany
         progress.Visible = p != null;
         if (p != null) progress.Value = (int)Math.Clamp(p.Value * 100, 0, 100);
+        // rysuj od razu: gdyby zaraz potem okno na chwilę zajęło się czymś innym, zostałby napis narysowany do połowy
+        if (status.Parent is { IsHandleCreated: true } foot) { foot.PerformLayout(); foot.Update(); foreach (Control c in foot.Controls) if (c.Visible) c.Update(); }
     }
 
     // ───────── start: aktualizacja Menedżera, katalog, automatyczne aktualizacje ─────────
@@ -291,7 +294,7 @@ public sealed partial class MainForm : Form
             file = await Net.DownloadAsync(App.Repo, tag, App.SelfAsset,
                 new Progress<double>(p => SetStatus(L.S("selfUpdate", ver), p)));
             // instalator po cichu podmienia program i uruchamia go ponownie (/RUN)
-            Process.Start(new ProcessStartInfo(file, "/S /RUN") { UseShellExecute = true });
+            await Task.Run(() => Process.Start(new ProcessStartInfo(file, "/S /RUN") { UseShellExecute = true })?.Dispose());
             Close();
             return true;
         }

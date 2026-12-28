@@ -25,6 +25,29 @@ static class OknaTest
     }
     private static async Task Until(Func<bool> ready) { for (int i = 0; i < 100 && !ready(); i++) await Task.Delay(100); }
 
+    /// <summary>Stopka okna głównego: napis ma być cały także wtedy, gdy okno zaraz po zmianie przestaje odpowiadać (zdjęcie bez obsługi komunikatów).</summary>
+    private static void Footer()
+    {
+        Registry2.AutoUpdate = false;
+        using var f = new MainForm(afterSelfUpdate: false, startOnPulpit: false);
+        const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var set = typeof(MainForm).GetMethod("SetStatus", any)!; T Get<T>(string n) => (T)typeof(MainForm).GetField(n, any)!.GetValue(f)!;
+        Run(f, async () =>
+        {
+            await Task.Delay(9000); var status = Get<Label>("status"); var auto = Get<CheckBox>("chkAuto"); var bar = Get<ProgressBar>("progress"); var foot = status.Parent!;
+            Bitmap Photo() { var r = foot.RectangleToScreen(new Rectangle(0, 0, foot.Width - bar.Width - 40, foot.Height)); var b = new Bitmap(r.Width, r.Height); using var g = Graphics.FromImage(b); g.CopyFromScreen(r.Location, Point.Empty, r.Size); return b; }
+            bool Same(Bitmap a, Bitmap b) { if (a.Size != b.Size) return false; for (int y = 0; y < a.Height; y++) for (int x = 0; x < a.Width; x++) if (a.GetPixel(x, y) != b.GetPixel(x, y)) return false; return true; }
+            set.Invoke(f, new object?[] { "", null }); await Task.Delay(300); var box = foot.Bounds; int n = 0;
+            foreach (var (text, p) in new (string, double?)[] { (L.S("downloading", "Wszystkie Twoje Chmury by Paker", 9), 0.09), (L.S("downloading", "Wszystkie Twoje Chmury by Paker", 99), 0.99), (L.S("installing", "Wszystkie Twoje Chmury by Paker"), null), (L.S("done"), null) })
+            {
+                set.Invoke(f, new object?[] { text, p }); Thread.Sleep(150); using var frozen = Photo(); Check(foot.Bounds == box, "stopka się nie przesuwa: " + text);
+                frozen.Save(Path.Combine(dir, $"okna-{tag}-stopka-{++n}.png"), ImageFormat.Png); await Task.Delay(400); using var later = Photo(); Check(Same(frozen, later), "napis od razu cały: " + text);
+                Check(status.Width >= status.PreferredWidth && status.Height >= status.PreferredHeight && auto.Height >= auto.PreferredSize.Height && status.Bottom <= foot.ClientSize.Height && auto.Top >= 0 && auto.Bottom <= status.Top, "napisy mieszczą się w stopce");
+                if (n == 2) Shot(f, "okno-pobieranie");
+            }
+        });
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -32,6 +55,7 @@ static class OknaTest
         using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Paker\Menedzer")) { key.SetValue("Language", args[1]); key.SetValue("Theme", args[2]); }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         Check(L.Lang == args[1], "język");
+        Footer();
         var tmp = Directory.CreateTempSubdirectory("pulpit-okna").FullName; var store = new PulpitStore(Path.Combine(tmp, "Pulpit")); var drive = new FakeDrive(); var http = new HttpClient(drive);
         var api = new DriveApi(http, new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r" })) { RetryDelay = TimeSpan.Zero }; var state = new SyncState();
         var file = Path.Combine(store.Root, "Umowa najmu.docx"); var lone = Path.Combine(store.Root, "nowy.txt"); File.WriteAllText(lone, "x");
