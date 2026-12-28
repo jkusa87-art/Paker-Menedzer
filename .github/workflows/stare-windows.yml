@@ -1,0 +1,23 @@
+# Czy Menedżer na Windows 7–8.1 i 32-bitowym wybiera pliki „windows-old” i czy te pliki są w wydaniach. Nic nie publikuje.
+name: Starsze Windows
+
+on:
+  push:
+    branches: ['test-*', 'proba-stare-windows*']
+    paths: ['PakerMenedzer/Core.cs', 'Shared/**', 'tests/StareWindows/**', '.github/workflows/stare-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wybor-plikow:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - name: Aktualny katalog programów
+        shell: bash
+        run: curl -fsSL https://jkusa87-art.github.io/apps.json -o PakerMenedzer/apps.json
+      - run: dotnet run --project tests/StareWindows/StareWindows.csproj -c Release -- PakerMenedzer/apps.json
