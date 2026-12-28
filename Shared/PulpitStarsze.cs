@@ -13,7 +13,7 @@ internal static class StarszeNet
     public static bool IsAsciiLetter(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
     public static bool IsAsciiLetterOrDigit(char c) => IsAsciiDigit(c) || IsAsciiLetter(c);
     public static bool IsAsciiHexDigit(char c) => IsAsciiDigit(c) || c is >= 'a' and <= 'f' or >= 'A' and <= 'F';
-    public static TimeSpan GetElapsedTime(long start) => TimeSpan.FromSeconds((System.Diagnostics.Stopwatch.GetTimestamp() - start) / (double)System.Diagnostics.Stopwatch.Frequency);
+    public static TimeSpan GetElapsedTime(long start, long end) => TimeSpan.FromSeconds((end - start) / (double)System.Diagnostics.Stopwatch.Frequency);
 #if WIN7
     public static int ReadAtLeast(this Stream s, Span<byte> buffer, int least, bool throwOnEnd = true)
     {
