@@ -111,6 +111,12 @@ public static class VaultCrypto
     // ───────── pliki dowolnej wielkości: kawałki po 1 MB, numer kawałka i znacznik ostatniego w nonce ─────────
     private static byte[] NonceOf(long index, bool last) { var n = new byte[Nonce]; BinaryPrimitives.WriteInt64BigEndian(n, index); n[11] = last ? (byte)1 : (byte)0; return n; }
 
+#if WIN7
+    private static AesGcm Gcm(byte[] key) => new(key);
+#else
+    private static AesGcm Gcm(byte[] key) => new(key, Tag);
+#endif
+
     /// <summary>Klucz musi być nowy dla każdego pliku. Zwraca długość i skrót SHA-256 odczytanej treści.</summary>
     public static (long Size, byte[] Hash) Encrypt(Stream from, Stream to, byte[] key, CancellationToken ct)
     {
@@ -138,11 +144,6 @@ public static class VaultCrypto
     {
         using var aes = Gcm(key); using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         const int Part = Chunk + Tag;
-#if WIN7
-        private static AesGcm Gcm(ReadOnlySpan<byte> key) => new(key);
-#else
-        private static AesGcm Gcm(ReadOnlySpan<byte> key) => new(key, Tag);
-#endif
         byte[] now = new byte[Part], next = new byte[Part], plain = new byte[Chunk]; var magic = new byte[Magic.Length]; long size = 0;
         if (from.ReadAtLeast(magic, magic.Length, false) != magic.Length || !magic.AsSpan().SequenceEqual(Magic)) throw new IOException("damaged");
         try
