@@ -19,7 +19,9 @@ jobs:
       - run: dotnet workload install android
       - run: dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -o apk -p:PulpitTest=true
       - name: Prawdziwy program Paker do zainstalowania w emulatorze
-        run: curl -fsSL https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Android.apk -o czytnik.apk
+        run: |
+          curl -fsSL https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/latest/download/PDFReader-Android.apk -o czytnik.apk
+          curl -fsSL https://github.com/jkusa87-art/Office-by-Paker/releases/latest/download/Office-Android.apk -o office.apk
       - name: Przyspieszenie emulatora
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
