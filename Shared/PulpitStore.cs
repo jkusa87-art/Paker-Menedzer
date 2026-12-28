@@ -195,7 +195,7 @@ public sealed class PulpitStore
         return path;
     }
 
-    private static bool ValidComponent(string c) => c.Length is > 2 and <= 400 && c.Count(x => x == '/') == 1 && c[0] != '/' && c[^1] != '/' && c.All(x => char.IsAsciiLetterOrDigit(x) || x is '.' or '_' or '$' or '/' or '-');
+    private static bool ValidComponent(string c) => c.Length is > 2 and <= 400 && c.Count(x => x == '/') == 1 && c[0] != '/' && c[^1] != '/' && c.All(x => StarszeNet.IsAsciiLetterOrDigit(x) || x is '.' or '_' or '$' or '/' or '-');
 
     /// <summary>Aplikacja z telefonu, do której prowadzi skrót; null dla innych plików i uszkodzonych skrótów.</summary>
     public static string? PhoneOf(string path)

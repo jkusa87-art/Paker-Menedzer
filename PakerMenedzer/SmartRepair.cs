@@ -12,7 +12,7 @@ public sealed partial class MainForm
         {
             string? path=inst?.ExePath;
             if(string.IsNullOrWhiteSpace(path) || !ReleaseIntegrity.IsExeName(r.App.Exe) || path.Length<3 ||
-                !char.IsAsciiLetter(path[0]) || path[1]!=':' || path[2]!='\\' || path[3..].Contains(':') ||
+                !StarszeNet.IsAsciiLetter(path[0]) || path[1]!=':' || path[2]!='\\' || path[3..].Contains(':') ||
                 path.Contains('/') || !Path.IsPathFullyQualified(path))return null;
             var pieces=path[3..].TrimEnd('\\').Split('\\',StringSplitOptions.RemoveEmptyEntries);
             bool UnsafePart(string p){
