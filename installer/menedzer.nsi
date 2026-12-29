@@ -271,13 +271,24 @@ Section "Menedżer" SEC_MAIN
   File "menedzer.ico"
   File "license.txt"
   WriteRegStr HKCU "Software\Paker\Menedzer" "InstallerLanguage" $LANGUAGE
+  ; skrót na pulpicie powstaje przy pierwszej instalacji; aktualizacja odświeża go tylko wtedy, gdy użytkownik go nie usunął
+  StrCpy $R9 1
+  ReadRegStr $0 HKCU "${UNINSTKEY}" "UninstallString"
+  ${If} $0 != ""
+  ${AndIfNot} ${FileExists} "$DESKTOP\$(T_ARPNAME).lnk"
+  ${AndIfNot} ${FileExists} "$DESKTOP\Menedżer aplikacji Paker.lnk"
+  ${AndIfNot} ${FileExists} "$DESKTOP\Paker App Manager.lnk"
+    StrCpy $R9 0
+  ${EndIf}
   ; po zmianie języka nie zostawiamy drugiego skrótu pod starą nazwą
   Delete "$DESKTOP\Menedżer aplikacji Paker.lnk"
   Delete "$DESKTOP\Paker App Manager.lnk"
   Delete "$SMPROGRAMS\Menedżer aplikacji Paker.lnk"
   Delete "$SMPROGRAMS\Paker App Manager.lnk"
   WriteUninstaller "$INSTDIR\Odinstaluj.exe"
-  CreateShortCut "$DESKTOP\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
+  ${If} $R9 == 1
+    CreateShortCut "$DESKTOP\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
+  ${EndIf}
   CreateShortCut "$SMPROGRAMS\$(T_ARPNAME).lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 SW_SHOWNORMAL "" "$(M_SHORTCUT)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "$(T_ARPNAME)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${EXE},0"

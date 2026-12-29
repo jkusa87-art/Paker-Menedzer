@@ -55,6 +55,12 @@ try {
   Check(Directory.GetFiles(desktop,"*.lnk").Length==1,"portable update reuses owned shortcut");
   DesktopShortcuts.RemoveOwned("fixture",next,desktop);
   Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"updated target confirmed and owned link removed");
+  DesktopShortcuts.Ensure("fixture","Test Paker",next,target,desktop,common,create:false);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"update does not bring back a deleted shortcut");
+  DesktopShortcuts.Ensure("fixture","Test Paker",target,null,desktop,common);
+  DesktopShortcuts.Ensure("fixture","Test Paker",next,target,desktop,common,create:false);
+  DesktopShortcuts.RemoveOwned("fixture",next,desktop);
+  Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"update still moves an existing shortcut to the new path");
   DesktopShortcuts.Ensure("other","Test Paker",target,null,common,desktop);
   DesktopShortcuts.Ensure("fixture","Test Paker",target,null,desktop,common);
   Check(Directory.GetFiles(desktop,"*.lnk").Length==0,"existing public desktop link reused");

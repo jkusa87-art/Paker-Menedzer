@@ -699,7 +699,8 @@ public sealed partial class MainForm : Form
             {
                 if (r.Tag == null) continue;
                 int? exit = null;
-                var oldTarget = ShortcutTarget(r, FindInstalled(r.App));
+                var before = FindInstalled(r.App); // był już zainstalowany: to aktualizacja, więc nie dokładamy skrótu na pulpicie
+                var oldTarget = ShortcutTarget(r, before);
                 var wasRunning = Setup.IsRunning(oldTarget);
                 string? file = null;
                 try
@@ -735,7 +736,7 @@ public sealed partial class MainForm : Form
                     try
                     {
                         var target = ShortcutTarget(r, r.Inst) ?? throw new IOException(L.Pick("Nie potwierdzono ścieżki EXE.", "Executable path not confirmed."));
-                        if (r.App.DesktopShortcut) DesktopShortcuts.Ensure(r.App.Id, r.App.Name, target, oldTarget);
+                        if (r.App.DesktopShortcut) DesktopShortcuts.Ensure(r.App.Id, r.App.Name, target, oldTarget, create: before == null);
                         else DesktopShortcuts.RemoveOwned(r.App.Id, target);
                     }
                     catch (Exception e) { errors.Add(r.App.Title + ": " + L.Pick("Zainstalowano, ale nie utworzono skrótu: ", "Installed, but shortcut could not be created: ") + Friendly(e)); }

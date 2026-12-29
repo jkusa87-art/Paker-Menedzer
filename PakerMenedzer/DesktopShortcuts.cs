@@ -67,8 +67,9 @@ public static class DesktopShortcuts
 
     // Only call after successful installation and verification of the registered executable.
     // The optional old target is used to update links owned by the Manager if the install path changed.
+    // create: true tylko przy pierwszej instalacji. Przy aktualizacji i naprawie skrót usunięty przez użytkownika nie wraca.
     public static void Ensure(string id, string name, string target, string? oldTarget,
-        string? desktop = null, string? commonDesktop = null)
+        string? desktop = null, string? commonDesktop = null, bool create = true)
     {
         if (!ReleaseIntegrity.IsId(id) || !Path.IsPathFullyQualified(target) ||
             !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(target))
@@ -108,6 +109,7 @@ public static class DesktopShortcuts
                 finally { Release(owned); }
             }
 
+            if (!create) return;
             var display = Name(name, id);
             for (int i = 0; i < 100; i++)
             {

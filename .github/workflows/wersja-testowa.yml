@@ -43,6 +43,10 @@ jobs:
           if ($k.DisplayVersion -ne '${{ env.VERSION }}') { throw "wersja $($k.DisplayVersion)" }
           $p = Start-Process (Join-Path $k.InstallLocation 'PakerMenedzer.exe') -ArgumentList '--updated' -PassThru; Start-Sleep 25; $p.Refresh()
           if ($p.HasExited -or $p.MainWindowHandle -eq 0) { throw 'program nie pokazał okna' }; $p | Stop-Process -Force
+      - name: Skrót na pulpicie tylko przy pierwszej instalacji
+        run: ./tests/skrot-pulpit.ps1 -Setup installer/Paker-Menedzer-Windows7.exe
+      - name: Skróty programów (Menedżer)
+        run: dotnet run --project tests/WindowsRepairProbe/WindowsRepairProbe.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
           name: PakerMenedzer-test-${{ env.VERSION }}
