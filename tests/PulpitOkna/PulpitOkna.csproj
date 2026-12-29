@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../PakerMenedzer/*.cs" Link="Menedzer/%(Filename).cs" />
-    <Compile Include="../../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" />
+    <Compile Include="../../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" /> <Compile Include="../../Shared/UserCounter.cs" Link="Wspolne/UserCounter.cs" />
     <Compile Include="../Pulpit/FakeDrive.cs" />
     <Compile Include="../Pulpit/FakePhotos.cs" />
     <EmbeddedResource Include="../../PakerMenedzer/menedzer.ico" LogicalName="menedzer.ico" />

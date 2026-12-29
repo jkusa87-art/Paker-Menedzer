@@ -128,4 +128,10 @@ Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; 
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2
 Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Keys '{F11}'; Start-Sleep 2; Shot 'po-ponownym-starcie'; Check ((Layout).Frames[0].Items.Count -eq 3 -and (Cell 'Faktury' 9 6) -eq '1,4') 'ramka po ponownym uruchomieniu'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+# anonimowy licznik: pierwszego dnia bez pytania, następnego jedno pytanie; po „Nie” nic nie jest wysyłane
+$reg = 'HKCU:\Software\Paker\Menedzer'; Start-Sleep 2
+Check (!(Get-ItemProperty $reg).CounterChoice -and (Get-ItemProperty $reg).CounterFirst) 'licznik: pierwszego dnia bez pytania'
+Set-ItemProperty $reg CounterFirst '2026-01-01'; Launch; Shot 'licznik-pytanie'; Keys 'n'; Start-Sleep 2; Shot 'licznik-po-odpowiedzi'
+Check ((Get-ItemProperty $reg).CounterChoice -eq 'no' -and !(Get-ItemProperty $reg).CounterSent) 'licznik: po odmowie nic nie wysłano'
+Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
 if ($script:bad) { exit 1 }
