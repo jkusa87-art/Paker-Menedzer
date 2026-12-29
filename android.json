@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.46",
+    "tag_name": "v0.65.47",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5294810,
-        "digest": "sha256:8f53d2dbfcce7a960271d86e713744d705912414f8d8a5832bdb5342788608e3",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.46/Office-Android.apk"
+        "size": 5302398,
+        "digest": "sha256:bfb8d18c0344bea920b1c8bd067220850eed8a018d5c25ec93e1042adcc0b6e6",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.47/Office-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.6",
+    "tag_name": "v0.7.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1439827,
-        "digest": "sha256:1ef016d9ea68e738b66b11cc52bb55443713a48e8d0559e183c712f046e9a2c6",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.6/BatteryInfo-Android.apk"
+        "size": 1439823,
+        "digest": "sha256:6605237dbff7e6b184963df91642693bd22979f434a75fdb2892a2513fa24b3a",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.7/BatteryInfo-Android.apk"
       }
     ]
   },
@@ -259,30 +259,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.12.0",
+    "tag_name": "v2.12.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5313193,
-        "digest": "sha256:2ea62b546ed54c3c7a67a3a74f5d6bc52bf0687cd62a71511d5f7893c4d3d64d",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.12.0/IPTV-Android.apk"
+        "size": 5314317,
+        "digest": "sha256:d1bd79de72e07b2678b5567bc105b98f95604f2949fce41ff135538ff9a2e0b2",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.12.1/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.36",
+    "tag_name": "v1.9.40",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5308415,
-        "digest": "sha256:89d645521115602730ad6e904489e305befe02e77fe33d21fbcdd9924c280283",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.36/Radio-Android.apk"
+        "size": 5351054,
+        "digest": "sha256:61410a55482fcab402527358c56095b770b53789d6fa301e674df53ea70a57dd",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.40/Radio-Android.apk"
       }
     ]
   },
@@ -455,16 +455,16 @@
     ]
   },
   "jkusa87-art/Monitor-by-Paker": {
-    "tag_name": "v0.2.14",
+    "tag_name": "v0.2.15",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Monitor-Android.apk",
         "state": "uploaded",
-        "size": 2134239,
-        "digest": "sha256:f0a30764c4a40e24a9ff7503905b297046bfaabd6566f574ef3b360184455079",
-        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.14/Monitor-Android.apk"
+        "size": 2134283,
+        "digest": "sha256:534ad1dbe6155b69bd303d823a7d42df52c53209c2cce061c393f901c3898f43",
+        "browser_download_url": "https://github.com/jkusa87-art/Monitor-by-Paker/releases/download/v0.2.15/Monitor-Android.apk"
       }
     ]
   },
