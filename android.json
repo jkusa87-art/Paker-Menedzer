@@ -259,30 +259,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.12.1",
+    "tag_name": "v2.13.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5314317,
-        "digest": "sha256:d1bd79de72e07b2678b5567bc105b98f95604f2949fce41ff135538ff9a2e0b2",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.12.1/IPTV-Android.apk"
+        "size": 5319901,
+        "digest": "sha256:81eb1d189abc4fc990aa002cf06d8733ef3a9ef220626e7979e1f767ccc6e80a",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.13.0/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.40",
+    "tag_name": "v1.9.46",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5351054,
-        "digest": "sha256:61410a55482fcab402527358c56095b770b53789d6fa301e674df53ea70a57dd",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.40/Radio-Android.apk"
+        "size": 5365142,
+        "digest": "sha256:8142b6e572b84094723b9aee048b68b0c4c8a25619ae1ca97b3ebb4003cfd9ea",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.46/Radio-Android.apk"
       }
     ]
   },
