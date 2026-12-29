@@ -29,6 +29,8 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 
 Windows może pokazać ostrzeżenie SmartScreen, bo pliki nie mają płatnego podpisu cyfrowego. Sumy kontrolne są w pliku `SHA256SUMS.txt` przy wydaniu.
 
+Android (Google Play Protect) też może ostrzec, bo ten plik pobierasz spoza sklepu Google Play. Jeśli komunikat mówi wprost o wirusie, nie instaluj programu i napisz do nas. **[Masz ostrzeżenie albo problem? Zajrzyj tutaj](https://pakersoft.com/ostrzezenie/)**.
+
 ## 💬 Uwagi i pomysły
 
 Coś nie działa albo czegoś brakuje? **[Napisz albo nagraj wiadomość głosową](https://pakersoft.com/feedback/index.html#app=menedzer&lang=pl)**. Możesz też pisać na pakersoft@gmail.com.

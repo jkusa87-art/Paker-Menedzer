@@ -29,6 +29,8 @@ Always the latest version. Free, no account needed.
 
 Windows may show a SmartScreen warning because the files have no paid digital signature. Checksums are in `SHA256SUMS.txt` next to the release.
 
+Android (Google Play Protect) may also show a warning, because this file does not come from the Google Play store. If the message clearly says it is a virus, do not install the program and write to us. **[Got a warning or a problem? Look here](https://pakersoft.com/ostrzezenie/?lang=en)**.
+
 ## 💬 Feedback and ideas
 
 Something not working or missing? **[Write or record a voice message](https://pakersoft.com/feedback/index.html#app=menedzer&lang=en)**, or email pakersoft@gmail.com.
