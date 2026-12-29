@@ -308,6 +308,12 @@ public static class Registry2
         get => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue("AutoUpdate") is not int v || v != 0;
         set { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue("AutoUpdate", value ? 1 : 0, RegistryValueKind.DWord); }
     }
+    // Anonimowy licznik: zgoda („yes”/„no”, brak = nie pytano), dzień pierwszego uruchomienia, policzone okresy
+    private static string? Text(string name) => Registry.CurrentUser.OpenSubKey(SettingsKey)?.GetValue(name) as string;
+    private static void Text(string name, string? value) { using var k = Registry.CurrentUser.CreateSubKey(SettingsKey); k.SetValue(name, value ?? ""); }
+    public static string? CounterChoice { get => Text("CounterChoice"); set => Text("CounterChoice", value); }
+    public static string? CounterFirst { get => Text("CounterFirst"); set => Text("CounterFirst", value); }
+    public static string? CounterSent { get => Text("CounterSent"); set => Text("CounterSent", value); }
     /// <summary>Motyw: „auto” (jak w systemie), „light” albo „dark”.</summary>
     public static string Theme
     {

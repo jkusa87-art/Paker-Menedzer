@@ -272,7 +272,7 @@ public partial class MainActivity : Activity
             ("Smart Scan", () => Idle(() => ShowSmartScan())), (SText("Usuń zapisany profil", "Reset saved profile"), () => Idle(() => ApplySmartProfiles(Array.Empty<string>(), false))),
             (SText("Resetuj ukryte rekomendacje", "Reset hidden recommendations"), () => Idle(() => SaveHiddenSuggestions(Array.Empty<string>()))),
             ("Smart Hardware / Repair", () => Idle(() => ShowSmartDiagnostics())), ("Paker Assistant", () => Idle(() => ShowCatalogAssistant())),
-            (SText("Wczytaj zestaw Paker", "Import Paker pack"), () => PickPakerPack()), (L.S("about", Installer.OwnVersionString), () => { }),
+            (SText("Wczytaj zestaw Paker", "Import Paker pack"), () => PickPakerPack()), CounterSetting(), (L.S("about", Installer.OwnVersionString), () => { }),
         };
         PakerSettings.Show(this, PakerBar.IsDark(this), PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme,
             L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
@@ -317,7 +317,7 @@ public partial class MainActivity : Activity
         finally { _loading = false; BuildActions(); }
         // telewizor: ramka od razu na wybranej grupie
         if (Window?.DecorView is { IsInTouchMode: false } && _search.Text?.Length is null or 0) SelectedTab()?.RequestFocus();
-        if (autoSelfCheck) await CheckSelfAsync(manual: false);
+        if (autoSelfCheck) { await CheckSelfAsync(manual: false); await CountUserAsync(); }
     }
 
     private void RefreshInstalled()

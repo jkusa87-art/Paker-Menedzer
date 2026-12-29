@@ -127,7 +127,7 @@ public sealed partial class MainForm : Form
             AddAppearance(gmenu);
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
-            if (!StoreChannel.Active) gmenu.Items.Add(gauto);
+            if (!StoreChannel.Active) { gmenu.Items.Add(gauto); gmenu.Items.Add(CounterMenuItem()); }
             var smart = new ToolStripMenuItem("Smart Scan") { BackColor = Surface, ForeColor = Ink, Enabled = !busy };
             smart.Click += async (_, _) => await SmartScanAsync(); gmenu.Items.Add(smart);
             var reset = new ToolStripMenuItem(SText("Usuń zapisany profil", "Reset saved profile")) { Enabled = !busy };
@@ -281,6 +281,7 @@ public sealed partial class MainForm : Form
         if (!StoreChannel.Active && !startedByUpdate && await SelfUpdateAsync()) return;
         await RefreshAsync();
         if (!StoreChannel.Active && chkAuto.Checked && rows.Any(r => r.NeedsUpdate && !r.App.PinnedBeta)) await RunInstallsAsync(rows.Where(r => r.NeedsUpdate && !r.App.PinnedBeta).ToList());
+        await CountUserAsync();
     }
 
     private async Task<bool> SelfUpdateAsync()

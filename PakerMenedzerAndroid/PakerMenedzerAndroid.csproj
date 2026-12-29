@@ -12,8 +12,8 @@
     <ApplicationId>io.github.jkusa87art.pakermenedzer</ApplicationId>
     <ApplicationTitle>Menedżer Paker</ApplicationTitle>
     <!-- wersja: w GitHub Actions ustawiana z tagu (np. v1.1.14 -> 1.1.14 / 10114) -->
-    <ApplicationDisplayVersion>1.2.65</ApplicationDisplayVersion>
-    <ApplicationVersion>10263</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.66</ApplicationDisplayVersion>
+    <ApplicationVersion>10266</ApplicationVersion>
     <UpdateRepo Condition="'$(UpdateRepo)' == ''">jkusa87-art/Paker-Menedzer</UpdateRepo>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
@@ -33,6 +33,7 @@
   <ItemGroup>
     <!-- Pulpit Paker: te same pliki, synchronizacja i tłumaczenia co na Windows -->
     <Compile Include="..\Shared\Pulpit*.cs" Link="Wspolne\%(Filename).cs" />
+    <Compile Include="..\Shared\UserCounter.cs" Link="Wspolne\UserCounter.cs" />
     <Compile Include="..\PakerMenedzer\Teksty.cs" Link="Wspolne\TekstyWindows.cs" />
   </ItemGroup>
   <!-- tylko do próby na emulatorze (-p:PulpitTest=true): udawany Dysk Google zamiast prawdziwego -->

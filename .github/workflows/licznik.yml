@@ -1,0 +1,55 @@
+# Anonimowy licznik użytkowników (PRIVACY.md): dokłada pliki okresów na rok naprzód i pokazuje liczby w podsumowaniu przebiegu.
+name: Licznik
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/licznik.yml']
+permissions:
+  contents: write
+concurrency:
+  group: licznik
+  cancel-in-progress: false
+jobs:
+  licznik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Pliki okresów i podsumowanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime as d, json, os, pathlib, subprocess, time
+          repo, tag = os.environ['GITHUB_REPOSITORY'], 'licznik'
+          def gh(*a, check=True): return subprocess.run(['gh', *a], check=check, text=True, stdout=subprocess.PIPE).stdout
+          if subprocess.run(['gh', 'api', f'repos/{repo}/releases/tags/{tag}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+              # prerelease i --latest=false: „latest” zawsze wskazuje wydanie Menedżera
+              gh('release', 'create', tag, '--repo', repo, '--prerelease', '--latest=false', '--title', 'Anonimowy licznik użytkowników',
+                 '--notes', 'To nie jest program. Menedżer Paker pobiera te małe pliki raz w tygodniu (T) i raz w miesiącu (M), tylko za zgodą użytkownika. Liczba pobrań pokazuje, ile osób go używa. Szczegóły: PRIVACY.md. / This is not a program. With the user’s consent, Paker Manager downloads these small files once a week (T) and once a month (M). Details: PRIVACY.md.')
+          rid = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))['id']
+          def assets(): return {a['name']: a['download_count'] for p in json.loads(gh('api', '--paginate', '--slurp', f'repos/{repo}/releases/{rid}/assets?per_page=100')) for a in p}
+          today = d.datetime.now(d.timezone.utc).date(); names = []
+          for i in range(0, 380):
+              x = today + d.timedelta(i); y, w, _ = x.isocalendar()
+              for p in (f'{y}-T{w:02}', f'{x.year}-M{x.month:02}'):
+                  for s in ('windows', 'android'):
+                      if (f := f'{p}-{s}.txt') not in names: names.append(f)
+          have = assets(); todo = [f for f in names if f not in have]
+          for i in range(0, len(todo), 10):  # partiami, żeby nie przekroczyć limitu GitHuba
+              for f in todo[i:i+10]: pathlib.Path(f).write_text('ok\n')
+              gh('release', 'upload', tag, *todo[i:i+10], '--repo', repo); time.sleep(12)
+          have = assets(); missing = [f for f in names if f not in have]
+          if missing: raise SystemExit(f'Brak plików: {missing}')
+          periods = sorted({f.rsplit('-', 1)[0] for f in have})
+          def row(p): w, a = have.get(p + '-windows.txt', 0), have.get(p + '-android.txt', 0); return f'| {p} | {w} | {a} | {w + a} |'
+          cur = (f'{today.isocalendar()[0]}-T{today.isocalendar()[1]:02}', f'{today.year}-M{today.month:02}')
+          out = ['# Ile osób używa Menedżera Paker', '', 'Tylko osoby, które wyraziły zgodę i uruchomiły Menedżera w danym okresie.']
+          for kind, title, c in (('-M', 'Miesiące', cur[1]), ('-T', 'Tygodnie', cur[0])):
+              out += ['', f'## {title}', '', '| Okres | Windows | Android | Razem |', '|---|---|---|---|'] + [row(p) for p in reversed(periods) if kind in p and p <= c]
+          future = [v for f, v in have.items() if f.rsplit('-', 1)[0] > (cur[1] if '-M' in f else cur[0])]
+          out += ['', f'Tło (roboty): pliki przyszłych okresów pobrano średnio {sum(future) / max(1, len(future)):.1f} raza każdy.']
+          text = '\n'.join(out); print(text); open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(text + '\n')
+          PY

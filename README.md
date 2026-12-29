@@ -67,7 +67,8 @@ Jeden program do instalowania i aktualizowania całej rodziny Paker na Windows:
 - pokazuje, które programy masz, w jakiej wersji, i czy jest nowsza,
 - instaluje brakujące jednym kliknięciem (pojedynczo albo wszystkie naraz),
 - przy każdym uruchomieniu sam się aktualizuje, a potem aktualizuje zainstalowane programy (można wyłączyć),
-- nowe programy z rodziny pojawiają się automatycznie (etykieta „Nowość”).
+- nowe programy z rodziny pojawiają się automatycznie (etykieta „Nowość”),
+- dobrowolny, anonimowy licznik użytkowników, domyślnie wyłączony ([Prywatność](PRIVACY.md)).
 
 **Pobierz:** [Paker-Menedzer-Windows.exe](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) · strona: https://jkusa87-art.github.io/
 
