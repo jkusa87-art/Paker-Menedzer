@@ -100,6 +100,9 @@ SERVER = HTTPServer(("127.0.0.1", 0), Server); PORT = SERVER.server_port; BASE =
 T = threading.Thread(target=SERVER.serve_forever); T.daemon = True; T.start()
 A, B, C = [dict(core.item(n, "http://example.com/%d" % i), live=1, no=i + 1) for i, n in enumerate(("Łódź", "Żary", "Ćmielów"))]
 
+def offline(*a, **k): raise IOError("offline")
+for f in ("Radio", "IPTV", "Video"): importlib.import_module(str("Paker%s.packages" % f)).fetch = offline   # wersje sprawdza osobny test
+
 class Media(unittest.TestCase):
     def make(self, app, keep=False, start=True):
         m = P[app]; m.STATE = os.path.join(TMP, app + ".json"); m.PLAYING.clear(); m.SLEEP.off(); m.country = lambda: "PL"

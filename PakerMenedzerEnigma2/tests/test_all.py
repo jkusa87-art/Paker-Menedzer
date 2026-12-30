@@ -114,6 +114,57 @@ class Manager(unittest.TestCase):
         try: self.assertEqual(mp._("install"), "Install")
         finally: fake.LANG[0] = "pl_PL"
 
+class Update(unittest.TestCase):
+    """Pytanie o nowa wersje po otwarciu programu, dla kazdej wtyczki."""
+    def setUp(self):
+        import importlib
+        self.status = os.path.join(TMP, "status"); fake.Container.log = []; self.apps = []
+        with open(os.path.join(DIST, "..", "manager", "meta.json")) as f: self.manager = json.load(f)["package"]
+        with open(os.path.join(EXT, "PakerManager", "packages", "catalog.json"), "rb") as f: self.catalog = json.loads(f.read().decode("utf-8"))
+        for folder, cls, i in (("PakerRadio", "PakerMedia", "radio"), ("PakerIPTV", "PakerMedia", "iptv"), ("PakerVideo", "PakerMedia", "video"), ("PakerIPScanner", "PakerIPScanner", "ip-scanner")):
+            m = importlib.import_module(folder + ".plugin"); u = importlib.import_module(folder + ".update"); p = u.packages
+            p.installed.__defaults__ = ((self.status,),); p.OPKG = "/bin/sh"; p.urlopen = dist; u.SKIPPED = os.path.join(TMP, "skip.json")
+            p.fetch = lambda *a: json.dumps(self.catalog).encode("utf-8")
+            a = [a for a in self.catalog["apps"] if a["id"] == i][0]; self.apps.append((m, cls, u, a))
+        if os.path.exists(u.SKIPPED): os.unlink(u.SKIPPED)
+    def open(self, m, cls, u, have, a, choice=None, busy=False):
+        status(**{a["package"].replace("-", "_"): have}); s = fake.Session(); s.choice = choice
+        class Empty(fake.Screen):
+            pass
+        x = Empty(s); x.execing = not busy; x.up = u.Updater(x, a["package"]); pump(lambda: x.up.task.finished); [fake.tick() for _i in range(4)]; return s, x
+    def test_update(self):
+        for m, cls, u, a in self.apps:
+            def ok(cmd): self.assertTrue(os.path.exists(cmd.split()[-1])); status(**{a["package"].replace("-", "_"): str(a["version"])}); return 0, ""
+            fake.Container.run = staticmethod(ok); s, x = self.open(m, cls, u, "0.0.1", a, "update"); s.answer = True
+            t = s.opened[0][1]; self.assertTrue("Znaleziono nową wersję" in t and "Dostępna jest wersja %s, a masz 0.0.1." % str(a["version"]) in t, t); self.assertEqual([str(l[0]) for l in s.calls[0][2]["list"]], ["Aktualizuj", "Pomiń"])
+            pump(lambda: s.box.closed); self.assertEqual(fake.Container.log[-1], "opkg install --force-reinstall /tmp/%s.ipk" % a["package"]); self.assertEqual(s.opened[-1], ("TryQuitMainloop", 3)); x.close()
+    def test_skip_only_this_version(self):
+        m, cls, u, a = self.apps[1]
+        self.assertEqual(len(self.open(m, cls, u, "0.0.1", a, "skip")[0].opened), 1); self.assertEqual(self.open(m, cls, u, "0.0.1", a)[0].opened, [])
+        a["version"] = "99.0"; self.assertEqual(len(self.open(m, cls, u, "0.0.1", a)[0].opened), 1); self.assertEqual(len(self.open(m, cls, u, "0.0.1", a)[0].opened), 1)   # EXIT: pyta znowu
+    def test_quiet(self):
+        m, cls, u, a = self.apps[0]; self.assertEqual(self.open(m, cls, u, str(a["version"]), a)[0].opened, [])
+        s, x = self.open(m, cls, u, "0.0.1", a, None, True); self.assertEqual(s.opened, []); x.execing = True; fake.tick(); self.assertEqual(len(s.opened), 1)   # dopiero po filmie
+        def no(*k): raise IOError("offline")
+        u.packages.fetch = no; self.assertEqual(self.open(m, cls, u, "0.0.1", a)[0].opened, [])
+        u.packages.fetch = lambda *k: b"<html>"; self.assertEqual(self.open(m, cls, u, "0.0.1", a)[0].opened, [])
+    def test_failure(self):
+        m, cls, u, a = self.apps[2]; fake.Container.run = staticmethod(lambda c: (0, "brak miejsca")); s, x = self.open(m, cls, u, "0.0.1", a, "update"); pump(lambda: s.box.closed); self.assertIn("brak miejsca", s.opened[-1][1])
+        a["sha256"] = "0" * 64; n = len(fake.Container.log); s, x = self.open(m, cls, u, "0.0.1", a, "update"); pump(lambda: s.box.closed); self.assertIn("uszkodzony", s.opened[-1][1]); self.assertEqual(len(fake.Container.log), n)
+    def test_real_screens_check(self):
+        for m, cls, u, a in self.apps:
+            status(**{a["package"].replace("-", "_"): "0.0.1"}); m.STATE = os.path.join(TMP, "x.json"); s = fake.Session(); x = getattr(m, cls)(s)
+            if hasattr(m, "core"): x.home = lambda: []; m.core.IPTV_PLAYLISTS = os.path.join(TMP, "p", "l.txt"); m.radio.api = lambda *k, **q: []
+            else: m.net.scan = lambda t: True; m.KNOWN = os.path.join(TMP, "k.json")
+            for c in x.onLayoutFinish: c()
+            pump(lambda: s.opened); self.assertIn("a masz 0.0.1", s.opened[0][1]); x.close()
+    def test_manager_itself(self):
+        d = dict(self.catalog); mine = dict(d["apps"][0], id="manager", package=self.manager, version="99.0"); d["apps"] = [mine] + d["apps"]; old = core.fetch, core.installed.__defaults__
+        core.fetch = lambda *a: json.dumps(d).encode("utf-8"); core.installed.__defaults__ = ((self.status,),); mp.update.SKIPPED = os.path.join(TMP, "skip.json"); status(**{self.manager.replace("-", "_"): "0.0.1"})
+        try:
+            s = fake.Session(); x = mp.PakerManager(s); x.load(); pump(lambda: x.apps); self.assertIn("Dostępna jest wersja 99.0", s.opened[0][1]); x.load(); pump(lambda: x.task.finished); [fake.tick() for _i in range(3)]; self.assertEqual(len(s.opened), 1)
+        finally: core.fetch, core.installed.__defaults__ = old
+
 class Net(unittest.TestCase):
     def test_hosts(self):
         self.assertEqual(len(net.hosts("192.168.1.20", "255.255.255.0")), 254)

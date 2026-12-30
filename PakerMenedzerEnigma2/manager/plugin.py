@@ -3,7 +3,6 @@
 from __future__ import absolute_import
 import os
 
-from enigma import eConsoleAppContainer
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.PluginComponent import plugins
@@ -14,9 +13,10 @@ from Screens.Screen import Screen
 from Tools.Directories import SCOPE_PLUGINS, resolveFilename
 from Tools.LoadPixmap import LoadPixmap
 
-from . import core
+from . import core, update
 from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick
 from .texts import CODES, NAME, T
+from .update import Shell
 
 
 def app_name():
@@ -32,29 +32,6 @@ def find_plugin(folder):
         if os.path.basename((getattr(p, "path", None) or "").rstrip("/")) == folder:
             return p
     return None
-
-
-class Shell(object):
-    """Polecenie systemowe bez blokowania telewizora."""
-
-    def __init__(self, cmd, done):
-        self.done, self.output = done, []
-        self.app = eConsoleAppContainer()
-        try:
-            self.app.appClosed.append(self.closed)
-            self.app.dataAvail.append(self.data)
-        except AttributeError:  # DreamOS
-            self.links = [self.app.appClosed.connect(self.closed), self.app.dataAvail.connect(self.data)]
-        if self.app.execute(native(cmd)):
-            self.closed(-1)
-
-    def data(self, text):
-        self.output.append(native(text))
-
-    def closed(self, code):
-        if self.done:
-            done, self.done = self.done, None
-            done(code, "".join(self.output))
 
 
 class PakerManager(Screen):
@@ -82,7 +59,7 @@ class PakerManager(Screen):
         self["yellow"].setText(_("remarks"))
         self["list"] = List([])
         self["list"].onSelectionChanged.append(self.show_app)
-        self.apps, self.have, self.task, self.shell, self.busy = [], {}, None, None, False
+        self.apps, self.have, self.task, self.shell, self.busy, self.asked = [], {}, None, None, False, False
         self["actions"] = ActionMap(["OkCancelActions", "ColorActions"], {
             "ok": self.open_app, "cancel": self.leave, "red": self.ask_remove, "green": self.install, "yellow": self.remarks, "blue": self.load}, -1)
         self.onLayoutFinish.append(self.load)
@@ -115,6 +92,11 @@ class PakerManager(Screen):
         self.apps, online = result or ([], False)
         self["state"].setText(_("online") if online else _("offline"))
         self.fill()
+        if not self.asked:   # tylko raz na otwarcie, nie po "Odswiez"
+            self.asked = True
+            found = update.newer(self.apps, "enigma2-plugin-extensions-paker-manager") if online else None
+            if found:
+                update.ask(self.session, found[0], found[1], self.upgrade_self)
 
     def fill(self):
         self.have = core.installed()
@@ -137,6 +119,10 @@ class PakerManager(Screen):
         own = a["id"] == "manager"
         self["red"].setText(_("remove") if st != "new" and not own else "")
         self["ok"].setText("" if own else "OK – " + (_("install") if st == "new" else _("open")))
+
+    def upgrade_self(self):
+        self["list"].setIndex(0)   # menedzer jest zawsze pierwszy
+        self.install()
 
     # instalacja -----------------------------------------------------------
     def install(self):

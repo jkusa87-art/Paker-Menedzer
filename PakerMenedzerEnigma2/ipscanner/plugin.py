@@ -17,6 +17,7 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from . import net
 from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, read_json, save_json
 from .texts import CODES, NAME, T
+from .update import Updater
 
 
 NAMES = "/etc/enigma2/paker-ipscanner-nazwy.json"  # {mac: wlasna nazwa}
@@ -55,7 +56,11 @@ class PakerIPScanner(Screen):
         self.task, self.port_task, self.me, self.rows, self.known = None, None, None, {}, {}
         self.names = read_json(NAMES, {})
         self.onLayoutFinish.append(self.start)
+        self.onLayoutFinish.append(self.watch_version)
         self.onClose.append(self.cleanup)
+
+    def watch_version(self):
+        self.updater = Updater(self, "enigma2-plugin-extensions-paker-ipscanner", lambda: not self.task or not self.task.finished)
 
     def cleanup(self):
         for t in (self.task, self.port_task):

@@ -28,6 +28,7 @@ from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
 from .tasks import RECORDER, picture
 from .texts import CODES, T
+from .update import Updater
 
 TEXT, MUTED = "#00ffffff", "#00a9b8c6"
 STATE = "/etc/enigma2/%s.json" % PACKAGE
@@ -473,6 +474,7 @@ class PakerMedia(Screen):
         self["picture"].hide()
         self.open_rows(TITLE, self.home(), "home", self.home)
         self.watch_timer.start(3000, False)
+        self.updater = Updater(self, PACKAGE, lambda: self.busy or RECORDER.active)
         if APP == "iptv":
             keys = [key for _label, key in self.sources()]
             last = self.settings.get("source") or self.migrate()

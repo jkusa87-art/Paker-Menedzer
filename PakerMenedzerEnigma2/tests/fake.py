@@ -25,10 +25,11 @@ class Desk(object):
     def size(self): return Size()
 
 class Screen(dict):
-    def __init__(self, session): self.session = session; self.onLayoutFinish = []; self.onClose = []; self.closed = False
+    def __init__(self, session): self.session = session; self.onLayoutFinish = []; self.onClose = []; self.closed = False; self.execing = True
     def close(self, *a):
         assert not self.closed; self.closed = True
         for c in self.onClose: c()
+        if getattr(self, "callback", None): self.callback(*a)
     def show(self): self.shown = True
     def hide(self): self.shown = False
 class Label(object):
@@ -57,13 +58,16 @@ class Container(object):
 class MessageBox(object):
     TYPE_YESNO, TYPE_INFO, TYPE_WARNING, TYPE_ERROR = range(4)
 class Session(object):
-    def __init__(self): self.opened = []; self.answer = False; self.nav = Nav(); self.calls = []
+    def __init__(self): self.opened = []; self.answer = False; self.choice = None; self.nav = Nav(); self.calls = []
     def open(self, *a, **k): self.opened.append(a)
     def instantiateDialog(self, cls, *a, **k): return cls(self, *a, **k)
     def deleteDialog(self, d): d.close()
     def openWithCallback(self, cb, *a, **k):
         self.opened.append(a); self.calls.append((cb, a, k))
-        if a and a[0] is MessageBox: cb(self.answer)
+        if a and a[0] is MessageBox: cb(self.choice if "list" in k else self.answer)
+        elif a and getattr(a[0], "__name__", "") == "PakerUpdate":   # ekran postepu dziala naprawde
+            self.box = a[0](self, *a[1:], **k); self.box.callback = cb
+            for c in self.box.onLayoutFinish: c()
 class PD(object):
     WHERE_PLUGINMENU, WHERE_EXTENSIONSMENU = 1, 2
     def __init__(self, **k): self.__dict__.update(k)

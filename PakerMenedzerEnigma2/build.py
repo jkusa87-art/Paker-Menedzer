@@ -90,12 +90,18 @@ def media(folder):
     icon = SITE / app["icon"].split("/", 3)[3].split("?")[0]
     files = {p.name: p.read_bytes() for p in (ROOT / "media").glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
-    files["certs.pem"] = (ROOT / "shared/certs.pem").read_bytes()
+    files.update(updater())
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
     files["plugin.png"] = png(icon, 40, (100, 40))
     files.update({"brand-%s.png" % k: png(icon, n) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
     return files
+
+
+def updater():
+    """Pytanie „Aktualizuj / Pomiń” po otwarciu programu; pobieranie i teksty są te same co w menedżerze."""
+    return {name: (ROOT / src).read_bytes() for name, src in (("update.py", "shared/update.py"), ("certs.pem", "shared/certs.pem"),
+                                                              ("packages.py", "manager/core.py"), ("update_texts.py", "manager/texts.py"))}
 
 
 def sources(folder):
@@ -105,8 +111,7 @@ def sources(folder):
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files["plugin.png"] = png(ROOT / "art" / (folder + ".png"), 40, (100, 40))
-    if folder == "manager":
-        files["certs.pem"] = (ROOT / "shared/certs.pem").read_bytes()
+    files.update({k: v for k, v in updater().items() if folder != "manager" or k in ("update.py", "certs.pem")})
     return files
 
 

@@ -15,6 +15,10 @@ Tylko wybrane wtyczki (bez Menedżera): `… | sh -s radio iptv video`.
 - **Całe Twoje Wideo**: dyski i zasoby sieciowe, szukanie w podfolderach, wznawianie, następny plik sam. Serwisów takich jak YouTube i Netflix na dekoderze nie ma.
 - Odtwarzacz do wyboru w Ustawieniach (GStreamer, DVB, a gdy są zainstalowane także GstPlayer i ExtePlayer3).
 
+## Nowa wersja
+
+Po otwarciu programu (`shared/update.py`) wyskakuje pytanie „Znaleziono nową wersję”: **Aktualizuj** pobiera, sprawdza sumę i instaluje, a potem pyta o restart interfejsu; **Pomiń** dotyczy tylko tej jednej wersji (`/etc/enigma2/paker-pominiete.json`); EXIT pyta przy następnym otwarciu. Podczas filmu i nagrywania pytanie czeka. Pomoc i Dostęp Zdalny aktualizuje się z menedżera.
+
 ## IPTV – listy bez wpisywania pilotem
 
 Plik `/etc/enigma2/pakeriptv/playlists.txt` powstaje przy instalacji albo po Restart GUI, a aktualizacja go nie zmienia. Przez SFTP wklej w każdym wierszu adres własnej listy M3U, adres `get.php` od dostawcy Xtream albo ścieżkę do pliku M3U; można też wkleić całą treść M3U. Błędny wiersz jest pomijany. Adres `get.php` program sam zamienia na kategorie Xtream, a gdy serwer ich nie podaje – wczytuje zwykłą listę. Konta dodane pilotem są w `xtream.json` i `stalker.json` w tym samym folderze (tylko dla administratora dekodera, dane nieszyfrowane). W menu widać sam serwer, nigdy login ani hasło.
