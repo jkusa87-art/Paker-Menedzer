@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.50",
+    "tag_name": "v0.65.52",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5328858,
-        "digest": "sha256:e67ae103ec22a042890b1a70a8e61bd35775004e4c819c4779e9818e758f25f8",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.50/Office-Android.apk"
+        "size": 5353106,
+        "digest": "sha256:ec238a47e4fa715b30d680647d59a68328f534df6f8019065c0a91464d1df274",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.52/Office-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.51",
+    "tag_name": "v1.9.52",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5488892,
-        "digest": "sha256:e5d1cc838f6020e383cd1d0e3109ac2656631764f67082984960c9560b527cb0",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.51/Radio-Android.apk"
+        "size": 5493511,
+        "digest": "sha256:479fcbdcb68530596dfdedc9e63ec8957bcf92455554234551eb84c5f9fd4268",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.52/Radio-Android.apk"
       }
     ]
   },
