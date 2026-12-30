@@ -25,10 +25,12 @@ class Media(unittest.TestCase):
     def make(self, app):
         m = P[app]; m.STATE = os.path.join(TMP, app + ".json")
         if app == "iptv":
-            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "etc", "enigma2", "Iptv by Paker", "playlists.txt")
-            m.core.LEGACY_IPTV_PLAYLISTS = os.path.join(TMP, "legacy-playlists.txt")
-            if os.path.exists(m.core.LEGACY_IPTV_PLAYLISTS): os.unlink(m.core.LEGACY_IPTV_PLAYLISTS)
+            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "etc", "enigma2", "pakeriptv", "playlists.txt")
+            m.core.LEGACY_IPTV_PLAYLISTS = (os.path.join(TMP, "legacy-newer.txt"), os.path.join(TMP, "legacy-older.txt"))
+            for old in m.core.LEGACY_IPTV_PLAYLISTS:
+                if os.path.exists(old): os.unlink(old)
             if os.path.exists(m.core.IPTV_PLAYLISTS): os.unlink(m.core.IPTV_PLAYLISTS)
+            if os.path.exists(m.core.xtream_path()): os.unlink(m.core.xtream_path())
         if os.path.exists(m.STATE): os.unlink(m.STATE)
         s = m.PakerMedia(fake.Session()); s.replace([A, B, C]); return m, s
     def test_languages_and_fit(self):
@@ -68,12 +70,58 @@ class Media(unittest.TestCase):
         old = m.core.playlists; m.core.playlists = lambda: [f]
         try: s.primary()
         finally: m.core.playlists = old
-        cb, a, k = s.session.calls[-1]; self.assertEqual(len(k["list"]), 2); self.assertTrue(all(isinstance(r[0], str) for r in k["list"]))
+        cb, a, k = s.session.calls[-1]; self.assertEqual(len(k["list"]), 3); self.assertTrue(all(isinstance(r[0], str) for r in k["list"]))
         cb(k["list"][0]); end = time.time() + 5
         while s.busy and time.time() < end: s.poll(); time.sleep(.01)
         self.assertEqual([(r["name"], r["group"]) for r in s.visible], [("Śląsk", "Polska, info"), ("TV 2", "")])
         self.assertEqual([r["name"] for r in m.core.load_state(m.STATE)["catalog"]], ["Śląsk", "TV 2"]); self.assertEqual(os.stat(m.STATE).st_mode & 0o777, 0o600)
         s.primary(); cb, a, k = s.session.calls[-1]; cb(k["list"][-1]); self.assertEqual(s.session.calls[-1][1][0], "VirtualKeyBoard")
+    def test_xtream_url(self):
+        c = P["iptv"].core
+        self.assertEqual(c.xtream_url("https://example.com:8443/", "a+b &", "p?#/"),
+                         "https://example.com:8443/get.php?username=a%2Bb+%26&password=p%3F%23%2F&type=m3u_plus&output=ts")
+        self.assertEqual(c.xtream_url("example.com", "u", "p").split("?")[0], "https://example.com/get.php")
+        self.assertEqual(c.xtream_url("http://example.com:8080/portal/player_api.php", "u", "p").split("?")[0], "http://example.com:8080/portal/get.php")
+        for server in ("", "https://", "http://", "ftp://example.com", "https://example.com?x=1", "https://u:p@example.com", "https://example.com#fragment", "https://example.com:99999"):
+            self.assertRaises(ValueError, c.xtream_url, server, "u", "p")
+        self.assertRaises(ValueError, c.xtream_url, "example.com", "", "p")
+        self.assertRaises(ValueError, c.xtream_url, "example.com", "u", "p\n")
+    def test_xtream_flow_and_persistence(self):
+        m, s = self.make("iptv"); c = m.core; c.ensure_iptv_playlists()
+        original = b"#EXTM3U\n#EXTINF:-1,Existing\nhttps://example.com/existing\n"
+        with open(c.IPTV_PLAYLISTS, "wb") as f: f.write(original)
+        seen = []; old = c.read_url
+        try:
+            c.read_url = lambda url: (seen.append(url) or "#EXTM3U\n#EXTINF:-1 group-title=\"News\",Listed\nhttps://example.com/channel.ts\n")
+            s.primary(); cb, args, kw = s.session.calls[-1]; cb(next(row for row in kw["list"] if row[1] == "xtream:add"))
+            self.assertEqual(s.session.calls[-1][2]["text"], "https://")
+            s.session.calls[-1][0]("https://example.com:8443")
+            s.session.calls[-1][0]("SECRET_USER")
+            s.session.calls[-1][0]("SECRET_PASS")
+            end = time.time() + 5
+            while s.busy and time.time() < end: s.poll(); time.sleep(.01)
+            self.assertEqual(len(seen), 1); self.assertEqual(s.visible[0]["name"], "Listed")
+            self.assertEqual(c.xtream_sources(), seen)
+            self.assertEqual(os.stat(c.xtream_path()).st_mode & 0o777, 0o600)
+            with open(c.IPTV_PLAYLISTS, "rb") as f: self.assertEqual(f.read(), original)
+            c.add_xtream_source(seen[0]); self.assertEqual(c.xtream_sources(), seen)
+            s.primary(); choices = s.session.calls[-1][2]["list"]
+            self.assertTrue(all("SECRET" not in label for label, value in choices))
+            s.delete_xtream(); s.session.calls[-1][0](s.session.calls[-1][2]["list"][0]); self.assertEqual(c.xtream_sources(), [])
+        finally: c.read_url = old
+        s.close()
+    def test_xtream_failed_or_cancelled_not_saved(self):
+        m, s = self.make("iptv"); c = m.core
+        s.add_xtream(); s.session.calls[-1][0](None); self.assertEqual(c.xtream_sources(), [])
+        old = c.read_url
+        try:
+            c.read_url = lambda url: "invalid response"
+            s.xtream_password("https://example.com", "u", "p")
+            end = time.time() + 5
+            while s.busy and time.time() < end: s.poll(); time.sleep(.01)
+            self.assertEqual(c.xtream_sources(), []); self.assertEqual(s.catalog, [A, B, C])
+        finally: c.read_url = old
+        s.close()
     def test_iptv_config_created_and_preserved(self):
         m, s = self.make("iptv")
         path = m.core.IPTV_PLAYLISTS
@@ -91,7 +139,7 @@ class Media(unittest.TestCase):
         s.close()
     def test_iptv_config_migration(self):
         m, s = self.make("iptv")
-        path, old = m.core.IPTV_PLAYLISTS, m.core.LEGACY_IPTV_PLAYLISTS
+        path, old = m.core.IPTV_PLAYLISTS, m.core.LEGACY_IPTV_PLAYLISTS[1]
         data = b"https://example.com/previous.m3u\n"
         with open(old, "wb") as f: f.write(data)
         self.assertEqual(m.core.configured_playlists(), ["https://example.com/previous.m3u"])
@@ -101,6 +149,20 @@ class Media(unittest.TestCase):
         m.core.ensure_iptv_playlists()
         self.assertEqual(m.core.configured_playlists(), ["https://example.com/new.m3u"])
         with open(old, "rb") as f: self.assertEqual(f.read(), data)
+        # 0.2.2 is preferred if both historical paths exist.
+        os.unlink(path)
+        with open(m.core.LEGACY_IPTV_PLAYLISTS[0], "wb") as f: f.write(b"https://example.com/latest.m3u\n")
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/latest.m3u"])
+        s.close()
+    def test_iptv_config_created_on_plugin_scan(self):
+        m, s = self.make("iptv")
+        path = m.core.IPTV_PLAYLISTS
+        self.assertFalse(os.path.exists(path))
+        m.Plugins()
+        self.assertTrue(os.path.isfile(path))
+        with open(path, "wb") as f: f.write(b"https://example.com/keep.m3u\n")
+        m.Plugins()
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/keep.m3u"])
         s.close()
     def test_iptv_config_import_and_refresh(self):
         m, s = self.make("iptv")

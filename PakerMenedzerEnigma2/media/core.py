@@ -41,8 +41,8 @@ MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mov", ".webm", ".mpg", ".mpeg
          ".m4v", ".wmv", ".flv", ".mp3", ".aac", ".flac", ".ogg", ".wav")
 RADIO_SERVERS = ("https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info",
                  "https://all.api.radio-browser.info")
-IPTV_DIR = "/etc/enigma2/Iptv by Paker"
-LEGACY_IPTV_PLAYLISTS = "/etc/Iptv by Paker/playlists.txt"
+IPTV_DIR = "/etc/enigma2/pakeriptv"
+LEGACY_IPTV_PLAYLISTS = ("/etc/enigma2/Iptv by Paker/playlists.txt", "/etc/Iptv by Paker/playlists.txt")
 IPTV_PLAYLISTS = os.path.join(IPTV_DIR, "playlists.txt")
 MAX_SOURCES = 50
 
@@ -189,8 +189,9 @@ def ensure_iptv_playlists(path=None):
         raise
     try:
         with os.fdopen(fd, "wb") as f:
-            legacy = native(LEGACY_IPTV_PLAYLISTS)
-            if path == native(IPTV_PLAYLISTS) and os.path.isfile(legacy):
+            legacy = next((native(old) for old in LEGACY_IPTV_PLAYLISTS
+                           if os.path.isfile(native(old))), None) if path == native(IPTV_PLAYLISTS) else None
+            if legacy:
                 with open(legacy, "rb") as source:
                     shutil.copyfileobj(source, f, 65536)
             else:
@@ -235,6 +236,73 @@ def configured_playlists(path=None):
             if len(sources) >= MAX_SOURCES:
                 break
     return sources
+
+
+def xtream_url(server, username, password):
+    """Build the provider's Xtream M3U endpoint from separate credentials."""
+    server = text(server).strip()
+    if not server or server.lower() in ("http://", "https://"):
+        raise ValueError("Invalid server")
+    if "://" not in server:
+        server = "https://" + server
+    if not valid_url(server):
+        raise ValueError("Invalid server")
+    server = server.rstrip("/")
+    parts = urlsplit(server)
+    if parts.query or "?" in server or "#" in server:
+        raise ValueError("Enter server address without query")
+    username, password = text(username), text(password)
+    if not username.strip() or not password.strip() or len(username) > 1024 or len(password) > 1024:
+        raise ValueError("Invalid credentials")
+    if re.search(r"[\x00-\x1f\x7f]", username + password):
+        raise ValueError("Invalid credentials")
+    if server.endswith("/get.php") or server.endswith("/player_api.php"):
+        server = server.rsplit("/", 1)[0]
+    query = urlencode([(native("username"), native(username)), (native("password"), native(password)),
+                       (native("type"), native("m3u_plus")), (native("output"), native("ts"))])
+    url = server + "/get.php?" + text(query)
+    if not valid_url(url):
+        raise ValueError("Invalid address")
+    return url
+
+
+def xtream_path():
+    return os.path.join(os.path.dirname(IPTV_PLAYLISTS), "xtream.json")
+
+
+def xtream_sources(path=None):
+    path = native(path or xtream_path())
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as f:
+        raw = f.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Size limit")
+    sources = json.loads(raw.decode("utf-8"))
+    if not isinstance(sources, list) or len(sources) > MAX_SOURCES or not all(valid_url(s) for s in sources):
+        raise ValueError("Invalid Xtream configuration")
+    return sources
+
+
+def add_xtream_source(url, path=None):
+    """Only called after a successful import; keep independent of playlists.txt."""
+    if not valid_url(url):
+        raise ValueError("Invalid address")
+    path = native(path or xtream_path())
+    ensure_iptv_playlists()
+    sources = xtream_sources(path)
+    if url in sources:
+        return
+    if len(sources) >= MAX_SOURCES:
+        raise ValueError("Too many sources")
+    save_state(path, sources + [url])  # atomic mode 0600; no provider credentials in logs
+
+
+def remove_xtream_source(url, path=None):
+    path = native(path or xtream_path())
+    sources = xtream_sources(path)
+    if url in sources:
+        save_state(path, [s for s in sources if s != url])
 
 
 def load_configured_playlist(source):
