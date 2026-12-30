@@ -16,7 +16,7 @@ def text(d, box, s, f, c, h="left", v="top"):
             else: cur = t
         lines.append(cur)
     lh = f.size * 1.36
-    if len(lines) * lh > hh + 4: print("NIE MIEŚCI SIĘ:", s[:60], len(lines), "linie w", hh)
+    if len(lines) * lh > hh + 4 and hh > 8: print("NIE MIEŚCI SIĘ:", s[:60], len(lines), "linie w", hh)
     y += (hh - lh * len(lines)) / 2 if v == "center" else 0
     for l in lines:
         tw = d.textlength(l, font=f); d.text((x + {"left": 0, "center": (w - tw) / 2, "right": w - tw}[h], y), l, font=f, fill=c); y += lh
@@ -39,7 +39,16 @@ def draw(screen, out):
                         p = Image.open(row[k["png"]]).convert("RGBA"); im.paste(p, (px, py), p)
                     else: text(d, (px, py) + k["size"], row[k["text"]], font(t["fonts"][k["font"]]), col("%06x" % k["color"]), "right" if k["flags"] & 2 else "left", "center")
             continue
-        if e.tag == "widget" and e.get("name") == "picture": continue
+        w_ = screen[e.get("name")] if e.tag == "widget" and e.get("name") in screen else None
+        if w_ is not None and not getattr(w_, "shown", True): continue
+        if isinstance(w_, fake.Widget) and not hasattr(w_, "text"):   # obrazek: z wygladu albo wstawiony przez program
+            pic = w_.instance.pixmap or e.get("pixmap")
+            if not pic: continue
+            x, y = w_.instance.at or (x, y); w, h = w_.instance.box or (w, h)
+            p = Image.open(getattr(pic, "path", pic)).convert("RGBA")
+            if hasattr(pic, "path"): p.thumbnail((pic.s.w, pic.s.h))
+            im.paste(p.crop((0, 0, w, h)), (x, y), p.crop((0, 0, w, h))); continue
+        if w_ is not None and getattr(w_, "instance", None) is not None and w_.instance.box: w, h = w_.instance.box
         if e.get("pixmap"):
             p = Image.open(e.get("pixmap")).convert("RGBA"); im.paste(p, (x, y), p); continue
         if e.get("itemHeight"):
@@ -48,6 +57,6 @@ def draw(screen, out):
                 if i == m.index: d.rectangle((x, y + i * ih, x + w - 1, y + (i + 1) * ih - 1), fill=col(e.get("backgroundColorSelected")))
                 text(d, (x + 8, y + i * ih, w - 16, ih), row, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), "left", "center")
             continue
-        if e.get("backgroundColor") != r.get("backgroundColor"): d.rectangle((x, y, x + w - 1, y + h - 1), fill=col(e.get("backgroundColor")))
+        if e.get("transparent") != "1" and e.get("backgroundColor") != r.get("backgroundColor"): d.rectangle((x, y, x + w - 1, y + h - 1), fill=col(e.get("backgroundColor")))
         text(d, (x, y, w, h), screen[e.get("name")].text, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), e.get("halign", "left"), e.get("valign", "top"))
     im.save(out)

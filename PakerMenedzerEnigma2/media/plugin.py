@@ -24,7 +24,7 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
-from . import core, iptv, radio
+from . import core, iptv, radio, shelf
 from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
 from .tasks import RECORDER, picture
@@ -35,6 +35,8 @@ TEXT, MUTED = "#00ffffff", "#00a9b8c6"
 STATE = "/etc/enigma2/%s.json" % PACKAGE
 SERVICEAPP = "/usr/lib/enigma2/python/Plugins/SystemPlugins/ServiceApp"
 EXTEPLAYER = "/usr/bin/exteplayer3"
+YOUTUBE = "/usr/lib/enigma2/python/Plugins/Extensions/YouTube"
+YOUTUBE_CMD = "opkg update; opkg install enigma2-plugin-extensions-youtube"
 EXTE_CMD = "opkg update; opkg install exteplayer3 enigma2-plugin-systemplugins-serviceapp"
 PAUSES = (2, 2, 5, 10, 15, 20, 30, 30, 30, 30)   # System Stabilnego Obrazu: przerwy (s) przed kolejnymi probami
 STALL, NO_START, STEADY = 12, 25, 60             # s bez ruchu obrazu / bez startu / dobrego obrazu, po ktorym liczymy proby od nowa
@@ -87,6 +89,10 @@ def fit(value, chars, lines):
     return "\n".join(out)
 
 
+def filesize(n):
+    return "" if not n else "%.1f GB" % (n / 1073741824.0) if n >= 1073741824 else "%d MB" % (n // 1048576 + 1)
+
+
 def clock(stamp):
     return core.text(time.strftime(core.native("%H:%M"), time.localtime(stamp)))
 
@@ -113,43 +119,11 @@ def current_service(nav):
     return getattr(nav, "currentlyPlayingServiceReference", None)
 
 
-def brand(scale):
-    """Logo w gotowym rozmiarze, bo starsze dekodery nie skaluja obrazkow."""
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand-%s.png" % ("fhd" if scale >= 1.4 else "hd"))
-
-
 def build_skin(width, height):
     if width <= 800:
         return build_sd_skin(width, height)
 
-    scale = min(width / 1280.0, height / 720.0)
-    def xy(x, y):
-        return "%d,%d" % (round(x * scale), round(y * scale))
-    def font(n):
-        return "Regular;%d" % max(12, round(n * scale))
-    def label(name, x, y, w, h, size, fg=TEXT, bg=BG, valign="center", extra=""):
-        return ('<widget name="%s" position="%s" size="%s" font="%s" foregroundColor="%s"'
-                ' backgroundColor="%s" transparent="0" valign="%s"%s />'
-                % (name, xy(x, y), xy(w, h), font(size), fg, bg, valign, extra))
-    def box(x, y, w, h, color):
-        return '<eLabel position="%s" size="%s" backgroundColor="%s" zPosition="-1" />' % (xy(x, y), xy(w, h), color)
-    out = ['<screen name="PakerMedia%s" position="center,center" size="%s" flags="wfNoBorder" backgroundColor="%s">' %
-           (APP, xy(1184, 648), BG)]
-    out.append('<widget name="brand" position="%s" size="%s" pixmap="%s" alphatest="blend" scale="1" />' %
-               (xy(28, 14), xy(80, 80), escape(brand(scale), {'"': '&quot;'})))
-    out += [label("headline", 126, 14, 1026, 43, 29),
-            label("subtitle", 126, 57, 1026, 34, 20, MUTED),
-            '<widget name="items" position="%s" size="%s" font="%s" itemHeight="%d" valign="center" scrollbarMode="showOnDemand" backgroundColor="%s" foregroundColor="%s" backgroundColorSelected="%s" foregroundColorSelected="#ffffff" />' %
-            (xy(28, 108), xy(730, 436), font(24), max(24, round(44*scale)), PANEL, TEXT, ROW),
-            box(784, 108, 368, 436, PANEL), box(0, 0, 1184, 6, ACCENT),
-            label("detail_head", 802, 116, 332, 66, 24, ACCENT, PANEL),
-            label("detail", 802, 188, 332, 296, 22, TEXT, PANEL, "top"),
-            '<widget name="picture" position="%s" size="%s" zPosition="2" alphatest="blend" transparent="1" />' % (xy(802, 392), xy(332, 92)),
-            label("status", 802, 488, 332, 50, 18, MUTED, PANEL, "center")]
-    for i, (name, color) in enumerate(KEYS):
-        out += [label(name, 28 + i * 284, 556, 272, 38, 21, extra=' halign="center"'), box(28 + i * 284, 596, 272, 5, color)]
-    out.append(label("footer", 28, 610, 1124, 26, 16, MUTED))
-    return "".join(out) + "</screen>"
+    return shelf.build(APP, width, height)
 
 
 def build_sd_skin(width, height):
@@ -503,6 +477,7 @@ class Host(object):
 class Level(object):
     def __init__(self, title, rows, kind="list", reload=None):
         self.title, self.rows, self.kind, self.reload, self.index, self.filter = title, rows, kind, reload, 0, ""
+        self.active = ""   # pozycja menu, z ktorej otwarto te liste
 
 
 class Sleep(object):
@@ -543,18 +518,21 @@ class PakerMedia(Screen):
         self["picture"] = Pixmap()
         self["headline"] = make_label(TITLE)
         self["subtitle"] = make_label(_("desc_" + APP) + "  ·  " + VERSION)
-        self["items"] = MenuList([])
+        self.scale = min(size.width() / 1280.0, size.height() / 720.0)
+        if self.sd:
+            self.shelf = self["items"] = MenuList([])
+        else:   # kafelki albo menu z lista, jak na Androidzie
+            self.shelf = shelf.Shelf(self, APP, self.scale, self.cell, self.fetch_logo, lambda: self.option("logos", True))
         for name, value in (("detail_head", ""), ("detail", ""), ("status", ""), ("red", _("close")), ("green", _("search")),
                             ("yellow", _("favorites") + " +/–"), ("blue", _("options")), ("footer", _("hint_list" if APP == "iptv" else "hint"))):
             self[name] = make_label(value)
         n = core.native
         self["actions"] = ActionMap([n(c) for c in ("OkCancelActions", "ColorActions", "MenuActions", "DirectionActions")], {
             "ok": self.activate, "cancel": self.back, "red": self.close, "green": self.search, "yellow": self.favorite,
-            "blue": self.options, "menu": self.options, "up": self["items"].up, "down": self["items"].down,
-            "left": self["items"].pageUp, "right": self["items"].pageDown,
-            "upRepeated": self["items"].up, "downRepeated": self["items"].down,   # OpenPLi: przytrzymana strzalka
-            "leftRepeated": self["items"].pageUp, "rightRepeated": self["items"].pageDown}, -2)
-        self["more"] = ActionMap([n("ChannelSelectBaseActions")], {"nextBouquet": self["items"].pageUp, "prevBouquet": self["items"].pageDown}, -2)
+            "blue": self.options, "menu": self.options, "up": self.shelf.up, "down": self.shelf.down, "left": self.left, "right": self.right,
+            "upRepeated": self.shelf.up, "downRepeated": self.shelf.down,   # OpenPLi: przytrzymana strzalka
+            "leftRepeated": self.left, "rightRepeated": self.right}, -2)
+        self["more"] = ActionMap([n("ChannelSelectBaseActions")], {"nextBouquet": self.shelf.pageUp, "prevBouquet": self.shelf.pageDown}, -2)
         self["info"] = ActionMap([n("EPGSelectActions")], {"info": self.info}, -2)
         self["numbers"] = NumberActionMap([n("NumberActions")], dict((n(str(i)), self.digit) for i in range(10)), -2)
         state = core.load_state(STATE)
@@ -572,8 +550,8 @@ class PakerMedia(Screen):
         self.detail_timer = make_timer(self, self.detail_later)
         self.digit_timer = make_timer(self, self.digits_done)
         self.watch_timer = make_timer(self, self.watch)
-        self.loader, self.loader_link = None, None
-        self["items"].onSelectionChanged.append(self.selection)
+        self.active = "country" if APP == "radio" else ""   # otwarta pozycja menu
+        self.shelf.onSelectionChanged.append(self.selection)
         self.onLayoutFinish.append(self.initialize)
         self.onClose.append(self.cleanup)
 
@@ -585,15 +563,18 @@ class PakerMedia(Screen):
         self.set_text("status", value)
 
     def initialize(self):
-        # Starsze obrazy pomijaja wielkosc liter i wiersza z wygladu, wiec ustawiamy je tez tutaj.
-        size = getDesktop(0).size()
-        try:
-            from enigma import gFont
-            scale = min(size.width() / 720.0, size.height() / 576.0) if self.sd else min(size.width() / 1280.0, size.height() / 720.0)
-            self["items"].l.setFont(gFont(core.native("Regular"), max(14, int(round((22 if self.sd else 24) * scale)))))
-            self["items"].l.setItemHeight(max(24, int(round((32 if self.sd else 44) * scale))))
-        except (AttributeError, TypeError, ImportError):
-            pass
+        if self.sd:   # starsze obrazy pomijaja wielkosc liter i wiersza z wygladu, wiec ustawiamy je tez tutaj
+            size = getDesktop(0).size()
+            try:
+                from enigma import gFont
+                scale = min(size.width() / 720.0, size.height() / 576.0)
+                self["items"].l.setFont(gFont(core.native("Regular"), max(14, int(round(22 * scale)))))
+                self["items"].l.setItemHeight(max(24, int(round(32 * scale))))
+            except (AttributeError, TypeError, ImportError):
+                pass
+        else:
+            self.shelf.ready = True
+            self.now_bar()
         self["picture"].hide()
         self.open_rows(TITLE, self.home(), "home", self.home)
         self.watch_timer.start(3000, False)
@@ -602,9 +583,9 @@ class PakerMedia(Screen):
             keys = [key for _label, key in self.sources()]
             last = self.settings.get("source") or self.migrate()
             if last in keys or last and last.startswith("/") and os.path.isfile(core.native(last)):   # plik z pendrive'a tez pamietamy
-                self.open_source(last)
+                self.open_source(last, start=True)
             elif keys:
-                self.open_source(keys[0])
+                self.open_source(keys[0], start=True)
         elif APP == "radio" and not self.favorites and not PLAYING:
             self.load(_("country"), lambda: radio.stations(country()))
 
@@ -626,23 +607,137 @@ class PakerMedia(Screen):
 
     def open_rows(self, title, rows, kind="list", reload=None, index=0):
         if self.stack:
-            self.level().index = max(0, self["items"].getSelectedIndex() or 0)
+            self.level().index = max(0, self.shelf.getSelectedIndex() or 0)
         self.stack.append(Level(title, rows, kind, reload))
-        self.level().index = index
+        self.level().index, self.level().active = index, self.active
         self.refresh()
 
     def refresh(self):
         level = self.level()
+        self.active = level.active
         want = iptv.fold(level.filter)
         self.visible = [r for r in level.rows if want in iptv.fold(r["name"])] if want else list(level.rows)
-        self["items"].setList([core.native(self.label(r, level.kind)) for r in self.visible])
+        if self.sd:
+            self.shelf.setList([core.native(self.label(r, level.kind)) for r in self.visible])
+        else:
+            home = level.kind == "home" and len(self.stack) == 1
+            self.shelf.home, self.shelf.focus = home and APP != "radio", "grid"
+            rows = [x for x in (self.visible if home else self.stack[0].rows) if APP != "radio" or x.get("tab")]
+            active = [n for n, x in enumerate(rows) if x.get("nav") == ("more" if home else self.active)]
+            if APP == "radio":
+                rows = rows + [{"name": _("more"), "icon": "list", "nav": "more"}]
+                active = active or [len(rows) - 1]
+            self.shelf.set_nav([dict(x, short=self.short(x)) for x in rows], active[0] if active else -1)
+            self.shelf.message("")
+            self.shelf.setList(self.visible)
+            if not self.visible:
+                self.shelf.message(_("nothing"))
+            elif self.shelf.home and not self.source and APP == "iptv":
+                self.shelf.message("%s\n\n%s" % (_("welcome", n=TITLE), _("welcome_text")))
+            elif self.shelf.home:
+                self.shelf.message("%s\n\n%s" % (TITLE, _("desc_" + APP)))
         if self.visible:
-            self["items"].moveToIndex(min(level.index, len(self.visible) - 1))
+            self.shelf.moveToIndex(min(level.index, len(self.visible) - 1))
         path = [x.title for x in self.stack[1:]]
         self.set_text("subtitle", "  ›  ".join(path[-3:]) if path else _("desc_" + APP) + "  ·  " + VERSION)
         self.set_text("footer", _("hint_list" if APP == "iptv" else "hint"))
         self.show_status()
         self.selection()
+
+    # --- wyglad z Androida: menu, kafelki ---------------------------------------
+    def short(self, row):
+        if row.get("nav") == "country":
+            return {"PL": "Polska", "DE": "Deutschland", "CZ": "Česko", "SK": "Slovensko", "UA": "Україна", "FR": "France", "ES": "España", "IT": "Italia", "PT": "Portugal",
+                    "NL": "Nederland", "TR": "Türkiye", "GB": "UK", "AT": "Österreich"}.get(country(), country())
+        return _("tab_world") if row.get("nav") == "world" else row["name"]
+
+    def cell(self, row):
+        """Co pokazac w kafelku: tytul, drugi wiersz, logo albo ikona, gwiazdka i postep programu."""
+        kind = self.level().kind
+        out = {"name": row["name"], "title": ("%d  " % row["no"] if row.get("no") else "") + row["name"], "sub": "", "logo": "" if row.get("do") else row.get("logo", ""),
+               "star": not row.get("do") and kind != "favorites" and self.is_favorite(row)}
+        if row.get("do") or row.get("directory"):
+            out["icon"] = row.get("icon") or {"settings": "gear", "sources": "list", "programmes": "now"}.get(kind) or {"genre": "tag", "songs": "tag", "history": "tag"}.get(self.active, "dir")
+            out["sub"] = "%d" % row["count"] if row.get("count") else (_("folder") if row.get("directory") else row.get("group") or "").split("\n")[0]
+        elif APP == "radio":
+            parts = [x for x in (row.get("group") or "").split(" · ")[1:] if x]
+            out["sub"] = " · ".join([x for x in (parts[-1] if parts else "", row.get("info", "")) if x])
+        elif row.get("live"):
+            now, _after = iptv.now_next(self.programmes(row))
+            out["sub"] = "%s–%s  %s" % (clock(now[0]), clock(now[1]), now[2]) if now else row.get("group", "")
+            if now and now[1] > now[0]:
+                out["part"] = max(0.0, min(1.0, (time.time() - now[0]) / float(now[1] - now[0])))
+        else:
+            saved = self.resume.get(row["url"])
+            if not row.get("logo"):
+                out["icon"] = "film"
+            if saved:
+                out["sub"] = _("resume", t=length(saved[0]))
+                if saved[1]:
+                    out["part"] = min(1.0, saved[0] / float(saved[1]))
+            else:
+                out["sub"] = " · ".join(x for x in (filesize(row.get("size")), row.get("info", ""), row.get("group", "")) if x)
+        return out
+
+    def redraw(self):
+        if not self.sd and not self.closed:
+            self.shelf.redraw()
+
+    def fetch_logo(self, url, done):
+        if not core.valid_url(url):
+            done("")
+            return
+        self.worker(lambda: picture(url), done, True, lambda e: done(""))
+
+    def left(self):
+        if self.sd:
+            self.shelf.pageUp()
+        elif APP == "radio":
+            if self.shelf.side():
+                self.shelf.nav_step(-1)
+            else:
+                self.shelf.step(-1)
+        elif not self.shelf.home and not self.shelf.side():
+            self.shelf.to_nav()
+
+    def right(self):
+        if self.sd:
+            self.shelf.pageDown()
+        elif APP == "radio":
+            if self.shelf.side():
+                self.shelf.nav_step(1)
+            else:
+                self.shelf.step(1)
+        elif self.shelf.home:
+            self.activate()
+        elif self.shelf.side():
+            if self.visible:
+                self.shelf.to_grid()
+        else:
+            self.shelf.pageDown()
+
+    def open_nav(self):
+        """OK na zakladce albo pozycji menu: jak wybranie jej na ekranie glownym."""
+        nav = self.shelf.nav[self.shelf.nav_index].get("nav")
+        self.shelf.focus = "grid"
+        del self.stack[1:]
+        self.level().filter = ""
+        rows = self.stack[0].rows
+        found = next((i for i, x in enumerate(rows) if x.get("nav") == nav), None)
+        self.level().index = found or 0
+        self.refresh()
+        if found is not None:
+            self.activate()
+
+    def now_bar(self):
+        if self.sd:
+            return
+        if APP != "radio":
+            self.shelf.write("clock", clock(time.time()))
+            return
+        row = PLAYING.get("row")
+        self.shelf.write("now_head", _("now_playing") if row else "")
+        self.shelf.write("now", fit(row["name"] + ("\n" + self.song if self.song else ""), 52, 2) if row else _("choose"))
 
     def label(self, row, kind):
         if row.get("directory"):
@@ -662,7 +757,7 @@ class PakerMedia(Screen):
             parts.append(_("recording", n=RECORDER.name))
         elif self.level().kind == "home" and self.source and self.server_note():
             parts.append(self.server_note())
-        elif self.level().kind != "home":
+        elif self.level().kind != "home" and (self.sd or not self.visible):
             parts.append("%d" % len(self.visible) if self.visible else _("nothing"))
         if SLEEP.at:
             parts.append("%s %d min" % (_("sleep_in"), max(1, int((SLEEP.at - time.time()) / 60 + 1))))
@@ -673,12 +768,13 @@ class PakerMedia(Screen):
         return _("valid", d=time.strftime(core.native("%Y-%m-%d"), time.localtime(exp))) if exp else ""
 
     def selected(self):
-        i = self["items"].getSelectedIndex()
+        i = self.shelf.getSelectedIndex()
         return self.visible[i] if i is not None and 0 <= i < len(self.visible) else None
 
     def selection(self):
         row = self.selected()
-        self.set_text("detail_head", fit(row["name"] if row else self.level().title if self.stack else "", 26 if not self.sd else 60, 1 if self.sd else 2))
+        lines = 1 if self.sd or APP == "radio" else 2
+        self.set_text("detail_head", fit(row["name"] if row else self.level().title if self.stack else "", 60 if self.sd else 46 if APP == "radio" else 30, lines))
         self.set_text("detail", self.describe(row) if row else (_("empty") if self.stack and self.level().kind == "home" else _("nothing")))
         self.picture_hide()
         if row and not row.get("do"):
@@ -704,13 +800,13 @@ class PakerMedia(Screen):
         if row.get("directory"):
             out.append(_("folder"))
         if row.get("size"):
-            out.append("%.1f GB" % (row["size"] / 1073741824.0) if row["size"] >= 1073741824 else "%d MB" % (row["size"] // 1048576 + 1))
+            out.append(filesize(row["size"]))
         if row.get("plot"):
             out.append(row["plot"][:420])
         out += [x for x in (row.get("group"), row.get("info")) if x and not (row.get("live") and len(out) > 2)]
-        if self.sd:
-            return fit("  ·  ".join(out), 76, 2)
-        return fit("\n".join(out), 32, 7 if row.get("logo") else 10)
+        if self.sd or APP == "radio":
+            return fit("  ·  ".join(x for x in out if x), 76 if self.sd else 70, 2)
+        return fit("\n".join(out), 36, 9)
 
     # --- praca w tle ---------------------------------------------------------
     def worker(self, function, done, quiet=False, failed=None):
@@ -754,6 +850,8 @@ class PakerMedia(Screen):
 
     def show_error(self, error):
         self.error = error
+        if not self.sd and self.level().kind == "home" and APP == "radio":
+            self.refresh()
         if isinstance(error, ValueError) and "Login" in str(error):
             self.status(_("login_bad"))
         else:
@@ -773,42 +871,42 @@ class PakerMedia(Screen):
     # --- ekran glowny --------------------------------------------------------
     def home(self):
         m = self.menu
-        favorites = m(_("favorites"), self.open_favorites, count=len(self.favorites))
-        recent = m(_("played" if APP == "radio" else "recent"), lambda: self.open_rows(_("played" if APP == "radio" else "recent"), self.recent, "recent"), count=len(self.recent))
-        recordings = m(_("recordings"), self.open_recordings)
+        favorites = m(_("favorites"), self.open_favorites, count=len(self.favorites), nav="fav", icon="mark", tab=1)
+        recent = m(_("played" if APP == "radio" else "recent"), lambda: self.open_rows(_("played" if APP == "radio" else "recent"), self.recent, "recent"), count=len(self.recent), nav="recent", icon="hist")
+        recordings = m(_("recordings"), self.open_recordings, nav="rec", icon="rec")
         if APP == "radio":
             here = country()
-            return [m(_("country"), lambda: self.load(_("country"), lambda: radio.stations(here))),
+            return [m(_("country"), lambda: self.load(_("country"), lambda: radio.stations(here)), nav="country", icon="pin", tab=1),
                     favorites, recent,
                     m(_("region"), lambda: self.load(_("region"), lambda: radio.regions(here), "list", lambda rows: [
-                        m(n, lambda n=n: self.load(n, lambda: radio.stations(here, state=n)), count=c) for n, c in rows])),
-                    m(_("genre"), self.open_genres),
+                        m(n, lambda n=n: self.load(n, lambda: radio.stations(here, state=n)), count=c, icon="pin") for n, c in rows]), nav="region", icon="map", tab=1),
+                    m(_("genre"), self.open_genres, nav="genre", icon="tag", tab=1),
                     m(_("countries"), lambda: self.load(_("countries"), radio.countries, "list", lambda rows: [
-                        m(n, lambda n=n, c=c: self.load(n, lambda: radio.stations(c)), count=k) for n, c, k in rows])),
-                    m(_("world"), lambda: self.load(_("world"), radio.stations)),
-                    m(_("songs"), self.open_songs, count=len(self.songs)),
-                    m(_("history"), lambda: self.open_rows(_("history"), [m(t, lambda t=t: self.save_song(t)) for t in reversed(self.history)])),
-                    recordings, m(_("primary_iptv"), self.pick_playlist), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
+                        m(n, lambda n=n, c=c: self.load(n, lambda: radio.stations(c)), count=k, icon="globe") for n, c, k in rows]), nav="countries", icon="globe"),
+                    m(_("world"), lambda: self.load(_("world"), radio.stations), nav="world", icon="globe", tab=1),
+                    m(_("songs"), self.open_songs, count=len(self.songs), nav="songs", icon="star"),
+                    m(_("history"), lambda: self.open_rows(_("history"), [m(t, lambda t=t: self.save_song(t)) for t in reversed(self.history)]), nav="history", icon="hist"),
+                    recordings, m(_("primary_iptv"), self.pick_playlist, nav="lists", icon="plus"), m(_("direct"), self.ask_direct, icon="ext"), m(_("settings"), self.open_settings, nav="settings", icon="gear")]
         if APP == "video":
             going = [r for r in self.recent if r["url"] in self.resume]
-            return [m(_("disks"), lambda: self.load(_("disks"), self.disks)), m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going)),
-                    favorites, recent, recordings, m(_("search"), self.search), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
+            return [m(_("disks"), lambda: self.load(_("disks"), self.disks), nav="disks", icon="dir"), m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going), nav="going", icon="play"),
+                    favorites, recent, recordings, m("YouTube", self.open_youtube, _("yt_hint"), icon="youtube"), m(_("search"), self.search, icon="search"), m(_("direct"), self.ask_direct, icon="ext"), m(_("settings"), self.open_settings, nav="settings", icon="gear")]
         out = []
         p = self.playlist
         if self.source:
-            out.append(m(_("live_tv"), lambda: self.open_groups("live")))
+            out.append(m(_("live_tv"), lambda: self.open_groups("live"), nav="live", icon="tv"))
             if p is None and isinstance(self.server, iptv.Xtream) or p is not None and p.movies:
-                out.append(m(_("movies"), lambda: self.open_groups("movie")))
+                out.append(m(_("movies"), lambda: self.open_groups("movie"), nav="movie", icon="film"))
             if p is None and isinstance(self.server, iptv.Xtream) or p is not None and p.series:
-                out.append(m(_("series"), lambda: self.open_groups("series")))
+                out.append(m(_("series"), lambda: self.open_groups("series"), nav="series", icon="series"))
         going = [r for r in self.recent if r["url"] in self.resume]
         out += [favorites, recent]
         if going:
-            out.append(m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going)))
-        return out + [recordings, m(_("playlists"), self.pick_playlist), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
+            out.append(m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going), nav="going", icon="play"))
+        return out + [recordings, m(_("playlists"), self.pick_playlist, nav="lists", icon="list"), m(_("direct"), self.ask_direct, icon="ext"), m(_("settings"), self.open_settings, nav="settings", icon="gear")]
 
     def rehome(self):
-        self.stack[0].rows = self.home()
+        self.stack[0].rows, self.stack[0].index = self.home(), 0
         del self.stack[1:]
         self.refresh()
 
@@ -903,7 +1001,7 @@ class PakerMedia(Screen):
                 pass   # serwer bez API: zostaje zwykla lista M3U
         return None, iptv.load_m3u(key)
 
-    def open_source(self, key, saved=None):
+    def open_source(self, key, saved=None, start=False):
         def done(result):
             if saved:
                 saved()
@@ -915,6 +1013,8 @@ class PakerMedia(Screen):
             self.settings["source"] = key
             self.persist()
             self.rehome()
+            if start and not self.sd and self.visible[0].get("nav") == "live":   # po otwarciu programu od razu TV na zywo, jak na Androidzie
+                self.activate()
             if self.playlist and self.playlist.channels and core.RAM >= 300:
                 self.load_guide()
         self.worker(lambda: self.connect(key), done)
@@ -1092,6 +1192,7 @@ class PakerMedia(Screen):
             stamp = time.time() + 6 * 3600
             for url, items in found.items():
                 self.epg[url] = (stamp, items)
+            self.redraw()
             self.selection()
 
         def failed(error):
@@ -1105,6 +1206,7 @@ class PakerMedia(Screen):
 
         def done(found):
             self.epg[url] = (time.time() + 600, found)
+            self.redraw()
             if then:
                 then()
             elif self.selected() and self.selected()["url"] == url:
@@ -1131,7 +1233,7 @@ class PakerMedia(Screen):
             row["plot"] = ""
             self.worker(lambda: server.movie(row["sid"]), plot, True, lambda e: None)
         url = row.get("logo")
-        if url and not self.sd and self.option("logos", True) and core.valid_url(url):
+        if url and not self.sd and APP != "radio" and self.option("logos", True) and core.valid_url(url):
             self.picture_url = url
             self.worker(lambda: picture(url), lambda path: self.picture_show(url, path), True, lambda e: None)
 
@@ -1176,29 +1278,20 @@ class PakerMedia(Screen):
         self["picture"].hide()
 
     def picture_show(self, url, path):
-        if not path or url != self.picture_url or not getattr(self["picture"], "instance", None):
+        if self.sd or not path or url != self.picture_url or not getattr(self["picture"], "instance", None):
             return
-        try:
-            from enigma import ePicLoad
-            if self.loader is None:
-                self.loader = ePicLoad()
-                try:
-                    self.loader.PictureData.get().append(self.picture_ready)
-                except AttributeError:   # DreamOS
-                    self.loader_link = self.loader.PictureData.connect(self.picture_ready)
-            size = self["picture"].instance.size()
-            self.loader.setPara((size.width(), size.height(), 1, 1, False, 1, core.native(PANEL)))
-            self.loader.startDecode(core.native(path))
-        except Exception as e:
-            print("[Paker] obrazek: %s" % e)
+        size = [int(round(v * self.scale)) for v in (354, 200)]
 
-    def picture_ready(self, info=None):
-        if self.closed or not self.picture_url:
-            return
-        data = self.loader.getData()
-        if data is not None:
-            self["picture"].instance.setPixmap(data)
-            self["picture"].show()
+        def done(data):
+            if not self.closed and url == self.picture_url:
+                from enigma import ePoint, eSize
+                w, h = data.size().width(), data.size().height()
+                x, y = [int(round(v * self.scale)) for v in (874, 376)]
+                self["picture"].instance.resize(eSize(min(w, size[0]), min(h, size[1])))
+                self["picture"].instance.move(ePoint(x + max(0, size[0] - w) // 2, y + max(0, size[1] - h) // 2))
+                self["picture"].instance.setPixmap(data)
+                self["picture"].show()
+        self.shelf.decoder.add(path, size[0], size[1], shelf.CARD, done)
 
     # --- odtwarzanie ------------------------------------------------------------
     def option(self, key, default):
@@ -1253,9 +1346,16 @@ class PakerMedia(Screen):
             self.status(_("gone"))
 
     def activate(self):
-        row = self.selected()
-        if not row or self.busy:
+        if self.busy:
             return
+        if not self.sd and self.shelf.side():
+            self.open_nav()
+            return
+        row = self.selected()
+        if not row:
+            return
+        if row.get("nav"):
+            self.active = row["nav"]
         if row.get("do"):
             row["do"]()
         elif row.get("directory"):
@@ -1333,6 +1433,7 @@ class PakerMedia(Screen):
         PLAYING.clear()
         PLAYING.update(row=row, before=before)
         self.song = ""
+        self.now_bar()
         self.remember(row)
         self.set_text("detail", self.describe(row))
         self.status(_("playing") % row["name"] if result in (0, None) else _("unsupported"))
@@ -1348,10 +1449,12 @@ class PakerMedia(Screen):
                 print("[Paker] powrot do kanalu: %s" % e)
             if not self.closed:
                 self.song = ""
+                self.now_bar()
                 self.status(_("stopped"))
 
     def watch(self):
-        """Co trzy sekundy: tytul utworu i stan nagrywania."""
+        """Co trzy sekundy: zegar, tytul utworu i stan nagrywania."""
+        self.now_bar()
         if RECORDER.reason:
             self.status(_(RECORDER.reason))
             RECORDER.reason = ""
@@ -1367,6 +1470,7 @@ class PakerMedia(Screen):
             pass
         if title and title != self.song:
             self.song = title
+            self.now_bar()
             self.history = [t for t in self.history if t != title][-49:] + [title]
             row = self.selected()
             if row and row["url"] == PLAYING["row"]["url"]:
@@ -1395,7 +1499,7 @@ class PakerMedia(Screen):
         self.stack[0].rows = self.home()
         self.persist()
         level = self.level()
-        level.index = self["items"].getSelectedIndex() or 0
+        level.index = self.shelf.getSelectedIndex() or 0
         level.rows = level.reload()
         self.refresh()
         self.status(_("song_removed"))
@@ -1500,7 +1604,7 @@ class PakerMedia(Screen):
             self.favorites.append(core.record(row))
         self.stack[0].rows = self.home()
         self.persist()
-        self.level().index = self["items"].getSelectedIndex() or 0
+        self.level().index = self.shelf.getSelectedIndex() or 0
         self.refresh()
 
     def options(self):
@@ -1645,7 +1749,7 @@ class PakerMedia(Screen):
     def regroup(self):
         self.persist()
         level = self.level()
-        level.index = self["items"].getSelectedIndex() or 0
+        level.index = self.shelf.getSelectedIndex() or 0
         if level.kind == "groups" and level.reload:
             level.rows = level.reload()
         self.refresh()
@@ -1750,33 +1854,77 @@ class PakerMedia(Screen):
 
     def install_exte(self):
         """ExtePlayer3 z serwera obrazu, ktory ma dekoder, wiec wersja zawsze do niego pasuje."""
+        def ready():
+            self.reopen_settings()
+            self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)
+        self.install(EXTE_CMD, "%s?\n\n%s" % (_("exte"), _("exte_hint")), self.has_exte, ready, _("exte_fail"))
+
+    def restart(self, yes):
+        if yes:
+            from Screens.Standby import TryQuitMainloop
+            self.session.open(TryQuitMainloop, 3)
+
+    def install(self, command, question, check, ready, problem):
         if self.shell is not None:
             return
 
-        def restart(yes):
-            if yes:
-                from Screens.Standby import TryQuitMainloop
-                self.session.open(TryQuitMainloop, 3)
-
         def finished(code, output):
             self.shell = None
-            if not self.has_exte():
-                print("[Paker] exteplayer3: %s" % output[-400:])
+            good = check()
+            if not good:
+                print("[Paker] instalacja: %s" % output[-400:])
             if self.closed:
                 return
-            self.status(_("ready") if self.has_exte() else _("exte_fail"))
-            if self.has_exte():
-                self.reopen_settings()
-                self.session.openWithCallback(restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)
+            self.status(_("ready") if good else problem)
+            if good:
+                ready()
             else:
-                self.session.open(MessageBox, core.native(_("exte_fail")), MessageBox.TYPE_ERROR)
+                self.session.open(MessageBox, core.native(problem), MessageBox.TYPE_ERROR)
 
         def go(yes):
             if yes:
                 self.status(core.text(update_text("installing")) + "…")
-                shell = Shell(EXTE_CMD, finished)
-                self.shell = shell if shell.done else None
-        self.session.openWithCallback(go, MessageBox, core.native("%s?\n\n%s" % (_("exte"), _("exte_hint"))), MessageBox.TYPE_YESNO)
+                job = Shell(command, finished)
+                self.shell = job if job.done else None
+        self.session.openWithCallback(go, MessageBox, core.native(question), MessageBox.TYPE_YESNO)
+
+    # --- YouTube -----------------------------------------------------------------
+    @staticmethod
+    def youtube():
+        """Osobna wtyczka YouTube (autor Taapat, GPL): sama szuka filmow, loguje sie i odtwarza."""
+        from Components.PluginComponent import plugins
+        for p in plugins.getPlugins([PluginDescriptor.WHERE_PLUGINMENU, PluginDescriptor.WHERE_EXTENSIONSMENU]):
+            if os.path.basename((getattr(p, "path", None) or "").rstrip("/")) == "YouTube":
+                return p
+        return None
+
+    def open_youtube(self):
+        found = self.youtube()
+        if found:
+            found(session=self.session)
+            return
+        if not os.path.exists("/usr/bin/opkg"):
+            self.status(_("yt_fail"))
+            return
+
+        def check():
+            if not os.path.isdir(YOUTUBE):
+                return False
+            from Components.PluginComponent import plugins
+            from Tools.Directories import SCOPE_PLUGINS, resolveFilename
+            try:
+                plugins.readPluginList(resolveFilename(SCOPE_PLUGINS))
+            except Exception as e:
+                print("[Paker] lista wtyczek: %s" % e)
+            return True
+
+        def ready():
+            again = self.youtube()
+            if again:
+                again(session=self.session)
+            else:
+                self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)
+        self.install(YOUTUBE_CMD, _("yt_ask"), check, ready, _("yt_fail"))
 
     def players(self):
         """Ktorymi odtwarzaczami dysponuje ten dekoder."""
@@ -1790,13 +1938,14 @@ class PakerMedia(Screen):
         return out
 
     def open_settings(self):
+        self.active = "settings"
         self.open_rows(_("settings"), self.setting_rows(), "settings")
 
     def reopen_settings(self):
         self.persist()
         level = self.level()
         if level.kind == "settings":
-            level.index = self["items"].getSelectedIndex() or 0
+            level.index = self.shelf.getSelectedIndex() or 0
             level.rows = self.setting_rows()
             self.refresh()
 
@@ -1811,7 +1960,7 @@ class PakerMedia(Screen):
         n, self.digits = int(self.digits or 0), ""
         index = next((i for i, r in enumerate(self.visible) if r.get("no") == n), n - 1)
         if 0 <= index < len(self.visible):
-            self["items"].moveToIndex(index)
+            self.shelf.moveToIndex(index)
         self.show_status()
 
     def persist(self):
@@ -1822,6 +1971,9 @@ class PakerMedia(Screen):
             self.status(_("save_error"))
 
     def back(self):
+        if not self.busy and not self.sd and self.shelf.side() and self.visible:
+            self.shelf.to_grid()
+            return
         if self.busy:   # przerwanie wczytywania
             self.generation += 1
             self.busy = False
@@ -1840,12 +1992,8 @@ class PakerMedia(Screen):
         self.generation += 1
         for t in (self.poll_timer, self.detail_timer, self.digit_timer, self.watch_timer):
             t.stop()
-        if self.loader is not None:
-            try:
-                self.loader.PictureData.get().remove(self.picture_ready)
-            except (AttributeError, ValueError):
-                pass
-            self.loader, self.loader_link = None, None
+        if not self.sd:
+            self.shelf.close()
         if APP == "radio" and not self.option("keep", False):
             self.stop_radio()
 

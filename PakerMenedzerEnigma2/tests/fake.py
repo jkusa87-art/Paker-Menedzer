@@ -9,11 +9,11 @@ def mod(name, **kw):
 class Timer(object):
     all = []
     def __init__(self): self.callback = []; self.on = False; Timer.all.append(self)
-    def start(self, ms, once): self.on, self.once = True, once
+    def start(self, ms, once): self.on, self.once, self.ms = True, once, ms
     def stop(self): self.on = False
 def tick():
     for t in list(Timer.all):
-        if t.on:
+        if t.on and t.ms != 8000:   # straznik dekodera obrazkow odzywa sie dopiero, gdy dekoder milczy
             t.on = not t.once
             for c in list(t.callback): c()
 
@@ -32,8 +32,35 @@ class Screen(dict):
         if getattr(self, "callback", None): self.callback(*a)
     def show(self): self.shown = True
     def hide(self): self.shown = False
-class Label(object):
-    def __init__(self, t): self.text = t
+class Size2(object):
+    def __init__(self, w, h): assert isinstance(w, int) and isinstance(h, int); self.w, self.h = w, h
+    def width(self): return self.w
+    def height(self): return self.h
+class Instance(object):
+    """Pole na ekranie: zapamietuje obrazek, miejsce i rozmiar."""
+    def __init__(self): self.pixmap = self.at = self.box = None
+    def setPixmap(self, p): assert p is not None; self.pixmap = p
+    def move(self, p): self.at = (p.w, p.h)
+    def resize(self, s): self.box = (s.w, s.h)
+class Widget(object):
+    shown = True
+    def __init__(self, *a): self.instance = Instance()
+    def show(self): self.shown = True
+    def hide(self): self.shown = False
+class Decoded(object):
+    def __init__(self, path, w, h): self.path, self.s = path, Size2(w, h)
+    def size(self): return self.s
+class PicLoad(object):
+    """Dekoder obrazkow: wynik przychodzi pozniej, jak w dekoderze; zepsuty plik nie daje danych."""
+    real = staticmethod(lambda path, w, h: Decoded(path, w, h // 2))
+    def __init__(self):
+        self.cb = []; self.PictureData = self; self.data = None; self.t = Timer(); self.t.callback.append(lambda: [c("") for c in list(self.cb)])
+    def get(self): return self.cb
+    def setPara(self, p): assert len(p) == 7 and isinstance(p[6], str); self.p = p
+    def startDecode(self, path): assert isinstance(path, str); self.data = PicLoad.real(path, self.p[0], self.p[1]); self.t.start(1, True); return 0
+    def getData(self): return self.data
+class Label(Widget):
+    def __init__(self, t): Widget.__init__(self); self.text = t
     def setText(self, t):
         assert isinstance(t, str), repr(t)
         self.text = t
@@ -120,7 +147,7 @@ class Language(object):
     def getLanguage(self): return LANG[0]
 for p in ("Components", "Components.Sources", "Plugins", "Screens", "Tools"):
     mod(p)
-mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container,
+mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container, ePoint=Size2, eSize=Size2, ePicLoad=PicLoad,
     iServiceInformation=type("I", (), {"sTagArtist": 1, "sTagTitle": 2}), eDVBDB=type("DB", (), {"getInstance": classmethod(lambda c: c), "reloadBouquets": classmethod(lambda c: setattr(c, "reloaded", True))}))
 def amap(ctx, d, prio):
     assert all(isinstance(c, str) for c in ctx) and all(callable(f) for f in d.values()); return d
@@ -130,5 +157,5 @@ mod("Components.PluginComponent", plugins=Plugins()); mod("Components.Sources.Li
 mod("Plugins.Plugin", PluginDescriptor=PD); mod("Screens.MessageBox", MessageBox=MessageBox); mod("Screens.Screen", Screen=Screen)
 mod("Screens.Standby", TryQuitMainloop="TryQuitMainloop")
 mod("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda s: "/"); mod("Tools.LoadPixmap", LoadPixmap=lambda p: p if isinstance(p, str) else 1 / 0)
-mod("Components.MenuList", MenuList=Menu); mod("Components.Pixmap", Pixmap=type("Pixmap", (), {"instance": None, "hide": lambda s: None, "show": lambda s: None}))
+mod("Components.MenuList", MenuList=Menu); mod("Components.Pixmap", Pixmap=Widget)
 mod("Screens.ChoiceBox", ChoiceBox="ChoiceBox"); mod("Screens.VirtualKeyBoard", VirtualKeyBoard="VirtualKeyBoard"); mod("Screens.InfoBar", MoviePlayer=MoviePlayer)

@@ -135,7 +135,7 @@ class Media(unittest.TestCase):
     def names(self, s): return [core.text(r["name"]) for r in s.visible]
     def go(self, s, name):
         i = [i for i, n in enumerate(self.names(s)) if n == name]; self.assertTrue(i, (name, self.names(s)))
-        s["items"].moveToIndex(i[0]); s.activate(); self.wait(s)
+        s.shelf.moveToIndex(i[0]); s.activate(); self.wait(s)
     def player(self, s):
         cb, a, k = s.session.calls[-1]; self.assertEqual(a[0].__name__, "PakerPlayer"); p = a[0](s.session, *a[1:], **k)
         for f in p.onLayoutFinish: f()
@@ -166,6 +166,39 @@ class Media(unittest.TestCase):
         self.assertEqual(m.Plugins()[0].icon, "plugin.png"); fake.mod(core.native("Components.PluginList"), BT_SCALE=1); sys.modules["Components"].PluginList = sys.modules["Components.PluginList"]
         self.assertEqual(m.Plugins()[0].icon, "plugin-hd.png"); del sys.modules["Components"].PluginList; del sys.modules["Components.PluginList"]
         for n in P: self.assertTrue(os.path.exists(os.path.join(os.path.dirname(P[n].__file__), "plugin-hd.png")))
+    def lit(self, s): return [core.text(s["na%d" % i].text) for i in range(s.shelf.plan.nav) if s["na%d" % i].shown and s["nb%d" % i].shown]
+    def test_tiles_and_tabs(self):
+        """Radio: gora z pierwszego rzedu wchodzi na zakladki, boki chodza po nich, dol wraca; strony i kafelki."""
+        m, s = self.make("radio"); self.assertEqual(self.lit(s), ["Polska"]); rows = [dict(core.item("Stacja %d" % i, "http://e.pl/%d" % i, "Poland · pop"), info="MP3") for i in range(18)]
+        s.open_rows("x", rows); n = s.shelf; on = lambda: [i for i in range(16) if s["cb%d" % i].shown and core.text(s["cb%d" % i].instance.pixmap).split("/")[-1].startswith("card-on")]
+        self.assertEqual(on(), [0]); n.down(); s.right(); self.assertEqual((n.index, on()), (5, [5])); n.pageDown(); self.assertEqual((n.index, core.text(s["ct0"].text), s["cb2"].shown, core.text(s["count"].text)), (17, "Stacja 16", False, "18 / 18"))
+        n.down(); self.assertEqual(n.index, 17); n.up(); self.assertEqual((n.index, core.text(s["ct0"].text)), (13, "Stacja 0")); [n.up() for _i in range(4)]; self.assertTrue(n.side()); self.assertEqual(on(), [])
+        s.right(); s.right(); s.right(); self.assertEqual(self.lit(s), ["Gatunek"]); n.down(); self.assertFalse(n.side()); self.assertEqual(on(), [1]); n.up(); [s.right() for _i in range(3)]; s.activate(); self.wait(s)
+        self.assertEqual((self.names(s)[0], self.lit(s), len(s.stack)), ("Pop i przeboje", ["Gatunek"], 2)); n.up(); [s.right() for _i in range(9)]; self.assertEqual(self.lit(s), ["Więcej"]); s.activate(); self.assertEqual(len(s.stack), 1); self.go(s, "Ustawienia"); self.assertEqual(self.lit(s), ["Więcej"]); s.close()
+    def test_side_menu(self):
+        m, s = self.make("iptv"); self.assertTrue(s["message"].shown); self.assertEqual(self.lit(s), ["Ulubione"]); self.add_xtream(s); self.assertEqual(self.lit(s), ["TV na żywo"]); s.right(); self.wait(s); self.assertEqual((len(s.stack), self.lit(s), s["message"].shown), (2, ["TV na żywo"], False))
+        self.go(s, "PL| Ogólne"); s.left(); self.assertTrue(s.shelf.side()); s.shelf.down(); self.assertEqual(self.lit(s), ["Filmy"]); s.back(); self.assertEqual((len(s.stack), self.lit(s)), (3, ["TV na żywo"]))
+        s.left(); s.shelf.down(); s.activate(); self.wait(s); self.assertEqual((len(s.stack), self.lit(s)), (2, ["Filmy"])); s.open_settings(); self.assertEqual(self.lit(s), ["Ustawienia"]); s.back(); self.assertEqual(self.lit(s), ["Filmy"]); s.back(); self.assertEqual(self.lit(s), ["Filmy"]); s.back(); self.assertTrue(s.closed)
+    def test_logos(self):
+        m, s = self.make("iptv"); got = []; self.addCleanup(setattr, m, "picture", m.picture); m.picture = lambda u: got.append(u) or ("" if u.endswith("/2") else "/tmp/x.png")
+        rows = [dict(core.item("Kanał %d" % i, "http://e.pl/s%d" % i), live=1, no=i + 1, logo="http://e.pl/%d" % (i % 4)) for i in range(20)]; s.open_rows("x", rows, "channels"); self.wait(s, lambda: s.shelf.cache.get("http://e.pl/3"))
+        for _i in range(9): fake.tick()
+        self.assertEqual((sorted(set(got))[:4], s["cn0"].shown, s["cn2"].shown, core.text(s["cn2"].text)), (["http://e.pl/%d" % i for i in range(4)], False, True, "K2")); self.assertEqual(s["cl0"].instance.box, (96, 33)); self.assertIsInstance(s["cl0"].instance.pixmap, fake.Decoded)
+        s.settings["logos"] = False; s.back(); s.shelf.cache.clear(); s.open_rows("x", rows, "channels"); self.assertTrue(s["cn0"].shown); self.assertEqual(s["cl0"].instance.box, (96, 66)); s.close(); fake.tick()
+        self.assertEqual([m.shelf.initials(x) for x in ("RMF FM", "Żary", "", "- 5", "频道")], ["RF", "ŻA", "?", "5", "频道"])
+    def test_youtube(self):
+        m, s = self.make("video"); self.assertIn("YouTube", self.names(s)); opened = []; plugin = type(str("P"), (), {"path": "/usr/lib/enigma2/python/Plugins/Extensions/YouTube", "__call__": lambda me, **k: opened.append(k)})(); items = fake.Plugins.items; ex, isd, run = m.os.path.exists, m.os.path.isdir, fake.Container.run
+        try:
+            m.os.path.exists = lambda p: p == "/usr/bin/opkg" or ex(p); s.session.answer = False; self.go(s, "YouTube"); self.assertEqual((opened, s.shell), ([], None))
+            s.session.answer = True; fake.Container.run = staticmethod(lambda c: (1, "brak")); self.go(s, "YouTube"); self.assertIn("Nie udało", core.text(s.session.opened[-1][1]))
+            m.os.path.isdir = lambda p: p == m.YOUTUBE or isd(p); fake.Container.run = staticmethod(lambda c: setattr(fake.Plugins, "items", [plugin]) or (0, "")); self.go(s, "YouTube"); self.assertEqual(opened, [{"session": s.session}]); self.assertIn("enigma2-plugin-extensions-youtube", fake.Container.log[-1])
+            n = len(fake.Container.log); self.go(s, "YouTube"); self.assertEqual((len(opened), len(fake.Container.log)), (2, n))
+        finally: fake.Plugins.items = items; m.os.path.exists, m.os.path.isdir = ex, isd; fake.Container.run = run
+        s.close()
+    def test_sd_keeps_list(self):
+        fake.Size.w, fake.Size.h = 720, 576
+        try: m, s = self.make("radio"); self.assertIn("items", s); self.assertEqual(self.names(s)[0], "RMF FM"); s.left(); s.right(); s.activate(); s.watch(); s.back(); self.go(s, "Gatunek"); s.close()
+        finally: fake.Size.w, fake.Size.h = 1920, 1080
     def test_all_languages_open(self):
         try:
             for code in ("pl_PL", "en_GB", "de_DE", "uk_UA", "zh_CN", "sv_SE"):
@@ -183,13 +216,13 @@ class Media(unittest.TestCase):
         s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, core.native(BASE + "/live/u/p%26%C5%BC/11.ts")); self.assertIn("Wiadomości", core.text(p.bar["now"].text)); self.assertTrue(p.bar["name"].text.startswith("7  TVP 1"))
         p["PakerZap"]["nextBouquet"](); self.assertTrue(s.session.nav.now.url.endswith("/12.ts")); p.up(); self.assertTrue(s.session.nav.now.url.endswith("/11.ts"))
         p.digit(8); fake.tick(); self.assertTrue(s.session.nav.now.url.endswith("/12.ts")); p.end(); self.assertEqual(s.session.nav.now, "TVP1"); self.assertEqual(s.selected()["no"], 8)
-        s["items"].moveToIndex(0); s.info(); self.wait(s); self.assertEqual(len(s.visible), 3); self.assertIn("[Archiwum]", self.names(s)[0]); self.assertEqual(s["items"].getSelectedIndex(), 1)
-        s["items"].moveToIndex(0); s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, core.native(BASE + "/timeshift/u/p%26%C5%BC/60/2026-12-30:18-05/11.ts")); p.end()
+        s.shelf.moveToIndex(0); s.info(); self.wait(s); self.assertEqual(len(s.visible), 3); self.assertIn("[Archiwum]", self.names(s)[0]); self.assertEqual(s.shelf.getSelectedIndex(), 1)
+        s.shelf.moveToIndex(0); s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, core.native(BASE + "/timeshift/u/p%26%C5%BC/60/2026-12-30:18-05/11.ts")); p.end()
         s.back(); s.back(); s.back(); self.go(s, "Filmy"); self.go(s, "PL| Ogólne"); self.wait(s, lambda: "Fabuła" in core.text(s["detail"].text)); s.activate(); p = self.player(s); self.assertTrue(s.session.nav.now.url.endswith("/movie/u/p%26%C5%BC/21.mkv")); p.end()
         s.back(); s.back(); self.go(s, "Seriale"); self.go(s, "PL| Ogólne"); self.go(s, "Serial"); self.assertEqual(self.names(s), ["Sezon 1", "Sezon 2"]); self.go(s, "Sezon 1"); self.assertEqual(self.names(s), ["pierwszy", "drugi"])
         s.activate(); p = self.player(s); p.doEofInternal(True); self.assertTrue(s.session.nav.now.url.endswith("/8.mp4") and not p.closed); p.doEofInternal(True); self.assertTrue(p.closed)
         s.search_for("tvp"); self.wait(s); self.assertEqual(self.names(s), ["TVP 1 HD"]); s.close()
-        m, s = self.make("iptv", True); self.assertEqual(self.names(s)[0], "TV na żywo"); s.close()   # po ponownym otwarciu lista jest od razu
+        m, s = self.make("iptv", True); self.assertEqual(self.names(s)[0], "Wszystkie kanały"); s.back(); self.assertEqual(self.names(s)[0], "TV na żywo"); s.close()   # po ponownym otwarciu lista jest od razu
     def test_wrong_password(self):
         m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj konto Xtream Codes"); self.answer(s, BASE); self.answer(s, "u"); self.answer(s, "zle"); self.wait(s)
         self.assertIn("odrzucił", core.text(s["status"].text)); self.assertEqual(m.core.xtream_sources(), []); s.close()
@@ -253,7 +286,7 @@ class Media(unittest.TestCase):
     def test_stalker(self):
         m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj portal Stalker (adres MAC)"); self.answer(s, BASE + "/c/"); self.answer(s, "00-1a-79-aa-bb-cc"); self.wait(s)
         self.assertEqual(self.names(s)[0:2], ["TV na żywo", "Ulubione"]); self.go(s, "TV na żywo"); self.go(s, "Info"); self.assertEqual(self.names(s), ["Kanał 1", "Kanał 2", "Kanał 3"])
-        s["items"].moveToIndex(1); s.activate(); self.wait(s); p = self.player(s); self.assertTrue(s.session.nav.now.url.startswith(BASE + "/live.ts?stream=2&t=1#User-Agent=Mozilla")); p.end()
+        s.shelf.moveToIndex(1); s.activate(); self.wait(s); p = self.player(s); self.assertTrue(s.session.nav.now.url.startswith(BASE + "/live.ts?stream=2&t=1#User-Agent=Mozilla")); p.end()
         self.wait(s, lambda: "Na żywo" in core.text(s["detail"].text)); s.close()
         m, s = self.make("iptv", True); self.assertIsInstance(s.server, m.iptv.Stalker); s.delete_source(s.source); s.close()
     def test_player_closed_before_link(self):
@@ -262,7 +295,7 @@ class Media(unittest.TestCase):
         m, s = self.make("iptv"); self.add_xtream(s); s.open_settings(); self.go(s, "Kontrola rodzicielska: Wyłączone"); self.answer(s, "12"); self.assertIn("od 4 do 8", core.text(s["status"].text)); self.answer(s, "1234"); s.back()
         self.go(s, "TV na żywo"); self.go(s, "Wszystkie kanały"); self.assertNotIn("Nocny", self.names(s)); s.back(); n = len(s.stack)
         self.go(s, "XXX Adults"); self.answer(s, "0000"); self.wait(s); self.assertEqual(len(s.stack), n); self.go(s, "XXX Adults"); self.answer(s, "1234"); self.wait(s); self.assertEqual(self.names(s), ["Nocny"]); s.back()
-        s["items"].moveToIndex(1); s.options(); self.pick(s, "Zablokuj grupę"); self.answer(s, "1234"); self.assertTrue(s.locked("live", "PL| Ogólne")); s.options(); self.pick(s, "Ukryj grupę"); self.assertEqual(self.names(s), ["Wszystkie kanały", "XXX Adults"]); s.close()
+        s.shelf.moveToIndex(1); s.options(); self.pick(s, "Zablokuj grupę"); self.answer(s, "1234"); self.assertTrue(s.locked("live", "PL| Ogólne")); s.options(); self.pick(s, "Ukryj grupę"); self.assertEqual(self.names(s), ["Wszystkie kanały", "XXX Adults"]); s.close()
     def test_bouquet(self):
         d = os.path.join(TMP, "e2"); os.path.isdir(d) or os.mkdir(d); index = os.path.join(d, "bouquets.tv")
         with open(index, "wb") as f: f.write(b'#NAME User\n#SERVICE 1:7:1:0:0:0:0:0:0:0:FROM BOUQUET "userbouquet.favourites.tv" ORDER BY bouquet\n')
@@ -291,7 +324,7 @@ class Media(unittest.TestCase):
         m, s = self.make("iptv"); c = m.core; path = c.IPTV_PLAYLISTS; self.assertEqual(os.stat(path).st_mode & 0o777, 0o600); s.close()
         data = ("# komentarz\r\nfile:///etc/passwd\r\n%s/get.php?username=u&password=p%%26%%C5%%BC\r\n%s/lista.m3u\n" % (BASE, BASE)).encode("utf-8")
         with open(path, "wb") as f: f.write(data)
-        m, s = self.make("iptv", True); self.assertEqual(len(c.configured_playlists()), 2); self.assertIsInstance(s.server, m.iptv.Xtream)   # adres get.php sam przechodzi na kategorie
+        m, s = self.make("iptv", True); self.assertEqual(len(c.configured_playlists()), 2); self.assertIsInstance(s.server, m.iptv.Xtream); self.assertEqual(self.names(s)[0], "Wszystkie kanały"); s.back()   # adres get.php sam przechodzi na kategorie
         self.go(s, "Listy kanałów"); self.assertTrue(all("password" not in n for n in self.names(s))); s.close()
         with open(path, "rb") as f: self.assertEqual(f.read(), data)
         with open(path, "wb") as f: f.write('#EXTM3U\n#EXTINF:-1,Własny\nhttp://example.com/one\n'.encode("utf-8-sig"))

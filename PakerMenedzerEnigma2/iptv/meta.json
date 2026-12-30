@@ -1,6 +1,6 @@
 {
  "package": "enigma2-plugin-extensions-pakeriptv",
  "folder": "PakerIPTV",
- "version": "0.3.4",
+ "version": "0.4.0",
  "summary": "IPTV by Paker - M3U and Xtream Codes"
 }

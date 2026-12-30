@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import preview, 
 sys.path.insert(0, sys.argv[1])
 ROWS = {"Radio": ["RMF FM", "Radio ZET", "Eska", "Polskie Radio Trójka", "TOK FM", "Antyradio", "Radio Maryja", "VOX FM"], "IPTV": ["Kanał pierwszy HD", "Kanał drugi HD", "Informacje", "Sport", "Filmy"], "Video": ["Wakacje 2026.mp4", "Film rodzinny.mkv"]}
 for app, names in ROWS.items():
-    for w, h in ((1280, 720), (1920, 1080), (720, 576)):
+    for w, h in ((720, 576),):  # HD i Full HD: nowy wygląd z media/shelf.py
         for lang in ("pl_PL", "de_DE", "ru_RU") if h != 1080 else ("pl_PL",):
             fake.Size.w, fake.Size.h, fake.LANG[0] = w, h, lang
             for m in [k for k in sys.modules if k.startswith("Paker" + app)]: del sys.modules[m]
@@ -15,6 +15,6 @@ for app, names in ROWS.items():
             rows = [dict(m.core.item(n, "http://example.com/%d" % i, "Polska"), no=i + 1, live=1) if app == "IPTV" else m.core.item(n, "http://example.com/%d" % i, "Polska") for i, n in enumerate(names)]
             now = int(time.time()); s.epg["http://example.com/1"] = (0, [(now - 900, now + 1800, "Wiadomości wieczorne", "Przegląd najważniejszych wydarzeń dnia z kraju i ze świata.", ""), (now + 1800, now + 5400, "Film fabularny", "", "")])
             if app == "Video": rows.insert(0, {"name": "Filmy", "url": "/media/usb/Filmy", "group": "", "directory": True})
-            s.open_rows("Polska", rows, "channels"); s["items"].moveToIndex(1); preview.draw(s, out("lista"))
+            s.open_rows("Polska", rows, "channels"); s.shelf.moveToIndex(1); preview.draw(s, out("lista"))
             s.open_settings(); preview.draw(s, out("ustawienia"))
             if app == "IPTV": b = m.PakerBar(None); b.fill(*m.Host(s, rows, 1).bar()); preview.draw(b, out("pasek"))

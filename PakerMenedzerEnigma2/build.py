@@ -96,7 +96,9 @@ def media(folder):
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
     files.update(browser(folder))
-    files.update({"brand-%s.png" % k: png(icon, n, back=BG) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
+    files["brand-sd.png"] = png(icon, 48, back=BG)
+    files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x13, 0x20, 0x3a, 255)) for k, n in (("hd", 52), ("fhd", 78))})
+    files.update({"ui/" + p.name: p.read_bytes() for p in (ROOT / "art/ui" / folder).glob("*.png")})   # tools/make_ui.py
     return files
 
 
