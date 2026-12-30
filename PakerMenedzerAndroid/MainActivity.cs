@@ -277,7 +277,7 @@ public partial class MainActivity : Activity
         PakerSettings.Show(this, PakerBar.IsDark(this), PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme,
             L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; Recreate(); },
-            code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
+            code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); }, DeviceChoice());
     }
 
     // ───────── dane ─────────
@@ -296,6 +296,7 @@ public partial class MainActivity : Activity
         RefreshInstalled();
         BuildTabs();
         Render();
+        AskDevice();
 
         var apps = _cat.Apps.Where(a => a.Android != null && a.ReleaseRepo.Length > 0).ToList();
         await Task.WhenAll(apps.Select(async a => { _latest[a.Id] = await Net.LatestAsync(a.ReleaseRepo); }));
@@ -465,7 +466,7 @@ public partial class MainActivity : Activity
             var desk = Ui.Label(this, L.Pick("Pulpit Paker (wersja testowa)", "Paker Desktop (test version)"), 14, Ui.Ink);
             desk.Gravity = GravityFlags.Center; desk.SetSingleLine(!_side); desk.Focusable = true;
             desk.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 10), Ui.Dp(this, 12), Ui.Dp(this, 10));
-            desk.Background = Ui.Round(this, Ui.Card, 18, Ui.Accent);
+            desk.Background = Ui.Round(this, Ui.Card, 9, Ui.Accent);
             desk.Click += (_, _) => StartActivity(new Intent(this, typeof(PulpitActivity)));
             _tabs.AddView(desk, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 2, 0, 2, this) : Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             foreach (var c in tabs)
@@ -473,7 +474,7 @@ public partial class MainActivity : Activity
                 var id = c.Id;
                 var on = _query.Length == 0 && _tab == id;
                 var name = c.Name.TryGetValue(L.Lang, out var n) ? n : c.Name.TryGetValue("en", out n) ? n : c.Name.Values.FirstOrDefault() ?? c.Id;
-                var t = Ui.Label(this, name, 14, on ? Ui.OnAccent : Ui.Ink, on);
+                var t = Ui.Label(this, name, 14, Ui.Ink);
                 t.Gravity = GravityFlags.Center;
                 t.SetSingleLine(true);
                 t.SetPadding(Ui.Dp(this, 12), Ui.Dp(this, 10), Ui.Dp(this, 12), Ui.Dp(this, 10));
@@ -481,7 +482,7 @@ public partial class MainActivity : Activity
                 t.ContentDescription = name;
                 t.Selected = on;
                 if (on) selected = t;
-                t.Background = Ui.Round(this, on ? Ui.Accent : Ui.Card, 18, on ? null : Ui.Line);
+                Ui.Tab(this, t, on);
                 t.Click += (_, _) => { _search.ClearFocus(); if (_tab == id && _query.Length == 0) return; _tab = id; _search.Text = ""; BuildTabs(); Render(); _scroll.ScrollTo(0, 0); };
                 _tabs.AddView(t, _side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 2, 0, 2, this) : Ui.Lp(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, 0, 2, 0, 2, 0, this));
             }
@@ -498,7 +499,8 @@ public partial class MainActivity : Activity
             if (_query.Length == 0 && _tab == BetaCategory)
             {
                 RenderSecurityBeta(); // podpisana beta na Androida; wpis „security” w katalogu dotyczy Windows
-                foreach (var a in _cat.Apps.Where(a => a.Category == BetaCategory && a.Id != "security")) _list.AddView(Row(a));
+                AddRows(_cat.Apps.Where(a => a.Category == BetaCategory && a.Id != "security" && Offered(a)).ToList());
+                AddListSwitch();
                 return;
             }
             if (_query.Length == 0 && _tab == PackCategory)
@@ -522,21 +524,30 @@ public partial class MainActivity : Activity
                 }
                 return;
             }
-            var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab :
+            if (_query.Length == 0 && _tab == ShortCategory)
+            {
+                var chosen = ShortApps();
+                if (chosen.RemoveAll(a => a.Id == "security") > 0) RenderSecurityBeta();
+                AddRows(chosen);
+                AddListSwitch();
+                return;
+            }
+            var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab && Offered(a) :
                 Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
             var betaMatch = _query.Length > 0 && Paker.CatalogFilter.Matches(_query,
                 SecurityBetaTitle(), "beta Android", "Ochrona AI Security by Paker");
             if (betaMatch) { RenderSecurityBeta(); apps.RemoveAll(a => a.Id == "security"); }
             if (!betaMatch && apps.Count == 0 && _query.Length > 0) _list.AddView(Ui.Label(this, Paker.CatalogFilter.Empty(L.Lang), 15, Ui.Muted));
             if (apps.Count > 0 && apps.All(a => a.Game != null)) { BuildGameGrid(apps); return; }
-            foreach (var a in apps) _list.AddView(Row(a));
+            AddRows(apps);
+            AddListSwitch();
         }));
     }
 
     /// <summary>Gry: siatka kafelków (ikona, nazwa, „Graj”) – bez długiej listy do przewijania.</summary>
     private void BuildGameGrid(List<AppEntry> games)
     {
-        var cols = Resources!.DisplayMetrics!.WidthPixels / Resources.DisplayMetrics.Density >= 600 ? 4 : 3;
+        var cols = Math.Clamp(ListWidth / 128, 2, 7);
         for (int i = 0; i < games.Count; i += cols)
         {
             var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -554,7 +565,7 @@ public partial class MainActivity : Activity
         var tile = new LinearLayout(this) { Orientation = Orientation.Vertical };
         tile.SetGravity(GravityFlags.CenterHorizontal);
         tile.SetPadding(Ui.Dp(this, 6), Ui.Dp(this, 10), Ui.Dp(this, 6), Ui.Dp(this, 8));
-        tile.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
+        tile.Background = Ui.Tile(this, a.Hue ?? 25, 16);
         var icon = new ImageView(this);
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         tile.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 56), Ui.Dp(this, 56)));
@@ -571,24 +582,45 @@ public partial class MainActivity : Activity
         return tile;
     }
 
+    /// <summary>Szerokość listy w dp (w układzie bokiem po lewej stoi kolumna grup).</summary>
+    private int ListWidth => Resources!.Configuration!.ScreenWidthDp - (_side ? 220 : 0) - 24;
+    private int Columns => ListWidth >= 1020 ? 3 : ListWidth >= 620 ? 2 : 1;
+
+    /// <summary>Kafle jak na stronie: na telefonie jeden pod drugim, na szerszym ekranie dwa albo trzy obok siebie.</summary>
+    private void AddRows(List<AppEntry> apps)
+    {
+        int cols = Columns;
+        for (int i = 0; i < apps.Count; i += cols)
+        {
+            if (cols == 1) { _list.AddView(Row(apps[i])); continue; }
+            var line = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            for (int k = 0; k < cols; k++)
+            {
+                var v = i + k < apps.Count ? Row(apps[i + k]) : new View(this);
+                line.AddView(v, Ui.Lp(0, ViewGroup.LayoutParams.MatchParent, 1f, k == 0 ? 0 : 5, 5, k == cols - 1 ? 0 : 5, 5, this));
+            }
+            _list.AddView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        }
+    }
+
     private View Row(AppEntry a)
     {
         var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
-        card.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
+        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 14), Ui.Dp(this, 14), Ui.Dp(this, 14));
+        card.Background = Ui.Tile(this, a.Hue ?? 25, 16);
 
         var top = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         top.SetGravity(GravityFlags.CenterVertical);
         var icon = new ImageView(this);
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
+        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 76), Ui.Dp(this, 76)));
         _ = LoadIcon(icon, a);
         AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground);
 
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
-        col.AddView(Ui.Label(this, a.Title, 16, Ui.Ink, true));
-        col.AddView(Ui.Label(this, a.Text(a.Tagline), 13, Ui.Muted));
+        col.SetPadding(Ui.Dp(this, 14), 0, 0, 0);
+        col.AddView(Ui.Title(this, a.Title, 18));
+        col.AddView(Ui.Label(this, Ui.Upper(a.Text(a.Tagline)), 14, Ui.Muted));
         var (status, color) = Status(a);
         col.AddView(Ui.Label(this, status, 12, color));
         top.AddView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
@@ -613,7 +645,7 @@ public partial class MainActivity : Activity
         };
 
         var wrap = new FrameLayout(this);
-        wrap.AddView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        wrap.AddView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         wrap.LayoutParameters = Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 5, 0, 5, this);
         return wrap;
     }
@@ -639,7 +671,7 @@ public partial class MainActivity : Activity
     {
         LinearLayout? line = null;
         var cfg = Resources!.Configuration!;
-        int columns = cfg.ScreenWidthDp >= 650 && cfg.FontScale <= 1.15f ? 4 : cfg.FontScale > 1.35f ? 1 : 2;
+        int columns = Columns == 1 && cfg.ScreenWidthDp >= 650 && cfg.FontScale <= 1.15f ? 4 : cfg.FontScale > 1.35f ? 1 : 2;
         void Add(Button b)
         {
             if (line == null || line.ChildCount >= columns)
@@ -848,19 +880,19 @@ public partial class MainActivity : Activity
         var code = Installer.InstalledVersionCode(this, SecurityAndroidBeta.Package);
         var current = code.HasValue && code.Value >= SecurityAndroidBeta.VersionCode;
         var card = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        card.Background = Ui.Round(this, Ui.Card, 16, Ui.Line);
-        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 12), Ui.Dp(this, 14), Ui.Dp(this, 12));
+        card.Background = Ui.Tile(this, a?.Hue ?? 195, 16);
+        card.SetPadding(Ui.Dp(this, 14), Ui.Dp(this, 14), Ui.Dp(this, 14), Ui.Dp(this, 14));
 
         var top = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         top.SetGravity(GravityFlags.CenterVertical);
         var icon = new ImageView(this);
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 52), Ui.Dp(this, 52)));
+        top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 76), Ui.Dp(this, 76)));
         if (a != null) { _ = LoadIcon(icon, a); AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground); }
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
         col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
-        col.AddView(Ui.Label(this, a?.Title ?? SecurityBetaTitle(), 16, Ui.Ink, true));
-        if (a != null) col.AddView(Ui.Label(this, a.Text(a.Tagline), 13, Ui.Muted));
+        col.AddView(Ui.Title(this, a?.Title ?? SecurityBetaTitle(), 18));
+        if (a != null) col.AddView(Ui.Label(this, Ui.Upper(a.Text(a.Tagline)), 14, Ui.Muted));
         col.AddView(current ? Ui.Label(this, L.S("upToDate", SecurityAndroidBeta.VersionName), 12, Ui.Good)
             : Ui.Label(this, code.HasValue ? L.Pick("Jest nowsza wersja: ", "Newer version: ") + SecurityAndroidBeta.VersionName : L.S("notInstalled", SecurityAndroidBeta.VersionName), 12, code.HasValue ? Ui.Notice : Ui.Muted));
         top.AddView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));

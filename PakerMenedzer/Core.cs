@@ -56,6 +56,8 @@ public sealed class AppEntry
     /// <summary>Id kategorii (zakładki) – np. „biuro”, „siec”.</summary>
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
+    /// <summary>Barwa kafla (0–359), ta sama co na stronie.</summary>
+    [JsonPropertyName("hue")] public int? Hue { get; set; }
     [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
     [JsonPropertyName("smartRequirements")] public Paker.Intelligence.SmartPlatformRequirements? SmartRequirements { get; set; }
 
