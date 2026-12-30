@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.73",
+    "tag_name": "v1.2.75",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 31225049,
-        "digest": "sha256:d1b760a8a762fc8e070824fa187aabb785a4596de9d68a9dc1a998a620b036d0",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.73/Paker-Menedzer-Android.apk"
+        "digest": "sha256:d01509f7ff6615cf8c5687d4bf08f741546755b73d132297ddb376f8e23e6e1f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.75/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -245,16 +245,16 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.13.10",
+    "tag_name": "v1.13.11",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 777985,
-        "digest": "sha256:6310eba003c9058af10c02ff09290ae1cc4f4b61a8a84e11bc41e4d69cf10680",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.10/PhoneBackup-Android.apk"
+        "size": 668921,
+        "digest": "sha256:7a441223d10e51e0feb40edad6a2e927ceb409b8d1ad93f0891ecfac000ca200",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.11/PhoneBackup-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.54",
+    "tag_name": "v1.9.55",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6104923,
-        "digest": "sha256:51930608adad5394a1a513bb4803bd8ab8e3c68d5f2a0561c63a7f497b12d8f9",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.54/Radio-Android.apk"
+        "size": 6113959,
+        "digest": "sha256:b5fec62390cbae23d5adf7d89035ad8a219d721573d432e440af70f5688e35fc",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.55/Radio-Android.apk"
       }
     ]
   },
@@ -357,16 +357,16 @@
     ]
   },
   "jkusa87-art/IMEI-by-Paker": {
-    "tag_name": "v1.3.0",
+    "tag_name": "v1.4.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IMEI-Android.apk",
         "state": "uploaded",
-        "size": 12078804,
-        "digest": "sha256:894501b29b74a51e5556d62119cc6b4fabb440509fff79a7cf804f34f2eb3030",
-        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.3.0/IMEI-Android.apk"
+        "size": 11872967,
+        "digest": "sha256:4ac006b0e3d78bc88344c96228d002d0fa24c7c08d99024e260f03ea81fed32d",
+        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.4.0/IMEI-Android.apk"
       }
     ]
   },
