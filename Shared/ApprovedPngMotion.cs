@@ -13,7 +13,7 @@ public static class ApprovedPngMotion
     private static readonly HashSet<string> Approved = new(StringComparer.Ordinal)
         { "backup", "speedtest", "monitor", "downloads", "cad", "notepad", "books", "termo-s0-40",
           "audio-discs", "music", "video", "iptv", "tv-samsung-lg", "radio", "photo", "recorder",
-          "security", "phone-backup", "imei" };
+          "security", "phone-backup", "imei", "mail", "web-browser", "messengers", "phone-link" };
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false
 #if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
             , SslProtocols = System.Security.Authentication.SslProtocols.Tls12

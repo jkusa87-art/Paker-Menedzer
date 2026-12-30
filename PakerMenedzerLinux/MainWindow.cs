@@ -175,14 +175,20 @@ internal sealed class MainWindow : Window
     private async Task<byte[]?> IconBytes(AppEntry a)
     {
         var file = IconFile(a);
-        if (File.Exists(file)) return await File.ReadAllBytesAsync(file);
-        if (!Catalog.IsOurs(a.Icon)) return null;
-        using var r = await _http.GetAsync("https://pakersoft.com" + new Uri(a.Icon).PathAndQuery, HttpCompletionOption.ResponseHeadersRead);
-        var bytes = await Security.ReleaseIntegrity.ReadBoundedAsync(r.EnsureSuccessStatusCode().Content, 2 * 1024 * 1024, default);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var temp = file + "." + Guid.NewGuid().ToString("N");
-        await File.WriteAllBytesAsync(temp, bytes); File.Move(temp, file, true);
-        return bytes;
+        var old = File.Exists(file) ? await File.ReadAllBytesAsync(file) : null;
+        // raz dziennie sprawdzamy, czy pod tym samym adresem nie ma nowej ikony; bez internetu zostaje poprzednia
+        if (old != null && File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddDays(-1)) return old;
+        if (!Catalog.IsOurs(a.Icon)) return old;
+        try
+        {
+            using var r = await _http.GetAsync("https://pakersoft.com" + new Uri(a.Icon).PathAndQuery, HttpCompletionOption.ResponseHeadersRead);
+            var bytes = await Security.ReleaseIntegrity.ReadBoundedAsync(r.EnsureSuccessStatusCode().Content, 2 * 1024 * 1024, default);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var temp = file + "." + Guid.NewGuid().ToString("N");
+            await File.WriteAllBytesAsync(temp, bytes); File.Move(temp, file, true);
+            return bytes;
+        }
+        catch when (old != null) { return old; }
     }
 
     // czynności --------------------------------------------------------------------
