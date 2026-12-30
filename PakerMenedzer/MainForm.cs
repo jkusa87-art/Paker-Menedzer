@@ -11,7 +11,7 @@ public sealed partial class MainForm : Form
 {
     internal static readonly Color Accent = Color.FromArgb(249, 115, 22);
     internal static readonly Color OnAccent = Color.FromArgb(17, 11, 4);
-    private static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
+    internal static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
     private static readonly Color Bg = Dark ? Color.FromArgb(11, 16, 27) : Color.FromArgb(246, 247, 250);
     internal static readonly Color Surface = Dark ? Color.FromArgb(20, 27, 42) : Color.White;
     internal static readonly Color Line = Dark ? Color.FromArgb(38, 49, 71) : Color.FromArgb(225, 230, 238);
@@ -94,7 +94,8 @@ public sealed partial class MainForm : Form
                 titem.Click += (_, _) => SetTheme(tcode); gmenu.Items.Add(titem);
             }
             var fmenu = new ToolStripMenuItem(L.S("language") + ": " + L.Names[L.Lang], PakerFlags.Circle(L.Lang, 44, Muted, Ink)) { BackColor = Surface, ForeColor = Ink };
-            fmenu.DropDown.BackColor = Surface; fmenu.DropDown.ForeColor = Ink;
+            fmenu.DropDown.Renderer = gmenu.Renderer; fmenu.DropDown.BackColor = Surface; fmenu.DropDown.ForeColor = Ink;
+            if (fmenu.DropDown is ToolStripDropDownMenu languages) languages.ImageScalingSize = gmenu.ImageScalingSize;
             var fcodes = new List<string> { "auto" }; fcodes.AddRange(L.Codes);
             foreach (var fcode in fcodes)
             {
@@ -125,7 +126,7 @@ public sealed partial class MainForm : Form
         tips.SetToolTip(gearBtn, L.Pick("Ustawienia", "Settings"));
         gearBtn.Click += (_, _) =>
         {
-            var gmenu = new ContextMenuStrip { BackColor = Surface, ForeColor = Ink, ImageScalingSize = new Size(22, 22) };
+            var gmenu = new PulpitMenu(this);
             AddAppearance(gmenu);
             var gauto = new ToolStripMenuItem(chkAuto.Text) { Checked = chkAuto.Checked, CheckOnClick = true, BackColor = Surface, ForeColor = Ink };
             gauto.CheckedChanged += (_, _) => chkAuto.Checked = gauto.Checked;
@@ -155,8 +156,7 @@ public sealed partial class MainForm : Form
             var smartExtra4 = new ToolStripMenuItem("Smart Portable") { BackColor=Surface,ForeColor=Ink,Enabled=!busy };
             smartExtra4.Click += async (_,_)=>await ShowPortableAsync(); gmenu.Items.Add(smartExtra4);
             gmenu.Items.Add(gsite);
-            gmenu.Closed += (_, _) => BeginInvoke(new Action(gmenu.Dispose));
-            gmenu.Show(gearBtn, new Point(0, gearBtn.Height));
+            gmenu.Show(gearBtn, new Point(gearBtn.Width, gearBtn.Height + Px(4)), ToolStripDropDownDirection.BelowLeft);
         };
         var btns = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = Padding.Empty };
         btns.Controls.Add(gearBtn);
@@ -215,6 +215,16 @@ public sealed partial class MainForm : Form
 
         catalogBars = new[] { head, bar, foot };
         list.Resize += (_, _) => FitRows();
+        if (Dark)
+        {
+            tips.OwnerDraw = true; tips.BackColor = Surface; tips.ForeColor = Ink;
+            tips.Draw += (_, e) =>
+            {
+                e.DrawBackground();
+                using (var edge = new Pen(Line)) e.Graphics.DrawRectangle(edge, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
+                TextRenderer.DrawText(e.Graphics, e.ToolTipText, e.Font, e.Bounds, Ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            };
+        }
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
         chrome = new Control[] { bar, head, foot };
         PakerAds.Attach(this, "menedzer"); // baner z programami Paker
@@ -250,23 +260,42 @@ public sealed partial class MainForm : Form
         Apply();
     }
 
-    private static void Style(Button b, bool primary)
+    private static void Style(Button b, bool primary, bool onTile = false)
     {
+        // w ciemnym motywie przyciski na kaflu są jaśniejszą, półprzezroczystą warstwą na jego barwie
+        bool glass = Dark && onTile && !primary, faint = Dark && onTile;
         b.AutoSize = true; b.FlatStyle = FlatStyle.Flat; b.Cursor = Cursors.Hand; b.UseVisualStyleBackColor = false;
         b.Padding = new Padding(10, 4, 10, 4); b.Margin = new Padding(0, 0, 8, 0);
         b.Font = new Font("Segoe UI Semibold", 10F);
         void paint()
         {
             var on = b.Enabled;
-            b.BackColor = !on ? Disabled : primary ? Accent : Surface;
+            b.BackColor = !on ? faint ? Color.FromArgb(14, 255, 255, 255) : Disabled : primary ? Accent : glass ? Color.FromArgb(34, 255, 255, 255) : Surface;
             b.ForeColor = !on ? Muted : primary ? OnAccent : Ink;
-            b.FlatAppearance.BorderColor = !on ? Disabled : primary ? Accent : Line;
+            if (faint) b.FlatAppearance.BorderSize = 0;
+            else b.FlatAppearance.BorderColor = !on ? Disabled : primary ? Accent : Line;
             b.Cursor = on ? Cursors.Hand : Cursors.Default;
         }
         Round(b, 8);
-        b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(234, 88, 12) : Line;
+        b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(234, 88, 12) : glass ? Color.FromArgb(62, 255, 255, 255) : Line;
+        if (Dark) b.Paint += (_, e) => PaintDisabled(b, e.Graphics, onTile);
         b.EnabledChanged += (_, _) => paint();
         paint();
+    }
+
+    /// <summary>Windows pisze na wyłączonym przycisku prawie czarnymi literami; na ciemnym tle piszemy sami, czytelnie.</summary>
+    private static void PaintDisabled(Button b, Graphics g, bool onTile)
+    {
+        if (b.Enabled) return;
+        if (onTile) ButtonRenderer.DrawParentBackground(g, b.ClientRectangle, b);
+        using (var fill = new SolidBrush(b.BackColor)) g.FillRectangle(fill, b.ClientRectangle);
+        TextRenderer.DrawText(g, b.Text, b.Font, b.ClientRectangle, Color.FromArgb(128, 141, 163), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        if (Dark) DarkWindow.Title(this); // od razu, bez mignięcia jasnej belki
     }
 
     private void SetStatus(string s, double? p = null)
@@ -578,7 +607,7 @@ public sealed partial class MainForm : Form
             action.Font = new Font("Segoe UI Semibold", 9.5F);
             btns.Controls.Add(action);
         }
-        WindowsPngMotion.Bind(r.Icon, r.App.Id, r.App.AnimFrames);
+        WindowsPngMotion.Bind(row, r.Icon, r.App.Id, r.App.AnimFrames, r.App.Motion);
         // kliknięcie nazwy lub ikony uruchamia zainstalowany program
         foreach (Control c in new Control[] { r.Icon, name }) c.Click += (_, _) => { if (r.Inst != null && !busy) Launch(r); };
 
@@ -602,7 +631,7 @@ public sealed partial class MainForm : Form
     private Button RowButton(string text, bool primary)
     {
         var b = new Button { Text = text, AutoSize = false, Size = new Size(Px(104), Px(34)), Margin = new Padding(0, 0, Px(8), 0) };
-        Style(b, primary);
+        Style(b, primary, onTile: true);
         b.AutoSize = false; b.Size = new Size(Px(104), Px(34)); b.Padding = Padding.Empty;
         return b;
     }

@@ -20,6 +20,7 @@ internal static class Program
         {
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             ApplicationConfiguration.Initialize();
+            DarkWindow.Start(MainForm.Dark);
             Application.Run(new MainForm(afterSelfUpdate: args.Contains("--updated"), startOnPulpit: args.Contains("--pulpit")));
         }
         catch (Exception error)

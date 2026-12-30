@@ -344,6 +344,13 @@ Check(!ApprovedPngMotion.ValidFrame(png), "flattened RGB PNG rejected");
 png[25] = 6; png[16] = 1;
 Check(!ApprovedPngMotion.ValidFrame(png), "oversized PNG dimensions rejected");
 Check(!ApprovedPngMotion.ValidFrame(new byte[ApprovedPngMotion.MaxFrameBytes + 1]), "oversized payload rejected");
+IconMotion Motion(string url, params int[] ms) => new() { Url = url, Ms = ms };
+Check(ApprovedPngMotion.Strip("pdf-reader", Motion("https://pakersoft.com/img/ruch/pdf-reader.png", 120, 120)) != null, "strip animation from the site");
+Check(ApprovedPngMotion.Strip("pdf-reader", Motion("https://example.com/img/ruch/pdf-reader.png", 120, 120)) == null, "external strip rejected");
+Check(ApprovedPngMotion.Strip("pdf-reader", Motion("https://pakersoft.com/img/ruch/office.png", 120, 120)) == null, "strip of another app rejected");
+Check(ApprovedPngMotion.Strip("pdf-reader", Motion("https://pakersoft.com/img/ruch/pdf-reader.png", 120, 0)) == null, "zero frame time rejected");
+Check(ApprovedPngMotion.Strip("pdf-reader", Motion("https://pakersoft.com/img/ruch/pdf-reader.png", 120)) == null, "single frame rejected");
+Check(ApprovedPngMotion.Strip("pdf-reader", null) == null, "missing strip ignored");
 
 var asset = ReleaseIntegrity.ReadAsset(Metadata("sha256:" + hash), repo, tag, name, ".exe")!;
 Check(asset.Size == bytes.Length && asset.Sha256 == hash, "valid exact asset");

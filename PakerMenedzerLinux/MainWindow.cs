@@ -129,6 +129,14 @@ internal sealed class MainWindow : Window
     private int Columns(bool games) => games ? Math.Clamp((int)(RowWidth / 240), 1, 5) : RowWidth >= 960 ? 3 : RowWidth >= 620 ? 2 : 1;
     private void FitTiles() { foreach (var g in _groups.Children.OfType<UniformGrid>()) g.Columns = Columns(g.Tag is true); }
 
+    /// <summary>Ciemny motyw: granat okna podbarwiony barwą programu (na stronie color-mix).</summary>
+    private static Color Tint(int hue, double part)
+    {
+        var c = HslColor.ToRgb(hue, .75, .45);
+        byte Mix(int a, int b) => (byte)Math.Round(a + (b - a) * part);
+        return Color.FromRgb(Mix(20, c.R), Mix(27, c.G), Mix(42, c.B));
+    }
+
     private static string Upper(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
 
     private Control Card(AppEntry a)
@@ -155,11 +163,10 @@ internal sealed class MainWindow : Window
         text.Children.Add(row);
         var g = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 14 };
         Add(g, 0, picture); Add(g, 1, text);
-        var s = Dark ? .30 : .62;
         return new Border
         {
             Height = a.Game ? 96 : 150, Margin = new Thickness(Gap / 2), Padding = new Thickness(16), CornerRadius = new CornerRadius(16), Child = g,
-            Background = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft, EndPoint = RelativePoint.BottomRight, GradientStops = { new GradientStop(HslColor.ToRgb(a.Hue, s, Dark ? .27 : .92), 0), new GradientStop(HslColor.ToRgb(a.Hue, s, Dark ? .17 : .84), 1) } },
+            Background = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft, EndPoint = RelativePoint.BottomRight, GradientStops = { new GradientStop(Dark ? Tint(a.Hue, .38) : HslColor.ToRgb(a.Hue, .62, .92), 0), new GradientStop(Dark ? Tint(a.Hue, .14) : HslColor.ToRgb(a.Hue, .62, .84), 1) } },
         };
     }
 

@@ -50,6 +50,7 @@ public sealed class AppEntry
     [JsonPropertyName("formerNames")] public List<string> FormerNames { get; set; } = new();
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("animFrames")] public string[]? AnimFrames { get; set; }
+    [JsonPropertyName("motion")] public Paker.Security.IconMotion? Motion { get; set; }
     [JsonPropertyName("page")] public string? Page { get; set; }
     /// <summary>Adres wersji w przeglądarce (jeśli program ją ma) – przycisk „Otwórz online”.</summary>
     [JsonPropertyName("web")] public string? Web { get; set; }

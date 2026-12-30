@@ -11,10 +11,17 @@ internal sealed class TileCard : TableLayoutPanel
     public TileCard(int hue, bool dark, int radius)
     {
         this.radius = radius;
-        float s = dark ? .30f : .62f;
-        from = Hsl(hue, s, dark ? .27f : .92f);
-        to = Hsl(hue, s, dark ? .17f : .84f);
+        from = dark ? Tint(hue, .38f) : Hsl(hue, .62f, .92f);
+        to = dark ? Tint(hue, .14f) : Hsl(hue, .62f, .84f);
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
+    }
+
+    /// <summary>Ciemny motyw: granat okna podbarwiony barwą programu (na stronie color-mix).</summary>
+    private static Color Tint(int hue, float part)
+    {
+        var c = Hsl(hue, .75f, .45f);
+        int Mix(int a, int b) => (int)Math.Round(a + (b - a) * part);
+        return Color.FromArgb(Mix(20, c.R), Mix(27, c.G), Mix(42, c.B));
     }
 
     private static Color Hsl(float h, float s, float l)

@@ -615,7 +615,7 @@ public partial class MainActivity : Activity
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 76), Ui.Dp(this, 76)));
         _ = LoadIcon(icon, a);
-        AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground);
+        AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, a.Motion, () => _foreground);
 
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
         col.SetPadding(Ui.Dp(this, 14), 0, 0, 0);
@@ -888,7 +888,7 @@ public partial class MainActivity : Activity
         var icon = new ImageView(this);
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         top.AddView(icon, new LinearLayout.LayoutParams(Ui.Dp(this, 76), Ui.Dp(this, 76)));
-        if (a != null) { _ = LoadIcon(icon, a); AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, () => _foreground); }
+        if (a != null) { _ = LoadIcon(icon, a); AndroidPngMotion.Bind(this, icon, a.Id, a.AnimFrames, a.Motion, () => _foreground); }
         var col = new LinearLayout(this) { Orientation = Orientation.Vertical };
         col.SetPadding(Ui.Dp(this, 12), 0, 0, 0);
         col.AddView(Ui.Title(this, a?.Title ?? SecurityBetaTitle(), 18));
