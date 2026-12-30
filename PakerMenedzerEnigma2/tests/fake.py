@@ -54,9 +54,11 @@ class Container(object):
 class MessageBox(object):
     TYPE_YESNO, TYPE_INFO, TYPE_WARNING, TYPE_ERROR = range(4)
 class Session(object):
-    def __init__(self): self.opened = []; self.answer = False
+    def __init__(self): self.opened = []; self.answer = False; self.nav = Nav(); self.calls = []
     def open(self, *a, **k): self.opened.append(a)
-    def openWithCallback(self, cb, *a, **k): self.opened.append(a); cb(self.answer)
+    def openWithCallback(self, cb, *a, **k):
+        self.opened.append(a); self.calls.append((cb, a, k))
+        if a and a[0] is MessageBox: cb(self.answer)
 class PD(object):
     WHERE_PLUGINMENU, WHERE_EXTENSIONSMENU = 1, 2
     def __init__(self, **k): self.__dict__.update(k)
@@ -64,15 +66,46 @@ class Plugins(object):
     items = []
     def getPlugins(self, w): return self.items
     def readPluginList(self, d): pass
+class Menu(object):
+    def __init__(self, rows): self.rows, self.index, self.onSelectionChanged = rows, 0, []
+    def setList(self, rows):
+        assert all(isinstance(r, str) for r in rows); self.rows = rows; self.index = 0
+    def getSelectedIndex(self): return self.index
+    def moveToIndex(self, i):
+        self.index = i
+        for c in self.onSelectionChanged: c()
+    def up(self): self.moveToIndex(max(0, self.index - 1))
+    def down(self): self.moveToIndex(min(len(self.rows) - 1, self.index + 1))
+    pageUp, pageDown = up, down
+class Ref(object):
+    def __init__(self, kind, flags, url):
+        assert isinstance(url, str); self.kind, self.url = kind, url
+    def setName(self, n):
+        assert isinstance(n, str); self.name = n
+class MoviePlayer(Screen):
+    """Najwazniejsze zachowania odtwarzacza z openATV/OpenPLi: pyta przy wyjsciu, gora/dol otwiera liste nagran."""
+    def __init__(self, session, service, slist=None, lastservice=None):
+        Screen.__init__(self, session); self.cur_service = service; self.execing = True; self.asked = False
+        self.last = session.nav.now; session.nav.playService(service); self.onClose.append(lambda: session.nav.playService(self.last))
+    def leavePlayer(self): self.handleLeave("ask")
+    def handleLeave(self, how): self.asked = True
+    def showMovies(self): self.asked = True
+    def up(self): self.showMovies()
+class Nav(object):
+    def __init__(self): self.now = "TVP1"
+    def getCurrentlyPlayingServiceReference(self): return self.now
+    def playService(self, ref): self.now = ref
 LANG = ["pl_PL"]
 class Language(object):
     def getLanguage(self): return LANG[0]
 for p in ("Components", "Components.Sources", "Plugins", "Screens", "Tools"):
     mod(p)
-mod("enigma", eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container)
+mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container)
 mod("Components.ActionMap", ActionMap=lambda ctx, d, prio: d)
 mod("Components.Label", Label=Label); mod("Components.Language", language=Language())
 mod("Components.PluginComponent", plugins=Plugins()); mod("Components.Sources.List", List=List)
 mod("Plugins.Plugin", PluginDescriptor=PD); mod("Screens.MessageBox", MessageBox=MessageBox); mod("Screens.Screen", Screen=Screen)
 mod("Screens.Standby", TryQuitMainloop="TryQuitMainloop")
 mod("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda s: "/"); mod("Tools.LoadPixmap", LoadPixmap=lambda p: p if isinstance(p, str) else 1 / 0)
+mod("Components.MenuList", MenuList=Menu); mod("Components.Pixmap", Pixmap=lambda: None)
+mod("Screens.ChoiceBox", ChoiceBox="ChoiceBox"); mod("Screens.VirtualKeyBoard", VirtualKeyBoard="VirtualKeyBoard"); mod("Screens.InfoBar", MoviePlayer=MoviePlayer)

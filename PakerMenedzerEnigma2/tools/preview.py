@@ -39,5 +39,14 @@ def draw(screen, out):
                         p = Image.open(row[k["png"]]).convert("RGBA"); im.paste(p, (px, py), p)
                     else: text(d, (px, py) + k["size"], row[k["text"]], font(t["fonts"][k["font"]]), col("%06x" % k["color"]), "right" if k["flags"] & 2 else "left", "center")
             continue
+        if e.get("pixmap"):
+            p = Image.open(e.get("pixmap")).convert("RGBA"); im.paste(p, (x, y), p); continue
+        if e.get("itemHeight"):
+            m, ih = screen[e.get("name")], int(e.get("itemHeight")); d.rectangle((x, y, x + w - 1, y + h - 1), fill=col(e.get("backgroundColor")))
+            for i, row in enumerate(m.rows[: h // ih]):
+                if i == m.index: d.rectangle((x, y + i * ih, x + w - 1, y + (i + 1) * ih - 1), fill=col(e.get("backgroundColorSelected")))
+                text(d, (x + 8, y + i * ih, w - 16, ih), row, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), "left", "center")
+            continue
+        if e.get("backgroundColor") != r.get("backgroundColor"): d.rectangle((x, y, x + w - 1, y + h - 1), fill=col(e.get("backgroundColor")))
         text(d, (x, y, w, h), screen[e.get("name")].text, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), e.get("halign", "left"), e.get("valign", "top"))
     im.save(out)

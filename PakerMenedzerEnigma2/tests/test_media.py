@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""Radio, IPTV i Wideo z gotowych pakietow (dist/), na Pythonie 2.7 i 3. Czesc testow bezpieczenstwa pochodzi z pierwszej wersji tych wtyczek."""
+from __future__ import print_function, unicode_literals
+import importlib, os, shutil, sys, tarfile, tempfile, time, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fake
+TMP = tempfile.mkdtemp(); DIST = os.path.join(fake.ROOT, "dist")
+def unpack(ipk):
+    with open(ipk, "rb") as f: d = f.read()
+    i = 8
+    while i < len(d):
+        name, size = d[i:i+16].decode().strip(), int(d[i+48:i+58])
+        if name == "data.tar.gz":
+            p = os.path.join(TMP, "d.tgz")
+            with open(p, "wb") as f: f.write(d[i+60:i+60+size])
+            t = tarfile.open(p); t.extractall(TMP); t.close()
+        i += 60 + size + size % 2
+for n in ("Radio", "IPTV", "Video"): unpack(os.path.join(DIST, n + "-Enigma2.ipk"))
+sys.path.insert(0, os.path.join(TMP, "usr/lib/enigma2/python/Plugins/Extensions"))
+P = dict((a, importlib.import_module(str("Paker%s.plugin" % f))) for a, f in (("radio", "Radio"), ("iptv", "IPTV"), ("video", "Video")))
+core = P["radio"].core
+A, B, C = [core.item(n, "http://example.com/%d" % i) for i, n in enumerate(("Łódź", "Żary", "Ćmielów"))]
+
+class Media(unittest.TestCase):
+    def make(self, app):
+        m = P[app]; m.STATE = os.path.join(TMP, app + ".json")
+        if os.path.exists(m.STATE): os.unlink(m.STATE)
+        s = m.PakerMedia(fake.Session()); s.replace([A, B, C]); return m, s
+    def test_languages_and_fit(self):
+        from xml.etree import ElementTree as ET
+        for app, m in P.items():
+            for k, v in m.T.items(): self.assertEqual((k, len(v), len(set(core.text(x).count("%s") for x in v))), (k, 14, 1))
+            self.assertEqual(sorted(m.NAMES), sorted(m.CODES))
+            for w, h in ((640, 480), (720, 576), (1280, 720), (1920, 1080), (3840, 2160)):
+                r = ET.fromstring(m.build_skin(w, h).encode("utf-8")); W, H = map(int, r.get("size").split(","))
+                for e in r:
+                    x, y = map(int, e.get("position").split(",")); a, b = map(int, e.get("size").split(","))
+                    self.assertTrue(x + a <= W <= w and y + b <= H <= h, (w, e.attrib))
+                    if e.get("pixmap"): self.assertTrue(os.path.exists(e.get("pixmap")))
+            d = m.Plugins()[0]; self.assertTrue(isinstance(d.name, str) and isinstance(d.description, str))
+    def test_radio_plays_and_tv_returns(self):
+        m, s = self.make("radio"); s["actions"]["down"](); s.activate()
+        self.assertEqual((s.session.nav.now.url, s.session.nav.now.kind), (core.native(B["url"]), 4097))
+        s.close(); self.assertEqual(s.session.nav.now, "TVP1")
+    def test_country(self):
+        m = P["radio"]
+        for code, want in (("pl_PL", "PL"), ("de_AT", "AT"), ("en_US", "US"), ("cs", "CZ"), ("fi", "GB")):
+            fake.LANG[0] = str(code); self.assertEqual(m.country(), want)
+        fake.LANG[0] = str("pl_PL")
+    def test_iptv_zapping(self):
+        m, s = self.make("iptv"); s.activate(); cb, a, k = s.session.calls[-1]
+        p = a[0](s.session, *a[1:], **k); self.assertEqual(p.skinName, "MoviePlayer")
+        p.up(); self.assertEqual(s.session.nav.now.url, core.native(B["url"])); p.down(); p.down()
+        self.assertEqual(s.session.nav.now.url, core.native(C["url"])); self.assertEqual(p.cur_service.url, core.native(C["url"])); self.assertEqual(s.selected(), C)
+        p.leavePlayer(); self.assertTrue(p.closed and not p.asked); self.assertEqual(s.session.nav.now, "TVP1")
+    def test_video_player_never_offers_delete(self):
+        m, s = self.make("video"); s.activate(); cb, a, k = s.session.calls[-1]; p = a[0](s.session, *a[1:], **k)
+        p.up(); self.assertFalse(p.asked); p.doEofInternal(True); self.assertTrue(p.closed and not p.asked)
+        self.assertEqual([core.service_type(x) for x in ("/media/hdd/a.ts", "/media/usb/a.mkv", "http://x.pl/a.ts")], [1, 4097, 4097])
+    def test_playlist_from_stick(self):
+        m, s = self.make("iptv"); f = os.path.join(TMP, "kanały.m3u")
+        with open(core.native(f), "wb") as h: h.write('#EXTM3U\n#EXTINF:-1 group-title="Polska, info",Śląsk\nhttp://example.com/a\nhttp://example.com/b\n'.encode("utf-8"))
+        old = m.core.playlists; m.core.playlists = lambda: [f]
+        try: s.primary()
+        finally: m.core.playlists = old
+        cb, a, k = s.session.calls[-1]; self.assertEqual(len(k["list"]), 2); self.assertTrue(all(isinstance(r[0], str) for r in k["list"]))
+        cb(k["list"][0]); end = time.time() + 5
+        while s.busy and time.time() < end: s.poll(); time.sleep(.01)
+        self.assertEqual([(r["name"], r["group"]) for r in s.visible], [("Śląsk", "Polska, info"), ("TV 2", "")])
+        self.assertEqual([r["name"] for r in m.core.load_state(m.STATE)["catalog"]], ["Śląsk", "TV 2"]); self.assertEqual(os.stat(m.STATE).st_mode & 0o777, 0o600)
+        s.primary(); cb, a, k = s.session.calls[-1]; cb(k["list"][-1]); self.assertEqual(s.session.calls[-1][1][0], "VirtualKeyBoard")
+    def test_favorites_and_options(self):
+        for app in P:
+            m, s = self.make(app); s.favorite(); s.toggle_favorites(); self.assertEqual(s.visible, [A]); s.options()
+            self.assertTrue(all(isinstance(r[0], str) for r in s.session.calls[-1][2]["list"])); s.option_selected(("", "favorite")); self.assertEqual(s.visible, []); s.close()
+    def test_folder_with_polish_names(self):
+        d = os.path.realpath(TMP); os.mkdir(core.native(d + "/Żółte filmy")); open(core.native(d + "/Święta.mkv"), "w").close()
+        real = core.os.path.realpath; core.os.path.realpath = lambda p: core.native("/media" + core.text(real(p))[len(d):]) if core.text(real(p)).startswith(d) else core.native("/media") if core.text(p) == "/media" else real(p)
+        ls, isd, isf = os.listdir, os.path.isdir, os.path.isfile; back = lambda p: core.native(d + core.text(p)[6:]) if core.text(p).startswith("/media") else p
+        os.listdir, os.path.isdir, os.path.isfile = (lambda p: ls(back(p))), (lambda p: isd(back(p))), (lambda p: isf(back(p)))
+        try:
+            rows = core.media_entries("/media"); names = [(r["name"], bool(r.get("directory"))) for r in rows]
+            m, s = self.make("video"); s.play([r for r in rows if r["name"] == "Święta.mkv"][0]); self.assertEqual(s.session.calls[-1][1][1].url, core.native("/media/Święta.mkv"))
+        finally: os.listdir, os.path.isdir, os.path.isfile = ls, isd, isf; core.os.path.realpath = real
+        self.assertTrue(("Żółte filmy", True) in names and ("Święta.mkv", False) in names, names)
+    def test_security(self):
+        for u in ("http://127.0.0.1", "http://192.168.1.1", "http://0x7f.0.0.1", "http://10.0.0.1", "http://100.64.0.1", "file:///etc/passwd", "http://a@b.pl"): self.assertFalse(core.valid_url(u, public=True), u)
+        ssl, core.ssl = core.ssl, None
+        try: self.assertRaises(ValueError, core.read_url, "https://example.com/")
+        finally: core.ssl = ssl
+        self.assertRaises(ValueError, core.media_entries, "/etc")
+    def test_live_catalog(self):
+        try: rows = core.radio_catalog("", "PL")
+        except IOError as e: self.skipTest("brak sieci: %s" % e)
+        print("stacje z PL:", len(rows)); self.assertTrue(len(rows) > 20)
+
+if __name__ == "__main__":
+    try: unittest.main()
+    finally: shutil.rmtree(TMP, ignore_errors=True)

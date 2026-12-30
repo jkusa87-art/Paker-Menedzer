@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Buduje pakiety .ipk i katalog dla dekoderów Enigma2.
-Użycie: python3 build.py <folder z repozytorium jkusa87-art.github.io>
+Użycie: python3 build.py <folder z repozytorium jkusa87-art.github.io> [manager ipscanner radio iptv video]
+Bez nazw buduje wszystko. Budujemy tylko to, co ma nowy numer wersji.
 Pliki trafiają do enigma2/ na stronie, a listę programów robi scripts/enigma2.py z apps.json."""
 import gzip, io, json, pathlib, shutil, subprocess, sys, tarfile, time
 from PIL import Image
@@ -51,7 +52,26 @@ def ipk(meta, plugin):
     return out
 
 
+MEDIA = {"radio": ("Radio", "#00f08a24"), "iptv": ("IPTV", "#003b9eff"), "video": ("Video", "#00ff7a1a")}
+
+
+def media(folder):
+    """Radio, IPTV i Wideo to jeden kod (media/) z innymi ustawieniami; nazwa i ikona z apps.json strony."""
+    m = json.loads((ROOT / folder / "meta.json").read_text())
+    app = next(a for a in json.loads((SITE / "apps.json").read_text("utf-8"))["apps"] if a["id"] == folder)
+    icon = SITE / app["icon"].split("/", 3)[3].split("?")[0]
+    files = {p.name: p.read_bytes() for p in (ROOT / "media").glob("*.py")}
+    files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
+    files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
+        folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
+    files["plugin.png"] = png(icon, 40, (100, 40))
+    files.update({"brand-%s.png" % k: png(icon, n) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
+    return files
+
+
 def sources(folder):
+    if folder in MEDIA:
+        return media(folder)
     d = ROOT / folder
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
@@ -72,9 +92,15 @@ def catalog(*args):
 
 
 SITE = pathlib.Path(sys.argv[1]).resolve()
+WANTED = sys.argv[2:] or ["ipscanner", *MEDIA, "manager"]
 shutil.rmtree(DIST, ignore_errors=True)
 DIST.mkdir()
-package("ipscanner", "IPScanner-Enigma2.ipk")
-catalog("--bez-menedzera")   # tę listę menedżer ma w środku na wypadek braku internetu
-package("manager", "Paker-Menedzer-Enigma2.ipk", {"icon.png": png(ROOT / "art/manager.png", 56), "packages/catalog.json": (SITE / "enigma2/catalog.json").read_bytes()})
+if "ipscanner" in WANTED:
+    package("ipscanner", "IPScanner-Enigma2.ipk")
+for name, (file, _) in MEDIA.items():
+    if name in WANTED:
+        package(name, file + "-Enigma2.ipk")
+if "manager" in WANTED:
+    catalog("--bez-menedzera")   # tę listę menedżer ma w środku na wypadek braku internetu
+    package("manager", "Paker-Menedzer-Enigma2.ipk", {"icon.png": png(ROOT / "art/manager.png", 56), "packages/catalog.json": (SITE / "enigma2/catalog.json").read_bytes()})
 catalog()
