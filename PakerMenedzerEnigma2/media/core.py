@@ -41,8 +41,8 @@ MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mov", ".webm", ".mpg", ".mpeg
          ".m4v", ".wmv", ".flv", ".mp3", ".aac", ".flac", ".ogg", ".wav")
 RADIO_SERVERS = ("https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info",
                  "https://all.api.radio-browser.info")
-IPTV_DIR = "/etc/enigma2/Iptv by Paker"
-LEGACY_IPTV_PLAYLISTS = "/etc/Iptv by Paker/playlists.txt"
+IPTV_DIR = "/etc/enigma2/pakeriptv"
+LEGACY_IPTV_PLAYLISTS = ("/etc/enigma2/Iptv by Paker/playlists.txt", "/etc/Iptv by Paker/playlists.txt")
 IPTV_PLAYLISTS = os.path.join(IPTV_DIR, "playlists.txt")
 MAX_SOURCES = 50
 
@@ -189,8 +189,9 @@ def ensure_iptv_playlists(path=None):
         raise
     try:
         with os.fdopen(fd, "wb") as f:
-            legacy = native(LEGACY_IPTV_PLAYLISTS)
-            if path == native(IPTV_PLAYLISTS) and os.path.isfile(legacy):
+            legacy = next((native(old) for old in LEGACY_IPTV_PLAYLISTS
+                           if os.path.isfile(native(old))), None) if path == native(IPTV_PLAYLISTS) else None
+            if legacy:
                 with open(legacy, "rb") as source:
                     shutil.copyfileobj(source, f, 65536)
             else:

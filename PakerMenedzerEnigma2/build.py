@@ -44,12 +44,18 @@ def ipk(meta, plugin):
                "Description: {summary}\n").format(**meta)
     postrm = ('#!/bin/sh\n[ -n "$D" ] && exit 0\nd=/%s\n[ -f "$d"plugin.py ] || rm -rf "$d"\nexit 0\n' % base)
     controls = {"control": (control.encode(), 0o644), "postrm": (postrm.encode(), 0o755)}
+    data_files = {base + k: (v, 0o644) for k, v in plugin.items()}
     if meta["folder"] == "PakerIPTV":
-        # A generated user config is not owned by opkg, so updates/removal keep it.
+        # Install the directory as package data, even if postinst is deferred.
+        # playlists.txt itself is user-owned and must never be replaced by opkg.
+        data_files["etc/enigma2/pakeriptv/README.txt"] = (
+            b"IPTV by Paker\nThe plugin creates playlists.txt on installation or GUI restart.\n"
+            b"One M3U URL per line, or paste a complete M3U playlist.\n", 0o644)
         postinst = """#!/bin/sh
 set -e
-d="${D:-}/etc/enigma2/Iptv by Paker"
-old="${D:-}/etc/Iptv by Paker/playlists.txt"
+d="${D:-}/etc/enigma2/pakeriptv"
+old="${D:-}/etc/enigma2/Iptv by Paker/playlists.txt"
+[ -f "$old" ] || old="${D:-}/etc/Iptv by Paker/playlists.txt"
 f="$d/playlists.txt"
 umask 077
 mkdir -p "$d"
@@ -67,7 +73,7 @@ exit 0
         controls["postinst"] = (postinst.encode(), 0o755)
     parts = (("debian-binary", b"2.0\n"),
              ("control.tar.gz", targz(controls)),
-             ("data.tar.gz", targz({base + k: (v, 0o644) for k, v in plugin.items()})))
+             ("data.tar.gz", targz(data_files)))
     out = b"!<arch>\n"
     for name, data in parts:
         out += ("%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (name, STAMP, 0, 0, "100644", len(data))).encode() + data + (b"\n" if len(data) % 2 else b"")

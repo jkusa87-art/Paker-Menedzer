@@ -539,5 +539,13 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
+    # Enigma2 calls this when scanning installed extensions.  Create IPTV
+    # configuration even if the package's postinst was deferred and no
+    # IPTV screen has been opened yet.  Retry later if /etc is unavailable.
+    if APP == "iptv":
+        try:
+            core.ensure_iptv_playlists()
+        except (OSError, IOError):
+            print("[PakerIPTV] Cannot initialize playlist configuration")
     return [PluginDescriptor(name=core.native(TITLE), description=core.native(_("desc_" + APP)),
             where=PluginDescriptor.WHERE_PLUGINMENU, icon=core.native("plugin.png"), fnc=main, needsRestart=False)]

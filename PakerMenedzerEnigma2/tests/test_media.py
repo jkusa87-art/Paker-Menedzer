@@ -25,9 +25,10 @@ class Media(unittest.TestCase):
     def make(self, app):
         m = P[app]; m.STATE = os.path.join(TMP, app + ".json")
         if app == "iptv":
-            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "etc", "enigma2", "Iptv by Paker", "playlists.txt")
-            m.core.LEGACY_IPTV_PLAYLISTS = os.path.join(TMP, "legacy-playlists.txt")
-            if os.path.exists(m.core.LEGACY_IPTV_PLAYLISTS): os.unlink(m.core.LEGACY_IPTV_PLAYLISTS)
+            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "etc", "enigma2", "pakeriptv", "playlists.txt")
+            m.core.LEGACY_IPTV_PLAYLISTS = (os.path.join(TMP, "legacy-newer.txt"), os.path.join(TMP, "legacy-older.txt"))
+            for old in m.core.LEGACY_IPTV_PLAYLISTS:
+                if os.path.exists(old): os.unlink(old)
             if os.path.exists(m.core.IPTV_PLAYLISTS): os.unlink(m.core.IPTV_PLAYLISTS)
         if os.path.exists(m.STATE): os.unlink(m.STATE)
         s = m.PakerMedia(fake.Session()); s.replace([A, B, C]); return m, s
@@ -91,7 +92,7 @@ class Media(unittest.TestCase):
         s.close()
     def test_iptv_config_migration(self):
         m, s = self.make("iptv")
-        path, old = m.core.IPTV_PLAYLISTS, m.core.LEGACY_IPTV_PLAYLISTS
+        path, old = m.core.IPTV_PLAYLISTS, m.core.LEGACY_IPTV_PLAYLISTS[1]
         data = b"https://example.com/previous.m3u\n"
         with open(old, "wb") as f: f.write(data)
         self.assertEqual(m.core.configured_playlists(), ["https://example.com/previous.m3u"])
@@ -101,6 +102,20 @@ class Media(unittest.TestCase):
         m.core.ensure_iptv_playlists()
         self.assertEqual(m.core.configured_playlists(), ["https://example.com/new.m3u"])
         with open(old, "rb") as f: self.assertEqual(f.read(), data)
+        # 0.2.2 is preferred if both historical paths exist.
+        os.unlink(path)
+        with open(m.core.LEGACY_IPTV_PLAYLISTS[0], "wb") as f: f.write(b"https://example.com/latest.m3u\n")
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/latest.m3u"])
+        s.close()
+    def test_iptv_config_created_on_plugin_scan(self):
+        m, s = self.make("iptv")
+        path = m.core.IPTV_PLAYLISTS
+        self.assertFalse(os.path.exists(path))
+        m.Plugins()
+        self.assertTrue(os.path.isfile(path))
+        with open(path, "wb") as f: f.write(b"https://example.com/keep.m3u\n")
+        m.Plugins()
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/keep.m3u"])
         s.close()
     def test_iptv_config_import_and_refresh(self):
         m, s = self.make("iptv")
