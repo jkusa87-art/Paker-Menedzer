@@ -43,8 +43,7 @@ public partial class MainActivity
         _list.AddView(Ui.Btn(this, L.S(_showAll ? "showShort" : "showAll"), false, () =>
         {
             _showAll = !_showAll; _tab = "";
-            BuildTabs(); Render(); _scroll.ScrollTo(0, 0);
-            if (Window?.DecorView is { IsInTouchMode: false }) SelectedTab()?.RequestFocus();
+            RenderFromTop();
         }), Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 4, 10, 4, 4, this));
     }
 
@@ -52,8 +51,15 @@ public partial class MainActivity
     {
         Urzadzenie.Setting = code; Urzadzenie.Asked = true;
         _showAll = false; _tab = "";
-        BuildTabs(); Render(); _scroll.ScrollTo(0, 0);
+        RenderFromTop();
+    }
+
+    /// <summary>Nowa lista od góry. Ramka pilota przechodzi na grupę przed przebudową: inaczej wróciłaby na dół listy, a ekran pojechałby za nią.</summary>
+    private void RenderFromTop()
+    {
+        BuildTabs();
         if (Window?.DecorView is { IsInTouchMode: false }) SelectedTab()?.RequestFocus();
+        Render(); _scroll.ScrollTo(0, 0);
     }
 
     private (string, (string, string)[], string, Action<string>) DeviceChoice() =>

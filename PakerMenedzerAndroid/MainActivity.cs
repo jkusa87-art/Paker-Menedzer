@@ -88,7 +88,7 @@ public partial class MainActivity : Activity
             int step = e.KeyCode is Keycode.ChannelUp or Keycode.PageDown ? 1 : -1;
             _tab = tabs[(tabs.FindIndex(c => c.Id == _tab) + step + tabs.Count) % tabs.Count].Id;
             if (_search.Text?.Length > 0) _search.Text = "";
-            BuildTabs(); Render(); _scroll.ScrollTo(0, 0); SelectedTab()?.RequestFocus();
+            RenderFromTop();
             return true;
         }
         if (e.Action == KeyEventActions.Down && e.KeyCode is Keycode.Menu or Keycode.Settings) { if (e.RepeatCount == 0) ShowSettings(); return true; }

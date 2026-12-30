@@ -51,6 +51,10 @@ if KIND == "telewizor":
     key("MENU"); check(bool(find("Device type|Typ urządzenia")), "typ urządzenia w ustawieniach"); shot("ustawienia"); key("BACK")
     for _ in range(40): cmd("input keyevent KEYCODE_DPAD_DOWN")
     time.sleep(1); shot("koniec-listy"); check(bool(find("Show all apps|Pokaż wszystkie programy")), "przycisk wszystkich programów"); key("DPAD_UP"); key("DPAD_CENTER"); time.sleep(2); shot("wszystkie"); check(bool(find("Files|Pliki")), "pilot włącza pełną listę")
+    # ten sam widok co po przejściu na sąsiednią grupę i z powrotem, czyli lista od samej góry
+    top = lambda: sorted((x[2], x[1], x[0]) for x in nodes() if x[0] and x[2] < 700)
+    after = top(); key("CHANNEL_UP"); other = top(); key("CHANNEL_DOWN"); again = top(); shot("wszystkie-od-gory")
+    check(len(after) > 3 and other != again and after == again, "pełna lista zaczyna się od góry")
     cmd("cmd uimode night yes"); start(lang="en-US"); shot("ciemny")
 else:
     start(); shot("telefon"); check(not find("Co to za urządzenie\\?", wait=1), "telefon rozpoznany bez pytania"); check(bool(find("Edytor PDF by Paker", scroll=4)), "telefon widzi wszystko"); shot("telefon-nizej")
