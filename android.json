@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.68",
+    "tag_name": "v1.2.69",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 31220953,
-        "digest": "sha256:70132e05a3652a5b48aa92b46af6f3f5456425070c68e916fb5e5e57db65d753",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.68/Paker-Menedzer-Android.apk"
+        "digest": "sha256:c673d15b04df23f0755fad66518400f7ee73420a765d1d0382abfcb2ac7129a9",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.69/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -133,16 +133,16 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.6",
+    "tag_name": "v1.9.7",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22478759,
-        "digest": "sha256:6f65074ff0a5f4ee253f5e7d5a7f85267f2c021db494154b1d23d6140fa265c5",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.6/Remote-Android.apk"
+        "size": 22483863,
+        "digest": "sha256:3550e10ed5cae0ce13d17ee8c8a943bf31fff7c910f51211c08b40f202dfecbe",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.7/Remote-Android.apk"
       }
     ]
   },
@@ -259,58 +259,58 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.15.0",
+    "tag_name": "v2.15.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5333661,
-        "digest": "sha256:02246e258c5adf37bfdb31e77bb9bf0166a0356cfca49bad48330621f145b341",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.0/IPTV-Android.apk"
+        "size": 5864401,
+        "digest": "sha256:886160b1c33715b65e9d95cc86d1f44b3d962d2d82fec733aa85b79770b941e4",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.1/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.52",
+    "tag_name": "v1.9.53",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5493511,
-        "digest": "sha256:479fcbdcb68530596dfdedc9e63ec8957bcf92455554234551eb84c5f9fd4268",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.52/Radio-Android.apk"
+        "size": 6104218,
+        "digest": "sha256:78f4dc85296310c945a7a1759ccf45789466d3608e30499594d195cd5f0560ff",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.53/Radio-Android.apk"
       }
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.18",
+    "tag_name": "v0.5.19",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 4627447,
-        "digest": "sha256:ba92a9d6aebc8ce366038d406cd85acec522cd630d0d21b02ac92a39fbf405fe",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.18/Music-Android.apk"
+        "size": 5209943,
+        "digest": "sha256:aa15c18989185311a3d3170b177e250c69fd9f14bd4c178b719e23bc0bd764fb",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.19/Music-Android.apk"
       }
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.20",
+    "tag_name": "v2.1.21",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 4119402,
-        "digest": "sha256:919c18480b9132f7d3fb9d53919b6185cd56412d4c3c0df7cae5b6d05948ab87",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.20/Video-Android.apk"
+        "size": 4307386,
+        "digest": "sha256:b8ed74f76586b62c56e71876160d9547144c3c6fcf538b3237a28877d6fc4746",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.21/Video-Android.apk"
       }
     ]
   },
@@ -329,30 +329,30 @@
     ]
   },
   "jkusa87-art/Photo-by-Paker": {
-    "tag_name": "v2.0.19",
+    "tag_name": "v2.0.20",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Photo-Android.apk",
         "state": "uploaded",
-        "size": 55586796,
-        "digest": "sha256:cca8882b4cd2aa95d32b1befcb961814120707da82c14ffac6c4216ba0449c6f",
-        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.19/Photo-Android.apk"
+        "size": 56093676,
+        "digest": "sha256:3711202b203d0dc798a14b77f3edf5871345ed601ecc69bd0a154af2cf8ce9c3",
+        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.20/Photo-Android.apk"
       }
     ]
   },
   "jkusa87-art/Screen-Recorder-by-Paker": {
-    "tag_name": "v1.1.18",
+    "tag_name": "v1.1.19",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Recorder-Android-Paker.apk",
         "state": "uploaded",
-        "size": 2065038,
-        "digest": "sha256:ea2547f4edebdd37e233c75e005f15e5e976a9b7b1e21a04bb832a558e8a9d0d",
-        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.18/Recorder-Android-Paker.apk"
+        "size": 2704030,
+        "digest": "sha256:de97474ab5952095da0af81e02325884488a45931d045e9414657aaf4b829e8f",
+        "browser_download_url": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/releases/download/v1.1.19/Recorder-Android-Paker.apk"
       }
     ]
   },
