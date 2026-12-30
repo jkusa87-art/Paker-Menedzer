@@ -6,6 +6,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import socket
 import sys
 import tempfile
@@ -40,7 +41,8 @@ MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mov", ".webm", ".mpg", ".mpeg
          ".m4v", ".wmv", ".flv", ".mp3", ".aac", ".flac", ".ogg", ".wav")
 RADIO_SERVERS = ("https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info",
                  "https://all.api.radio-browser.info")
-IPTV_DIR = "/etc/Iptv by Paker"
+IPTV_DIR = "/etc/enigma2/Iptv by Paker"
+LEGACY_IPTV_PLAYLISTS = "/etc/Iptv by Paker/playlists.txt"
 IPTV_PLAYLISTS = os.path.join(IPTV_DIR, "playlists.txt")
 MAX_SOURCES = 50
 
@@ -171,11 +173,11 @@ def read_local_playlist(path):
 
 
 def ensure_iptv_playlists(path=None):
-    """Create the editable config once; never truncate an existing user file."""
+    """Create the editable config once and copy the previous version's file."""
     path = native(path or IPTV_PLAYLISTS)
     directory = os.path.dirname(path)
     try:
-        os.mkdir(directory, 0o700)
+        os.makedirs(directory, 0o700)
     except OSError:
         if not os.path.isdir(directory):
             raise
@@ -185,8 +187,18 @@ def ensure_iptv_playlists(path=None):
         if os.path.isfile(path):
             return
         raise
-    with os.fdopen(fd, "wb") as f:
-        f.write(b"# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.\n")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            legacy = native(LEGACY_IPTV_PLAYLISTS)
+            if path == native(IPTV_PLAYLISTS) and os.path.isfile(legacy):
+                with open(legacy, "rb") as source:
+                    shutil.copyfileobj(source, f, 65536)
+            else:
+                f.write(b"# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.\n")
+    except (OSError, IOError):
+        # The old file remains intact; allow another migration attempt.
+        os.unlink(path)
+        raise
 
 
 def read_iptv_playlists(path=None):

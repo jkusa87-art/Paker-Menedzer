@@ -25,7 +25,9 @@ class Media(unittest.TestCase):
     def make(self, app):
         m = P[app]; m.STATE = os.path.join(TMP, app + ".json")
         if app == "iptv":
-            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "Iptv by Paker", "playlists.txt")
+            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "etc", "enigma2", "Iptv by Paker", "playlists.txt")
+            m.core.LEGACY_IPTV_PLAYLISTS = os.path.join(TMP, "legacy-playlists.txt")
+            if os.path.exists(m.core.LEGACY_IPTV_PLAYLISTS): os.unlink(m.core.LEGACY_IPTV_PLAYLISTS)
             if os.path.exists(m.core.IPTV_PLAYLISTS): os.unlink(m.core.IPTV_PLAYLISTS)
         if os.path.exists(m.STATE): os.unlink(m.STATE)
         s = m.PakerMedia(fake.Session()); s.replace([A, B, C]); return m, s
@@ -86,6 +88,19 @@ class Media(unittest.TestCase):
         choices = s.session.calls[-1][2]["list"]
         self.assertEqual(len([v for label, v in choices if v.startswith("https://example.com")]), 2)
         self.assertTrue(all("PRIVATE" not in label and "SECRET" not in label for label, value in choices))
+        s.close()
+    def test_iptv_config_migration(self):
+        m, s = self.make("iptv")
+        path, old = m.core.IPTV_PLAYLISTS, m.core.LEGACY_IPTV_PLAYLISTS
+        data = b"https://example.com/previous.m3u\n"
+        with open(old, "wb") as f: f.write(data)
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/previous.m3u"])
+        with open(path, "rb") as f: self.assertEqual(f.read(), data)
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        with open(path, "wb") as f: f.write(b"https://example.com/new.m3u\n")
+        m.core.ensure_iptv_playlists()
+        self.assertEqual(m.core.configured_playlists(), ["https://example.com/new.m3u"])
+        with open(old, "rb") as f: self.assertEqual(f.read(), data)
         s.close()
     def test_iptv_config_import_and_refresh(self):
         m, s = self.make("iptv")

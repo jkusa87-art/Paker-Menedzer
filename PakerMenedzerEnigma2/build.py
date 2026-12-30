@@ -48,12 +48,20 @@ def ipk(meta, plugin):
         # A generated user config is not owned by opkg, so updates/removal keep it.
         postinst = """#!/bin/sh
 set -e
-d="${D:-}/etc/Iptv by Paker"
+d="${D:-}/etc/enigma2/Iptv by Paker"
+old="${D:-}/etc/Iptv by Paker/playlists.txt"
+f="$d/playlists.txt"
 umask 077
 mkdir -p "$d"
-if [ ! -e "$d/playlists.txt" ]; then
-    (set -C; printf '%s\\n' '# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.' > "$d/playlists.txt")
+if [ ! -f "$f" ]; then
+    [ ! -e "$f" ] && [ ! -L "$f" ] || exit 1
+    if [ -f "$old" ]; then
+        (set -C; cat "$old" > "$f")
+    else
+        (set -C; printf '%s\\n' '# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.' > "$f")
+    fi
 fi
+[ -f "$f" ] || exit 1
 exit 0
 """
         controls["postinst"] = (postinst.encode(), 0o755)
