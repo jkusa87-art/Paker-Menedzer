@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Buduje pakiety .ipk i katalog dla dekoderów Enigma2.
-Użycie: python3 build.py <folder z repozytorium jkusa87-art.github.io> [manager ipscanner radio iptv video]
+Użycie: python3 build.py <folder z repozytorium jkusa87-art.github.io> [manager ipscanner wifiscanner radio iptv video]
 Bez nazw buduje wszystko. Budujemy tylko to, co ma nowy numer wersji.
 Pliki trafiają do enigma2/ na stronie, a listę programów robi scripts/enigma2.py z apps.json."""
 import gzip, io, json, pathlib, shutil, subprocess, sys, tarfile, time
@@ -120,6 +120,10 @@ def sources(folder):
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files.update(browser(folder))
+    files.update({n: (ROOT / "shared" / n).read_bytes() for n in ("board.py",) + (("oui.py", "oui.gz") if folder != "manager" else ())})
+    icon = SITE / "img" / {"manager": "menedzer.png", "ipscanner": "ip-scanner.png", "wifiscanner": "wifi-scanner.png"}[folder]
+    files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x14, 0x1b, 0x2a, 255) if folder == "manager" else (0x13, 0x20, 0x3a, 255)) for k, n in (("sd", 29), ("hd", 52), ("fhd", 78))})
+    files.update({"ui/" + p.name: p.read_bytes() for p in (ROOT / "art/ui" / folder).glob("*.png")})   # tools/make_ui.py
     files.update({k: v for k, v in updater().items() if folder != "manager" or k in ("update.py", "certs.pem")})
     return files
 
@@ -137,11 +141,13 @@ def catalog(*args):
 
 
 SITE = pathlib.Path(sys.argv[1]).resolve()
-WANTED = sys.argv[2:] or ["ipscanner", *MEDIA, "manager"]
+WANTED = sys.argv[2:] or ["ipscanner", "wifiscanner", *MEDIA, "manager"]
 shutil.rmtree(DIST, ignore_errors=True)
 DIST.mkdir()
 if "ipscanner" in WANTED:
     package("ipscanner", "IPScanner-Enigma2.ipk")
+if "wifiscanner" in WANTED:
+    package("wifiscanner", "WiFiScanner-Enigma2.ipk")
 for name, (file, _) in MEDIA.items():
     if name in WANTED:
         package(name, file + "-Enigma2.ipk")

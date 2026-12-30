@@ -24,7 +24,8 @@ def dist(req, timeout=0):   # zamiast internetu: pliki z dist/
     assert url.startswith("https://pakersoft.com/enigma2/"), url
     return open(os.path.join(DIST, url.split("/")[-1].split("?")[0]), "rb")
 core.urlopen = dist
-from PakerIPScanner import net, plugin as ip
+from PakerIPScanner import net, oui, plugin as ip
+from PakerWiFiScanner import plugin as wp, wifi
 VER = json.load(open(os.path.join(fake.ROOT, "ipscanner", "meta.json")))["version"]
 IPPKG = "enigma2-plugin-extensions-paker-ipscanner"
 def pump(cond, s=15):
@@ -75,7 +76,7 @@ class Manager(unittest.TestCase):
         for c in self.m.onLayoutFinish: c()
         pump(lambda: self.m.apps); self.pick("ip-scanner")
     def tearDown(self): core.fetch = self.fetch
-    def pick(self, i): self.m["list"].setIndex([a["id"] for a in self.m.apps].index(i))
+    def pick(self, i): self.m.board.setIndex([a["id"] for a in self.m.board.list].index(i))
     def test_install_open_remove(self):
         m = self.m
         self.assertEqual(m["green"].text, "Zainstaluj"); self.assertIn("Brak połączenia", m["state"].text)
@@ -101,10 +102,19 @@ class Manager(unittest.TestCase):
         def ok(cmd): status(**{IPPKG.replace("-", "_"): VER}); return 0, ""
         fake.Container.run = staticmethod(ok); self.s.answer = True; self.m.install(); pump(lambda: not self.m.busy)
         self.assertEqual(self.s.opened[-1], ("TryQuitMainloop", 3))
+    def test_tabs_and_tiles(self):
+        m = self.m; ids = lambda: [a["id"] for a in m.board.list]; self.assertEqual([m["t%s%d" % ("a" if i == 0 else "t", i)].text for i in range(4)], ["Wszystkie", "Sieć i internet", "Multimedia", "Zainstalowane"])
+        self.assertEqual(sorted(ids()), ["ip-scanner", "iptv", "radio", "remote", "video", "wifi-scanner"]); m.board.setIndex(0); self.assertIn("app-", m["b0"].instance.pixmap); self.assertTrue(m["b0"].instance.pixmap.endswith("-on-fhd.png"), m["b0"].instance.pixmap)
+        m.board.up(); self.assertTrue(m.tabs.focus); self.assertFalse("-on-" in m["b0"].instance.pixmap); m.board.right(); self.assertEqual(sorted(ids()), ["ip-scanner", "remote", "wifi-scanner"]); m.board.right(); self.assertEqual(sorted(ids()), ["iptv", "radio", "video"])
+        m.board.right(); self.assertEqual((ids(), m["name"].text, m["green"].text), ([], "", "")); m.enter(); self.assertTrue(m.tabs.focus); m.install(); m.ask_remove(); m.board.right(); m.board.left(); m.enter(); self.assertFalse(m.tabs.focus)
+        m.board.setIndex(1); m.board.down(); self.assertEqual(m.board.index, 2); m.tabs.index = 0; status(**{IPPKG.replace("-", "_"): "0.0.9"}); m.fill(); self.pick("ip-scanner")
+        i = m.board.index; self.assertEqual((m["dob%d" % i].shown, m["doa%d" % i].text, m["statec%d" % i].shown), (False, "Aktualizuj", True)); calls = []; m.install = lambda: calls.append(1); m.enter(); self.assertEqual(calls, [1])
+    def test_old_catalog_without_groups(self):
+        m = self.m; m.apps = [dict((k, v) for k, v in a.items() if k not in ("section", "group", "hue")) for a in m.apps]; m.fill(); self.assertEqual(len(m.tabs.names), 2); self.assertEqual(len(m.board.list), 6)
     def test_no_exit_while_busy(self):
         self.m.busy = True; self.m.leave(); self.assertFalse(self.m.closed)
     def test_languages(self):
-        for t in (mp.T, ip.T):
+        for t in (mp.T, ip.T, wp.T):
             for k, v in t.items(): self.assertEqual((k, len(v), len(set(x.count("%") for x in v))), (k, 14, 1))
         self.assertEqual((len(mp.NAME), len(ip.NAME)), (14, 14))
     def test_remarks(self):
@@ -121,14 +131,14 @@ class Update(unittest.TestCase):
         self.status = os.path.join(TMP, "status"); fake.Container.log = []; self.apps = []
         with open(os.path.join(DIST, "..", "manager", "meta.json")) as f: self.manager = json.load(f)["package"]
         with open(os.path.join(EXT, "PakerManager", "packages", "catalog.json"), "rb") as f: self.catalog = json.loads(f.read().decode("utf-8"))
-        for folder, cls, i in (("PakerRadio", "PakerMedia", "radio"), ("PakerIPTV", "PakerMedia", "iptv"), ("PakerVideo", "PakerMedia", "video"), ("PakerIPScanner", "PakerIPScanner", "ip-scanner")):
+        for folder, cls, i in (("PakerRadio", "PakerMedia", "radio"), ("PakerIPTV", "PakerMedia", "iptv"), ("PakerVideo", "PakerMedia", "video"), ("PakerIPScanner", "PakerIPScanner", "ip-scanner"), ("PakerWiFiScanner", "PakerWiFiScanner", "wifi-scanner")):
             m = importlib.import_module(folder + ".plugin"); u = importlib.import_module(folder + ".update"); p = u.packages
             p.installed.__defaults__ = ((self.status,),); p.OPKG = "/bin/sh"; p.urlopen = dist; u.SKIPPED = os.path.join(TMP, "skip.json")
             p.fetch = lambda *a: json.dumps(self.catalog).encode("utf-8")
             a = [a for a in self.catalog["apps"] if a["id"] == i][0]; self.apps.append((m, cls, u, a))
         if os.path.exists(u.SKIPPED): os.unlink(u.SKIPPED)
     def open(self, m, cls, u, have, a, choice=None, busy=False):
-        status(**{a["package"].replace("-", "_"): have}); s = fake.Session(); s.choice = choice
+        status(**{a["package"].replace("-", "_"): have}); s = fake.Session(); s.choice = choice; s.answer = choice == "update" or getattr(s, "answer", None)
         class Empty(fake.Screen):
             pass
         x = Empty(s); x.execing = not busy; x.up = u.Updater(x, a["package"]); pump(lambda: x.up.task.finished); [fake.tick() for _i in range(4)]; return s, x
@@ -155,7 +165,8 @@ class Update(unittest.TestCase):
         for m, cls, u, a in self.apps:
             status(**{a["package"].replace("-", "_"): "0.0.1"}); m.STATE = os.path.join(TMP, "x.json"); s = fake.Session(); x = getattr(m, cls)(s)
             if hasattr(m, "core"): x.home = lambda: []; m.core.IPTV_PLAYLISTS = os.path.join(TMP, "p", "l.txt"); m.radio.api = lambda *k, **q: []
-            else: m.net.scan = lambda t: True; m.KNOWN = os.path.join(TMP, "k.json")
+            elif hasattr(m, "net"): m.net.scan = lambda t: True; m.KNOWN = os.path.join(TMP, "k.json")
+            else: self.addCleanup(setattr, m.wifi, "cards", m.wifi.cards); m.wifi.cards = lambda *k: []
             for c in x.onLayoutFinish: c()
             pump(lambda: s.opened); self.assertIn("a masz 0.0.1", s.opened[0][1]); x.close()
     def test_manager_itself(self):
@@ -165,7 +176,86 @@ class Update(unittest.TestCase):
             s = fake.Session(); x = mp.PakerManager(s); x.load(); pump(lambda: x.apps); self.assertIn("Dostępna jest wersja 99.0", s.opened[0][1]); x.load(); pump(lambda: x.task.finished); [fake.tick() for _i in range(3)]; self.assertEqual(len(s.opened), 1)
         finally: core.fetch, core.installed.__defaults__ = old
 
+IWLIST = u"""wlan0     Scan completed :
+          Cell 01 - Address: 50:C7:BF:00:00:01
+                    ESSID:"S\\xC4\\x85siad"
+                    Mode:Managed  Frequency:2.437 GHz (Channel 6)
+                    Quality=52/70  Signal level=-58 dBm  Noise level=-95 dBm
+                    Encryption key:on
+                    IE: IEEE 802.11i/WPA2 Version 1
+          Cell 02 - Address: 50:C7:BF:00:00:02
+                    ESSID:""
+                    Frequency:5.18 GHz (Channel 36)
+                    Quality=60/100  Signal level=60/100
+                    Encryption key:off
+          Cell 03 - Address: 50:C7:BF:00:00:03
+                    ESSID:"stary"
+                    Channel:11
+                    Quality:3  Signal level:0  Noise level:0
+                    Encryption key:on
+
+=PAKER=
+wlan0     IEEE 802.11bgn  ESSID:"x"
+          Mode:Managed  Frequency:2.437 GHz  Access Point: 50:C7:BF:00:00:01
+"""
+IW = u"""BSS f4:f2:6d:00:00:09(on wlan0) -- associated
+\tfreq: 5180
+\tcapability: ESS Privacy SpectrumMgmt (0x0111)
+\tsignal: -61.00 dBm
+\tSSID: Dom 5G
+\tRSN:\t * Version: 1
+\t\t * Authentication suites: PSK SAE
+\tHT operation:
+\t\t * secondary channel offset: above
+\tVHT operation:
+\t\t * channel width: 1 (80 MHz)
+\t\t * center freq segment 1: 42
+\t\t * center freq segment 2: 0
+\tWMM:\t * Parameter version 1
+BSS f4:f2:6d:00:00:0a(on wlan0)
+\tfreq: 2412.0
+\tcapability: ESS (0x0401)
+\tsignal: -80.00 dBm
+\tSSID: Gosc
+"""
+
+class WiFi(unittest.TestCase):
+    def test_iwlist(self):
+        nets, good = wifi.parse(IWLIST); self.assertTrue(good); a, b, c = nets
+        self.assertEqual((a["ssid"], a["channel"], a["dbm"], a["security"], a["connected"]), (u"S\u0105siad", 6, -58, "WPA2", True)); self.assertEqual((b["ssid"], b["channel"], b["band"], b["dbm"], b["level"], b["security"]), ("", 36, "5 GHz", -70, 0, ""))
+        self.assertEqual((c["channel"], c["security"], c["level"]), (11, "WEP", 0)); self.assertEqual(wifi.parse(IWLIST.encode("utf-8"))[0][0]["bssid"], "50:C7:BF:00:00:01")
+    def test_iw(self):
+        nets, good = wifi.parse(IW + "\n=PAKER=\nConnected to f4:f2:6d:00:00:09 (on wlan0)\n"); a, b = nets
+        self.assertEqual((a["ssid"], a["security"], a["level"], a["width"], a["center"], a["standard"], a["connected"]), ("Dom 5G", "WPA2/WPA3", 3, 80, 5210, "Wi-Fi 5", True)); self.assertEqual((b["security"], b["level"], b["channel"]), ("", 0, 1))
+        self.assertEqual([r[0] for r in wifi.loads(nets, "5 GHz") if r[2]], [36, 40, 44, 48]); self.assertEqual(wifi.best(nets, "2.4 GHz")[0], 6); self.assertIsNone(wifi.best(nets, "6 GHz"))
+    def test_nothing(self):
+        self.assertEqual(wifi.parse("wlan0  Interface doesn't support scanning.\n=PAKER=\n"), ([], False)); self.assertEqual(wifi.parse("wlan0  No scan results\n=PAKER=\n"), ([], True)); self.assertEqual([wifi.channel_of(f) for f in (2412, 2484, 5180, 5955, 900)], [1, 14, 36, 1, 0])
+        d = os.path.join(TMP, "net"); os.makedirs(os.path.join(d, "wlan1", "phy80211")); os.makedirs(os.path.join(d, "eth0")); os.makedirs(os.path.join(d, "x;reboot", "wireless")); self.assertEqual(wifi.cards(d), ["wlan1"])
+    def test_screen(self):
+        old = wifi.cards, fake.Container.run; wp.Updater = lambda *a: None
+        try:
+            wifi.cards = lambda *a: []; s = wp.PakerWiFiScanner(fake.Session()); [f() for f in s.onLayoutFinish]; self.assertIn("nie ma karty", s["message"].text); self.assertTrue(s["message"].shown); s.toggle_finder(); s.export(); s.choose(); self.assertEqual(s.finder, "")
+            wifi.cards = lambda *a: ["wlan0"]; fake.Container.run = staticmethod(lambda c: (0, IWLIST)); s.start(); self.assertIn("iwlist wlan0 scan", fake.Container.log[-1]); self.assertEqual(len(s.board.list), 3); self.assertFalse(s["message"].shown)
+            self.assertEqual((s["nameb0"].text, s["nameb0"].shown, s["namea1"].text, s["securitya1"].text, s["channela2"].text), ("Sąsiad", True, "(ukryta)", "Otwarta", "11")); self.assertIn("ok. ", s["detail"].text)
+            s.board.setIndex(1); s.start(); self.assertEqual(s.board.index, 1); s.choose(); self.assertEqual((s.finder, s["fdb"].text, s["fdb"].shown, s["h_name"].shown), ("50:C7:BF:00:00:02", "-70", True, False)); s.back(); self.assertFalse(s["fdb"].shown); self.assertFalse(s.closed)
+            s.board.setIndex(0); s.board.up(); s.board.right(); self.assertEqual((s["rn0"].shown, s["vc0"].text, s["yellow"].text, s["rowb"].shown if "rowb" in s else False), (True, "1", "5 GHz", False)); s.toggle_finder(); self.assertEqual(s["vc0"].text, "36"); s.board.left(); self.assertFalse(s["rn0"].shown); self.assertEqual(len(s.board.list), 3)
+            s.export(); path = s["state"].text.split()[-1]
+            with open(path, "rb") as f: t = f.read().decode("utf-8-sig")
+            os.unlink(path); self.assertIn(u'"S\u0105siad";"50:C7:BF:00:00:01";"-58";', t); s.close(); s.scanned(0, ""); s.start()
+        finally: wifi.cards, fake.Container.run = old
+
 class Net(unittest.TestCase):
+    def test_vendor(self):
+        self.assertEqual((oui.vendor("50:C7:BF:00:00:01"), oui.vendor("9A:2F:44:1E:C0:6B"), oui.vendor(""), oui.private("9A:2F:44:1E:C0:6B")), ("TP-LINK", "", "", True)); self.assertEqual(oui.vendor("00:00:00:11:22:33"), "XEROX")
+    def test_ports_and_ping(self):
+        import socket
+        a = socket.socket(); a.bind(("127.0.0.1", 0)); a.listen(1); old = net.PORTS; net.PORTS = ((a.getsockname()[1], "x"), (1, "y"))
+        try: self.assertEqual(net.open_ports("127.0.0.1"), [(a.getsockname()[1], "x")])
+        finally: net.PORTS = old; a.close()
+        self.assertIn(type(net.ping("127.0.0.1")), (int, type(None))); self.assertEqual(net.checksum(b"\x08\x00\x00\x00"), 0xf7ff)
+    def test_kinds(self):
+        s = ip.PakerIPScanner(fake.Session()); s.me = ("eth0", "10.0.0.5", "255.255.255.0", "x")
+        self.assertEqual([s.kind(*a) for a in (("10.0.0.5", "", "", []), ("10.0.0.1", "", "", [80]), ("10.0.0.7", "", "", [9100]), ("10.0.0.8", "homeassistant", "", []), ("10.0.0.9", "x", "", []))], ["tv", "router", "printer", "iot", ""])
     def test_hosts(self):
         self.assertEqual(len(net.hosts("192.168.1.20", "255.255.255.0")), 254)
         h = net.hosts("10.0.5.9", "255.255.0.0"); self.assertEqual((h[0], h[-1]), ("10.0.5.1", "10.0.5.254"))
@@ -186,7 +276,7 @@ class Net(unittest.TestCase):
             def emit(self, x): self.out.append(x)
         self.assertTrue(net.scan(T())); self.assertEqual(T.out[0][0], me[1])
     def test_screen_known_devices(self):
-        ip.KNOWN = os.path.join(TMP, "known.json"); s = ip.PakerIPScanner(fake.Session())
+        ip.KNOWN = os.path.join(TMP, "known.json"); s = ip.PakerIPScanner(fake.Session()); s.board_ready()
         old = net.scan, net.own; net.own = lambda: ("eth0", "192.168.1.5", "255.255.255.0", "AA:AA:AA:AA:AA:05")
         a, b = ("192.168.1.10", "AA:AA:AA:AA:AA:10", u"żółw"), ("192.168.1.2", "AA:AA:AA:AA:AA:02", "router")
         try:
@@ -195,9 +285,9 @@ class Net(unittest.TestCase):
                     for i in items: t.emit(i)
                     return True
                 net.scan = work; s.start(); pump(lambda: "Znalezione" in s["state"].text)
-                return [r[1:] for r in s["list"].list]
-            r = run(a, b); self.assertEqual([x[0] for x in r], ["192.168.1.2", "192.168.1.10"]); self.assertEqual(r[0][3], "")
-            ip.NAMES = os.path.join(TMP, "names.json"); s["list"].setIndex(1); s.choose(); cb, x, k = s.session.calls[-1]; self.assertTrue(all(isinstance(q[0], str) for q in k["list"])); cb(k["list"][1]); s.session.calls[-1][0]("Lodówka"); self.assertEqual(s["list"].list[1][2], "Lodówka")
+                return [r[1:] for r in s.board.list]
+            r = run(a, b); self.assertEqual([x[0] for x in r], ["192.168.1.2", "192.168.1.10"]); self.assertEqual(r[0][3], ""); self.assertEqual(s["ipa0"].text, "192.168.1.2")
+            ip.NAMES = os.path.join(TMP, "names.json"); s.board.setIndex(1); s.choose(); cb, x, k = s.session.calls[-1]; self.assertTrue(all(isinstance(q[0], str) for q in k["list"])); cb(k["list"][1]); s.session.calls[-1][0]("Lodówka"); self.assertEqual(s.board.list[1][2], "Lodówka")
             s.export(); csv = [w for w in s["state"].text.split() if w.endswith(".csv")][0]
             with open(csv, "rb") as f: t = f.read().decode("utf-8-sig")
             os.unlink(csv); self.assertIn(u'"192.168.1.10";"Lod\u00f3wka";', t); s.names = {}

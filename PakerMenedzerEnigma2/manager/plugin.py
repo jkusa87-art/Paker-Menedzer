@@ -4,19 +4,20 @@ from __future__ import absolute_import
 import os
 
 from Components.ActionMap import ActionMap
-from Components.Label import Label
 from Components.PluginComponent import plugins
-from Components.Sources.List import List
 from Plugins.Plugin import PluginDescriptor
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Tools.Directories import SCOPE_PLUGINS, resolveFilename
-from Tools.LoadPixmap import LoadPixmap
 
 from . import core, update
-from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, plugin_icon
+from .board import Board, Page, Tabs, cut
+from .paker import ACCENT, Task, native, pick, plugin_icon
 from .texts import CODES, NAME, T
 from .update import Shell
+
+
+INK, SOFT = "#00f3f6fb", "#00b3bfd3"
 
 
 def app_name():
@@ -36,34 +37,67 @@ def find_plugin(folder):
 
 class PakerManager(Screen):
     def __init__(self, session):
-        s = Skin(app_name())
-        s.frame()
-        self.icon = 84 if s.k >= 1.4 else 56 if s.k >= 1 else 32
-        s.box(30, 80, 640, 450, PANEL)
-        s.listbox(30, 80, 640, 450, 75, (24, 19), (
-            ("png", 12, 9, 56, 56, 0, "", ""),
-            ("text", 84, 8, 540, 34, 0, "LEFT", TEXT),
-            ("text", 84, 40, 540, 28, 1, "LEFT", DIM)))
-        s.box(690, 80, 440, 450, PANEL)
-        s.label("name", 710, 95, 400, 70, 26, ACCENT, PANEL, 'valign="center"')
-        s.label("info", 710, 175, 400, 230, 21, TEXT, PANEL)
-        s.label("ver", 710, 415, 400, 60, 19, DIM, PANEL)
-        s.label("ok", 710, 485, 400, 34, 21, ACCENT, PANEL, 'valign="center"')
-        self.skin = s.xml()
+        p = self.page = Page(self, app_name(), ACCENT, "#000b101b", "#00141b2a")
+        p.head()
+        self.tabs = Tabs(p, 36, 82, 232, 40, 5, 12, 20)
+        self.tabs.changed = self.fill
+        self.board = Board(p, 36, 134, 598, 100, 2, 4, 12, 8, (
+            ("icon", "pic", 16, 22, 56, 56, 0, "", ()), ("name", "text", 88, 10, 370, 32, 20, "left", (INK,)),
+            ("text", "text", 88, 42, 370, 22, 14, "left", (SOFT,)), ("state", "text", 88, 66, 370, 24, 14, "left", (SOFT, "#0086efac", "#00fdba74")),
+            ("btn", "pic", 470, 30, 112, 40, 0, "", ()), ("do", "text", 474, 36, 104, 28, 15, "center", ("#00110b04", INK))), self.view, clear=True, tabs=self.tabs)
+        p.label("message", 36, 280, 1208, 120, 22, SOFT, halign="center", z=6)
+        p.box(0, 566, 1280, 90, "#00141b2a")
+        p.label("name", 36, 570, 760, 28, 20, ACCENT, "#00141b2a")
+        p.label("info", 36, 598, 760, 54, 15, INK, "#00141b2a", valign="top")
+        p.label("ver", 820, 570, 424, 28, 15, SOFT, "#00141b2a", halign="right")
+        p.label("ok", 820, 598, 424, 26, 16, ACCENT, "#00141b2a", halign="right")
+        p.label("state", 820, 624, 424, 28, 15, SOFT, "#00141b2a", halign="right")
+        p.keys()
+        self.skin = p.xml()
         Screen.__init__(self, session)
-        for n in ("title", "side", "state", "red", "green", "yellow", "blue", "name", "info", "ver", "ok"):
-            self[n] = Label("")
-        self["title"].setText(app_name())
+        p.create()
+        self["sub"].setText(_("desc"))
         self["side"].setText("pakersoft.com")
         self["blue"].setText(_("refresh"))
         self["yellow"].setText(_("remarks"))
-        self["list"] = List([])
-        self["list"].onSelectionChanged.append(self.show_app)
+        self.board.onSelectionChanged.append(self.show_app)
+        self.icon = {"sd": 32, "hd": 56, "fhd": 84}[p.size]
         self.apps, self.have, self.task, self.shell, self.busy, self.asked = [], {}, None, None, False, False
-        self["actions"] = ActionMap(["OkCancelActions", "ColorActions"], {
-            "ok": self.open_app, "cancel": self.leave, "red": self.ask_remove, "green": self.install, "yellow": self.remarks, "blue": self.load}, -1)
-        self.onLayoutFinish.append(self.load)
+        self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions", "ChannelSelectBaseActions"], {
+            "up": self.board.up, "down": self.board.down, "left": self.board.left, "right": self.board.right,
+            "nextBouquet": self.board.pageUp, "prevBouquet": self.board.pageDown,
+            "ok": self.enter, "cancel": self.leave, "red": self.ask_remove, "green": self.install, "yellow": self.remarks, "blue": self.load}, -1)
+        self.onLayoutFinish.append(self.begin)
         self.onClose.append(self.cleanup)
+
+    def begin(self):
+        self.board.ready = True
+        self.tabs.set([_("all")])
+        self.page.see("message", False)
+        self.load()
+
+    def groups(self):
+        """Zakladki jak na telefonie: wszystkie, dzialy z katalogu, zainstalowane."""
+        out = [(None, _("all"))]
+        for a in self.apps:
+            if a.get("section") and isinstance(a.get("group"), dict) and a["section"] not in [k for k, _n in out]:
+                out.append((a["section"], pick(a["group"])))
+        return out[:4] + [("+", _("mine"))]
+
+    def view(self, app):
+        st = core.state(app, self.have)
+        own = app["id"] == "manager"
+        version = native(self.have.get(app["package"]) or app["version"]).split("-r")[0]
+        hue = app.get("hue") if isinstance(app.get("hue"), int) else 25
+        return {"card": "app-%d" % (int(hue + 22) % 360 // 45 * 45), "icon": native(core.icon_path(app, self.icon)), "name": cut(pick(app["names"]), 34), "text": cut(pick(app["desc"]).split("\n")[0], 46),
+                "state": (0 if st == "new" else 1 if st == "ok" else 2, "%s  %s" % (_(st), version if st == "ok" else native(app["version"]))),
+                "btn": "" if own and st == "ok" else "btn2" if st == "ok" else "btn",
+                "do": "" if own and st == "ok" else (1 if st == "ok" else 0, cut({"new": _("install"), "update": _("upgrade"), "ok": self.big(_("open"))}[st], 13))}
+
+    def big(self, word):
+        """otworz -> Otworz (w tekstach jest mala litera, bo stoi po "OK -")."""
+        word = word.decode("utf-8") if isinstance(word, bytes) else word
+        return native(word[:1].upper() + word[1:])
 
     def cleanup(self):
         if self.task:
@@ -78,8 +112,7 @@ class PakerManager(Screen):
         self.session.open(MessageBox, _("remarks_info") + "\n\npakersoft.com/feedback\npakersoft@gmail.com", MessageBox.TYPE_INFO)
 
     def current(self):
-        c = self["list"].getCurrent()
-        return c[0] if c else None
+        return self.board.getCurrent()
 
     def load(self):
         if self.busy:
@@ -100,28 +133,35 @@ class PakerManager(Screen):
 
     def fill(self):
         self.have = core.installed()
-        index = self["list"].getIndex() or 0
-        self["list"].setList([(a, LoadPixmap(native(core.icon_path(a, self.icon))), pick(a["names"]), _(core.state(a, self.have))) for a in self.apps])
-        if self.apps:
-            self["list"].setIndex(min(index, len(self.apps) - 1))
+        now = self.current()
+        groups = self.groups()
+        self.tabs.set([n for _k, n in groups])
+        key = groups[self.tabs.index][0]
+        shown = [a for a in self.apps if key is None or (a["package"] in self.have if key == "+" else a.get("section") == key)]
+        self.board.index = next((i for i, a in enumerate(shown) if now and a["id"] == now["id"]), 0)
+        self.board.setList(shown)
         self.show_app()
 
     def show_app(self):
         a = self.current()
         if not a:
+            for n in ("name", "info", "ver", "ok", "red", "green"):
+                self[n].setText("")
             return
         st, have = core.state(a, self.have), self.have.get(a["package"])
         self["name"].setText(pick(a["names"]))
         self["info"].setText(pick(a["desc"]))
         ver = "%s %s" % (_("version"), native(a["version"]))
-        self["ver"].setText(ver + (", %s %s" % (_("have"), native(have)) if have and st == "update" else "") + "\n" + ("%.1f MB" % (a["size"] / 1048576.0) if a["size"] >= 1048576 else "%d KB" % (a["size"] // 1024 + 1)))
+        self["ver"].setText(ver + (", %s %s" % (_("have"), native(have)) if have and st == "update" else "") + ",  " + ("%.1f MB" % (a["size"] / 1048576.0) if a["size"] >= 1048576 else "%d KB" % (a["size"] // 1024 + 1)))
         self["green"].setText({"new": _("install"), "update": _("upgrade"), "ok": _("again")}[st])
         own = a["id"] == "manager"
         self["red"].setText(_("remove") if st != "new" and not own else "")
-        self["ok"].setText("" if own else "OK – " + (_("install") if st == "new" else _("open")))
+        self["ok"].setText("" if own and st == "ok" else "OK – " + (_("install") if st == "new" else _("upgrade") if st == "update" else _("open")))
 
     def upgrade_self(self):
-        self["list"].setIndex(0)   # menedzer jest zawsze pierwszy
+        self.tabs.index = 0
+        self.fill()
+        self.board.setIndex(0)   # menedzer jest zawsze pierwszy
         self.install()
 
     # instalacja -----------------------------------------------------------
@@ -198,6 +238,14 @@ class PakerManager(Screen):
             self.fail(_("failed") + "\n" + output[-400:])
         else:
             self.finish()
+
+    def enter(self):
+        if self.tabs.focus:
+            self.board.down()
+        elif self.current() and core.state(self.current(), self.have) == "update":   # przycisk na kafelku mowi "Aktualizuj"
+            self.install()
+        else:
+            self.open_app()
 
     def open_app(self):
         a = self.current()

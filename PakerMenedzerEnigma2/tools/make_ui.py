@@ -44,6 +44,48 @@ with sync_playwright() as pw:
         page.set_content('<body style="margin:0;background:%s"><svg viewBox="0 0 24 24" width="%d" height="%d" fill="%s" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block">%s</svg>' % (hexa(back), n, n, fill, color, SVG[name]))
         return Image.open(io.BytesIO(page.screenshot(clip={"x": 0, "y": 0, "width": n, "height": n}))).convert("RGB")
     shutil.rmtree(OUT, ignore_errors=True)
+
+    # menedżer i skanery (shared/board.py): rogi przezroczyste, reszta w pełni kryjąca
+    BLUE, ORANGE, GOOD, WARN, BAD, LINE = (59, 158, 255), (240, 138, 36), (52, 201, 139), (245, 181, 61), (240, 88, 107), (42, 58, 87)
+    KINDS = {"tv": SVG["tv"], "camera": '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>', "printer": '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
+             "nas": '<rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="4" y="13" width="16" height="8" rx="1.5"/><path d="M8 7h.1M8 17h.1"/>', "router": '<rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 17.5h.1M10 17.5h.1M12 14v-3M8 8a5.5 5.5 0 0 1 8 0M5 5a10 10 0 0 1 14 0"/>',
+             "iot": '<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.5.4-.5 1-.5 1.5H9c0-.5 0-1.1-.5-1.5z"/>', "pc": '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M9 21h6M12 17v4"/>', "phone": '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', "unknown": '<circle cx="12" cy="12" r="9"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2.9-1.2 1.9M12 17.2v.1"/>'}
+    SVG.update({"kind-" + k: v for k, v in KINDS.items()})
+
+    def soft(w, h, r, fill, edge=None, line=0, shade=None):
+        """Zaokrąglone pole; shade: przejście barw po skosie."""
+        body = gradient(w, h, 0, shade[0], shade[1], BG) if shade else Image.new("RGB", (w, h), fill)
+        S = 8; m = Image.new("L", (w * S, h * S)); ImageDraw.Draw(m).rounded_rectangle((0, 0, w * S - 1, h * S - 1), r * S, 255); m = m.resize((w, h), Image.LANCZOS)
+        if edge:
+            i = Image.new("L", (w * S, h * S)); ImageDraw.Draw(i).rounded_rectangle((line * S, line * S, (w - line) * S - 1, (h - line) * S - 1), max(0, r - line) * S, 255)
+            body = Image.composite(body, Image.new("RGB", (w, h), edge), i.resize((w, h), Image.LANCZOS))
+        out = body.convert("RGBA"); out.putalpha(m.point(lambda v: 255 if v >= 128 else 0)); return out
+
+    def hsl(h, s, l): return tuple(int(round(255 * c)) for c in colorsys.hls_to_rgb(h / 360, l, s))
+    def tint(hue, part): return tuple(int(round(a + (b - a) * part)) for a, b in zip((20, 27, 42), hsl(hue, .75, .45)))   # Ui.cs menedżera na Androida
+    for app in ("manager", "ipscanner", "wifiscanner"):
+        d = OUT / app; d.mkdir(parents=True); acc = ORANGE if app == "manager" else BLUE
+        for size, k in (("sd", .5625), ("hd", 1), ("fhd", 1.5)):
+            n = lambda v: max(1, int(round(v * k))); save = lambda im, name: im.convert("RGBA").save(d / ("%s-%s.png" % (name, size)), optimize=True)
+            if app != "ipscanner":
+                w = 232 if app == "manager" else 180
+                save(soft(n(w), n(40), n(20), CARD, LINE, n(1)), "tab"); save(soft(n(w), n(40), n(20), acc), "tab-on"); save(soft(n(w), n(40), n(20), acc, (255, 255, 255), n(3)), "tab-focus")
+            if app == "manager":
+                for hue in range(0, 360, 45):
+                    c = (tint(hue, .38), tint(hue, .14)); save(soft(n(598), n(100), n(16), None, None, 0, c), "app-%d" % hue); save(soft(n(598), n(100), n(16), None, acc, n(4), c), "app-%d-on" % hue)
+                save(soft(n(112), n(40), n(10), acc), "btn"); save(soft(n(112), n(40), n(10), (38, 49, 71)), "btn2"); continue
+            save(soft(n(1208), n(44), n(10), CARD, (32, 48, 78), n(1)), "row"); save(soft(n(1208), n(44), n(10), CARD, acc, n(3)), "row-on")
+            if app == "ipscanner":
+                save(soft(n(300), n(40), n(10), CARD, LINE, n(1)), "range"); save(soft(n(62), n(24), n(12), ORANGE), "new")
+                for i, c in enumerate((GOOD, WARN, BAD)): save(soft(n(12), n(12), n(6), c), "ping-%d" % i)
+                for name in KINDS: save(icon("kind-" + name, n(24), hexa(acc), CARD), "kind-" + name)
+            else:
+                save(soft(n(598), n(96), n(14), CARD, LINE, n(1)), "rec"); save(soft(n(800), n(380), n(20), CARD, acc, n(3)), "finder")
+                for i in range(10): save(soft(n(14), n(14), n(7), hsl(i * 36 + 10, .8, .62)), "dot-%d" % i)
+                for b in range(1, 5):
+                    im = Image.new("RGB", (28 * 8, 24 * 8), CARD); g = ImageDraw.Draw(im); c = BAD if b == 1 else WARN if b == 2 else GOOD
+                    for x in range(4): g.rounded_rectangle((x * 56 + 4, (18 - x * 5.5) * 8, x * 56 + 44, 24 * 8 - 1), 12, c if x < b else (58, 74, 106))
+                    save(im.resize((n(28), n(24)), Image.LANCZOS), "bars-%d" % b)
     for app, names in USED.items():
         d = OUT / app; d.mkdir(parents=True); acc = ACC[app]
         for size, k in (("hd", 1), ("fhd", 1.5)):

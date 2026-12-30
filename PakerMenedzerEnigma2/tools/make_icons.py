@@ -35,6 +35,9 @@ def ipscanner(p):
     for x, y in ((28, 28), (28, 92), (98, 24)): p.line([(58, 56), (x, y)], PALE, 5)
     for x, y in ((28, 28), (28, 92), (98, 24)): p.dot(x, y, 11, ORANGE, WHITE, 3)
     p.line([(80, 78), (103, 101)], WHITE, 13); p.dot(60, 58, 30, CYAN, WHITE, 7); p.box(47, 49, 26, 18, 3, WHITE); p.box(52, 53, 16, 10, 1, DARK)
+def wifiscanner(p):
+    for r, c in ((50, CYAN), (34, WHITE), (18, CYAN)): p.arc(63, 84, r, 222, 318, c, 9)
+    p.dot(63, 82, 9, ORANGE)
 def manager(p):
     p.poly([(63, 14), (108, 34), (63, 54), (18, 34)], SAND); p.poly([(18, 34), (63, 54), (63, 106), (18, 84)], ORANGE); p.poly([(108, 34), (63, 54), (63, 106), (108, 84)], (201, 104, 18))
     p.poly([(38, 24.9), (50, 19.6), (95, 39.8), (83, 45.1)], WHITE); p.poly([(83, 45.1), (95, 39.8), (95, 56), (83, 61)], PALE)
@@ -59,5 +62,5 @@ def draw(name, word, small):
     out.save(ART / ("wtyczka-%s%s.png" % (name, "-maly" if small else "")), optimize=True)
 
 
-for name, word in (("iptv", "IPTV"), ("radio", "RADIO"), ("video", "VIDEO"), ("ipscanner", "IP SCAN"), ("manager", "MANAGER")):
+for name, word in (("iptv", "IPTV"), ("radio", "RADIO"), ("video", "VIDEO"), ("ipscanner", "IP SCAN"), ("wifiscanner", "WI-FI"), ("manager", "MANAGER")):
     draw(name, word, False); draw(name, word, True)

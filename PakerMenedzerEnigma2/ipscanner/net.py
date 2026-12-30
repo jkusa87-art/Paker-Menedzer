@@ -4,6 +4,7 @@ from __future__ import absolute_import
 import fcntl
 import os
 import re
+import select
 import socket
 import struct
 import threading
@@ -100,6 +101,39 @@ def name(ip):
     return netbios(ip)
 
 
+def checksum(data):
+    data = bytearray(data + b"\x00" * (len(data) % 2))
+    total = sum((data[i] << 8) + data[i + 1] for i in range(0, len(data), 2))
+    total = (total >> 16) + (total & 0xffff)
+    return ~(total + (total >> 16)) & 0xffff
+
+
+def ping(ip, timeout=1.0):
+    """Czas odpowiedzi w ms albo None (wiele urzadzen nie odpowiada na ping)."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP)
+    except (socket.error, OSError):
+        return None
+    try:
+        me = (to_int(ip) ^ os.getpid()) & 0xffff
+        body = struct.pack("!BBHHH", 8, 0, 0, me, 1) + b"paker" * 8
+        body = body[:2] + struct.pack("!H", checksum(body)) + body[4:]
+        start = time.time()
+        s.sendto(body, (ip, 0))
+        while True:
+            left = start + timeout - time.time()
+            if left <= 0 or not select.select([s], [], [], left)[0]:
+                return None
+            data, sender = s.recvfrom(1024)
+            i = (bytearray(data[:1])[0] & 15) * 4
+            if sender[0] == ip and data[i:i + 1] == b"\x00" and data[i + 4:i + 6] == struct.pack("!H", me):
+                return max(1, int((time.time() - start) * 1000))
+    except (socket.error, OSError, select.error, ValueError, IndexError):
+        return None
+    finally:
+        s.close()
+
+
 def scan(task):
     """Pakiet UDP do kazdego adresu zmusza system do zapytania ARP, a na ARP odpowiada kazde urzadzenie, takze za zapora."""
     me = own()
@@ -115,7 +149,13 @@ def scan(task):
             found_name = name(h)
         except Exception:
             found_name = ""
-        task.emit((h, found[h], found_name))
+        ms = ping(h)
+        task.emit((h, found[h], found_name, ms))
+        if not task.cancelled:
+            try:
+                task.emit((h, found[h], found_name, ms, [p for p, _label in open_ports(h, 0.8)]))
+            except Exception:
+                pass
 
     def collect():
         for h, m in arp(dev=dev).items():
@@ -148,31 +188,39 @@ def scan(task):
                 collect()
     finally:
         s.close()
-    end = time.time() + 6
+    end = time.time() + 8
     for t in threads:
         t.join(max(0, end - time.time()))
     return True
 
 
 def open_ports(ip, timeout=1.0):
-    out = []
-
-    def probe(port, label):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(timeout)
-        try:
+    """Wszystkie porty naraz w jednym watku, wiec duza siec nie zapycha dekodera."""
+    out, waiting = [], {}
+    try:
+        for port, label in PORTS:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            waiting[s] = (port, label)
+            s.setblocking(False)
             if s.connect_ex((ip, port)) == 0:
-                out.append((port, label))
-        except (socket.error, OSError):
-            pass
-        finally:
+                out.append(waiting.pop(s))
+                s.close()
+        poll = select.poll()   # select() nie radzi sobie z numerami powyzej 1024
+        files = dict((s.fileno(), s) for s in waiting)
+        for n in files:
+            poll.register(n, select.POLLOUT)
+        end = time.time() + timeout
+        while files and time.time() < end:
+            for n, _event in poll.poll(int(max(1, (end - time.time()) * 1000))):
+                s = files.pop(n)
+                poll.unregister(n)
+                if s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) == 0:
+                    out.append(waiting[s])
+    except (socket.error, OSError, select.error):
+        pass
+    finally:
+        for s in waiting:
             s.close()
-    threads = [threading.Thread(target=probe, args=p) for p in PORTS]
-    for t in threads:
-        t.daemon = True
-        t.start()
-    for t in threads:
-        t.join(timeout + 1)
     return sorted(out)
 
 

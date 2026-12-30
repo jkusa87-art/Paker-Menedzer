@@ -48,7 +48,7 @@ def draw(screen, out):
             p = Image.open(getattr(pic, "path", pic)).convert("RGBA")
             if hasattr(pic, "path"): p.thumbnail((pic.s.w, pic.s.h))
             im.paste(p.crop((0, 0, w, h)), (x, y), p.crop((0, 0, w, h))); continue
-        if w_ is not None and getattr(w_, "instance", None) is not None and w_.instance.box: w, h = w_.instance.box
+        if w_ is not None and getattr(w_, "instance", None) is not None and w_.instance.box: w, h = w_.instance.box; x, y = w_.instance.at or (x, y)
         if e.get("pixmap"):
             p = Image.open(e.get("pixmap")).convert("RGBA"); im.paste(p, (x, y), p); continue
         if e.get("itemHeight"):
@@ -58,5 +58,5 @@ def draw(screen, out):
                 text(d, (x + 8, y + i * ih, w - 16, ih), row, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), "left", "center")
             continue
         if e.get("transparent") != "1" and e.get("backgroundColor") != r.get("backgroundColor"): d.rectangle((x, y, x + w - 1, y + h - 1), fill=col(e.get("backgroundColor")))
-        text(d, (x, y, w, h), screen[e.get("name")].text, font(e.get("font").split(";")[1]), col(e.get("foregroundColor")), e.get("halign", "left"), e.get("valign", "top"))
+        text(d, (x, y, w, h), screen[e.get("name")].text, font(e.get("font").split(";")[1]), col(e.get("foregroundColor") or "#ffffff"), e.get("halign", "left"), e.get("valign", "top"))
     im.save(out)
