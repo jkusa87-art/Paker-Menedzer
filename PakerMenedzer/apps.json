@@ -3987,8 +3987,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerPhoto",
       "exe": "Photo by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/photo.png",
-      "anim": "https://jkusa87-art.github.io/img/photo-anim.webp",
+      "icon": "https://pakersoft.com/img/photo-original-f01.png",
+      "anim": "https://pakersoft.com/img/photo-original-anim.webp",
       "page": "https://pakersoft.com/Photo-by-Paker/",
       "category": "multimedia",
       "android": {
@@ -4033,7 +4033,14 @@
       "privacy": "https://github.com/jkusa87-art/Photo-by-Paker/blob/main/PRIVACY.md",
       "web": "https://pakersoft.com/Photo-by-Paker/",
       "section": "multimedia",
-      "hue": 215
+      "hue": 215,
+      "animFrames": [
+        "https://pakersoft.com/img/photo-original-f01.png",
+        "https://pakersoft.com/img/photo-original-f02.png",
+        "https://pakersoft.com/img/photo-original-f03.png",
+        "https://pakersoft.com/img/photo-original-f04.png",
+        "https://pakersoft.com/img/photo-original-f05.png"
+      ]
     },
     {
       "id": "recorder",
@@ -4093,8 +4100,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerRecorder",
       "exe": "Screen Recorder by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/recorder.png",
-      "anim": "https://jkusa87-art.github.io/img/recorder-anim.webp",
+      "icon": "https://pakersoft.com/img/recorder-original-f01.png",
+      "anim": "https://pakersoft.com/img/recorder-original-anim.webp",
       "page": "https://pakersoft.com/Screen-Recorder-by-Paker/",
       "category": "multimedia",
       "android": {
@@ -4139,7 +4146,14 @@
       "privacy": "https://github.com/jkusa87-art/Screen-Recorder-by-Paker/blob/main/PRIVACY.md",
       "section": "multimedia",
       "web": "https://pakersoft.com/Screen-Recorder-by-Paker/",
-      "hue": 225
+      "hue": 225,
+      "animFrames": [
+        "https://pakersoft.com/img/recorder-original-f01.png",
+        "https://pakersoft.com/img/recorder-original-f02.png",
+        "https://pakersoft.com/img/recorder-original-f03.png",
+        "https://pakersoft.com/img/recorder-original-f04.png",
+        "https://pakersoft.com/img/recorder-original-f05.png"
+      ]
     },
     {
       "id": "pasjans",
