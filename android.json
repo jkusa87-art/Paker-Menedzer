@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.52",
+    "tag_name": "v0.65.56",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5353106,
-        "digest": "sha256:ec238a47e4fa715b30d680647d59a68328f534df6f8019065c0a91464d1df274",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.52/Office-Android.apk"
+        "size": 5402172,
+        "digest": "sha256:8231b7645f395e1cfd8a2c9227ef5b5715c9259cf62ab5b5212e05db5edcf126",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.56/Office-Android.apk"
       }
     ]
   },
@@ -133,16 +133,16 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.5",
+    "tag_name": "v1.9.6",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22478207,
-        "digest": "sha256:893709aa5888446a1568999a77ccc74ea180c11844e32e4b626a3e813abf28e9",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.5/Remote-Android.apk"
+        "size": 22478759,
+        "digest": "sha256:6f65074ff0a5f4ee253f5e7d5a7f85267f2c021db494154b1d23d6140fa265c5",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.6/Remote-Android.apk"
       }
     ]
   },
@@ -315,16 +315,16 @@
     ]
   },
   "jkusa87-art/Audio-Discs-by-Paker": {
-    "tag_name": "v1.7.18",
+    "tag_name": "v1.7.19",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Audio-Discs-Android.apk",
         "state": "uploaded",
-        "size": 34688554,
-        "digest": "sha256:157724677686436ce3f46799df8d07a2cfe8364a4b4f5c6885b2e1adf573fde9",
-        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.18/Audio-Discs-Android.apk"
+        "size": 35150890,
+        "digest": "sha256:df58de2680ce4f6d1787461390cb6a358593065dd09dc95ef7027ced3e61f1b4",
+        "browser_download_url": "https://github.com/jkusa87-art/Audio-Discs-by-Paker/releases/download/v1.7.19/Audio-Discs-Android.apk"
       }
     ]
   },
