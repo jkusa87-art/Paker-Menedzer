@@ -12,25 +12,72 @@ internal static class Ui
 {
     public static readonly Color OnAccent = Color.ParseColor("#110B04");
     public static Color Notice = Color.ParseColor("#9A3412");
-    public static Color Bg = Color.ParseColor("#F8FAFC");
+    public static Color Bg = Color.ParseColor("#F6F7FA");
     public static Color Card = Color.White;
-    public static Color Ink = Color.ParseColor("#0F172A");
-    public static Color Muted = Color.ParseColor("#475569");
+    public static Color Ink = Color.ParseColor("#101828");
+    public static Color Muted = Color.ParseColor("#4B5870");
     public static Color Accent = Color.ParseColor("#F97316");
-    public static Color Line = Color.ParseColor("#E2E8F0");
+    public static Color Line = Color.ParseColor("#E1E6EE");
     public static Color Good = Color.ParseColor("#166534");
 
     /// <summary>Ustawia paletę jasną albo ciemną (przed zbudowaniem ekranu).</summary>
     public static void Init(bool dark)
     {
+        Dark = dark;
         Notice = Color.ParseColor(dark ? "#FDBA74" : "#9A3412");
-        Bg = Color.ParseColor(dark ? "#020617" : "#F8FAFC");
-        Card = Color.ParseColor(dark ? "#0F172A" : "#FFFFFF");
-        Ink = Color.ParseColor(dark ? "#F8FAFC" : "#0F172A");
-        Muted = Color.ParseColor(dark ? "#CBD5E1" : "#475569");
-        Line = Color.ParseColor(dark ? "#1E293B" : "#E2E8F0");
+        Bg = Color.ParseColor(dark ? "#0B101B" : "#F6F7FA");
+        Card = Color.ParseColor(dark ? "#141B2A" : "#FFFFFF");
+        Ink = Color.ParseColor(dark ? "#F3F6FB" : "#101828");
+        Muted = Color.ParseColor(dark ? "#B3BFD3" : "#4B5870");
+        Line = Color.ParseColor(dark ? "#263147" : "#E1E6EE");
         Good = Color.ParseColor(dark ? "#86EFAC" : "#166534");
     }
+
+    public static bool Dark { get; private set; }
+
+    /// <summary>Tło kafla programu, takie samo jak na pakersoft.com: łagodne przejście w barwie ikony.</summary>
+    public static GradientDrawable Tile(Context c, int hue, float radiusDp)
+    {
+        var s = Dark ? .30f : .62f;
+        var g = new GradientDrawable(GradientDrawable.Orientation.TlBr, new int[] { Hsl(hue, s, Dark ? .27f : .92f).ToArgb(), Hsl(hue, s, Dark ? .17f : .84f).ToArgb() });
+        g.SetCornerRadius(Dp(c, radiusDp));
+        return g;
+    }
+
+    private static Color Hsl(float h, float s, float l)
+    {
+        float a = s * Math.Min(l, 1 - l);
+        int F(int n) { var k = (n + h / 30f) % 12; return (int)Math.Round(255 * (l - a * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1)))); }
+        return Color.Rgb(F(0), F(8), F(4));
+    }
+
+    /// <summary>Nazwa programu jak na stronie: „by Paker” obok, mniejszą i lżejszą czcionką.</summary>
+    public static TextView Title(Context c, string name, float sp)
+    {
+        var t = Label(c, name, sp, Ink, true);
+        t.LetterSpacing = -.02f;
+        const string by = " by Paker";
+        if (!name.EndsWith(by, StringComparison.Ordinal)) return t;
+        var text = new Android.Text.SpannableString(name[..^by.Length] + " by\u00A0Paker"); // „by Paker” nie dzieli się na dwie linie
+        int from = name.Length - by.Length;
+        text.SetSpan(new Android.Text.Style.RelativeSizeSpan(.74f), from, name.Length, Android.Text.SpanTypes.ExclusiveExclusive);
+        text.SetSpan(new Android.Text.Style.TypefaceSpan("sans-serif"), from, name.Length, Android.Text.SpanTypes.ExclusiveExclusive);
+        text.SetSpan(new Android.Text.Style.ForegroundColorSpan(Muted), from, name.Length, Android.Text.SpanTypes.ExclusiveExclusive);
+        t.Typeface = Typeface.Default;
+        text.SetSpan(new Android.Text.Style.StyleSpan(TypefaceStyle.Bold), 0, from, Android.Text.SpanTypes.ExclusiveExclusive);
+        t.TextFormatted = text;
+        return t;
+    }
+
+    /// <summary>Zakładka jak na stronie: wybrana ciemna, reszta bez tła.</summary>
+    public static void Tab(Context c, TextView t, bool on)
+    {
+        t.SetTypeface(Typeface.Create("sans-serif-medium", TypefaceStyle.Normal), TypefaceStyle.Normal);
+        t.SetTextColor(on ? Bg : Muted);
+        t.Background = Round(c, on ? Ink : Color.Transparent, 9);
+    }
+
+    public static string Upper(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
 
     public static int Dp(Context c, float v) => (int)TypedValue.ApplyDimension(ComplexUnitType.Dip, v, c.Resources!.DisplayMetrics);
 

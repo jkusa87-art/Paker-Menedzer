@@ -34,6 +34,8 @@ public sealed class AppEntry
     [JsonPropertyName("web")] public string? Web { get; set; }
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("section")] public string? Section { get; set; }
+    /// <summary>Barwa kafla (0–359), ta sama co na stronie.</summary>
+    [JsonPropertyName("hue")] public int? Hue { get; set; }
     [JsonPropertyName("smartCapabilities")] public string[]? SmartCapabilities { get; set; }
     [JsonPropertyName("smartRequirements")] public Paker.Intelligence.SmartPlatformRequirements? SmartRequirements { get; set; }
     [JsonPropertyName("android")] public AndroidInfo? Android { get; set; }
@@ -61,6 +63,8 @@ public sealed class Catalog
     [JsonPropertyName("categories")] public List<Category> Categories { get; set; } = new();
     [JsonPropertyName("apps")] public List<AppEntry> Apps { get; set; } = new();
     [JsonPropertyName("sections")] public List<Category>? Sections { get; set; }
+    /// <summary>Krótkie listy programów w kolejności: "tv" i "car". "notPhone": programy, których na telefonie nie proponujemy.</summary>
+    [JsonPropertyName("devices")] public Dictionary<string, string[]>? Devices { get; set; }
 
     // New detail groups are optional; fall back atomically to the legacy categories.
     public Catalog UseSections()
@@ -253,6 +257,12 @@ public static class L
         ["noGame"] = ("Nie znaleziono gry.", "Game not found."),
         ["language"] = ("Język", "Language"),
         ["langAuto"] = ("Język systemu", "System language"),
+        ["device"] = ("Typ urządzenia", "Device type"),
+        ["deviceAuto"] = ("Wykryj sam ({0})", "Detect automatically ({0})"),
+        ["deviceAsk"] = ("Co to za urządzenie?", "What device is this?"),
+        ["deviceHint"] = ("Na telewizorze i w radiu samochodowym pokazujemy krótszą listę programów. Zmienisz to w każdej chwili w ustawieniach.", "On a TV and a car radio we show a shorter list of apps. You can change this in the settings at any time."),
+        ["showAll"] = ("Pokaż wszystkie programy", "Show all apps"),
+        ["showShort"] = ("Pokaż krótką listę", "Show the short list"),
     };
 
     public static string S(string key, params object[] a)

@@ -12,11 +12,11 @@ public sealed partial class MainForm : Form
     internal static readonly Color Accent = Color.FromArgb(249, 115, 22);
     internal static readonly Color OnAccent = Color.FromArgb(17, 11, 4);
     private static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
-    private static readonly Color Bg = Dark ? Color.FromArgb(2, 6, 23) : Color.FromArgb(248, 250, 252);
-    internal static readonly Color Surface = Dark ? Color.FromArgb(15, 23, 42) : Color.White;
-    internal static readonly Color Line = Dark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(226, 232, 240);
-    internal static readonly Color Muted = Dark ? Color.FromArgb(203, 213, 225) : Color.FromArgb(71, 85, 105);
-    internal static readonly Color Ink = Dark ? Color.FromArgb(248, 250, 252) : Color.FromArgb(15, 23, 42);
+    private static readonly Color Bg = Dark ? Color.FromArgb(11, 16, 27) : Color.FromArgb(246, 247, 250);
+    internal static readonly Color Surface = Dark ? Color.FromArgb(20, 27, 42) : Color.White;
+    internal static readonly Color Line = Dark ? Color.FromArgb(38, 49, 71) : Color.FromArgb(225, 230, 238);
+    internal static readonly Color Muted = Dark ? Color.FromArgb(179, 191, 211) : Color.FromArgb(75, 88, 112);
+    internal static readonly Color Ink = Dark ? Color.FromArgb(243, 246, 251) : Color.FromArgb(16, 24, 40);
     internal static readonly Color Notice = Dark ? Color.FromArgb(253, 186, 116) : Color.FromArgb(154, 52, 18);
     private static readonly Color Disabled = Line;
     private readonly TextBox search = new() { BackColor = Surface, ForeColor = Ink, BorderStyle = BorderStyle.None,
@@ -220,6 +220,16 @@ public sealed partial class MainForm : Form
         Shown += async (_, _) => await StartAsync();
     }
 
+    /// <summary>Tło kafla w barwie ikony, jak na pakersoft.com (środek tamtejszego przejścia, bo napisy WinForms nie są przezroczyste).</summary>
+    private static Color Tile(AppEntry a)
+    {
+        float h = a.Hue ?? 25, s = Dark ? .30f : .62f, l = Dark ? .22f : .89f, m = s * Math.Min(l, 1 - l);
+        int F(int n) { var k = (n + h / 30f) % 12; return (int)Math.Round(255 * (l - m * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1)))); }
+        return Color.FromArgb(F(0), F(8), F(4));
+    }
+
+    private static string Upper(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s.Substring(1);
+
     private static void Outline(Control view, Graphics g, Color color)
     {
         if (view.Width < 2 || view.Height < 2) return;
@@ -401,11 +411,12 @@ public sealed partial class MainForm : Form
         {
             var b = new Button { Text = c.Id == "" ? L.S("catAll") : TextOf(c.Name), AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
                 Padding = new Padding(12, 3, 12, 3), Margin = new Padding(0, 0, 6, 0), Font = new Font("Segoe UI Semibold", 10F), UseVisualStyleBackColor = false, Tag = c.Id };
-            Round(b, 20);
+            Round(b, 9);
             var sel = !Searching && c.Id == currentCat;
-            b.BackColor = sel ? Accent : Line;
-            b.ForeColor = sel ? OnAccent : Ink;
-            b.FlatAppearance.BorderColor = sel ? Accent : Line;
+            b.BackColor = sel ? Ink : Bg;
+            b.ForeColor = sel ? Bg : Muted;
+            b.FlatAppearance.BorderColor = sel ? Ink : Bg;
+            b.FlatAppearance.MouseOverBackColor = sel ? Ink : Line;
             b.Click += (_, _) => { currentCat = (string)b.Tag!; if (Searching) { search.Clear(); return; } BuildTabs(); BuildTiles(); UpdateAllButton(); };
             tabs.Controls.Add(b);
         }
@@ -464,9 +475,8 @@ public sealed partial class MainForm : Form
     private Control GameTile(Row r)
     {
         var game = r.App.Game!;
-        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Surface, Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
-        Round(tile, 12);
-        tile.Paint += (_, e) => { using var p = new Pen(Line); e.Graphics.DrawRectangle(p, 0, 0, tile.Width - 1, tile.Height - 1); };
+        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Tile(r.App), Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
+        Round(tile, 16);
         var icon = new PictureBox { Size = new Size(Px(64), Px(64)), SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Location = new Point((tile.Width - Px(64)) / 2, Px(12)), Cursor = Cursors.Hand };
         var name = new Label { Text = r.App.Title, AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F),
             Location = new Point(Px(6), Px(82)), Size = new Size(tile.Width - Px(12), Px(34)), Cursor = Cursors.Hand };
@@ -487,20 +497,19 @@ public sealed partial class MainForm : Form
     {
         var row = new TableLayoutPanel
         {
-            Width = CardWidth, Height = Px(250), ColumnCount = 2, RowCount = 4, BackColor = Surface,
+            Width = CardWidth, Height = Px(262), ColumnCount = 2, RowCount = 4, BackColor = Tile(r.App),
             Margin = new Padding(0, 0, Px(12), Px(12)), Padding = new Padding(Px(16))
         };
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(64)));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(88)));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(64)));
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(80)));
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(44)));
         row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(48)));
-        Round(row, 12);
-        row.Paint += (_, e) => Outline(row, e.Graphics, Line);
+        Round(row, 16);
         r.Panel = row;
 
-        r.Icon = new PictureBox { Size = new Size(Px(52), Px(52)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
+        r.Icon = new PictureBox { Size = new Size(Px(76), Px(76)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
 
         var info = new TableLayoutPanel { ColumnCount = 1, RowCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
         info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -509,11 +518,11 @@ public sealed partial class MainForm : Form
         var nameRow = new TableLayoutPanel { ColumnCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
         nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var name = new Label { Text = r.App.Title, Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 11.5F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
+        var name = new Label { Text = r.App.Title, Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 13F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
         r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = OnAccent, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
         nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
         info.Controls.Add(nameRow, 0, 0);
-        info.Controls.Add(new Label { Text = r.App.Text(r.App.Tagline), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Notice, Font = new Font("Segoe UI Semibold", 9F), Margin = Padding.Empty }, 0, 1);
+        info.Controls.Add(new Label { Text = Upper(r.App.Text(r.App.Tagline)), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Muted, Font = new Font("Segoe UI Semibold", 9.5F), Margin = Padding.Empty }, 0, 1);
         var description = new Label { Text = r.App.Text(r.App.Description), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = new Padding(0, Px(8), 0, 0) };
         row.Controls.Add(description, 0, 1); row.SetColumnSpan(description, 2);
 

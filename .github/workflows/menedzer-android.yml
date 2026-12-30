@@ -1,0 +1,54 @@
+# Lista programów na emulatorze: telefon, tablet, radio samochodowe i prawdziwy Android TV. Zdjęcia ekranu są w „Artifacts”.
+name: Menedżer na Androidzie
+on:
+  push:
+    branches: ['test-*', 'podglad-*']
+    paths: ['PakerMenedzerAndroid/**', 'PakerMenedzer/MainForm*', 'tests/menedzer-*', '.github/workflows/menedzer-android.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: telefon, api: 34, target: google_apis, arch: x86_64, profile: pixel_6 }
+          - { kind: telewizor, api: 34, target: android-tv, arch: x86, profile: tv_1080p }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - run: dotnet workload install android
+      - run: dotnet publish PakerMenedzerAndroid/PakerMenedzerAndroid.csproj -c Release -o apk -p:EmulatorTest=true
+      - name: Przyspieszenie emulatora
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          script: python3 tests/menedzer-emulator.py "$(ls apk/*-Signed.apk)" zdjecia ${{ matrix.kind }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'menedzer-${{ matrix.kind }}', path: zdjecia }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet publish PakerMenedzer/PakerMenedzer.csproj -c Release -o publish
+      - shell: pwsh
+        run: ./tests/menedzer-ekran.ps1 -Exe (Resolve-Path publish/PakerMenedzer.exe).Path -Out zdjecia
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: menedzer-windows, path: zdjecia }
