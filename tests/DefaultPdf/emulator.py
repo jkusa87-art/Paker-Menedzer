@@ -425,14 +425,34 @@ try:
         wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler offered alongside Editor')
         tap(TARGET_NAME); tap('Just once'); current(EDITOR)
         end=time.monotonic()+120
+        dismissed=False
         while time.monotonic()<end:
-            nodes=[n for n in dump().iter('node') if n.get('package')==EDITOR]
-            titles=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
-            title=any('Paker-example.pdf' in t for t in titles)
-            pages=any('Page 1 of 1' in t for t in titles)
-            if title and pages:
-                current(EDITOR)
-                break
+            try:
+                nodes=[n for n in dump().iter('node') if n.get('package')==EDITOR]
+            except (subprocess.CalledProcessError, ET.ParseError):
+                time.sleep(1)
+                continue
+            # The pinned production Editor may show its own update notice.
+            # Exercise the normal Later action only on the exact update dialog.
+            for dialog in (n for n in nodes if n.get('class')=='android.app.Dialog'):
+                children=list(dialog.iter('node'))
+                update_title=any(re.fullmatch(r'New version: \d+(?:\.\d+)+',n.get('text',''))
+                    for n in children)
+                update_message=any(n.get('text','').startswith('You have version ')
+                    and 'ready to download' in n.get('text','') for n in children)
+                later=[n for n in children if enabled_label(n,'Later',{EDITOR}) and n.get('clickable')=='true']
+                if update_title and update_message and len(later)==1 and not dismissed:
+                    click_node(later[0])
+                    dismissed=True
+                    print('Deferred Editor own newer-release dialog via its Later button',flush=True)
+                    break
+            else:
+                titles=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
+                title=any('Paker-example.pdf' in t for t in titles)
+                pages=any('Page 1 of 1' in t for t in titles)
+                if title and pages:
+                    current(EDITOR)
+                    break
             time.sleep(1)
         else:
             raise AssertionError('Expected Editor sample filename and one-page state')
