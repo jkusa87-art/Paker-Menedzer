@@ -35,6 +35,8 @@ public sealed partial class MainForm : Form
     private readonly List<Row> rows = new();
     private bool busy;
     private readonly bool startedByUpdate;
+    private readonly Control[] catalogBars; // nagłówek, wyszukiwarka z zakładkami i stopka: te same boczne odstępy co kafle
+    private readonly ToolTip tips = new() { AutoPopDelay = 20000, InitialDelay = 600 };
 
     private sealed class Row
     {
@@ -211,21 +213,13 @@ public sealed partial class MainForm : Form
         foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
         foot.Controls.Add(usageIndicator,0,2); foot.SetColumnSpan(usageIndicator,2); InitUsage();
 
-        list.Padding = new Padding(16, 4, 16, 8);
+        catalogBars = new[] { head, bar, foot };
         list.Resize += (_, _) => FitRows();
         Controls.Add(list); Controls.Add(bar); Controls.Add(head); Controls.Add(foot);
         chrome = new Control[] { bar, head, foot };
         PakerAds.Attach(this, "menedzer"); // baner z programami Paker
         ActiveControl = btnRefresh;
         Shown += async (_, _) => await StartAsync();
-    }
-
-    /// <summary>Tło kafla w barwie ikony, jak na pakersoft.com (środek tamtejszego przejścia, bo napisy WinForms nie są przezroczyste).</summary>
-    private static Color Tile(AppEntry a)
-    {
-        float h = a.Hue ?? 25, s = Dark ? .30f : .62f, l = Dark ? .22f : .89f, m = s * Math.Min(l, 1 - l);
-        int F(int n) { var k = (n + h / 30f) % 12; return (int)Math.Round(255 * (l - m * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1)))); }
-        return Color.FromArgb(F(0), F(8), F(4));
     }
 
     private static string Upper(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s.Substring(1);
@@ -427,17 +421,25 @@ public sealed partial class MainForm : Form
         d.TryGetValue(L.Lang, out var s) ? s : d.TryGetValue("en", out s) ? s : d.Values.FirstOrDefault() ?? "";
 
     // ───────── lista programów (wiersze) ─────────
-    private int RowWidth => Math.Max(Px(300), list.ClientSize.Width - list.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth);
-    private int CardWidth => RowWidth / Math.Clamp(RowWidth / Px(410), 1, 4) - Px(12);
+    // układ jak na pakersoft.com: treść najwyżej 1280 px na środku okna, trzy kafle obok siebie, w wąskim oknie dwa albo jeden
+    private int Gap => Px(16);
+    private int SideSpace => Math.Max(Px(20), (list.Width - SystemInformation.VerticalScrollBarWidth - Px(1280)) / 2);
+    private int RowWidth => Math.Max(Px(300), list.Width - SystemInformation.VerticalScrollBarWidth - 2 * SideSpace);
+    private int CardColumns => RowWidth >= Px(1040) ? 3 : RowWidth >= Px(640) ? 2 : 1;
+    private int CardWidth => (RowWidth + Gap) / CardColumns - Gap;
+    private int GameWidth => (RowWidth + Gap) / Math.Clamp((RowWidth + Gap) / Px(176), 1, 7) - Gap; // najwyżej siedem gier w rzędzie: tyle układów obejmuje dobór barw na stronie
 
     private void FitRows()
     {
+        int side = SideSpace;
+        list.Padding = new Padding(side, Px(4), 0, Px(8));
+        foreach (var part in catalogBars) part.Padding = new Padding(side, part.Padding.Top, side + SystemInformation.VerticalScrollBarWidth, part.Padding.Bottom);
         foreach (FlowLayoutPanel grid in list.Controls.OfType<FlowLayoutPanel>())
         {
             grid.SuspendLayout();
-            grid.MaximumSize = new Size(RowWidth, 0);
-            if (grid.Tag is "cards")
-                foreach (Control card in grid.Controls) card.Width = CardWidth;
+            grid.MaximumSize = new Size(RowWidth + Gap, 0); // odstęp po ostatnim kaflu w rzędzie
+            int width = grid.Tag is "cards" ? CardWidth : GameWidth;
+            foreach (Control card in grid.Controls) card.Width = width;
             grid.ResumeLayout();
         }
     }
@@ -447,6 +449,7 @@ public sealed partial class MainForm : Form
         ShowPulpit();
         if (OnPulpit && !list.Visible) return;
         list.SuspendLayout();
+        tips.RemoveAll();
         foreach (Control c in list.Controls.Cast<Control>().ToList()) c.Dispose();
         list.Controls.Clear();
         var visible = VisibleRows.ToList();
@@ -460,7 +463,7 @@ public sealed partial class MainForm : Form
         else if (visible.Count > 0)
         {
             var cards = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
-                MaximumSize = new Size(RowWidth, 0), Margin = Padding.Empty, Tag = "cards", BackColor = Bg };
+                MaximumSize = new Size(RowWidth + Gap, 0), Margin = Padding.Empty, Tag = "cards", BackColor = Bg };
             cards.SuspendLayout();
             foreach (var r in visible) cards.Controls.Add(RowPanel(r));
             cards.ResumeLayout();
@@ -475,64 +478,57 @@ public sealed partial class MainForm : Form
     private Control GameTile(Row r)
     {
         var game = r.App.Game!;
-        var tile = new Panel { Size = new Size(Px(168), Px(176)), BackColor = Tile(r.App), Margin = new Padding(0, 0, Px(10), Px(10)), Cursor = Cursors.Hand };
-        Round(tile, 16);
-        var icon = new PictureBox { Size = new Size(Px(64), Px(64)), SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Location = new Point((tile.Width - Px(64)) / 2, Px(12)), Cursor = Cursors.Hand };
-        var name = new Label { Text = r.App.Title, AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F),
-            Location = new Point(Px(6), Px(82)), Size = new Size(tile.Width - Px(12), Px(34)), Cursor = Cursors.Hand };
+        var tile = new TileCard(r.App.Hue ?? 25, Dark, Px(16)) { Size = new Size(GameWidth, Px(176)), BackColor = Bg, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 0, Gap, Gap), Padding = new Padding(Px(12)), Cursor = Cursors.Hand };
+        tile.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        tile.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(68)));
+        tile.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        tile.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(38)));
+        var icon = new PictureBox { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent, SizeMode = PictureBoxSizeMode.Zoom, Image = r.IconImage, Cursor = Cursors.Hand };
+        var name = new Label { Text = r.App.Title, Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 10.5F), Cursor = Cursors.Hand };
         var play = RowButton(L.S("play"), true);
-        play.Size = new Size(tile.Width - Px(28), Px(34)); play.Location = new Point(Px(14), Px(126)); play.Margin = Padding.Empty;
+        play.Dock = DockStyle.Fill; play.Margin = Padding.Empty;
         async void start()
         {
             try { await Games.StartAsync(game); }
             catch (Exception e) { SetStatus(L.S("failed", r.App.Title, Friendly(e))); }
         }
         foreach (Control c in new Control[] { play, icon, name, tile }) c.Click += (_, _) => start();
-        tile.Controls.AddRange(new Control[] { icon, name, play });
+        tile.Controls.Add(icon, 0, 0); tile.Controls.Add(name, 0, 1); tile.Controls.Add(play, 0, 2);
         r.Panel = tile; r.Icon = icon;
         return tile;
     }
 
     private Control RowPanel(Row r)
     {
-        var row = new TableLayoutPanel
+        // jak na pakersoft.com: duża ikona po lewej, obok nazwa i krótki opis; pod spodem stan i przyciski, dłuższy opis w dymku
+        var row = new TileCard(r.App.Hue ?? 25, Dark, Px(16))
         {
-            Width = CardWidth, Height = Px(262), ColumnCount = 2, RowCount = 4, BackColor = Tile(r.App),
-            Margin = new Padding(0, 0, Px(12), Px(12)), Padding = new Padding(Px(16))
+            Width = CardWidth, Height = Px(214), ColumnCount = 2, RowCount = 3, BackColor = Bg,
+            Margin = new Padding(0, 0, Gap, Gap), Padding = new Padding(Px(18), Px(14), Px(18), Px(16))
         };
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(88)));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(112)));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(80)));
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(44)));
-        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(48)));
-        Round(row, 16);
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(38)));
+        row.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(40)));
         r.Panel = row;
 
-        r.Icon = new PictureBox { Size = new Size(Px(76), Px(76)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Image = r.IconImage, Cursor = Cursors.Hand };
+        r.Icon = new PictureBox { Size = new Size(Px(100), Px(100)), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Left, Margin = Padding.Empty, BackColor = Color.Transparent, Image = r.IconImage, Cursor = Cursors.Hand };
+        var name = new TileTitle(r.App.Title, Upper(r.App.Text(r.App.Tagline)), Ink, Muted) { Dock = DockStyle.Fill, Margin = Padding.Empty, Cursor = Cursors.Hand };
+        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = OnAccent, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = Padding.Empty, Anchor = AnchorStyles.Right, Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
+        r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
 
-        var info = new TableLayoutPanel { ColumnCount = 1, RowCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
-        info.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        info.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(21)));
-        var nameRow = new TableLayoutPanel { ColumnCount = 2, Dock = DockStyle.Fill, Margin = Padding.Empty };
-        nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        nameRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var name = new Label { Text = r.App.Title, Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 13F), Margin = new Padding(0, 0, Px(6), 0), Cursor = Cursors.Hand };
-        r.Badge = new Label { Text = L.S("new"), AutoSize = true, BackColor = Accent, ForeColor = OnAccent, Padding = new Padding(Px(5), 1, Px(5), 1), Margin = new Padding(0, Px(3), 0, 0), Visible = r.IsNew, Font = new Font("Segoe UI Semibold", 8.5F) };
-        nameRow.Controls.Add(name); nameRow.Controls.Add(r.Badge);
-        info.Controls.Add(nameRow, 0, 0);
-        info.Controls.Add(new Label { Text = Upper(r.App.Text(r.App.Tagline)), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Height = Px(20), ForeColor = Muted, Font = new Font("Segoe UI Semibold", 9.5F), Margin = Padding.Empty }, 0, 1);
-        var description = new Label { Text = r.App.Text(r.App.Description), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, ForeColor = Muted, Font = new Font("Segoe UI", 9F), Margin = new Padding(0, Px(8), 0, 0) };
-        row.Controls.Add(description, 0, 1); row.SetColumnSpan(description, 2);
-
-        r.Status = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F) };
-
-        var btns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+        var state = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent };
+        state.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        state.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        state.Controls.Add(r.Status, 0, 0); state.Controls.Add(r.Badge, 1, 0);
+        var btns = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty, BackColor = Color.Transparent };
         for (int i = 0; i < 3; i++) btns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 3));
-        row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(info, 1, 0);
-        row.Controls.Add(r.Status, 0, 2); row.SetColumnSpan(r.Status, 2);
-        row.Controls.Add(btns, 0, 3); row.SetColumnSpan(btns, 2);
+        row.Controls.Add(r.Icon, 0, 0); row.Controls.Add(name, 1, 0);
+        row.Controls.Add(state, 0, 1); row.SetColumnSpan(state, 2);
+        row.Controls.Add(btns, 0, 2); row.SetColumnSpan(btns, 2);
+        var description = r.App.Text(r.App.Description);
+        foreach (Control c in new Control[] { row, r.Icon, name, state, r.Status }) tips.SetToolTip(c, Wrap(description, 70));
         if (r.App.Game is { } game)
         {
             // gra: jeden przycisk „Graj”, bez instalowania i aktualizowania
@@ -579,6 +575,7 @@ public sealed partial class MainForm : Form
         {
             action.Dock = DockStyle.Fill;
             action.Margin = new Padding(0, Px(4), action == r.BtnMain ? 0 : Px(6), 0);
+            action.Font = new Font("Segoe UI Semibold", 9.5F);
             btns.Controls.Add(action);
         }
         WindowsPngMotion.Bind(r.Icon, r.App.Id, r.App.AnimFrames);
@@ -587,6 +584,19 @@ public sealed partial class MainForm : Form
 
         RefreshRow(r);
         return row;
+    }
+
+    /// <summary>Dymek nie zawija tekstu sam.</summary>
+    private static string Wrap(string text, int width)
+    {
+        var lines = new System.Text.StringBuilder(); int used = 0;
+        foreach (var word in text.Split(' '))
+        {
+            if (used > 0 && used + word.Length > width) { lines.Append('\n'); used = 0; }
+            else if (used > 0) { lines.Append(' '); used++; }
+            lines.Append(word); used += word.Length;
+        }
+        return lines.ToString();
     }
 
     private Button RowButton(string text, bool primary)

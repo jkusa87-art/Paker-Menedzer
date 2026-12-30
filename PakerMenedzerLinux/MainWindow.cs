@@ -3,6 +3,7 @@ using System.Net;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -18,8 +19,8 @@ internal sealed class MainWindow : Window
     private static readonly IBrush Accent = Brush("#f97316"), OnAccent = Brush("#160c03");
     // bez samoczynnych przekierowań: ReleaseIntegrity sprawdza każdy adres
     private readonly HttpClient _http = new(new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.All, ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromMinutes(35) };
-    private readonly StackPanel _groups = new() { Spacing = 10, Margin = new Thickness(20, 4, 20, 20) };
-    private readonly WrapPanel _tabs = new() { Margin = new Thickness(20, 0) };
+    private readonly StackPanel _groups = new() { Spacing = 10, MaxWidth = 1280, Margin = new Thickness(20, 4, 20, 20) };
+    private readonly WrapPanel _tabs = new() { MaxWidth = 1280, Margin = new Thickness(12, 0) };
     private readonly ScrollViewer _scroll = new();
     private readonly TextBox _search = new() { Width = 240, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -56,12 +57,13 @@ internal sealed class MainWindow : Window
         foreach (Control c in new Control[] { _search, _tabs, _scroll, _status, _bar }) (c.Parent as Panel)?.Children.Remove(c);
         var gear = new Button { Content = new PakerGlyph("gear", 20), Width = 36, Height = 36, CornerRadius = new CornerRadius(18), Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(gear, L.T("settings")); gear.Click += async (_, _) => await Settings();
-        var head = new Grid { ColumnDefinitions = new("Auto,*,Auto,Auto"), Margin = new Thickness(20, 14, 12, 12), ColumnSpacing = 14 };
+        var head = new Grid { ColumnDefinitions = new("Auto,*,Auto,Auto"), MaxWidth = 1280, Margin = new Thickness(20, 14, 20, 12), ColumnSpacing = 14 };
         Add(head, 0, new Image { Source = new Bitmap(new MemoryStream(Logo())), Width = 44, Height = 44 });
         Add(head, 1, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = L.T("name"), FontSize = 20, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis }, new TextBlock { Text = L.T("tag"), FontSize = 13, Opacity = .7, TextTrimming = TextTrimming.CharacterEllipsis } } });
         Add(head, 2, _search); Add(head, 3, gear);
         _scroll.Content = _groups;
-        var state = new Grid { ColumnDefinitions = new("*,Auto"), Margin = new Thickness(20, 6), MinHeight = 30 };
+        _scroll.SizeChanged -= Resized; _scroll.SizeChanged += Resized;
+        var state = new Grid { ColumnDefinitions = new("*,Auto"), MaxWidth = 1280, Margin = new Thickness(20, 6), MinHeight = 30 };
         Add(state, 0, _status); Add(state, 1, _bar);
         var ads = PakerAds.Create("menedzer");
         var mail = new Button { Content = "✉  " + L.T("feedback"), Margin = new Thickness(6, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -74,6 +76,7 @@ internal sealed class MainWindow : Window
         Content = root;
     }
 
+    private void Resized(object? sender, SizeChangedEventArgs e) => FitTiles();
     private static void Add(Grid g, int column, Control c) { Grid.SetColumn(c, column); g.Children.Add(c); }
 
     private async Task Load()
@@ -115,16 +118,24 @@ internal sealed class MainWindow : Window
             tab.Click += (_, _) => _scroll.Offset = new Vector(0, head.Bounds.Top);
             _tabs.Children.Add(tab); _groups.Children.Add(head);
         }
-        var wrap = new WrapPanel();
-        foreach (var a in list) wrap.Children.Add(Card(a));
-        _groups.Children.Add(wrap);
+        var tiles = new UniformGrid { Tag = list[0].Game, Margin = new Thickness(-Gap / 2, 0), Columns = Columns(list[0].Game) };
+        foreach (var a in list) tiles.Children.Add(Card(a));
+        _groups.Children.Add(tiles);
     }
+
+    // układ jak na pakersoft.com: treść najwyżej 1280 px na środku okna, trzy kafle obok siebie, w wąskim oknie dwa albo jeden
+    private const double Gap = 16;
+    private double RowWidth => Math.Min(1280, (_scroll.Bounds.Width > 0 ? _scroll.Bounds.Width : Width) - 40);
+    private int Columns(bool games) => games ? Math.Clamp((int)(RowWidth / 240), 1, 5) : RowWidth >= 960 ? 3 : RowWidth >= 620 ? 2 : 1;
+    private void FitTiles() { foreach (var g in _groups.Children.OfType<UniformGrid>()) g.Columns = Columns(g.Tag is true); }
+
+    private static string Upper(string s) => s.Length == 0 ? s : char.ToUpper(s[0]) + s[1..];
 
     private Control Card(AppEntry a)
     {
         var have = a.Game ? null : Installer.Installed(a.Id);
         var update = have != null && Installer.HasUpdate(_catalog!, a.Id);
-        var picture = new Image { Width = a.Game ? 48 : 72, Height = a.Game ? 48 : 72 };
+        var picture = new Image { Width = a.Game ? 56 : 92, Height = a.Game ? 56 : 92 };
         ShowIcon(a, picture);
         var main = new Button { Content = L.T(a.Game ? "play" : have == null ? "install" : update ? "update" : "open"), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 6), IsEnabled = _busy == null || a.Game || have != null && !update, FontWeight = FontWeight.SemiBold };
         if (have == null || update) { main.Background = Accent; main.Foreground = OnAccent; }
@@ -136,16 +147,18 @@ internal sealed class MainWindow : Window
             del.Click += async (_, _) => await Remove(a);
             row.Children.Add(del);
         }
-        var title = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = a.Game ? 15 : 16, FontWeight = FontWeight.Bold, Text = a.Title };
+        var title = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = a.Game ? 15 : 18, FontWeight = FontWeight.Bold, };
+        title.Inlines!.Add(new Run(a.Title.EndsWith(" by Paker") ? a.Title[..^9] : a.Title));
+        if (a.Title.EndsWith(" by Paker") && a.Title != "Paker by Paker") title.Inlines.Add(new Run(" by\u00a0Paker") { FontSize = 12.5, FontWeight = FontWeight.Normal }); // jak na stronie: mniejszą, lżejszą czcionką
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title } };
-        if (!a.Game) text.Children.Add(new TextBlock { Text = AppEntry.Pick(a.Tagline) + (have != null ? "  ·  " + have.Value.Version : ""), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13, Opacity = .75 });
+        if (!a.Game) text.Children.Add(new TextBlock { Text = Upper(AppEntry.Pick(a.Tagline)) + (have != null ? "  ·  " + have.Value.Version : ""), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 13, Opacity = .75 });
         text.Children.Add(row);
         var g = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 14 };
         Add(g, 0, picture); Add(g, 1, text);
         var s = Dark ? .30 : .62;
         return new Border
         {
-            Width = a.Game ? 246 : 333, Height = a.Game ? 96 : 138, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(14), CornerRadius = new CornerRadius(14), Child = g,
+            Height = a.Game ? 96 : 150, Margin = new Thickness(Gap / 2), Padding = new Thickness(16), CornerRadius = new CornerRadius(16), Child = g,
             Background = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft, EndPoint = RelativePoint.BottomRight, GradientStops = { new GradientStop(HslColor.ToRgb(a.Hue, s, Dark ? .27 : .92), 0), new GradientStop(HslColor.ToRgb(a.Hue, s, Dark ? .17 : .84), 1) } },
         };
     }
