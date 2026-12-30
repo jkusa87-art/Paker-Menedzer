@@ -3,7 +3,7 @@ using System.Net.Http;
 
 namespace Paker.Security;
 
-// Only the eight animations explicitly supplied by the owner are eligible.
+// Only the fourteen animations explicitly supplied by the owner are eligible.
 // Keep the original RGBA PNG pixels; no GIF conversion and no decoder for arbitrary animated data.
 public static class ApprovedPngMotion
 {
@@ -11,7 +11,8 @@ public static class ApprovedPngMotion
     public const int MaxFrameBytes = 512 * 1024;
     public const int DelayMs = 200;
     private static readonly HashSet<string> Approved = new(StringComparer.Ordinal)
-        { "backup", "speedtest", "monitor", "downloads", "cad", "notepad", "books", "termo-s0-40" };
+        { "backup", "speedtest", "monitor", "downloads", "cad", "notepad", "books", "termo-s0-40",
+          "audio-discs", "music", "video", "iptv", "tv-samsung-lg", "radio" };
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false
 #if WIN7 // Windows 7 zna TLS 1.2, ale sam go nie wybiera
             , SslProtocols = System.Security.Authentication.SslProtocols.Tls12

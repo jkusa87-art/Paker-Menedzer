@@ -3318,8 +3318,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerIPTV",
       "exe": "IPTV by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/iptv.png",
-      "anim": "https://jkusa87-art.github.io/img/iptv-anim.webp",
+      "icon": "https://pakersoft.com/img/iptv-original-f01.png",
+      "anim": "https://pakersoft.com/img/iptv-original-anim.webp",
       "page": "https://pakersoft.com/IPTV-by-Paker/",
       "category": "multimedia",
       "android": {
@@ -3365,7 +3365,14 @@
       "privacy": "https://github.com/jkusa87-art/IPTV-by-Paker/blob/main/PRIVACY.md",
       "web": "https://pakersoft.com/IPTV-by-Paker/",
       "section": "multimedia",
-      "hue": 195
+      "hue": 195,
+      "animFrames": [
+        "https://pakersoft.com/img/iptv-original-f01.png",
+        "https://pakersoft.com/img/iptv-original-f02.png",
+        "https://pakersoft.com/img/iptv-original-f03.png",
+        "https://pakersoft.com/img/iptv-original-f04.png",
+        "https://pakersoft.com/img/iptv-original-f05.png"
+      ]
     },
     {
       "id": "radio",
@@ -3425,8 +3432,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerRadio",
       "exe": "Radio by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/radio.png",
-      "anim": "https://jkusa87-art.github.io/img/radio-anim.webp",
+      "icon": "https://pakersoft.com/img/radio-original-f01.png",
+      "anim": "https://pakersoft.com/img/radio-original-anim.webp",
       "page": "https://pakersoft.com/Radio-by-Paker/",
       "category": "multimedia",
       "android": {
@@ -3472,7 +3479,14 @@
       "privacy": "https://github.com/jkusa87-art/Radio-by-Paker/blob/main/PRIVACY.md",
       "web": "https://pakersoft.com/Radio-by-Paker/",
       "section": "multimedia",
-      "hue": 215
+      "hue": 215,
+      "animFrames": [
+        "https://pakersoft.com/img/radio-original-f01.png",
+        "https://pakersoft.com/img/radio-original-f02.png",
+        "https://pakersoft.com/img/radio-original-f03.png",
+        "https://pakersoft.com/img/radio-original-f04.png",
+        "https://pakersoft.com/img/radio-original-f05.png"
+      ]
     },
     {
       "id": "tv-samsung-lg",
@@ -3528,7 +3542,7 @@
       },
       "webOnly": true,
       "web": "https://pakersoft.com/tv-samsung-lg/",
-      "icon": "https://jkusa87-art.github.io/img/tv-samsung-lg.png",
+      "icon": "https://pakersoft.com/img/tv-samsung-lg-original-f01.png",
       "category": "multimedia",
       "section": "multimedia",
       "platforms": {
@@ -3547,7 +3561,15 @@
         "tr": "Samsung TV (Tizen) · LG TV (webOS)",
         "zh": "Samsung TV (Tizen) · LG TV (webOS)"
       },
-      "hue": 15
+      "hue": 15,
+      "anim": "https://pakersoft.com/img/tv-samsung-lg-original-anim.webp",
+      "animFrames": [
+        "https://pakersoft.com/img/tv-samsung-lg-original-f01.png",
+        "https://pakersoft.com/img/tv-samsung-lg-original-f02.png",
+        "https://pakersoft.com/img/tv-samsung-lg-original-f03.png",
+        "https://pakersoft.com/img/tv-samsung-lg-original-f04.png",
+        "https://pakersoft.com/img/tv-samsung-lg-original-f05.png"
+      ]
     },
     {
       "id": "music",
@@ -3607,8 +3629,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerMusic",
       "exe": "Music by Paker.exe",
-      "icon": "https://pakersoft.com/img/music.png",
-      "anim": "https://pakersoft.com/img/music-anim.webp",
+      "icon": "https://pakersoft.com/img/music-original-f01.png",
+      "anim": "https://pakersoft.com/img/music-original-anim.webp",
       "page": "https://pakersoft.com/",
       "category": "multimedia",
       "section": "multimedia",
@@ -3667,7 +3689,14 @@
         "package": "io.github.jkusa87art.music",
         "asset": "Music-Android.apk"
       },
-      "hue": 25
+      "hue": 25,
+      "animFrames": [
+        "https://pakersoft.com/img/music-original-f01.png",
+        "https://pakersoft.com/img/music-original-f02.png",
+        "https://pakersoft.com/img/music-original-f03.png",
+        "https://pakersoft.com/img/music-original-f04.png",
+        "https://pakersoft.com/img/music-original-f05.png"
+      ]
     },
     {
       "id": "video",
@@ -3721,8 +3750,8 @@
         "tr": "YouTube ve Netflix, HBO Max, Disney+ ile Twitch dâhil 12 servis daha, ayrıca kendi videolarınız. Windows: diskteki film ve müzik, altyazılar, DVD-Video ve ses CD’si. Android: telefondaki videolar. Linux ve tarayıcı: çevrimiçi servisler.",
         "zh": "YouTube 以及 Netflix、HBO Max、Disney+、Twitch 等另外 12 个服务，还可播放您自己的视频。Windows：本地电影和音乐、字幕、DVD-Video 和音频 CD。Android：手机中的视频。Linux 和网页：在线服务。"
       },
-      "icon": "https://jkusa87-art.github.io/img/video.png",
-      "anim": "https://jkusa87-art.github.io/img/video-anim.webp",
+      "icon": "https://pakersoft.com/img/video-original-f01.png",
+      "anim": "https://pakersoft.com/img/video-original-anim.webp",
       "web": "https://pakersoft.com/wideo/",
       "category": "multimedia",
       "about": {
@@ -3781,7 +3810,14 @@
         "Відео by Paker",
         "视频 by Paker"
       ],
-      "hue": 25
+      "hue": 25,
+      "animFrames": [
+        "https://pakersoft.com/img/video-original-f01.png",
+        "https://pakersoft.com/img/video-original-f02.png",
+        "https://pakersoft.com/img/video-original-f03.png",
+        "https://pakersoft.com/img/video-original-f04.png",
+        "https://pakersoft.com/img/video-original-f05.png"
+      ]
     },
     {
       "id": "audio-discs",
@@ -3841,8 +3877,8 @@
       "silentArgs": "/S",
       "uninstallKey": "PakerAudioDiscs",
       "exe": "Audio i Plyty by Paker.exe",
-      "icon": "https://jkusa87-art.github.io/img/audio-discs.png",
-      "anim": "https://jkusa87-art.github.io/img/audio-discs-anim.webp",
+      "icon": "https://pakersoft.com/img/audio-discs-original-f01.png",
+      "anim": "https://pakersoft.com/img/audio-discs-original-anim.webp",
       "page": "https://pakersoft.com/Audio-Discs-by-Paker/",
       "category": "multimedia",
       "about": {
@@ -3884,7 +3920,14 @@
         "asset": "Audio-Discs-Android.apk"
       },
       "section": "multimedia",
-      "hue": 345
+      "hue": 345,
+      "animFrames": [
+        "https://pakersoft.com/img/audio-discs-original-f01.png",
+        "https://pakersoft.com/img/audio-discs-original-f02.png",
+        "https://pakersoft.com/img/audio-discs-original-f03.png",
+        "https://pakersoft.com/img/audio-discs-original-f04.png",
+        "https://pakersoft.com/img/audio-discs-original-f05.png"
+      ]
     },
     {
       "id": "photo",
