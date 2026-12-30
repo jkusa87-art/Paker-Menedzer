@@ -31,7 +31,8 @@ def dump():
     return ET.fromstring(shell('cat', '/sdcard/ps012-window.xml'))
 
 def node_match(n, label):
-    return n.get('text', '').strip().casefold() == label.casefold()
+    # Android UI text uses non-breaking spaces in branded app names.
+    return ' '.join(n.get('text', '').split()).casefold() == ' '.join(label.split()).casefold()
 
 def click_node(n):
     a,b,c,d = map(int, re.findall(r'\d+', n.get('bounds', '')))
@@ -103,12 +104,15 @@ def card_action(label):
                 continue
             parent=parents.get(title)
             while parent is not None:
-                hits=[n for n in parent.iter('node') if enabled_label(n,label,{MANAGER})]
-                if len(hits)==1:
-                    click_node(hits[0]); return
-                # The nearest ancestor containing action buttons is the card;
-                # don't climb into the full catalogue or Manager toolbar.
-                if any(n.get('class')=='android.widget.Button' for n in parent.iter('node')): break
+                # The actual catalogue card is a clickable LinearLayout.
+                # A promotional footer may have an identical title; never
+                # climb out of its clickable container into the entire screen.
+                if parent.get('clickable')=='true':
+                    if parent.get('class')=='android.widget.LinearLayout':
+                        hits=[n for n in parent.iter('node') if n.get('class')=='android.widget.Button' and enabled_label(n,label,{MANAGER})]
+                        if len(hits)==1:
+                            click_node(hits[0]); return
+                    break
                 parent=parents.get(parent)
         shell('input','swipe','500','1500','500','500','500')
         time.sleep(1)
