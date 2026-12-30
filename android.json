@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.75",
+    "tag_name": "v1.2.76",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31225049,
-        "digest": "sha256:d01509f7ff6615cf8c5687d4bf08f741546755b73d132297ddb376f8e23e6e1f",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.75/Paker-Menedzer-Android.apk"
+        "size": 31233241,
+        "digest": "sha256:37142df171d979581281bd3b36d0cc6723c5e085ec60330bb281795ee4918e47",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.76/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -259,30 +259,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.15.1",
+    "tag_name": "v2.15.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5864401,
-        "digest": "sha256:886160b1c33715b65e9d95cc86d1f44b3d962d2d82fec733aa85b79770b941e4",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.1/IPTV-Android.apk"
+        "size": 5845501,
+        "digest": "sha256:98bb88b5e9eba04d92af164a4b29b19ab8efc75ad723c36fe70a3bf0c51f9dbf",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.2/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.56",
+    "tag_name": "v1.9.57",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6115388,
-        "digest": "sha256:7cbc37b1fae3abd8c54eb5a69d20be9aa055c1b8458f59268fb92f768f59cb31",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.56/Radio-Android.apk"
+        "size": 6118264,
+        "digest": "sha256:b8d18bbd6d087d9b65135f0e69c2a98884e7f6ba60b4d623daa2ed8d56d8fd50",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.57/Radio-Android.apk"
       }
     ]
   },
@@ -357,16 +357,16 @@
     ]
   },
   "jkusa87-art/IMEI-by-Paker": {
-    "tag_name": "v1.4.1",
+    "tag_name": "v1.5.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IMEI-Android.apk",
         "state": "uploaded",
-        "size": 11877579,
-        "digest": "sha256:9cf5d40905ead2bf2aeb0382da38005cf8daa1503fd5bcc2dc4753d30e044fb4",
-        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.4.1/IMEI-Android.apk"
+        "size": 11885079,
+        "digest": "sha256:8876e345573572d6a37ead1e91ffaf78f02c9071a025aa9a0660d48c94fbbb5b",
+        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.5.0/IMEI-Android.apk"
       }
     ]
   },
