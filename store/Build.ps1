@@ -7,7 +7,11 @@ $source = "$stage-src"
 python "$PSScriptRoot\stage.py" $source
 if ($LASTEXITCODE -ne 0) { throw 'Store resource staging failed' }
 $project = Join-Path $source $project
-$version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
+$projectXml = [xml](Get-Content $project -Raw)
+$versionNodes = @($projectXml.SelectNodes('/Project/PropertyGroup/Version'))
+if ($versionNodes.Count -ne 1) { throw 'Expected exactly one project version' }
+$version = $versionNodes[0].InnerText.Trim()
+if ($version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or ($version.Split('.') | Where-Object { [long]$_ -gt 65535 })) { throw 'Invalid MSIX project version' }
 [xml]$manifest = Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw -Encoding utf8
 $manifest.Package.Identity.Version = "$version.0"
 $manifest.Save("$stage\AppxManifest.xml")

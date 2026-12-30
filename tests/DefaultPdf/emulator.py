@@ -31,7 +31,8 @@ def dump():
     return ET.fromstring(shell('cat', '/sdcard/ps012-window.xml'))
 
 def node_match(n, label):
-    return n.get('text', '').strip().casefold() == label.casefold()
+    # Android UI text uses non-breaking spaces in branded app names.
+    return ' '.join(n.get('text', '').split()).casefold() == ' '.join(label.split()).casefold()
 
 def click_node(n):
     a,b,c,d = map(int, re.findall(r'\d+', n.get('bounds', '')))
@@ -103,12 +104,15 @@ def card_action(label):
                 continue
             parent=parents.get(title)
             while parent is not None:
-                hits=[n for n in parent.iter('node') if enabled_label(n,label,{MANAGER})]
-                if len(hits)==1:
-                    click_node(hits[0]); return
-                # The nearest ancestor containing action buttons is the card;
-                # don't climb into the full catalogue or Manager toolbar.
-                if any(n.get('class')=='android.widget.Button' for n in parent.iter('node')): break
+                # The actual catalogue card is a clickable LinearLayout.
+                # A promotional footer may have an identical title; never
+                # climb out of its clickable container into the entire screen.
+                if parent.get('clickable')=='true':
+                    if parent.get('class')=='android.widget.LinearLayout':
+                        hits=[n for n in parent.iter('node') if n.get('class')=='android.widget.Button' and enabled_label(n,label,{MANAGER})]
+                        if len(hits)==1:
+                            click_node(hits[0]); return
+                    break
                 parent=parents.get(parent)
         shell('input','swipe','500','1500','500','500','500')
         time.sleep(1)
@@ -421,14 +425,34 @@ try:
         wait_node(lambda n:node_match(n,'PS012 PDF competitor'),'competing handler offered alongside Editor')
         tap(TARGET_NAME); tap('Just once'); current(EDITOR)
         end=time.monotonic()+120
+        dismissed=False
         while time.monotonic()<end:
-            nodes=[n for n in dump().iter('node') if n.get('package')==EDITOR]
-            titles=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
-            title=any('Paker-example.pdf' in t for t in titles)
-            pages=any('Page 1 of 1' in t for t in titles)
-            if title and pages:
-                current(EDITOR)
-                break
+            try:
+                nodes=[n for n in dump().iter('node') if n.get('package')==EDITOR]
+            except (subprocess.CalledProcessError, ET.ParseError):
+                time.sleep(1)
+                continue
+            # The pinned production Editor may show its own update notice.
+            # Exercise the normal Later action only on the exact update dialog.
+            for dialog in (n for n in nodes if n.get('class')=='android.app.Dialog'):
+                children=list(dialog.iter('node'))
+                update_title=any(re.fullmatch(r'New version: \d+(?:\.\d+)+',n.get('text',''))
+                    for n in children)
+                update_message=any(n.get('text','').startswith('You have version ')
+                    and 'ready to download' in n.get('text','') for n in children)
+                later=[n for n in children if enabled_label(n,'Later',{EDITOR}) and n.get('clickable')=='true']
+                if update_title and update_message and len(later)==1 and not dismissed:
+                    click_node(later[0])
+                    dismissed=True
+                    print('Deferred Editor own newer-release dialog via its Later button',flush=True)
+                    break
+            else:
+                titles=[n.get('text','')+' '+n.get('content-desc','') for n in nodes]
+                title=any('Paker-example.pdf' in t for t in titles)
+                pages=any('Page 1 of 1' in t for t in titles)
+                if title and pages:
+                    current(EDITOR)
+                    break
             time.sleep(1)
         else:
             raise AssertionError('Expected Editor sample filename and one-page state')
