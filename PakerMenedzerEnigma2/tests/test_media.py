@@ -199,9 +199,50 @@ class Media(unittest.TestCase):
         self.go(s, "TV na żywo"); self.go(s, "Polska, info"); s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, "http://example.com/a#User-Agent=Moj Odtwarzacz"); p.down(); self.assertEqual(s.session.nav.now.url, "rtmp://example.com/b"); p.end()
         s.filter = ""; s.apply_filter("slask"); self.assertEqual(self.names(s), ["Śląsk"]); s.back(); self.assertEqual(len(s.visible), 2); s.close()
     def test_live_reconnects(self):
-        m, s = self.make("iptv"); s.open_rows("x", [A, B], "channels"); s.activate(); p = self.player(s); n = s.session.nav.count
+        m, s = self.make("iptv"); s.settings["guard"] = False; s.open_rows("x", [A, B], "channels"); s.activate(); p = self.player(s); n = s.session.nav.count
         for i in range(3): p.doEofInternal(True); fake.tick(); self.assertEqual(s.session.nav.count, n + i + 1); self.assertFalse(p.closed)
         p.doEofInternal(True); self.assertTrue(p.closed); s.close()
+    def guarded(self, players=(4097,), rows=None):
+        """Zegar i pozycja obrazu pod kontrola testu."""
+        m, s = self.make("iptv"); m.MOVING.clear(); s.players = lambda: [(0, "Auto")] + [(k, "Player %d" % k) for k in players]
+        clock = [1000.0]; old = m.time.time; self.addCleanup(setattr, m, "time", m.time)
+        m.time = type(str("Time"), (), dict((k, staticmethod(getattr(m.time, k))) for k in ("sleep", "strftime", "localtime"))); m.time.time = staticmethod(lambda: clock[0])
+        s.open_rows("x", rows or [dict(A), dict(B)], "channels"); s.activate(); self.wait(s); p = self.player(s); nav = s.session.nav; nav.at = 0
+        def run(seconds, moving):
+            for i in range(seconds // 3):
+                clock[0] += 3; nav.at += 3 if moving else 0; p.guard()
+        self.addCleanup(setattr, nav, "at", 0); return m, s, p, nav, run
+    def test_guard_restarts_frozen_picture(self):
+        m, s, p, nav, run = self.guarded(); n = nav.count; run(60, True); self.assertEqual((nav.count, p.tries), (n, 0))
+        run(9, False); self.assertFalse(p.retrying); run(6, False); self.assertTrue(p.retrying); self.assertIsNone(nav.now); self.assertIn("(1/10)", core.text(p.bar["name"].text) + core.text(p.bar["now"].text) if "now" in p.bar else str([core.text(x.text) for x in p.bar.values()]))
+        p.retry(); self.assertEqual((nav.count, nav.now.url), (n + 1, A["url"])); nav.at = 0; run(90, True); self.assertEqual(nav.count, n + 1)
+        run(15, False); self.assertEqual(p.tries, 1)   # po minucie dobrego obrazu liczymy od nowa
+        p.retry(); p.seekstate = p.SEEK_STATE_PAUSE = (1, 0, 0, "||"); run(300, False); self.assertFalse(p.retrying); p.seekstate = None
+        nav.at = 0
+        for i in range(9): run(27, False); self.assertTrue(p.retrying, i); p.retry()
+        self.assertEqual(p.tries, 9); nav.at = 0; run(27, False); p.retry(); self.assertEqual(p.tries, 10); run(27, False); self.assertTrue(p.closed); s.close()
+    def test_guard_without_position(self):
+        """Dekoder, ktory nie podaje pozycji: dobrego obrazu nie wolno przerywac."""
+        m, s, p, nav, run = self.guarded(); n = nav.count; run(3600, False); self.assertEqual(nav.count, n); self.assertFalse(p.retrying)
+        p.doEofInternal(True); p.doEofInternal(True); self.assertEqual(p.tries, 1); p.retry(); self.assertEqual(nav.count, n + 1); p.paker_zap(1); self.assertEqual((p.tries, nav.now.url), (0, B["url"])); p.end(); s.close()
+    def test_spare_player(self):
+        m, s, p, nav, run = self.guarded((4097, 5002)); kinds = [nav.now.type]
+        for i in range(3): p.doEofInternal(False); p.retry(); kinds.append(nav.now.type)
+        self.assertEqual(kinds, [4097, 4097, 5002, 4097]); p.doEofInternal(False); p.retry(); self.assertEqual((nav.now.type, nav.now.name), (5002, core.native("Łódź"))); run(30, True)
+        self.assertEqual(s.settings["spares"], {"example.com": 5002}); p.paker_zap(1); self.assertEqual(nav.now.type, 5002); p.end()
+        s.settings["player"] = 4097; self.assertEqual(s.service_kind(A["url"]), 4097); self.assertEqual(s.spares(), []); s.settings["player"] = 0; s.settings["spare"] = False; self.assertEqual(s.service_kind(A["url"]), 4097); s.close()
+        self.assertEqual([m.site(u) for u in ("http://u:p@Host.pl:8080/x", "rtmp://a.b/c", "/media/x")], ["host.pl", "a.b", ""])
+    def test_guard_with_stalker_and_quarterpounder(self):
+        qp = fake.mod(core.native("Plugins.Extensions.QuarterPounder.plugin"), ENABLE=True); self.addCleanup(sys.modules.pop, "Plugins.Extensions.QuarterPounder.plugin")
+        m, s = self.make("iptv"); s.server = m.iptv.Stalker(BASE + "/c/", "00:1A:79:AA:BB:CC"); s.open_rows("x", s.server.items(), "channels"); s.activate(); self.wait(s); p = self.player(s); self.assertIs(qp.ENABLE, False)
+        n = s.session.nav.count; p.doEofInternal(True); p.retry(); self.assertTrue(p.waits); self.wait(s); self.assertFalse(p.waits); self.assertEqual(s.session.nav.count, n + 1); p.end(); self.assertIs(qp.ENABLE, True); s.close()
+    def test_install_exteplayer(self):
+        m, s = self.make("iptv"); have = []; real = m.os.path.exists; m.PakerMedia.has_exte = staticmethod(lambda: bool(have)); s.session.answer = True; old = fake.Container.run
+        try:
+            fake.Container.run = staticmethod(lambda c: (1, "brak")); s.install_exte(); self.assertIn("Nie udało", core.text(s.session.opened[-1][1])); self.assertIsNone(s.shell)
+            fake.Container.run = staticmethod(lambda c: have.append(1) or (0, "ok")); s.install_exte(); self.assertEqual(s.session.opened[-1], ("TryQuitMainloop", 3)); self.assertIn((5002, "ExtePlayer3 (5002)"), s.players())
+        finally: fake.Container.run = old
+        s.open_settings(); self.assertIn("System Stabilnego Obrazu: Włączone", self.names(s)); self.go(s, "System Stabilnego Obrazu: Włączone"); self.assertIn("System Stabilnego Obrazu: Wyłączone", self.names(s)); s.close()
     def test_stalker(self):
         m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj portal Stalker (adres MAC)"); self.answer(s, BASE + "/c/"); self.answer(s, "00-1a-79-aa-bb-cc"); self.wait(s)
         self.assertEqual(self.names(s)[0:2], ["TV na żywo", "Ulubione"]); self.go(s, "TV na żywo"); self.go(s, "Info"); self.assertEqual(self.names(s), ["Kanał 1", "Kanał 2", "Kanał 3"])

@@ -88,9 +88,11 @@ class Menu(object):
     pageUp, pageDown = up, down
 class Ref(object):
     def __init__(self, kind, flags, url):
-        assert isinstance(url, str); self.kind, self.url = kind, url
+        assert isinstance(url, str); self.kind = self.type = kind; self.url = url
     def setName(self, n):
         assert isinstance(n, str); self.name = n
+    def getName(self): return self.name
+    def getPath(self): return self.url
 class MoviePlayer(Screen):
     """Najwazniejsze zachowania odtwarzacza z openATV/OpenPLi: pyta przy wyjsciu, gora/dol otwiera liste nagran."""
     def __init__(self, session, service, slist=None, lastservice=None):

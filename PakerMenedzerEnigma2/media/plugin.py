@@ -4,6 +4,7 @@
 from __future__ import absolute_import, unicode_literals
 import os
 import re
+import sys
 import threading
 import time
 try:
@@ -28,11 +29,16 @@ from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
 from .tasks import RECORDER, picture
 from .texts import CODES, T
-from .update import Updater
+from .update import Shell, Updater, _ as update_text
 
 TEXT, MUTED = "#00ffffff", "#00a9b8c6"
 STATE = "/etc/enigma2/%s.json" % PACKAGE
 SERVICEAPP = "/usr/lib/enigma2/python/Plugins/SystemPlugins/ServiceApp"
+EXTEPLAYER = "/usr/bin/exteplayer3"
+EXTE_CMD = "opkg update; opkg install exteplayer3 enigma2-plugin-systemplugins-serviceapp"
+PAUSES = (2, 2, 5, 10, 15, 20, 30, 30, 30, 30)   # System Stabilnego Obrazu: przerwy (s) przed kolejnymi probami
+STALL, NO_START, STEADY = 12, 25, 60             # s bez ruchu obrazu / bez startu / dobrego obrazu, po ktorym liczymy proby od nowa
+MOVING = set()                                   # odtwarzacze, ktore na tym dekoderze podaja pozycje obrazu na zywo
 LOCAL = ("/media", "/mnt", "/hdd")
 
 
@@ -54,6 +60,11 @@ def country():
     except Exception:
         code = ""
     return core.text(code) if len(code) == 2 and code.isalpha() else {"pl": "PL", "de": "DE", "cs": "CZ", "sk": "SK", "uk": "UA"}.get(core.text(lang()), "GB")
+
+
+def site(url):
+    """Nazwa serwera z adresu, bez loginu i portu."""
+    return re.sub(r"^[^@/]*@", "", url.split("://", 1)[1]).split("/")[0].split(":")[0].lower() if "://" in url else ""
 
 
 def clock(stamp):
@@ -189,14 +200,19 @@ def player_class():
 
         def __init__(self, session, service, host):
             self.host, self.bar, self.left_player, self.digits, self.tries, self.seek_left = host, None, False, "", 0, 0
-            self.tried = 0
+            self.tried, self.waits, self.pounder = time.time(), False, None
+            self.guard_reset()
             MoviePlayer.__init__(self, session, service)
             self.skinName = "MoviePlayer"
             self.bar_timer = make_timer(self, self.bar_hide)
             self.seek_timer = make_timer(self, self.seek_start)
             self.retry_timer = make_timer(self, self.retry)
             self.digit_timer = make_timer(self, self.digits_done)
+            self.guard_timer = make_timer(self, self.guard)
             if host.live:
+                if host.guarded:
+                    self.guard_timer.start(3000, False)
+                    self.pounder_hold()
                 self["PakerZap"] = ActionMap([core.native("ChannelSelectBaseActions")], {"nextBouquet": lambda: self.paker_zap(1), "prevBouquet": lambda: self.paker_zap(-1)}, -3)
                 self["PakerNumbers"] = NumberActionMap([core.native("NumberActions")], dict((core.native(str(n)), self.digit) for n in range(10)), -3)
                 self["PakerInfo"] = ActionMap([core.native("EPGSelectActions")], {"info": self.bar_show}, -3)
@@ -208,8 +224,10 @@ def player_class():
             self.onClose.append(self.paker_cleanup)
 
         def paker_cleanup(self):
-            for t in (self.bar_timer, self.seek_timer, self.retry_timer, self.digit_timer):
+            for t in (self.bar_timer, self.seek_timer, self.retry_timer, self.digit_timer, self.guard_timer):
                 t.stop()
+            if self.pounder is not None:
+                self.pounder.ENABLE, self.pounder = True, None
             if self.bar is not None:
                 self.session.deleteDialog(self.bar)
                 self.bar = None
@@ -249,15 +267,8 @@ def player_class():
         def doEofInternal(self, playing):
             if not self.execing or self.left_player:
                 return
-            if self.host.live:   # serwer zerwal polaczenie: trzy proby, potem powrot do listy
-                if time.time() - self.tried > 60:   # po minucie dobrego obrazu liczymy od nowa
-                    self.tries = 0
-                if self.tries < 3:
-                    self.tries, self.tried = self.tries + 1, time.time()
-                    if self.bar is not None:
-                        self.bar.fill(self.host.bar()[0], _("retry", n=self.tries))
-                        self.bar.show()
-                    self.retry_timer.start(2000, True)
+            if self.host.live:   # serwer zerwal polaczenie
+                if self.again():
                     return
             elif playing:
                 self.host.position((0, 0))   # obejrzane do konca
@@ -268,16 +279,81 @@ def player_class():
             if playing or self.host.live:
                 self.handleLeave("eof")
 
+        def again(self):
+            """Nastepna proba po przerwie; False, gdy proby sie skonczyly."""
+            if self.retrying:
+                return True
+            if time.time() - self.tried > STEADY:
+                self.tries = 0
+            limit = len(PAUSES) if self.host.guarded else 3
+            if self.tries >= limit:
+                return False
+            self.tries, self.retrying = self.tries + 1, True
+            if self.host.guarded:
+                self.session.nav.stopService()   # wiele kont pozwala na jedno polaczenie: stare zamykamy przed nowym
+                if self.tries > 1:
+                    self.cur_service = self.host.spare(self.cur_service)
+            if self.bar is not None:
+                self.bar_timer.stop()
+                self.bar.fill(self.host.bar()[0], _("retry", n=self.tries).replace("/3", "/%d" % limit), self.host.player_name(self.cur_service) if self.tries > 1 else "")
+                self.bar.show()
+            self.retry_timer.start(PAUSES[self.tries - 1] * 1000 if self.host.guarded else 2000, True)
+            return True
+
         def retry(self):
             self.retry_timer.stop()
-            if not self.left_player:
-                try:
-                    self.session.nav.playService(self.cur_service, forceRestart=True)
-                except TypeError:
-                    self.session.nav.playService(self.cur_service)
+            if self.left_player:
+                return
+            self.guard_reset()
+            self.tried = time.time()
+            self.bar_timer.start(5000, True)
+            if self.host.guarded and self.host.row()["url"].startswith("stalker:"):   # portal wydaje adres tylko na jedno wlaczenie
+                self.waits, kind = True, self.host.kind(self.cur_service)
+                self.host.resolve(self.host.row(), lambda ref: self.paker_play(self.host.switch(ref, kind)))
+                return
+            try:
+                self.session.nav.playService(self.cur_service, forceRestart=True)
+            except TypeError:
+                self.session.nav.playService(self.cur_service)
+
+        # System Stabilnego Obrazu: obraz potrafi stanac bez zadnego bledu, wiec pilnujemy pozycji odtwarzania
+        def guard_reset(self):
+            self.retrying, self.waits, self.moves, self.mark, self.moved = False, False, 0, 0, time.time()
+
+        def guard(self):
+            if self.left_player or self.retrying:
+                return
+            now = time.time()
+            if getattr(self, "seekstate", 0) == getattr(self, "SEEK_STATE_PAUSE", 1):   # pauza
+                self.moved = now
+                return
+            kind = self.host.kind(self.cur_service)
+            at = 0 if self.waits else self.paker_position()[0]
+            if at and abs(at - self.mark) >= 2:
+                self.mark, self.moved, self.moves = at, now, self.moves + 1
+                if self.moves >= 3:
+                    MOVING.add(kind)
+                if self.moves == 5:
+                    self.host.works(self.cur_service)
+                return
+            # dekoder, ktory nie podaje pozycji na zywo, wznawiamy tylko po zerwanym polaczeniu
+            limit = STALL if self.moves >= 3 else NO_START if self.waits or kind in MOVING else 0
+            if limit and now - self.moved >= limit:
+                print("[Paker] obraz stoi %d s, wznawiam" % (now - self.moved))
+                if not self.again():
+                    self.handleLeave("eof")
+
+        def pounder_hold(self):
+            """QuarterPounder robi to samo; na czas naszego odtwarzania zostaje jeden system, zeby nie wznawialy oba naraz."""
+            module = sys.modules.get(core.native("Plugins.Extensions.QuarterPounder.plugin"))
+            if getattr(module, "ENABLE", False) is True:
+                self.pounder, module.ENABLE = module, False
 
         def paker_play(self, ref):
             if ref is not None and not self.left_player:
+                self.retry_timer.stop()
+                self.guard_reset()
+                self.tried = time.time()
                 self.cur_service = ref
                 self.session.nav.playService(ref)
                 self.bar_show()
@@ -337,6 +413,32 @@ class Host(object):
     def __init__(self, screen, rows, index, resume_at=0):
         self.screen, self.rows, self.index, self.resume_at = screen, rows, index, resume_at
         self.live, self.closed = bool(rows[index].get("live")), False
+        self.guarded = self.live and screen.option("guard", True)
+
+    # System Zapasowego Odtwarzacza
+    @staticmethod
+    def kind(ref):
+        return getattr(ref, "type", 0)
+
+    def player_name(self, ref):
+        return dict(self.screen.players()).get(self.kind(ref), "")
+
+    def spare(self, ref):
+        """Ten sam adres w nastepnym odtwarzaczu; bez zmian, gdy uzytkownik wybral odtwarzacz albo innego nie ma."""
+        kinds = self.screen.spares()
+        if self.kind(ref) not in kinds or len(kinds) < 2:
+            return ref
+        return self.switch(ref, kinds[(kinds.index(self.kind(ref)) + 1) % len(kinds)])
+
+    def switch(self, ref, kind):
+        if ref is None or self.kind(ref) == kind:
+            return ref
+        other = eServiceReference(kind, 0, ref.getPath())
+        other.setName(ref.getName())
+        return other
+
+    def works(self, ref):
+        self.screen.keep_player(core.text(ref.getPath()), self.kind(ref))
 
     def row(self):
         return self.rows[self.index]
@@ -441,6 +543,7 @@ class PakerMedia(Screen):
         self.old_catalog = state.get("catalog") or []   # lista z wersji 0.2
         self.stack, self.visible, self.digits = [], [], ""
         self.closed, self.busy, self.generation, self.waiting = False, False, 0, 0
+        self.shell = None
         self.source, self.server, self.playlist, self.epg, self.unlocked = "", None, None, {}, set()
         self.guide_state, self.song, self.history, self.picture_url, self.error = "", "", [], "", None
         self.previous = current_service(session.nav)
@@ -1082,7 +1185,29 @@ class PakerMedia(Screen):
     def service_kind(self, url):
         kind = core.service_type(url)
         chosen = self.option("player", 0)
-        return chosen if chosen and not url.startswith("/") else kind
+        if url.startswith("/"):
+            return kind
+        if not chosen:
+            good, spares = self.option("spares", {}).get(site(url)), self.spares()
+            kind = good if good in spares else kind
+        return chosen or kind
+
+    def spares(self):
+        """Odtwarzacze do proby po kolei; pusto, gdy system jest wylaczony albo odtwarzacz wybrano recznie."""
+        if APP != "iptv" or self.option("player", 0) or not self.option("spare", True) or not self.option("guard", True):
+            return []
+        return [k for k, _n in self.players() if k in (4097, 5002, 5001)]
+
+    def keep_player(self, url, kind):
+        """Obraz ruszyl: dla tego serwera zaczynamy od razu od odtwarzacza, ktory dziala."""
+        name, known = site(url), dict(self.option("spares", {}))
+        if not name or kind not in self.spares() or known.get(name, 4097) == kind:
+            return
+        if len(known) > 50:
+            known = {}
+        known[name] = kind
+        self.settings["spares"] = known
+        self.persist()
 
     def reference(self, row, url):
         head = ["%s=%s" % (k, row[f]) for k, f in (("User-Agent", "ua"), ("Referer", "ref")) if row.get(f)]
@@ -1566,7 +1691,13 @@ class PakerMedia(Screen):
             keys = [k for k, _n in players]
             self.settings["player"] = keys[(keys.index(now) + 1) % len(keys)] if now in keys else 0
             self.reopen_settings()
+        if APP == "iptv":
+            rows.append(m("%s: %s" % (_("guard"), on(self.option("guard", True))), flip("guard", True), _("guard_hint")))
+            if self.option("guard", True) and not now:
+                rows.append(m("%s: %s" % (_("spare"), on(self.option("spare", True))), flip("spare", True), _("spare_hint")))
         rows.append(m("%s: %s" % (_("player"), dict(players).get(now, _("auto"))), turn))
+        if APP == "iptv" and os.path.exists("/usr/bin/opkg") and not self.has_exte():
+            rows.append(m(_("exte"), self.install_exte, _("exte_hint")))
         if APP == "video":
             def order():
                 self.settings["sort"] = "name" if self.option("sort", "name") == "date" else "date"
@@ -1591,12 +1722,46 @@ class PakerMedia(Screen):
         rows.append(m("%s %s" % (TITLE, VERSION), lambda: None, "pakersoft.com\npakersoft@gmail.com\n\nGNU GPL v3"))
         return rows
 
+    @staticmethod
+    def has_exte():
+        return os.path.exists(EXTEPLAYER) and os.path.exists(SERVICEAPP)
+
+    def install_exte(self):
+        """ExtePlayer3 z serwera obrazu, ktory ma dekoder, wiec wersja zawsze do niego pasuje."""
+        if self.shell is not None:
+            return
+
+        def restart(yes):
+            if yes:
+                from Screens.Standby import TryQuitMainloop
+                self.session.open(TryQuitMainloop, 3)
+
+        def finished(code, output):
+            self.shell = None
+            if not self.has_exte():
+                print("[Paker] exteplayer3: %s" % output[-400:])
+            if self.closed:
+                return
+            self.status(_("ready") if self.has_exte() else _("exte_fail"))
+            if self.has_exte():
+                self.reopen_settings()
+                self.session.openWithCallback(restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)
+            else:
+                self.session.open(MessageBox, core.native(_("exte_fail")), MessageBox.TYPE_ERROR)
+
+        def go(yes):
+            if yes:
+                self.status(core.text(update_text("installing")) + "…")
+                shell = Shell(EXTE_CMD, finished)
+                self.shell = shell if shell.done else None
+        self.session.openWithCallback(go, MessageBox, core.native("%s?\n\n%s" % (_("exte"), _("exte_hint"))), MessageBox.TYPE_YESNO)
+
     def players(self):
         """Ktorymi odtwarzaczami dysponuje ten dekoder."""
         out = [(0, _("auto")), (4097, "GStreamer (4097)"), (1, "DVB (1)")]
-        if os.path.exists("/usr/bin/gstplayer") or os.path.exists(SERVICEAPP):
+        if os.path.exists("/usr/bin/gstplayer") and os.path.exists(SERVICEAPP):
             out.append((5001, "GstPlayer (5001)"))
-        if os.path.exists("/usr/bin/exteplayer3"):
+        if self.has_exte():
             out.append((5002, "ExtePlayer3 (5002)"))
         if os.path.exists("/var/lib/dpkg/status"):
             out.append((8193, "DreamOS (8193)"))
