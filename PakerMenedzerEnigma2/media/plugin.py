@@ -245,7 +245,7 @@ class PakerMedia(Screen):
             self.fetch_catalog("")
         elif APP == "iptv":
             try:
-                sources = core.configured_playlists()
+                sources = core.configured_playlists() + core.xtream_sources()
                 if len(sources) == 1:
                     self.import_playlist(sources[0])
                 elif sources and not self.catalog:
@@ -366,17 +366,81 @@ class PakerMedia(Screen):
                         for i, source in enumerate(core.configured_playlists())]
             except (OSError, IOError, ValueError):
                 self.set_text("status", _("load_error"))
+            try:
+                rows += [("Xtream Codes %d" % (i + 1), source)
+                         for i, source in enumerate(core.xtream_sources())]
+            except (OSError, IOError, ValueError):
+                self.set_text("status", _("load_error"))
         rows += [(p, p) for p in core.playlists() if not any(value == p for label, value in rows)]
+        if APP == "iptv":
+            rows.append((_("xtream_add"), "xtream:add"))
         rows.append((_("type_url"), ""))
         self.session.openWithCallback(self.playlist_picked, ChoiceBox, title=core.native(_("pick_list")), list=choice_rows(rows))
 
     def playlist_picked(self, choice):
         if not choice or self.closed:
             return
-        if choice[1]:
+        if choice[1] == "xtream:add":
+            self.add_xtream()
+        elif choice[1]:
             self.import_playlist(choice[1])
         else:
             self.ask(_("ask_url"), self.import_playlist, "http://")
+
+    def add_xtream(self):
+        if self.busy or self.closed:
+            return
+        self.ask(_("xtream_host"), self.xtream_server, "https://")
+
+    def xtream_server(self, server):
+        if server is None or self.closed:
+            return
+        # Validate before asking for credentials; never implicitly downgrade HTTPS.
+        try:
+            core.xtream_url(server, "test", "test")
+        except ValueError:
+            self.set_text("status", _("bad_url"))
+            return
+        self.ask(_("xtream_user"), lambda username: self.xtream_username(server, username))
+
+    def xtream_username(self, server, username):
+        if username is None or self.closed:
+            return
+        if not username.strip():
+            self.set_text("status", _("xtream_invalid"))
+            return
+        self.ask(_("xtream_pass"), lambda password: self.xtream_password(server, username, password))
+
+    def xtream_password(self, server, username, password):
+        if password is None or self.closed:
+            return
+        try:
+            source = core.xtream_url(server, username, password)
+        except ValueError:
+            self.set_text("status", _("xtream_invalid"))
+            return
+        def load():
+            rows = core.load_playlist(source)
+            core.add_xtream_source(source)
+            return rows
+        self.worker(load, self.replace)
+
+    def delete_xtream(self):
+        try:
+            sources = core.xtream_sources()
+        except (OSError, IOError, ValueError):
+            self.set_text("status", _("load_error"))
+            return
+        choices = [("Xtream Codes %d" % (i + 1), source) for i, source in enumerate(sources)]
+        if choices:
+            self.session.openWithCallback(self.xtream_delete_selected, ChoiceBox, title=core.native(_("xtream_remove")), list=choice_rows(choices))
+
+    def xtream_delete_selected(self, choice):
+        if choice and not self.closed:
+            try:
+                core.remove_xtream_source(choice[1])
+            except (OSError, IOError, ValueError):
+                self.set_text("status", _("save_error"))
 
     def import_playlist(self, source):
         if source:
@@ -404,6 +468,7 @@ class PakerMedia(Screen):
                    (_("direct"), "direct")]
         if APP == "iptv":
             choices.append((_("groups"), "groups"))
+            choices.append((_("xtream_remove"), "xtream_remove"))
         if APP == "radio":
             choices.append((_("country"), "refresh"))
             choices.append((_("primary_iptv"), "playlist"))
@@ -422,6 +487,8 @@ class PakerMedia(Screen):
             self.ask(_("filter"), self.apply_filter)
         elif action == "direct":
             self.ask(_("direct"), self.direct, "http://")
+        elif action == "xtream_remove":
+            self.delete_xtream()
         elif action == "groups":
             source = self.favorites if self.show_favorites else self.catalog
             choices = [(_("all"), "")] + [(g, g) for g in core.groups(source)]
