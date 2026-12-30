@@ -11,8 +11,14 @@ DIST = ROOT / "dist"
 STAMP = int(time.time())  # Python na dekoderze rozpoznaje zmieniony plik po dacie, wiec data musi byc prawdziwa
 
 
-def png(path, size, canvas=None):
+BG, PANEL = (0x10, 0x1a, 0x26, 255), (0x18, 0x26, 0x36, 255)   # shared/paker.py
+
+
+def png(path, size, canvas=None, back=None):
+    """back: jednolite tlo. Czesc dekoderow przepisuje polprzezroczyste punkty wprost na ekran i przeswituje przez nie telewizja."""
     im = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+    if back:
+        im = Image.alpha_composite(Image.new("RGBA", im.size, back), im)
     if canvas:
         c = Image.new("RGBA", canvas)
         c.paste(im, ((canvas[0] - size) // 2, (canvas[1] - size) // 2))
@@ -94,7 +100,7 @@ def media(folder):
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
     files["plugin.png"] = png(icon, 40, (100, 40))
-    files.update({"brand-%s.png" % k: png(icon, n) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
+    files.update({"brand-%s.png" % k: png(icon, n, back=BG) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
     return files
 
 
@@ -138,5 +144,5 @@ for name, (file, _) in MEDIA.items():
         package(name, file + "-Enigma2.ipk")
 if "manager" in WANTED:
     catalog("--bez-menedzera")   # tę listę menedżer ma w środku na wypadek braku internetu
-    package("manager", "Paker-Menedzer-Enigma2.ipk", {"icon.png": png(ROOT / "art/manager.png", 56), "packages/catalog.json": (SITE / "enigma2/catalog.json").read_bytes()})
+    package("manager", "Paker-Menedzer-Enigma2.ipk", {"icon.png": png(ROOT / "art/manager.png", 56, back=PANEL), "packages/catalog.json": (SITE / "enigma2/catalog.json").read_bytes()})
 catalog()

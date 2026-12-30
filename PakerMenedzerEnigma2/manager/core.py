@@ -15,7 +15,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = os.path.join(HERE, "packages")
 CATALOG_URL = "https://pakersoft.com/enigma2/catalog.json"
-ICONS = "/tmp/paker-icons"
+ICONS = "/tmp/paker-ikony"
 OPKG = "/usr/bin/opkg"
 OPKG_STATUS = ("/var/lib/opkg/status", "/usr/lib/opkg/status", "/var/opkg/status")
 DPKG_STATUS = ("/var/lib/dpkg/status",)
