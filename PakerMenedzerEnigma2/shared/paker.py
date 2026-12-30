@@ -32,6 +32,17 @@ def pick(d):
     return native(d.get(lang()) or d.get("en") or "") if isinstance(d, dict) else native(d or "")
 
 
+def plugin_icon():
+    """Ikona w przegladarce wtyczek. Nowsze obrazy skaluja ja do skory (ostra jest wieksza), starsze by ja uciely - dla nich 100x40."""
+    try:
+        from Components import PluginList
+        if hasattr(PluginList, "BT_SCALE"):
+            return "plugin-hd.png"
+    except Exception:
+        pass
+    return "plugin.png"
+
+
 def make_timer(owner, fnc):
     t = eTimer()
     try:
