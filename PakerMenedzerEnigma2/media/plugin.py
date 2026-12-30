@@ -25,7 +25,7 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
 from . import core, iptv, radio
-from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick
+from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
 from .tasks import RECORDER, picture
 from .texts import CODES, T
@@ -65,6 +65,26 @@ def country():
 def site(url):
     """Nazwa serwera z adresu, bez loginu i portu."""
     return re.sub(r"^[^@/]*@", "", url.split("://", 1)[1]).split("/")[0].split(":")[0].lower() if "://" in url else ""
+
+
+def fit(value, chars, lines):
+    """Tyle calych linii, ile miesci pole; reszta to wielokropek zamiast liter ucietych w polowie."""
+    out = []
+    for part in core.text(value).split("\n"):
+        now, wide = "", 0
+        for word in re.findall(r"[\u2e80-\uffff]|[^\s\u2e80-\uffff]+\s*|\s+", part):
+            size = sum(2 if c >= "\u2e80" else 1 for c in word.rstrip())
+            if now and wide + size > chars:
+                out.append(now.rstrip())
+                now, wide = "", 0
+            now += word
+            wide += size + len(word) - len(word.rstrip())
+        out.append(now.rstrip())
+    if len(out) <= lines:
+        return core.text(value)
+    out = out[:lines]
+    out[-1] = out[-1][:chars - 1].rstrip(" ,.;:-") + "…"
+    return "\n".join(out)
 
 
 def clock(stamp):
@@ -119,11 +139,11 @@ def build_skin(width, height):
                (xy(28, 14), xy(80, 80), escape(brand(scale), {'"': '&quot;'})))
     out += [label("headline", 126, 14, 1026, 43, 29),
             label("subtitle", 126, 57, 1026, 34, 20, MUTED),
-            '<widget name="items" position="%s" size="%s" font="%s" itemHeight="%d" scrollbarMode="showOnDemand" backgroundColor="%s" foregroundColor="%s" backgroundColorSelected="%s" foregroundColorSelected="#ffffff" />' %
+            '<widget name="items" position="%s" size="%s" font="%s" itemHeight="%d" valign="center" scrollbarMode="showOnDemand" backgroundColor="%s" foregroundColor="%s" backgroundColorSelected="%s" foregroundColorSelected="#ffffff" />' %
             (xy(28, 108), xy(730, 436), font(24), max(24, round(44*scale)), PANEL, TEXT, ROW),
             box(784, 108, 368, 436, PANEL), box(0, 0, 1184, 6, ACCENT),
-            label("detail_head", 802, 116, 332, 42, 24, ACCENT, PANEL),
-            label("detail", 802, 162, 332, 230, 22, TEXT, PANEL, "top"),
+            label("detail_head", 802, 116, 332, 66, 24, ACCENT, PANEL),
+            label("detail", 802, 188, 332, 296, 22, TEXT, PANEL, "top"),
             '<widget name="picture" position="%s" size="%s" zPosition="2" alphatest="blend" transparent="1" />' % (xy(802, 392), xy(332, 92)),
             label("status", 802, 488, 332, 50, 18, MUTED, PANEL, "center")]
     for i, (name, color) in enumerate(KEYS):
@@ -150,7 +170,7 @@ def build_sd_skin(width, height):
                (xy(14, 8), xy(48, 48), escape(icon, {'"': '&quot;'})))
     out += [label("headline", 72, 4, 594, 32, 24),
             label("subtitle", 72, 36, 594, 22, 16, MUTED),
-            '<widget name="items" position="%s" size="%s" font="Regular;%d" itemHeight="%d" scrollbarMode="showOnDemand" backgroundColor="%s" foregroundColor="%s" backgroundColorSelected="%s" foregroundColorSelected="#ffffff" />' %
+            '<widget name="items" position="%s" size="%s" font="Regular;%d" itemHeight="%d" valign="center" scrollbarMode="showOnDemand" backgroundColor="%s" foregroundColor="%s" backgroundColorSelected="%s" foregroundColorSelected="#ffffff" />' %
             (xy(14, 64), xy(652, 326), max(14, int(round(22 * scale))), max(24, int(round(32 * scale))), PANEL, TEXT, ROW),
             box(0, 0, 680, 4, ACCENT),
             label("detail_head", 14, 394, 652, 22, 17, ACCENT),
@@ -658,7 +678,7 @@ class PakerMedia(Screen):
 
     def selection(self):
         row = self.selected()
-        self.set_text("detail_head", row["name"] if row else self.level().title if self.stack else "")
+        self.set_text("detail_head", fit(row["name"] if row else self.level().title if self.stack else "", 26 if not self.sd else 60, 1 if self.sd else 2))
         self.set_text("detail", self.describe(row) if row else (_("empty") if self.stack and self.level().kind == "home" else _("nothing")))
         self.picture_hide()
         if row and not row.get("do"):
@@ -688,7 +708,9 @@ class PakerMedia(Screen):
         if row.get("plot"):
             out.append(row["plot"][:420])
         out += [x for x in (row.get("group"), row.get("info")) if x and not (row.get("live") and len(out) > 2)]
-        return ("  ·  " if self.sd else "\n").join(out)
+        if self.sd:
+            return fit("  ·  ".join(out), 76, 2)
+        return fit("\n".join(out), 32, 7 if row.get("logo") else 10)
 
     # --- praca w tle ---------------------------------------------------------
     def worker(self, function, done, quiet=False, failed=None):
@@ -1840,4 +1862,4 @@ def Plugins(**kwargs):
         except (OSError, IOError):
             print("[PakerIPTV] nie mozna utworzyc playlists.txt")
     return [PluginDescriptor(name=core.native(TITLE), description=core.native(_("desc_" + APP)),
-            where=PluginDescriptor.WHERE_PLUGINMENU, icon=core.native("plugin.png"), fnc=main, needsRestart=False)]
+            where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main, needsRestart=False)]

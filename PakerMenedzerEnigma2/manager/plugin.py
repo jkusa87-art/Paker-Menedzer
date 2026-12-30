@@ -14,7 +14,7 @@ from Tools.Directories import SCOPE_PLUGINS, resolveFilename
 from Tools.LoadPixmap import LoadPixmap
 
 from . import core, update
-from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick
+from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, plugin_icon
 from .texts import CODES, NAME, T
 from .update import Shell
 
@@ -218,5 +218,5 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    return [PluginDescriptor(name=app_name(), description=_("desc"), where=w, icon="plugin.png", fnc=main)
+    return [PluginDescriptor(name=app_name(), description=_("desc"), where=w, icon=plugin_icon(), fnc=main)
             for w in (PluginDescriptor.WHERE_PLUGINMENU, PluginDescriptor.WHERE_EXTENSIONSMENU)]

@@ -14,15 +14,11 @@ STAMP = int(time.time())  # Python na dekoderze rozpoznaje zmieniony plik po dac
 BG, PANEL = (0x10, 0x1a, 0x26, 255), (0x18, 0x26, 0x36, 255)   # shared/paker.py
 
 
-def png(path, size, canvas=None, back=None):
+def png(path, size, back=None):
     """back: jednolite tlo. Czesc dekoderow przepisuje polprzezroczyste punkty wprost na ekran i przeswituje przez nie telewizja."""
     im = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
     if back:
         im = Image.alpha_composite(Image.new("RGBA", im.size, back), im)
-    if canvas:
-        c = Image.new("RGBA", canvas)
-        c.paste(im, ((canvas[0] - size) // 2, (canvas[1] - size) // 2))
-        im = c
     out = io.BytesIO()
     im.save(out, "PNG", optimize=True)
     return out.getvalue()
@@ -99,9 +95,14 @@ def media(folder):
     files.update(updater())
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
-    files["plugin.png"] = png(icon, 40, (100, 40))
+    files.update(browser(folder))
     files.update({"brand-%s.png" % k: png(icon, n, back=BG) for k, n in (("sd", 48), ("hd", 80), ("fhd", 120))})
     return files
+
+
+def browser(folder):
+    """Ikona w przeglądarce wtyczek (tools/make_icons.py)."""
+    return {"plugin.png": (ROOT / "art" / ("wtyczka-%s-maly.png" % folder)).read_bytes(), "plugin-hd.png": (ROOT / "art" / ("wtyczka-%s.png" % folder)).read_bytes()}
 
 
 def updater():
@@ -116,7 +117,7 @@ def sources(folder):
     d = ROOT / folder
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
-    files["plugin.png"] = png(ROOT / "art" / (folder + ".png"), 40, (100, 40))
+    files.update(browser(folder))
     files.update({k: v for k, v in updater().items() if folder != "manager" or k in ("update.py", "certs.pem")})
     return files
 

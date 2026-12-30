@@ -159,6 +159,13 @@ class Media(unittest.TestCase):
                         self.assertTrue(x + a <= W + 1 <= w + 1 and y + b <= H + 1 <= h + 1, (w, e.attrib))
                         if e.get("pixmap"): self.assertTrue(os.path.exists(e.get("pixmap")))
             d = m.Plugins()[0]; self.assertTrue(isinstance(d.name, str) and isinstance(d.description, str))
+    def test_text_fits(self):
+        m = P["iptv"]; long_ = "Radio gra dalej po wyjściu: Wyłączone"
+        self.assertEqual(m.fit(long_, 26, 2), long_); self.assertEqual(m.fit("a\nb", 32, 7), "a\nb"); x = m.fit("słowo " * 60, 32, 7); self.assertEqual(len(x.split("\n")), 7); self.assertTrue(x.endswith("…") and max(map(len, x.split("\n"))) <= 32)
+        self.assertEqual(len(m.fit("频" * 100, 32, 3).split("\n")), 3); self.assertEqual(m.fit("", 26, 2), "")
+        self.assertEqual(m.Plugins()[0].icon, "plugin.png"); fake.mod(core.native("Components.PluginList"), BT_SCALE=1); sys.modules["Components"].PluginList = sys.modules["Components.PluginList"]
+        self.assertEqual(m.Plugins()[0].icon, "plugin-hd.png"); del sys.modules["Components"].PluginList; del sys.modules["Components.PluginList"]
+        for n in P: self.assertTrue(os.path.exists(os.path.join(os.path.dirname(P[n].__file__), "plugin-hd.png")))
     def test_all_languages_open(self):
         try:
             for code in ("pl_PL", "en_GB", "de_DE", "uk_UA", "zh_CN", "sv_SE"):

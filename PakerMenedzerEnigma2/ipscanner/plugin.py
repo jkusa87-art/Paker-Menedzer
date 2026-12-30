@@ -15,7 +15,7 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 
 from . import net
-from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, read_json, save_json
+from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, read_json, save_json, plugin_icon
 from .texts import CODES, NAME, T
 from .update import Updater
 
@@ -194,4 +194,4 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    return PluginDescriptor(name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon="plugin.png", fnc=main)
+    return PluginDescriptor(name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main)
