@@ -1,6 +1,6 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.71",
+    "tag_name": "v1.2.72",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -8,8 +8,8 @@
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
         "size": 31220953,
-        "digest": "sha256:7b01b4a3261f87047bfca0189a92292ca5cd949e93d561fcc8ad5bb5bfa17600",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.71/Paker-Menedzer-Android.apk"
+        "digest": "sha256:623d9aedd89eebc51afe496267746ac3aa96b54099265bfa4e86572b073d89c2",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.72/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -133,16 +133,16 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.7",
+    "tag_name": "v1.9.8",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22483863,
-        "digest": "sha256:3550e10ed5cae0ce13d17ee8c8a943bf31fff7c910f51211c08b40f202dfecbe",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.7/Remote-Android.apk"
+        "size": 22486715,
+        "digest": "sha256:61f7a4b2b471f25f92977c12332c308e88537f9b4eb5bf42479fca80eece014e",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.8/Remote-Android.apk"
       }
     ]
   },
@@ -175,7 +175,7 @@
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.13.0",
+    "tag_name": "v0.13.1",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -183,8 +183,8 @@
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
         "size": 1589403,
-        "digest": "sha256:2024e205462254576294da884906473ab008e536880671d993bf9d36562beb77",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.13.0/Phone-Link-Android.apk"
+        "digest": "sha256:8b77d291b6f3f63abdee0120534c264c5584d3e42f2148ea857fd253f7e1265c",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.13.1/Phone-Link-Android.apk"
       }
     ]
   },
