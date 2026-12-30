@@ -38,10 +38,17 @@ internal static class Ui
     /// <summary>Tło kafla programu, takie samo jak na pakersoft.com: łagodne przejście w barwie ikony.</summary>
     public static GradientDrawable Tile(Context c, int hue, float radiusDp)
     {
-        var s = Dark ? .30f : .62f;
-        var g = new GradientDrawable(GradientDrawable.Orientation.TlBr, new int[] { Hsl(hue, s, Dark ? .27f : .92f).ToArgb(), Hsl(hue, s, Dark ? .17f : .84f).ToArgb() });
+        var g = new GradientDrawable(GradientDrawable.Orientation.TlBr, Dark ? new int[] { Tint(hue, .38f).ToArgb(), Tint(hue, .14f).ToArgb() } : new int[] { Hsl(hue, .62f, .92f).ToArgb(), Hsl(hue, .62f, .84f).ToArgb() });
         g.SetCornerRadius(Dp(c, radiusDp));
         return g;
+    }
+
+    /// <summary>Ciemny motyw: granat okna podbarwiony barwą programu (na stronie color-mix).</summary>
+    private static Color Tint(int hue, float part)
+    {
+        var c = Hsl(hue, .75f, .45f);
+        int Mix(int a, int b) => (int)Math.Round(a + (b - a) * part);
+        return Color.Rgb(Mix(20, c.R), Mix(27, c.G), Mix(42, c.B));
     }
 
     private static Color Hsl(float h, float s, float l)
