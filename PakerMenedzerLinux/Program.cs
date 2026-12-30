@@ -1,0 +1,38 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("linux")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("testy")]
+
+namespace Paker.Menedzer.Linux;
+
+internal static class Program
+{
+    public static readonly Version Version = typeof(Program).Assembly.GetName().Version is { } v ? new Version(v.Major, v.Minor, v.Build) : new Version(0, 0, 0);
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        L.Init(Store.Get("lang"));
+        if (args.Contains("--version")) { Console.WriteLine(Version); return 0; }
+        return AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().With(new X11PlatformOptions { WmClass = "paker-menedzer" }).StartWithClassicDesktopLifetime(args);
+    }
+}
+
+internal sealed class App : Application
+{
+    public override void Initialize() { Name = "Paker"; Styles.Add(new FluentTheme()); ApplyTheme(); }
+
+    public static void ApplyTheme()
+    {
+        if (Current != null) Current.RequestedThemeVariant = Store.Get("theme") switch { "light" => ThemeVariant.Light, "dark" => ThemeVariant.Dark, _ => ThemeVariant.Default };
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime d) d.MainWindow = new MainWindow();
+        base.OnFrameworkInitializationCompleted();
+    }
+}

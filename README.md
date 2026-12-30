@@ -7,7 +7,7 @@
   <a href="https://github.com/jkusa87-art/Paker-Menedzer/releases/latest"><img src="https://img.shields.io/github/v/release/jkusa87-art/Paker-Menedzer?label=pobierz&style=for-the-badge&color=f08a24" alt="Najnowsza wersja"></a>
   <a href="https://github.com/jkusa87-art/Paker-Menedzer/releases"><img src="https://img.shields.io/github/downloads/jkusa87-art/Paker-Menedzer/total?label=pobrania&style=for-the-badge" alt="Liczba pobrań"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/licencja-GPL%20v3-green?style=for-the-badge" alt="GPL v3"></a>
-  <img src="https://img.shields.io/badge/działa%20na-Windows%20%7C%20Android-blue?style=for-the-badge" alt="Windows | Android">
+  <img src="https://img.shields.io/badge/działa%20na-Windows%20%7C%20Android%20%7C%20Linux%20%7C%20Enigma2-blue?style=for-the-badge" alt="Windows | Android | Linux | Enigma2">
   <a href="https://pakersoft.com/"><img src="https://img.shields.io/badge/strona-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
 
@@ -26,6 +26,8 @@ Zawsze najnowsza wersja. Za darmo i bez konta.
 | **Windows 10 i 11** | [`Paker-Menedzer-Windows.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows.exe) |
 | **Windows 7, 8.1 i komputery 32-bitowe (wersja testowa)** | [`Paker-Menedzer-Windows7.exe`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Windows7.exe) |
 | **Android** | [`Paker-Menedzer-Android.apk`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Android.apk) |
+| **Linux** (wersja testowa) | [`Paker-Menedzer-Linux.AppImage`](https://github.com/jkusa87-art/Paker-Menedzer/releases/latest/download/Paker-Menedzer-Linux.AppImage) |
+| **Dekodery Enigma2** (wersja testowa) | [`Paker-Menedzer-Enigma2.ipk`](https://pakersoft.com/#enigma2) |
 
 Windows może pokazać ostrzeżenie SmartScreen, bo pliki nie mają płatnego podpisu cyfrowego. Sumy kontrolne są w pliku `SHA256SUMS.txt` przy wydaniu.
 

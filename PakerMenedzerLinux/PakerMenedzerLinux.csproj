@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Menedżer aplikacji Paker na Linuxa. Interfejs: Avalonia; sprawdzanie plików wspólne z Windows i Androidem (Shared/ReleaseIntegrity.cs). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>paker-menedzer</AssemblyName>
+    <RootNamespace>Paker.Menedzer.Linux</RootNamespace>
+    <Version>1.2.72</Version>
+    <Product>Menedżer aplikacji Paker</Product>
+    <Authors>PakerSoft</Authors>
+    <Copyright>Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3</Copyright>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ReleaseIntegrity.cs" Link="Shared/ReleaseIntegrity.cs" />
+    <AvaloniaResource Include="Assets/**" />
+  </ItemGroup>
+</Project>

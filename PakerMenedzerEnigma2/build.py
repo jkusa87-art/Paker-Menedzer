@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Buduje pakiety .ipk i katalog dla dekoderów Enigma2.
+Użycie: python3 build.py <folder z repozytorium jkusa87-art.github.io>
+Pliki trafiają do enigma2/ na stronie, a listę programów robi scripts/enigma2.py z apps.json."""
+import gzip, io, json, pathlib, shutil, subprocess, sys, tarfile, time
+from PIL import Image
+
+ROOT = pathlib.Path(__file__).parent.resolve()
+DIST = ROOT / "dist"
+STAMP = int(time.time())  # Python na dekoderze rozpoznaje zmieniony plik po dacie, wiec data musi byc prawdziwa
+
+
+def png(path, size, canvas=None):
+    im = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
+    if canvas:
+        c = Image.new("RGBA", canvas)
+        c.paste(im, ((canvas[0] - size) // 2, (canvas[1] - size) // 2))
+        im = c
+    out = io.BytesIO()
+    im.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+def targz(files):
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.GNU_FORMAT) as t:
+        dirs = sorted({str(p) for f in files for p in pathlib.PurePosixPath(f).parents if str(p) != "."})
+        for d in ["."] + dirs:
+            i = tarfile.TarInfo("./" + d if d != "." else ".")
+            i.type, i.mode, i.mtime = tarfile.DIRTYPE, 0o755, STAMP
+            t.addfile(i)
+        for name, (data, mode) in sorted(files.items()):
+            i = tarfile.TarInfo("./" + name)
+            i.size, i.mode, i.mtime = len(data), mode, STAMP
+            t.addfile(i, io.BytesIO(data))
+    return gzip.compress(raw.getvalue(), 9, mtime=STAMP)
+
+
+def ipk(meta, plugin):
+    base = "usr/lib/enigma2/python/Plugins/Extensions/%s/" % meta["folder"]
+    control = ("Package: {package}\nVersion: {version}\nArchitecture: all\nSection: extra\nPriority: optional\n"
+               "Maintainer: PakerSoft.com <PakerSoft@gmail.com>\nHomepage: https://pakersoft.com\nLicense: GPL-3.0\n"
+               "Description: {summary}\n").format(**meta)
+    postrm = ('#!/bin/sh\n[ -n "$D" ] && exit 0\nd=/%s\n[ -f "$d"plugin.py ] || rm -rf "$d"\nexit 0\n' % base)
+    parts = (("debian-binary", b"2.0\n"),
+             ("control.tar.gz", targz({"control": (control.encode(), 0o644), "postrm": (postrm.encode(), 0o755)})),
+             ("data.tar.gz", targz({base + k: (v, 0o644) for k, v in plugin.items()})))
+    out = b"!<arch>\n"
+    for name, data in parts:
+        out += ("%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (name, STAMP, 0, 0, "100644", len(data))).encode() + data + (b"\n" if len(data) % 2 else b"")
+    return out
+
+
+def sources(folder):
+    d = ROOT / folder
+    files = {p.name: p.read_bytes() for p in d.glob("*.py")}
+    files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
+    files["plugin.png"] = png(ROOT / "art" / (folder + ".png"), 40, (100, 40))
+    return files
+
+
+def package(folder, name, extra=None):
+    m = json.loads((ROOT / folder / "meta.json").read_text())
+    data = ipk(m, {**sources(folder), **(extra or {})})
+    (DIST / name).write_bytes(data)
+    shutil.copy(DIST / name, SITE / "enigma2" / name)
+    print(name, m["version"], len(data))
+
+
+def catalog(*args):
+    subprocess.run([sys.executable, SITE / "scripts/enigma2.py", *args], check=True)
+
+
+SITE = pathlib.Path(sys.argv[1]).resolve()
+shutil.rmtree(DIST, ignore_errors=True)
+DIST.mkdir()
+package("ipscanner", "IPScanner-Enigma2.ipk")
+catalog("--bez-menedzera")   # tę listę menedżer ma w środku na wypadek braku internetu
+package("manager", "Paker-Menedzer-Enigma2.ipk", {"icon.png": png(ROOT / "art/manager.png", 56), "packages/catalog.json": (SITE / "enigma2/catalog.json").read_bytes()})
+catalog()

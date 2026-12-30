@@ -1,0 +1,78 @@
+# -*- coding: utf-8 -*-
+"""Udawana Enigma2: pozwala uruchomic wtyczki na komputerze, na Pythonie 2.7 i 3."""
+import os, sys, types
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def mod(name, **kw):
+    m = types.ModuleType(name); m.__dict__.update(kw); sys.modules[name] = m; return m
+
+class Timer(object):
+    all = []
+    def __init__(self): self.callback = []; self.on = False; Timer.all.append(self)
+    def start(self, ms, once): self.on = True
+    def stop(self): self.on = False
+def tick():
+    for t in list(Timer.all):
+        if t.on:
+            for c in list(t.callback): c()
+
+class Size(object):
+    w, h = 1920, 1080
+    def width(self): return Size.w
+    def height(self): return Size.h
+class Desk(object):
+    def size(self): return Size()
+
+class Screen(dict):
+    def __init__(self, session): self.session = session; self.onLayoutFinish = []; self.onClose = []; self.closed = False
+    def close(self, *a):
+        self.closed = True
+        for c in self.onClose: c()
+class Label(object):
+    def __init__(self, t): self.text = t
+    def setText(self, t):
+        assert isinstance(t, str), repr(t)
+        self.text = t
+class List(object):
+    def __init__(self, l): self.list = l; self.i = 0; self.onSelectionChanged = []
+    def setList(self, l): self.list = l; self.i = min(self.i, max(0, len(l) - 1))
+    def getCurrent(self): return self.list[self.i] if self.list else None
+    def getIndex(self): return self.i
+    def setIndex(self, i):
+        self.i = i
+        for c in self.onSelectionChanged: c()
+class Container(object):
+    """Uruchamia skrypt podstawiony przez test."""
+    run = staticmethod(lambda cmd: (0, ""))
+    log = []
+    def __init__(self): self.appClosed = []; self.dataAvail = []
+    def execute(self, cmd):
+        assert isinstance(cmd, str); Container.log.append(cmd); code, out = Container.run(cmd)
+        for c in self.dataAvail: c(out if isinstance(out, bytes) else out.encode("utf-8"))
+        for c in self.appClosed: c(code)
+        return 0
+class MessageBox(object):
+    TYPE_YESNO, TYPE_INFO, TYPE_WARNING, TYPE_ERROR = range(4)
+class Session(object):
+    def __init__(self): self.opened = []; self.answer = False
+    def open(self, *a, **k): self.opened.append(a)
+    def openWithCallback(self, cb, *a, **k): self.opened.append(a); cb(self.answer)
+class PD(object):
+    WHERE_PLUGINMENU, WHERE_EXTENSIONSMENU = 1, 2
+    def __init__(self, **k): self.__dict__.update(k)
+class Plugins(object):
+    items = []
+    def getPlugins(self, w): return self.items
+    def readPluginList(self, d): pass
+LANG = ["pl_PL"]
+class Language(object):
+    def getLanguage(self): return LANG[0]
+for p in ("Components", "Components.Sources", "Plugins", "Screens", "Tools"):
+    mod(p)
+mod("enigma", eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container)
+mod("Components.ActionMap", ActionMap=lambda ctx, d, prio: d)
+mod("Components.Label", Label=Label); mod("Components.Language", language=Language())
+mod("Components.PluginComponent", plugins=Plugins()); mod("Components.Sources.List", List=List)
+mod("Plugins.Plugin", PluginDescriptor=PD); mod("Screens.MessageBox", MessageBox=MessageBox); mod("Screens.Screen", Screen=Screen)
+mod("Screens.Standby", TryQuitMainloop="TryQuitMainloop")
+mod("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda s: "/"); mod("Tools.LoadPixmap", LoadPixmap=lambda p: p if isinstance(p, str) else 1 / 0)

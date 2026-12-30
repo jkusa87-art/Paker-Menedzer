@@ -1,0 +1,7 @@
+{
+ "id": "manager",
+ "package": "enigma2-plugin-extensions-paker-manager",
+ "folder": "PakerManager",
+ "version": "0.1.0",
+ "summary": "Paker App Manager for Enigma2 receivers"
+}
