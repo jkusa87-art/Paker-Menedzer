@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.67",
+    "tag_name": "v1.2.68",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31134937,
-        "digest": "sha256:7e882731eaf37e0c93463ef8e1dc8fd480bea341bbf317f19b91cfaf23e0bf1d",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.67/Paker-Menedzer-Android.apk"
+        "size": 31220953,
+        "digest": "sha256:70132e05a3652a5b48aa92b46af6f3f5456425070c68e916fb5e5e57db65d753",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.68/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.12.0",
+    "tag_name": "v0.13.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
-        "size": 1573019,
-        "digest": "sha256:e1236b818f076b9d1f69413618e10fae3501ea2040a08f2c08462a258c95ad0b",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.12.0/Phone-Link-Android.apk"
+        "size": 1589403,
+        "digest": "sha256:2024e205462254576294da884906473ab008e536880671d993bf9d36562beb77",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.13.0/Phone-Link-Android.apk"
       }
     ]
   },
@@ -259,30 +259,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.14.0",
+    "tag_name": "v2.15.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5327561,
-        "digest": "sha256:5b98300362d6c9511b83cc85a50b50ba97032d0821ec28c671d71dad15f70894",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.14.0/IPTV-Android.apk"
+        "size": 5333661,
+        "digest": "sha256:02246e258c5adf37bfdb31e77bb9bf0166a0356cfca49bad48330621f145b341",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.0/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.50",
+    "tag_name": "v1.9.51",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 5478198,
-        "digest": "sha256:3a729b004f7c5b333ef13c7385614b9535ce6df15b0fb015969f3b24972f1a17",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.50/Radio-Android.apk"
+        "size": 5488892,
+        "digest": "sha256:e5d1cc838f6020e383cd1d0e3109ac2656631764f67082984960c9560b527cb0",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.51/Radio-Android.apk"
       }
     ]
   },
