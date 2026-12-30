@@ -9,11 +9,12 @@ def mod(name, **kw):
 class Timer(object):
     all = []
     def __init__(self): self.callback = []; self.on = False; Timer.all.append(self)
-    def start(self, ms, once): self.on = True
+    def start(self, ms, once): self.on, self.once = True, once
     def stop(self): self.on = False
 def tick():
     for t in list(Timer.all):
         if t.on:
+            t.on = not t.once
             for c in list(t.callback): c()
 
 class Size(object):
@@ -26,8 +27,10 @@ class Desk(object):
 class Screen(dict):
     def __init__(self, session): self.session = session; self.onLayoutFinish = []; self.onClose = []; self.closed = False
     def close(self, *a):
-        self.closed = True
+        assert not self.closed; self.closed = True
         for c in self.onClose: c()
+    def show(self): self.shown = True
+    def hide(self): self.shown = False
 class Label(object):
     def __init__(self, t): self.text = t
     def setText(self, t):
@@ -56,6 +59,8 @@ class MessageBox(object):
 class Session(object):
     def __init__(self): self.opened = []; self.answer = False; self.nav = Nav(); self.calls = []
     def open(self, *a, **k): self.opened.append(a)
+    def instantiateDialog(self, cls, *a, **k): return cls(self, *a, **k)
+    def deleteDialog(self, d): d.close()
     def openWithCallback(self, cb, *a, **k):
         self.opened.append(a); self.calls.append((cb, a, k))
         if a and a[0] is MessageBox: cb(self.answer)
@@ -94,18 +99,30 @@ class MoviePlayer(Screen):
 class Nav(object):
     def __init__(self): self.now = "TVP1"
     def getCurrentlyPlayingServiceReference(self): return self.now
-    def playService(self, ref): self.now = ref
+    def playService(self, ref, forceRestart=False): self.now = ref; self.count = getattr(self, "count", 0) + 1
+    def stopService(self): self.now = None
+    def getCurrentService(self): return self
+    def info(self): return self
+    def seek(self): return self
+    tags, at, total, sought = {}, 0, 0, None
+    def getInfoString(self, k): return self.tags.get(k, "")
+    def getPlayPosition(self): return [0, self.at * 90000]
+    def getLength(self): return [0, self.total * 90000]
+    def seekTo(self, p): self.sought = p // 90000
 LANG = ["pl_PL"]
 class Language(object):
     def getLanguage(self): return LANG[0]
 for p in ("Components", "Components.Sources", "Plugins", "Screens", "Tools"):
     mod(p)
-mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container)
-mod("Components.ActionMap", ActionMap=lambda ctx, d, prio: d)
+mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container,
+    iServiceInformation=type("I", (), {"sTagArtist": 1, "sTagTitle": 2}), eDVBDB=type("DB", (), {"getInstance": classmethod(lambda c: c), "reloadBouquets": classmethod(lambda c: setattr(c, "reloaded", True))}))
+def amap(ctx, d, prio):
+    assert all(isinstance(c, str) for c in ctx) and all(callable(f) for f in d.values()); return d
+mod("Components.ActionMap", ActionMap=amap, NumberActionMap=amap)
 mod("Components.Label", Label=Label); mod("Components.Language", language=Language())
 mod("Components.PluginComponent", plugins=Plugins()); mod("Components.Sources.List", List=List)
 mod("Plugins.Plugin", PluginDescriptor=PD); mod("Screens.MessageBox", MessageBox=MessageBox); mod("Screens.Screen", Screen=Screen)
 mod("Screens.Standby", TryQuitMainloop="TryQuitMainloop")
 mod("Tools.Directories", SCOPE_PLUGINS=0, resolveFilename=lambda s: "/"); mod("Tools.LoadPixmap", LoadPixmap=lambda p: p if isinstance(p, str) else 1 / 0)
-mod("Components.MenuList", MenuList=Menu); mod("Components.Pixmap", Pixmap=lambda: None)
+mod("Components.MenuList", MenuList=Menu); mod("Components.Pixmap", Pixmap=type("Pixmap", (), {"instance": None, "hide": lambda s: None, "show": lambda s: None}))
 mod("Screens.ChoiceBox", ChoiceBox="ChoiceBox"); mod("Screens.VirtualKeyBoard", VirtualKeyBoard="VirtualKeyBoard"); mod("Screens.InfoBar", MoviePlayer=MoviePlayer)

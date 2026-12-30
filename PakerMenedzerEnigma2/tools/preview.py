@@ -39,6 +39,7 @@ def draw(screen, out):
                         p = Image.open(row[k["png"]]).convert("RGBA"); im.paste(p, (px, py), p)
                     else: text(d, (px, py) + k["size"], row[k["text"]], font(t["fonts"][k["font"]]), col("%06x" % k["color"]), "right" if k["flags"] & 2 else "left", "center")
             continue
+        if e.tag == "widget" and e.get("name") == "picture": continue
         if e.get("pixmap"):
             p = Image.open(e.get("pixmap")).convert("RGBA"); im.paste(p, (x, y), p); continue
         if e.get("itemHeight"):

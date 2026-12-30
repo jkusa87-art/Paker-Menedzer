@@ -8,9 +8,9 @@ import os
 import re
 
 try:
-    from urllib.request import Request, urlopen
+    from urllib.request import Request, urlopen as system_open
 except ImportError:
-    from urllib2 import Request, urlopen
+    from urllib2 import Request, urlopen as system_open
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = os.path.join(HERE, "packages")
@@ -20,6 +20,17 @@ OPKG = "/usr/bin/opkg"
 OPKG_STATUS = ("/var/lib/opkg/status", "/usr/lib/opkg/status", "/var/opkg/status")
 DPKG_STATUS = ("/var/lib/dpkg/status",)
 MAX_CATALOG, MAX_PACKAGE = 3 * 1024 * 1024, 64 * 1024 * 1024
+
+
+def urlopen(request, timeout):
+    """Stare obrazy maja nieaktualny spis urzedow certyfikacji, wiec dokladamy wlasny."""
+    try:
+        import ssl
+        context = ssl.create_default_context()
+        context.load_verify_locations(cafile=os.path.join(HERE, "certs.pem"))
+    except Exception:   # Python przed 2.7.9; paczki i tak sprawdza suma SHA-256
+        return system_open(request, timeout=timeout)
+    return system_open(request, timeout=timeout, context=context)
 
 
 class CatalogError(Exception):

@@ -1,19 +1,25 @@
 # -*- coding: utf-8 -*-
 # Skaner IP by Paker na dekodery Enigma2.
 from __future__ import absolute_import
+import glob
+import os
+import re
 
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.Sources.List import List
 from Plugins.Plugin import PluginDescriptor
+from Screens.ChoiceBox import ChoiceBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
+from Screens.VirtualKeyBoard import VirtualKeyBoard
 
 from . import net
 from .paker import ACCENT, DIM, PANEL, TEXT, Skin, Task, native, pick, read_json, save_json
 from .texts import CODES, NAME, T
 
 
+NAMES = "/etc/enigma2/paker-ipscanner-nazwy.json"  # {mac: wlasna nazwa}
 KNOWN = "/etc/enigma2/paker-ipscanner.json"  # {mac: nazwa} - urzadzenia widziane wczesniej
 
 def app_name():
@@ -45,8 +51,9 @@ class PakerIPScanner(Screen):
         self["blue"].setText(_("wake"))
         self["list"] = List([])
         self["actions"] = ActionMap(["OkCancelActions", "ColorActions"], {
-            "ok": self.ports, "yellow": self.ports, "cancel": self.close, "red": self.close, "green": self.start, "blue": self.wake}, -1)
+            "ok": self.choose, "yellow": self.ports, "cancel": self.close, "red": self.close, "green": self.start, "blue": self.wake}, -1)
         self.task, self.port_task, self.me, self.rows, self.known = None, None, None, {}, {}
+        self.names = read_json(NAMES, {})
         self.onLayoutFinish.append(self.start)
         self.onClose.append(self.cleanup)
 
@@ -80,12 +87,12 @@ class PakerIPScanner(Screen):
                 name, mark = _("me"), ""
             else:
                 mark = _("fresh") if self.known and mac not in self.known else ""
-            rows.append(((ip, mac), native(ip), native(name or self.known.get(mac, "") or "–"), native(mac), mark))
+            rows.append(((ip, mac), native(ip), native(self.names.get(mac) or name or self.known.get(mac, "") or "–"), native(mac), mark))
         seen = set(mac for mac, _n in self.rows.values())
         if self.task and self.task.finished:  # zapamietane, a teraz wylaczone - zeby bylo kogo obudzic
             for mac in sorted(self.known):
                 if mac not in seen:
-                    rows.append((("", mac), "–", "%s (%s)" % (native(self.known[mac] or "?"), _("offline")), native(mac), ""))
+                    rows.append((("", mac), "–", "%s (%s)" % (native(self.names.get(mac) or self.known[mac] or "?"), _("offline")), native(mac), ""))
         self["list"].setList(rows)
         if c:
             for i, r in enumerate(rows):
@@ -110,6 +117,48 @@ class PakerIPScanner(Screen):
                 save_json(KNOWN, known)
             except (IOError, OSError) as e:
                 print("[PakerIPScanner] %s" % e)
+
+    def choose(self):
+        """OK: co zrobic z urzadzeniem."""
+        c = self["list"].getCurrent()
+        if c:
+            rows = [(_("ports"), self.ports), (_("rename"), self.rename), (_("wake"), self.wake), (_("export"), self.export)]
+            self.session.openWithCallback(lambda x: x and x[1](), ChoiceBox, title="%s  %s" % (c[1], c[2]), list=rows)
+
+    def rename(self):
+        mac = self["list"].getCurrent()[0][1]
+
+        def save(value):
+            if value is None:
+                return
+            value = value.decode("utf-8", "replace") if isinstance(value, bytes) else value
+            value = " ".join(value.split())[:40]
+            if value:
+                self.names[mac] = value
+            else:
+                self.names.pop(mac, None)
+            self.keep(NAMES, self.names)
+            self.fill()
+        self.session.openWithCallback(save, VirtualKeyBoard, title=_("rename"), text=native(self.names.get(mac, "")))
+
+    def keep(self, path, value):
+        try:
+            save_json(path, value)
+        except (IOError, OSError) as e:
+            print("[PakerIPScanner] %s" % e)
+
+    def export(self):
+        """Lista do Excela na pendrive albo dysk, a bez nich do /tmp (do pobrania przez FTP)."""
+        disks = [p for p in ["/media/hdd"] + sorted(glob.glob("/media/*")) if os.path.ismount(os.path.realpath(p)) and os.access(p, os.W_OK)]
+        path = os.path.join(disks[0] if disks else "/tmp", "paker-ip-scanner.csv")
+        quote = lambda v: '"%s"' % re.sub(r"^([=+@-])", r"'\1", native(v)).replace('"', '""')
+        try:
+            with open(path, "wb") as f:
+                text = "\r\n".join(";".join(quote(v) for v in r[1:5]) for r in self["list"].list) + "\r\n"
+                f.write(b"\xef\xbb\xbf" + (text if isinstance(text, bytes) else text.encode("utf-8")))
+            self["state"].setText("%s %s" % (_("saved"), path))
+        except (IOError, OSError) as e:
+            self["state"].setText(_("error") % e)
 
     def ports(self):
         c = self["list"].getCurrent()

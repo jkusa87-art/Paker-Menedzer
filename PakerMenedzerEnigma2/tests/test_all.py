@@ -25,6 +25,7 @@ def dist(req, timeout=0):   # zamiast internetu: pliki z dist/
     return open(os.path.join(DIST, url.split("/")[-1].split("?")[0]), "rb")
 core.urlopen = dist
 from PakerIPScanner import net, plugin as ip
+VER = json.load(open(os.path.join(fake.ROOT, "ipscanner", "meta.json")))["version"]
 IPPKG = "enigma2-plugin-extensions-paker-ipscanner"
 def pump(cond, s=15):
     end = time.time() + s
@@ -79,7 +80,7 @@ class Manager(unittest.TestCase):
         m = self.m
         self.assertEqual(m["green"].text, "Zainstaluj"); self.assertIn("Brak połączenia", m["state"].text)
         def ok(cmd):
-            self.assertTrue(os.path.exists(cmd.split()[-1])); status(**{IPPKG.replace("-", "_"): "0.1.0"}); return 0, "ok"
+            self.assertTrue(os.path.exists(cmd.split()[-1])); status(**{IPPKG.replace("-", "_"): VER}); return 0, "ok"
         fake.Container.run = staticmethod(ok); m.open_app(); pump(lambda: not m.busy)
         self.assertEqual(fake.Container.log, ["opkg install --force-reinstall /tmp/%s.ipk" % IPPKG])
         self.assertFalse(os.path.exists("/tmp/%s.ipk" % IPPKG)); self.assertEqual(m["red"].text, "Usuń"); self.assertEqual(self.s.opened, [])
@@ -97,7 +98,7 @@ class Manager(unittest.TestCase):
         self.assertIn("zażółć", self.s.opened[-1][1]); self.assertEqual(self.m["green"].text, "Zainstaluj")
     def test_update_asks_restart(self):
         status(**{IPPKG.replace("-", "_"): "0.0.9"}); self.m.fill(); self.assertEqual(self.m["green"].text, "Aktualizuj")
-        def ok(cmd): status(**{IPPKG.replace("-", "_"): "0.1.0"}); return 0, ""
+        def ok(cmd): status(**{IPPKG.replace("-", "_"): VER}); return 0, ""
         fake.Container.run = staticmethod(ok); self.s.answer = True; self.m.install(); pump(lambda: not self.m.busy)
         self.assertEqual(self.s.opened[-1], ("TryQuitMainloop", 3))
     def test_no_exit_while_busy(self):
@@ -145,6 +146,10 @@ class Net(unittest.TestCase):
                 net.scan = work; s.start(); pump(lambda: "Znalezione" in s["state"].text)
                 return [r[1:] for r in s["list"].list]
             r = run(a, b); self.assertEqual([x[0] for x in r], ["192.168.1.2", "192.168.1.10"]); self.assertEqual(r[0][3], "")
+            ip.NAMES = os.path.join(TMP, "names.json"); s["list"].setIndex(1); s.choose(); cb, x, k = s.session.calls[-1]; self.assertTrue(all(isinstance(q[0], str) for q in k["list"])); cb(k["list"][1]); s.session.calls[-1][0]("Lodówka"); self.assertEqual(s["list"].list[1][2], "Lodówka")
+            s.export(); csv = [w for w in s["state"].text.split() if w.endswith(".csv")][0]
+            with open(csv, "rb") as f: t = f.read().decode("utf-8-sig")
+            os.unlink(csv); self.assertIn(u'"192.168.1.10";"Lod\u00f3wka";', t); s.names = {}
             r = run(b, ("192.168.1.30", "AA:AA:AA:AA:AA:30", ""))
             self.assertEqual(r[1][3], "NOWE"); self.assertEqual(r[2][0], "–"); self.assertIn("żółw", r[2][1])
         finally: net.scan, net.own = old

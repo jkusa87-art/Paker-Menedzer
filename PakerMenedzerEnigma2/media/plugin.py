@@ -1,36 +1,45 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""PakerSoft Enigma2 extension for Python 2.7 and 3."""
+"""Radio, IPTV i Cale Twoje Wideo by Paker na dekodery Enigma2 (Python 2.7 i 3). Jeden kod, trzy programy: rozni je settings.py."""
 from __future__ import absolute_import, unicode_literals
 import os
+import re
 import threading
+import time
 try:
     import queue
 except ImportError:
     import Queue as queue
 from xml.sax.saxutils import escape
 
-from Components.ActionMap import ActionMap
+from Components.ActionMap import ActionMap, NumberActionMap
 from Components.Label import Label
 from Components.MenuList import MenuList
 from Components.Pixmap import Pixmap
 from Plugins.Plugin import PluginDescriptor
 from Screens.ChoiceBox import ChoiceBox
+from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
-from enigma import eServiceReference, eTimer, getDesktop
+from enigma import eServiceReference, getDesktop
 
-from . import core
-from .paker import BG as _BG, KEYS, PANEL as _PANEL, ROW as _ROW, lang, pick
+from . import core, iptv, radio
+from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
+from .tasks import RECORDER, picture
 from .texts import CODES, T
 
-BG, PANEL, ROW, TEXT, MUTED = _BG, _PANEL, _ROW, "#ffffff", "#a9b8c6"
+TEXT, MUTED = "#00ffffff", "#00a9b8c6"
 STATE = "/etc/enigma2/%s.json" % PACKAGE
+SERVICEAPP = "/usr/lib/enigma2/python/Plugins/SystemPlugins/ServiceApp"
+LOCAL = ("/media", "/mnt", "/hdd")
 
 
-def _(key):
-    return core.text(pick(dict(zip(CODES, T[key]))))
+def _(key, **kw):
+    value = core.text(pick(dict(zip(CODES, T[key]))))
+    for k, v in kw.items():
+        value = value.replace("{%s}" % k, core.text(v))
+    return value
 
 
 TITLE = core.text(pick(NAMES))
@@ -44,6 +53,14 @@ def country():
     except Exception:
         code = ""
     return core.text(code) if len(code) == 2 and code.isalpha() else {"pl": "PL", "de": "DE", "cs": "CZ", "sk": "SK", "uk": "UA"}.get(core.text(lang()), "GB")
+
+
+def clock(stamp):
+    return core.text(time.strftime(core.native("%H:%M"), time.localtime(stamp)))
+
+
+def length(seconds):
+    return "%d:%02d:%02d" % (seconds // 3600, seconds // 60 % 60, seconds % 60) if seconds >= 3600 else "%d:%02d" % (seconds // 60, seconds % 60)
 
 
 def make_label(value):
@@ -95,7 +112,8 @@ def build_skin(width, height):
             box(784, 108, 368, 436, PANEL), box(0, 0, 1184, 6, ACCENT),
             label("detail_head", 802, 116, 332, 42, 24, ACCENT, PANEL),
             label("detail", 802, 162, 332, 230, 22, TEXT, PANEL, "top"),
-            label("status", 802, 400, 332, 134, 20, MUTED, PANEL, "bottom")]
+            '<widget name="picture" position="%s" size="%s" zPosition="2" alphatest="blend" transparent="1" />' % (xy(802, 392), xy(332, 92)),
+            label("status", 802, 488, 332, 50, 18, MUTED, PANEL, "center")]
     for i, (name, color) in enumerate(KEYS):
         out += [label(name, 28 + i * 284, 556, 272, 38, 21, extra=' halign="center"'), box(28 + i * 284, 596, 272, 5, color)]
     out.append(label("footer", 28, 610, 1124, 26, 16, MUTED))
@@ -132,37 +150,144 @@ def build_sd_skin(width, height):
     return "".join(out) + "</screen>"
 
 
+def build_bar_skin(width, height):
+    """Pasek na dole obrazu: numer i nazwa kanalu, co leci teraz i potem."""
+    k = min(width / 1280.0, height / 720.0)
+
+    def xy(x, y):
+        return "%d,%d" % (int(x * k), int(y * k))
+    row = '<widget name="%s" position="%s" size="%s" font="Regular;%d" foregroundColor="%s" backgroundColor="%s" valign="center" />'
+    return "".join((
+        '<screen name="PakerBar" position="%d,%d" size="%s" flags="wfNoBorder" backgroundColor="%s">' % ((width - int(1100 * k)) // 2, height - int(190 * k), xy(1100, 140), BG),
+        '<eLabel position="0,0" size="%s" backgroundColor="%s" />' % (xy(1100, 4), ACCENT),
+        row % ("name", xy(24, 10), xy(1052, 44), max(16, int(30 * k)), TEXT, BG),
+        row % ("now", xy(24, 56), xy(1052, 36), max(14, int(23 * k)), TEXT, BG),
+        row % ("next", xy(24, 94), xy(1052, 34), max(13, int(20 * k)), MUTED, BG), "</screen>"))
+
+
+class PakerBar(Screen):
+    def __init__(self, session):
+        size = getDesktop(0).size()
+        self.skin = core.native(build_bar_skin(size.width(), size.height()))
+        Screen.__init__(self, session)
+        for name in ("name", "now", "next"):
+            self[name] = Label("")
+
+    def fill(self, name, now="", after=""):
+        for key, value in (("name", name), ("now", now), ("next", after)):
+            self[key].setText(core.native(value))
+
+
 def player_class():
-    """Odtwarzacz systemowy, ale bez pytan o liste nagran i usuwanie pliku; w IPTV gora/dol i CH+/CH- zmieniaja kanal."""
+    """Odtwarzacz systemowy (dzwiek, napisy, przewijanie, nagrywanie dekodera), ale bez pytan o liste nagran i usuwanie pliku.
+    W IPTV gora/dol i CH+/CH- zmieniaja kanal, a cyfry wybieraja numer."""
     from Screens.InfoBar import MoviePlayer
 
     class PakerPlayer(MoviePlayer):
-        def __init__(self, session, service, neighbour=None):
-            self.neighbour = neighbour
+        ENABLE_RESUME_SUPPORT = False   # o wznowienie pytamy sami, tak samo na kazdym obrazie
+
+        def __init__(self, session, service, host):
+            self.host, self.bar, self.left_player, self.digits, self.tries, self.seek_left = host, None, False, "", 0, 0
+            self.tried = 0
             MoviePlayer.__init__(self, session, service)
             self.skinName = "MoviePlayer"
+            self.bar_timer = make_timer(self, self.bar_hide)
+            self.seek_timer = make_timer(self, self.seek_start)
+            self.retry_timer = make_timer(self, self.retry)
+            self.digit_timer = make_timer(self, self.digits_done)
+            if host.live:
+                self["PakerZap"] = ActionMap([core.native("ChannelSelectBaseActions")], {"nextBouquet": lambda: self.paker_zap(1), "prevBouquet": lambda: self.paker_zap(-1)}, -3)
+                self["PakerNumbers"] = NumberActionMap([core.native("NumberActions")], dict((core.native(str(n)), self.digit) for n in range(10)), -3)
+                self["PakerInfo"] = ActionMap([core.native("EPGSelectActions")], {"info": self.bar_show}, -3)
+                self.bar = session.instantiateDialog(PakerBar)
+                self.onLayoutFinish.append(self.bar_show)
+            elif host.resume_at:
+                self.seek_left = 20
+                self.seek_timer.start(700, False)
+            self.onClose.append(self.paker_cleanup)
 
-        def handleLeave(self, how):
-            self.is_closing = True
-            self.close()
+        def paker_cleanup(self):
+            for t in (self.bar_timer, self.seek_timer, self.retry_timer, self.digit_timer):
+                t.stop()
+            if self.bar is not None:
+                self.session.deleteDialog(self.bar)
+                self.bar = None
+
+        # wyjscie i koniec pliku
+        def leavePlayer(self):
+            self.handleLeave("quit")
 
         def leavePlayerOnExit(self):
-            self.leavePlayer()
+            self.handleLeave("quit")
+
+        def handleLeave(self, how):
+            if self.left_player:
+                return
+            self.left_player = self.is_closing = True
+            self.host.position(self.paker_position())
+            self.close()
+
+        def paker_position(self):
+            try:
+                seek = self.session.nav.getCurrentService().seek()
+                at, all_ = seek.getPlayPosition(), seek.getLength()
+                return (at[1] // 90000 if not at[0] else 0, all_[1] // 90000 if not all_[0] else 0)
+            except Exception:
+                return (0, 0)
+
+        def seek_start(self):
+            """Przewiniecie do miejsca, w ktorym skonczono; dopiero gdy odtwarzacz zna dlugosc filmu."""
+            self.seek_left -= 1
+            if self.paker_position()[1] > 0 or self.seek_left <= 0:
+                self.seek_timer.stop()
+                try:
+                    self.session.nav.getCurrentService().seek().seekTo(int(self.host.resume_at) * 90000)
+                except Exception:
+                    pass
 
         def doEofInternal(self, playing):
-            if self.execing and playing:
-                self.handleLeave("quit")
+            if not self.execing or self.left_player:
+                return
+            if self.host.live:   # serwer zerwal polaczenie: trzy proby, potem powrot do listy
+                if time.time() - self.tried > 60:   # po minucie dobrego obrazu liczymy od nowa
+                    self.tries = 0
+                if self.tries < 3:
+                    self.tries, self.tried = self.tries + 1, time.time()
+                    if self.bar is not None:
+                        self.bar.fill(self.host.bar()[0], _("retry", n=self.tries))
+                        self.bar.show()
+                    self.retry_timer.start(2000, True)
+                    return
+            elif playing:
+                self.host.position((0, 0))   # obejrzane do konca
+                row = self.host.after()
+                if row:
+                    self.host.resolve(row, self.paker_play)
+                    return
+            if playing or self.host.live:
+                self.handleLeave("eof")
 
-        def showMovies(self):
-            pass
+        def retry(self):
+            self.retry_timer.stop()
+            if not self.left_player:
+                try:
+                    self.session.nav.playService(self.cur_service, forceRestart=True)
+                except TypeError:
+                    self.session.nav.playService(self.cur_service)
 
-        def paker_zap(self, step):
-            ref = self.neighbour(step) if self.neighbour else None
-            if ref is not None:
+        def paker_play(self, ref):
+            if ref is not None and not self.left_player:
                 self.cur_service = ref
                 self.session.nav.playService(ref)
-                if hasattr(self, "doShow"):
-                    self.doShow()
+                self.bar_show()
+
+        # przelaczanie
+        def paker_zap(self, step):
+            row = self.host.neighbour(step) if self.host.live else None
+            if row:
+                self.tries = 0
+                self.host.resolve(row, self.paker_play)
+                self.bar_show()
 
         def up(self):
             self.paker_zap(1)
@@ -172,7 +297,117 @@ def player_class():
 
         channelUp, channelDown = up, down
 
+        def showMovies(self):
+            pass
+
+        def digit(self, n):
+            self.digits = (self.digits + "%d" % n)[-5:]
+            if self.bar is not None:
+                self.bar.fill(self.digits)
+                self.bar.show()
+            self.digit_timer.start(1500, True)
+
+        def digits_done(self):
+            self.digit_timer.stop()
+            n, self.digits = int(self.digits or 0), ""
+            row = self.host.by_number(n)
+            if row:
+                self.tries = 0
+                self.host.resolve(row, self.paker_play)
+            self.bar_show()
+
+        def bar_show(self):
+            if self.bar is not None:
+                self.bar.fill(*self.host.bar())
+                self.bar.show()
+                self.bar_timer.start(5000, True)
+
+        def bar_hide(self):
+            self.bar_timer.stop()
+            if self.bar is not None:
+                self.bar.hide()
+
     return PakerPlayer
+
+
+class Host(object):
+    """Laczy odtwarzacz z lista: nastepny kanal, numer, pasek, miejsce zatrzymania. Zyje tyle, co odtwarzacz."""
+
+    def __init__(self, screen, rows, index, resume_at=0):
+        self.screen, self.rows, self.index, self.resume_at = screen, rows, index, resume_at
+        self.live, self.closed = bool(rows[index].get("live")), False
+
+    def row(self):
+        return self.rows[self.index]
+
+    def neighbour(self, step):
+        self.index = (self.index + step) % len(self.rows)
+        return self.row()
+
+    def by_number(self, n):
+        for i, r in enumerate(self.rows):
+            if r.get("no") == n:
+                self.index = i
+                return r
+        if 0 < n <= len(self.rows) and not any(r.get("no") for r in self.rows):
+            self.index = n - 1
+            return self.row()
+        return None
+
+    def after(self):
+        """Nastepny odcinek albo plik z tego samego folderu."""
+        if self.index + 1 < len(self.rows) and self.screen.option("next_ep", True):
+            self.index += 1
+            return self.row()
+        return None
+
+    def resolve(self, row, done):
+        self.screen.remember(row)
+        self.screen.resolve(row, lambda ref: None if self.closed else done(ref))
+
+    def bar(self):
+        row = self.row()
+        now, after = iptv.now_next(self.screen.programmes(row))
+        return ("%s%s" % ("%d  " % row["no"] if row.get("no") else "", row["name"]),
+                "%s–%s  %s" % (clock(now[0]), clock(now[1]), now[2]) if now else row.get("group", ""),
+                "%s  %s  %s" % (_("next"), clock(after[0]), after[2]) if after else "")
+
+    def position(self, where):
+        at, total = where
+        self.screen.save_position(self.row(), at, total)
+
+
+class Level(object):
+    def __init__(self, title, rows, kind="list", reload=None):
+        self.title, self.rows, self.kind, self.reload, self.index, self.filter = title, rows, kind, reload, 0, ""
+
+
+class Sleep(object):
+    """Timer snu dziala tez po wyjsciu z programu."""
+    def __init__(self):
+        self.timer, self.at, self.session = None, 0, None
+
+    def set(self, session, minutes):
+        self.off()
+        if minutes:
+            self.session, self.at = session, time.time() + minutes * 60
+            self.timer = self.timer or make_timer(self, self.fire)
+            self.timer.start(minutes * 60000, True)
+
+    def off(self):
+        self.at = 0
+        if self.timer:
+            self.timer.stop()
+
+    def fire(self):
+        self.off()
+        if PLAYING.get("row"):
+            PLAYING.clear()
+            self.session.nav.stopService()
+
+
+SLEEP = Sleep()
+PLAYING = {}   # {"row": stacja, "before": kanal sprzed radia}; zostaje, gdy radio gra po zamknieciu ekranu
 
 
 class PakerMedia(Screen):
@@ -182,423 +417,1248 @@ class PakerMedia(Screen):
         self.skin = core.native(build_skin(size.width(), size.height()))
         Screen.__init__(self, session)
         self["brand"] = Pixmap()
+        self["picture"] = Pixmap()
         self["headline"] = make_label(TITLE)
         self["subtitle"] = make_label(_("desc_" + APP) + "  ·  " + VERSION)
         self["items"] = MenuList([])
-        self["detail_head"] = make_label(_("selected"))
-        self["detail"] = make_label("")
-        self["status"] = make_label(_("ready"))
-        self["red"] = make_label(_("close"))
-        self["green"] = make_label(_("primary_" + APP))
-        self["yellow"] = make_label(_("favorites"))
-        self["blue"] = make_label(_("options"))
-        self["footer"] = make_label(_("hint"))
-        self["actions"] = ActionMap([core.native(ctx) for ctx in ("OkCancelActions", "ColorActions", "MenuActions", "DirectionActions")], {
-            "ok": self.activate, "cancel": self.back, "red": self.back,
-            "green": self.primary, "yellow": self.toggle_favorites, "blue": self.options,
-            "menu": self.options, "up": self["items"].up, "down": self["items"].down,
-            "left": self["items"].pageUp, "right": self["items"].pageDown}, -2)
-        self.state = core.load_state(STATE)
-        self.favorites = self.state.get("favorites", [])
-        self.catalog = self.state.get("catalog", [])
-        self.visible = []
-        self.show_favorites = False
-        self.group = ""
-        self.filter = ""
-        self.folder = None
-        self.started_radio = False
-        self.closed = False
-        self.busy = False
+        for name, value in (("detail_head", ""), ("detail", ""), ("status", ""), ("red", _("close")), ("green", _("search")),
+                            ("yellow", _("favorites") + " +/–"), ("blue", _("options")), ("footer", _("hint_list" if APP == "iptv" else "hint"))):
+            self[name] = make_label(value)
+        n = core.native
+        self["actions"] = ActionMap([n(c) for c in ("OkCancelActions", "ColorActions", "MenuActions", "DirectionActions")], {
+            "ok": self.activate, "cancel": self.back, "red": self.close, "green": self.search, "yellow": self.favorite,
+            "blue": self.options, "menu": self.options, "up": self["items"].up, "down": self["items"].down,
+            "left": self["items"].pageUp, "right": self["items"].pageDown,
+            "upRepeated": self["items"].up, "downRepeated": self["items"].down,   # OpenPLi: przytrzymana strzalka
+            "leftRepeated": self["items"].pageUp, "rightRepeated": self["items"].pageDown}, -2)
+        self["more"] = ActionMap([n("ChannelSelectBaseActions")], {"nextBouquet": self["items"].pageUp, "prevBouquet": self["items"].pageDown}, -2)
+        self["info"] = ActionMap([n("EPGSelectActions")], {"info": self.info}, -2)
+        self["numbers"] = NumberActionMap([n("NumberActions")], dict((n(str(i)), self.digit) for i in range(10)), -2)
+        state = core.load_state(STATE)
+        self.favorites, self.recent, self.songs = [list(state.get(k) or []) for k in ("favorites", "recent", "songs")]
+        self.settings, self.resume = dict(state.get("settings") or {}), dict(state.get("resume") or {})
+        self.old_catalog = state.get("catalog") or []   # lista z wersji 0.2
+        self.stack, self.visible, self.digits = [], [], ""
+        self.closed, self.busy, self.generation, self.waiting = False, False, 0, 0
+        self.source, self.server, self.playlist, self.epg, self.unlocked = "", None, None, {}, set()
+        self.guide_state, self.song, self.history, self.picture_url, self.error = "", "", [], "", None
         self.previous = current_service(session.nav)
         self.results = queue.Queue()
-        self.timer = eTimer()
-        self.timer_callbacks = None
-        self.timer_connection = None
-        if hasattr(self.timer, "callback"):
-            self.timer_callbacks = self.timer.callback
-        elif hasattr(self.timer.timeout, "get"):
-            self.timer_callbacks = self.timer.timeout.get()
-        else:
-            self.timer_connection = self.timer.timeout.connect(self.poll)
-        if self.timer_callbacks is not None:
-            self.timer_callbacks.append(self.poll)
+        self.poll_timer = make_timer(self, self.poll)
+        self.detail_timer = make_timer(self, self.detail_later)
+        self.digit_timer = make_timer(self, self.digits_done)
+        self.watch_timer = make_timer(self, self.watch)
+        self.loader, self.loader_link = None, None
         self["items"].onSelectionChanged.append(self.selection)
         self.onLayoutFinish.append(self.initialize)
         self.onClose.append(self.cleanup)
 
+    # --- ekran ---------------------------------------------------------------
     def set_text(self, name, value):
         self[name].setText(core.native(value))
 
+    def status(self, value):
+        self.set_text("status", value)
+
     def initialize(self):
-        # MenuList uses a native listbox, and old skins may ignore font/itemHeight.
-        width = getDesktop(0).size().width()
-        height = getDesktop(0).size().height()
+        # Starsze obrazy pomijaja wielkosc liter i wiersza z wygladu, wiec ustawiamy je tez tutaj.
+        size = getDesktop(0).size()
         try:
             from enigma import gFont
-            scale = min(width / 720.0, height / 576.0) if self.sd else min(width / 1280.0, height / 720.0)
+            scale = min(size.width() / 720.0, size.height() / 576.0) if self.sd else min(size.width() / 1280.0, size.height() / 720.0)
             self["items"].l.setFont(gFont(core.native("Regular"), max(14, int(round((22 if self.sd else 24) * scale)))))
             self["items"].l.setItemHeight(max(24, int(round((32 if self.sd else 44) * scale))))
         except (AttributeError, TypeError, ImportError):
             pass
-        self.refresh()
-        if APP == "radio" and not self.catalog:
-            self.fetch_catalog("")
-        elif APP == "iptv":
-            try:
-                sources = core.configured_playlists() + core.xtream_sources()
-                if len(sources) == 1:
-                    self.import_playlist(sources[0])
-                elif sources and not self.catalog:
-                    self.pick_playlist()
-                elif not self.catalog:
-                    self.set_text("detail", core.IPTV_PLAYLISTS)
-            except (OSError, IOError, ValueError):
-                self.set_text("status", _("load_error"))
-        elif APP == "video" and not self.catalog:
-            self.open_folder("/media")
+        self["picture"].hide()
+        self.open_rows(TITLE, self.home(), "home", self.home)
+        self.watch_timer.start(3000, False)
+        if APP == "iptv":
+            keys = [key for _label, key in self.sources()]
+            last = self.settings.get("source") or self.migrate()
+            if last in keys or last and last.startswith("/") and os.path.isfile(core.native(last)):   # plik z pendrive'a tez pamietamy
+                self.open_source(last)
+            elif keys:
+                self.open_source(keys[0])
+        elif APP == "radio" and not self.favorites and not PLAYING:
+            self.load(_("country"), lambda: radio.stations(country()))
 
-    def selection(self):
-        entry = self.selected()
-        if entry:
-            self.set_text("detail", entry["name"] + ("  ·  " if self.sd else "\n\n") + (_("folder") if entry.get("directory") else entry.get("group", "")))
-        else:
-            self.set_text("detail", _("empty"))
-
-    def selected(self):
+    def migrate(self):
+        """Kanaly wczytane w wersji 0.2 trafiaja do zwyklego pliku M3U, zeby po aktualizacji nic nie zniknelo."""
+        if not self.old_catalog:
+            return ""
+        path = os.path.join(os.path.dirname(core.IPTV_PLAYLISTS), "kanaly-0.2.m3u")
+        body = ["#EXTM3U"] + ['#EXTINF:-1 group-title="%s",%s\n%s' % (r["group"].replace('"', "'"), r["name"], r["url"]) for r in self.old_catalog]
         try:
-            i = self["items"].getSelectedIndex()
-            return self.visible[i] if 0 <= i < len(self.visible) else None
-        except (AttributeError, TypeError):
-            return None
+            iptv.write(path, ("\n".join(body) + "\n").encode("utf-8"))
+            os.chmod(core.native(path), 0o600)
+        except (IOError, OSError):
+            return ""
+        return path
+
+    def level(self):
+        return self.stack[-1]
+
+    def open_rows(self, title, rows, kind="list", reload=None, index=0):
+        if self.stack:
+            self.level().index = max(0, self["items"].getSelectedIndex() or 0)
+        self.stack.append(Level(title, rows, kind, reload))
+        self.level().index = index
+        self.refresh()
 
     def refresh(self):
-        source = self.favorites if self.show_favorites else self.catalog
-        self.visible = [r for r in source if (not self.group or r.get("group") == self.group)
-                        and (not self.filter or core.folded(self.filter) in core.folded(r["name"]))]
-        names = ["[ %s ]" % r["name"] if r.get("directory") else r["name"] for r in self.visible]
-        self["items"].setList([core.native(name) for name in names])
-        self.set_text("status", "%s: %d" % (_("favorites") if self.show_favorites else _("library"), len(self.visible)))
+        level = self.level()
+        want = iptv.fold(level.filter)
+        self.visible = [r for r in level.rows if want in iptv.fold(r["name"])] if want else list(level.rows)
+        self["items"].setList([core.native(self.label(r, level.kind)) for r in self.visible])
+        if self.visible:
+            self["items"].moveToIndex(min(level.index, len(self.visible) - 1))
+        path = [x.title for x in self.stack[1:]]
+        self.set_text("subtitle", "  ›  ".join(path[-3:]) if path else _("desc_" + APP) + "  ·  " + VERSION)
+        self.set_text("footer", _("hint_list" if APP == "iptv" else "hint"))
+        self.show_status()
         self.selection()
 
-    def persist(self):
-        try:
-            # Local folder listings are rebuilt; never persist directory shortcuts.
-            catalog = [] if APP == "video" else self.catalog
-            core.save_state(STATE, {"favorites": self.favorites, "catalog": catalog})
-        except (OSError, IOError, ValueError):
-            self.set_text("status", _("save_error"))
+    def label(self, row, kind):
+        if row.get("directory"):
+            return "[ %s ]" % row["name"]
+        text = row["name"]
+        if kind != "home" and row.get("no"):
+            text = "%d  %s" % (row["no"], text)
+        if row.get("count"):
+            text += "  (%d)" % row["count"]
+        if not row.get("do") and kind != "favorites" and self.is_favorite(row):
+            text = "* " + text
+        return text
 
-    def worker(self, function, on_done):
-        if self.busy:
-            self.set_text("status", _("loading"))
-            return
-        self.busy = True
-        self.set_text("status", _("loading"))
-        # Do not dereference Screen after Enigma2 calls doClose()/clears its dict.
-        results = self.results
+    def show_status(self):
+        parts = []
+        if RECORDER.active:
+            parts.append(_("recording", n=RECORDER.name))
+        elif self.level().kind == "home" and self.source and self.server_note():
+            parts.append(self.server_note())
+        elif self.level().kind != "home":
+            parts.append("%d" % len(self.visible) if self.visible else _("nothing"))
+        if SLEEP.at:
+            parts.append("%s %d min" % (_("sleep_in"), max(1, int((SLEEP.at - time.time()) / 60 + 1))))
+        self.status("  ·  ".join(parts))
+
+    def server_note(self):
+        exp = getattr(self.server, "exp", 0)
+        return _("valid", d=time.strftime(core.native("%Y-%m-%d"), time.localtime(exp))) if exp else ""
+
+    def selected(self):
+        i = self["items"].getSelectedIndex()
+        return self.visible[i] if i is not None and 0 <= i < len(self.visible) else None
+
+    def selection(self):
+        row = self.selected()
+        self.set_text("detail_head", row["name"] if row else self.level().title if self.stack else "")
+        self.set_text("detail", self.describe(row) if row else (_("empty") if self.stack and self.level().kind == "home" else _("nothing")))
+        self.picture_hide()
+        if row and not row.get("do"):
+            self.detail_timer.start(600, True)
+
+    def describe(self, row):
+        out = []
+        if row.get("do"):
+            return row.get("group", "")
+        if APP == "radio" and PLAYING.get("row") and PLAYING["row"]["url"] == row["url"]:
+            out += [_("now_playing") + ":", self.song or row["name"], ""]
+        if row.get("live"):
+            now, after = iptv.now_next(self.programmes(row))
+            if now:
+                out.append("%s–%s  %s" % (clock(now[0]), clock(now[1]), now[2]))
+            if after:
+                out.append("%s  %s  %s" % (_("next"), clock(after[0]), after[2]))
+            if now and now[3] and not self.sd:
+                out += ["", now[3][:260]]
+        saved = self.resume.get(row["url"])
+        if saved:
+            out.append(_("resume", t=length(saved[0])))
+        if row.get("directory"):
+            out.append(_("folder"))
+        if row.get("size"):
+            out.append("%.1f GB" % (row["size"] / 1073741824.0) if row["size"] >= 1073741824 else "%d MB" % (row["size"] // 1048576 + 1))
+        if row.get("plot"):
+            out.append(row["plot"][:420])
+        out += [x for x in (row.get("group"), row.get("info")) if x and not (row.get("live") and len(out) > 2)]
+        return ("  ·  " if self.sd else "\n").join(out)
+
+    # --- praca w tle ---------------------------------------------------------
+    def worker(self, function, done, quiet=False, failed=None):
+        """Internet i dysk w tle; wynik wraca do glownego watku, bo tylko on moze ruszac ekran."""
+        if not quiet:
+            self.generation += 1
+            self.busy = True
+            self.status(_("loading"))
+        results, mark = self.results, None if quiet else self.generation
+
         def task():
             try:
-                results.put((on_done, function(), True))
-            except Exception:
-                results.put((on_done, None, False))
+                results.put((mark, done, function(), None, failed))
+            except Exception as e:
+                results.put((mark, done, None, e, failed))
+        self.waiting += 1
         thread = threading.Thread(target=task)
         thread.daemon = True
         thread.start()
-        self.timer.start(200, False)
+        self.poll_timer.start(150, False)
 
     def poll(self):
-        if self.closed:
-            return
-        try:
-            callback, result, ok = self.results.get_nowait()
-        except queue.Empty:
-            return
-        self.timer.stop()
-        self.busy = False
-        if ok:
-            callback(result)
+        while not self.closed:
+            try:
+                mark, done, result, error, failed = self.results.get_nowait()
+            except queue.Empty:
+                return
+            self.waiting -= 1
+            if self.waiting <= 0:
+                self.poll_timer.stop()
+            if mark is not None:
+                if mark != self.generation:
+                    continue   # uzytkownik poszedl juz gdzie indziej
+                self.busy = False
+            if error is None:
+                done(result)
+            elif failed:
+                failed(error)
+            elif mark is not None:
+                self.show_error(error)
+
+    def show_error(self, error):
+        self.error = error
+        if isinstance(error, ValueError) and "Login" in str(error):
+            self.status(_("login_bad"))
         else:
-            self.set_text("status", _("load_error"))
+            why = core.error_text(error)
+            self.status(_("load_error") + (" (%s)" % why if why else ""))
 
-    def replace(self, rows):
-        self.catalog = rows
-        self.show_favorites = False
-        self.group = self.filter = ""
-        self.refresh()
-        self.persist()
+    def load(self, title, function, kind="list", post=None):
+        def again():
+            return function()
+        self.worker(function, lambda rows: self.open_rows(title, post(rows) if post else rows, kind, again if not post else None))
 
-    def fetch_catalog(self, query):
-        if query is not None:
-            self.worker(lambda: core.radio_catalog(query, country()), self.replace)
+    def menu(self, name, action, hint="", **more):
+        row = {"name": name, "url": "", "group": hint, "do": action}
+        row.update(more)
+        return row
 
-    def ask(self, title, callback, text=""):
-        def convert(value):
-            if not self.closed:
-                callback(None if value is None else core.text(value))
-        self.session.openWithCallback(convert, VirtualKeyBoard, title=core.native(title), text=core.native(text))
-
-    def primary(self):
+    # --- ekran glowny --------------------------------------------------------
+    def home(self):
+        m = self.menu
+        favorites = m(_("favorites"), self.open_favorites, count=len(self.favorites))
+        recent = m(_("played" if APP == "radio" else "recent"), lambda: self.open_rows(_("played" if APP == "radio" else "recent"), self.recent, "recent"), count=len(self.recent))
+        recordings = m(_("recordings"), self.open_recordings)
         if APP == "radio":
-            self.ask(_("ask_station"), self.fetch_catalog)
-        elif APP == "iptv":
-            self.pick_playlist()
-        else:
-            choices = [(p, p) for p in ("/media", "/mnt", "/hdd") if os.path.isdir(p)]
-            self.session.openWithCallback(self.choose_folder, ChoiceBox, title=core.native(_("primary_video")), list=choice_rows(choices))
+            here = country()
+            return [m(_("country"), lambda: self.load(_("country"), lambda: radio.stations(here))),
+                    favorites, recent,
+                    m(_("region"), lambda: self.load(_("region"), lambda: radio.regions(here), "list", lambda rows: [
+                        m(n, lambda n=n: self.load(n, lambda: radio.stations(here, state=n)), count=c) for n, c in rows])),
+                    m(_("genre"), self.open_genres),
+                    m(_("countries"), lambda: self.load(_("countries"), radio.countries, "list", lambda rows: [
+                        m(n, lambda n=n, c=c: self.load(n, lambda: radio.stations(c)), count=k) for n, c, k in rows])),
+                    m(_("world"), lambda: self.load(_("world"), radio.stations)),
+                    m(_("songs"), self.open_songs, count=len(self.songs)),
+                    m(_("history"), lambda: self.open_rows(_("history"), [m(t, lambda t=t: self.save_song(t)) for t in reversed(self.history)])),
+                    recordings, m(_("primary_iptv"), self.pick_playlist), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
+        if APP == "video":
+            going = [r for r in self.recent if r["url"] in self.resume]
+            return [m(_("disks"), lambda: self.load(_("disks"), self.disks)), m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going)),
+                    favorites, recent, recordings, m(_("search"), self.search), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
+        out = []
+        p = self.playlist
+        if self.source:
+            out.append(m(_("live_tv"), lambda: self.open_groups("live")))
+            if p is None and isinstance(self.server, iptv.Xtream) or p is not None and p.movies:
+                out.append(m(_("movies"), lambda: self.open_groups("movie")))
+            if p is None and isinstance(self.server, iptv.Xtream) or p is not None and p.series:
+                out.append(m(_("series"), lambda: self.open_groups("series")))
+        going = [r for r in self.recent if r["url"] in self.resume]
+        out += [favorites, recent]
+        if going:
+            out.append(m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going)))
+        return out + [recordings, m(_("playlists"), self.pick_playlist), m(_("direct"), self.ask_direct), m(_("settings"), self.open_settings)]
 
-    def choose_folder(self, choice):
-        if choice:
-            self.open_folder(choice[1])
+    def rehome(self):
+        self.stack[0].rows = self.home()
+        del self.stack[1:]
+        self.refresh()
 
-    def open_folder(self, path):
-        def done(rows):
-            self.folder = core.text(path)
-            self.replace(rows)
-        self.worker(lambda: core.media_entries(path), done)
+    def open_favorites(self):
+        folders = []
+        for r in self.favorites:
+            if r.get("folder") and r["folder"] not in folders:
+                folders.append(r["folder"])
+        rows = [self.menu(f, lambda f=f: self.open_rows(f, [r for r in self.favorites if r.get("folder") == f], "favorites"), count=sum(r.get("folder") == f for r in self.favorites)) for f in folders]
+        self.open_rows(_("favorites"), rows + [r for r in self.favorites if not r.get("folder")], "favorites")
+        if APP == "radio" and self.favorites:   # stacja mogla zmienic adres
+
+            def done(rows):
+                fresh = dict((r["id"], r) for r in rows if r.get("id"))
+                for r in self.favorites:
+                    if r.get("id") in fresh:
+                        r["url"] = fresh[r["id"]]["url"]
+                self.persist()
+            old = [dict(r) for r in self.favorites]
+            self.worker(lambda: radio.refresh(old), done, True, lambda e: None)
+
+    def open_genres(self):
+        here = country()
+        self.open_rows(_("genre"), [self.menu(_("g_" + key), lambda key=key, tag=tag: self.load(_("g_" + key), lambda: radio.stations(here, tag=tag) or radio.stations(tag=tag))) for key, tag in radio.GENRES])
+
+    def open_recordings(self):
+        folder = core.record_folder()
+        if not folder:
+            self.status(_("nothing"))
+            return
+        self.worker(lambda: sorted([r for r in core.media_entries(folder) if not r.get("directory")], key=lambda r: -r.get("time", 0)), lambda rows: self.open_rows(_("recordings"), rows))
+
+    # --- IPTV: listy ---------------------------------------------------------
+    def stalker_path(self):
+        return os.path.join(os.path.dirname(core.IPTV_PLAYLISTS), "stalker.json")
+
+    def stalkers(self):
+        try:
+            with open(core.native(self.stalker_path()), "rb") as f:
+                rows = core.json.loads(f.read(65536).decode("utf-8"))
+            return [r for r in rows if isinstance(r, dict) and core.valid_url(r.get("server")) and iptv.norm_mac(r.get("mac"))]
+        except (IOError, OSError, ValueError, TypeError):
+            return []
+
+    def sources(self):
+        """[(nazwa, klucz)]. W nazwie jest tylko serwer, nigdy login ani haslo."""
+        out = []
+
+        def host(url):
+            return core.text(core.urlsplit(url).hostname or "")
+        for kind, reader in ((_("config_list"), core.configured_playlists), ("Xtream Codes", core.xtream_sources)):
+            try:
+                for i, s in enumerate(reader()):
+                    out.append(("%s %d%s" % (kind if kind != "Xtream Codes" or iptv.Xtream.from_url(s) else "M3U", i + 1, " – " + host(s) if core.valid_url(s) else ""), s))
+            except (OSError, IOError, ValueError):
+                self.status(_("load_error"))
+        out += [("Stalker – %s" % host(r["server"]), "stalker|%s|%s" % (iptv.norm_mac(r["mac"]), r["server"])) for r in self.stalkers()]
+        return out
 
     def pick_playlist(self):
-        """Najpierw pliki z pendrive'a: dlugi adres trudno wpisac pilotem."""
-        rows = []
+        """Wlasne listy, pliki z pendrive'a i dodawanie nowych."""
+        m = self.menu
+        known = self.sources() if APP == "iptv" else []
+        rows = [m(("> " if key == self.source else "") + label, lambda key=key: self.open_source(key), key=key) for label, key in known]
+        have = [key for _l, key in known]
+        rows += [m(p, lambda p=p: self.open_source(p)) for p in core.playlists() if p not in have]
         if APP == "iptv":
-            try:
-                # Do not expose provider usernames/passwords in the choice labels.
-                rows = [(_("config_list") + " %d" % (i + 1), source)
-                        for i, source in enumerate(core.configured_playlists())]
-            except (OSError, IOError, ValueError):
-                self.set_text("status", _("load_error"))
-            try:
-                rows += [("Xtream Codes %d" % (i + 1), source)
-                         for i, source in enumerate(core.xtream_sources())]
-            except (OSError, IOError, ValueError):
-                self.set_text("status", _("load_error"))
-        rows += [(p, p) for p in core.playlists() if not any(value == p for label, value in rows)]
-        if APP == "iptv":
-            rows.append((_("xtream_add"), "xtream:add"))
-        rows.append((_("type_url"), ""))
-        self.session.openWithCallback(self.playlist_picked, ChoiceBox, title=core.native(_("pick_list")), list=choice_rows(rows))
+            rows += [m(_("xtream_add"), self.add_xtream), m(_("stalker_add"), self.add_stalker)]
+        rows.append(m(_("type_url"), lambda: self.ask(_("ask_url"), self.add_url, "http://")))
+        self.open_rows(_("playlists") if APP == "iptv" else _("primary_iptv"), rows, "sources")
+        self.set_text("footer", core.IPTV_PLAYLISTS if APP == "iptv" else _("pick_list"))
 
-    def playlist_picked(self, choice):
-        if not choice or self.closed:
+    def connect(self, key):
+        """(serwer, lista M3U albo None) – w tle."""
+        if key.startswith("stalker|"):
+            _s, mac, url = key.split("|", 2)
+            server = iptv.Stalker(url, mac)
+            server.login()
+            return server, None
+        server = iptv.Xtream.from_url(key)
+        if server:
+            try:
+                server.exp = server.check()["exp"]
+                return server, None
+            except core.HttpStatus as e:
+                if e.code in (401, 403):
+                    raise ValueError("Login")
+            except ValueError as e:
+                if "Login" in str(e):
+                    raise
+            except (IOError, OSError):
+                pass   # serwer bez API: zostaje zwykla lista M3U
+        return None, iptv.load_m3u(key)
+
+    def open_source(self, key, saved=None):
+        def done(result):
+            if saved:
+                saved()
+            self.server, self.playlist = result
+            self.source, self.epg, self.guide_state = key, {}, ""
+            if APP == "radio":   # w radiu lista M3U to po prostu stacje
+                self.open_rows(os.path.basename(key.split("?")[0]) or _("primary_iptv"), result[1].channels)
+                return
+            self.settings["source"] = key
+            self.persist()
+            self.rehome()
+            if self.playlist and self.playlist.channels and core.RAM >= 300:
+                self.load_guide()
+        self.worker(lambda: self.connect(key), done)
+
+    def add_url(self, url):
+        url = iptv.fix_url(url or "")
+        if not url or url == "http://":
             return
-        if choice[1] == "xtream:add":
-            self.add_xtream()
-        elif choice[1]:
-            self.import_playlist(choice[1])
-        else:
-            self.ask(_("ask_url"), self.import_playlist, "http://")
+        if not core.valid_url(url):
+            self.status(_("bad_url"))
+            return
+        self.open_source(url, (lambda: core.add_xtream_source(url)) if APP == "iptv" else None)
 
     def add_xtream(self):
-        if self.busy or self.closed:
-            return
-        self.ask(_("xtream_host"), self.xtream_server, "https://")
-
-    def xtream_server(self, server):
-        if server is None or self.closed:
-            return
-        # Validate before asking for credentials; never implicitly downgrade HTTPS.
-        try:
-            core.xtream_url(server, "test", "test")
-        except ValueError:
-            self.set_text("status", _("bad_url"))
-            return
-        self.ask(_("xtream_user"), lambda username: self.xtream_username(server, username))
-
-    def xtream_username(self, server, username):
-        if username is None or self.closed:
-            return
-        if not username.strip():
-            self.set_text("status", _("xtream_invalid"))
-            return
-        self.ask(_("xtream_pass"), lambda password: self.xtream_password(server, username, password))
-
-    def xtream_password(self, server, username, password):
-        if password is None or self.closed:
-            return
-        try:
-            source = core.xtream_url(server, username, password)
-        except ValueError:
-            self.set_text("status", _("xtream_invalid"))
-            return
-        def load():
-            rows = core.load_playlist(source)
-            core.add_xtream_source(source)
-            return rows
-        self.worker(load, self.replace)
-
-    def delete_xtream(self):
-        try:
-            sources = core.xtream_sources()
-        except (OSError, IOError, ValueError):
-            self.set_text("status", _("load_error"))
-            return
-        choices = [("Xtream Codes %d" % (i + 1), source) for i, source in enumerate(sources)]
-        if choices:
-            self.session.openWithCallback(self.xtream_delete_selected, ChoiceBox, title=core.native(_("xtream_remove")), list=choice_rows(choices))
-
-    def xtream_delete_selected(self, choice):
-        if choice and not self.closed:
+        def server(host):
+            if not host:
+                return
+            host = iptv.fix_url(host)
             try:
-                core.remove_xtream_source(choice[1])
+                core.xtream_url(host, "test", "test")   # adres sprawdzamy, zanim zapytamy o haslo
+            except ValueError:
+                self.status(_("bad_url"))
+                return
+
+            def user(name):
+                if name and name.strip():
+                    self.ask(_("xtream_pass"), lambda password: password and finish(name, password))
+
+            def finish(name, password):
+                try:
+                    url = core.xtream_url(host, name, password)
+                except ValueError:
+                    self.status(_("xtream_invalid"))
+                    return
+                self.open_source(url, lambda: core.add_xtream_source(url))
+            self.ask(_("xtream_user"), user)
+        self.ask(_("xtream_host"), server, "http://")
+
+    def add_stalker(self):
+        def server(url):
+            url = iptv.fix_url(url or "")
+            if not url or url == "http://":
+                return
+            if not core.valid_url(url):
+                self.status(_("bad_url"))
+                return
+
+            def mac(value):
+                value = iptv.norm_mac(value or "")
+                if not value:
+                    self.status(_("xtream_invalid"))
+                    return
+                rows = [r for r in self.stalkers() if (r["server"], r["mac"]) != (url, value)] + [{"server": url, "mac": value}]
+                self.open_source("stalker|%s|%s" % (value, url), lambda: (core.ensure_iptv_playlists(), core.save_state(core.native(self.stalker_path()), rows)))
+            self.ask(_("mac"), mac, "00:1A:79:")
+        self.ask(_("portal"), server, "http://")
+
+    def delete_source(self, key):
+        def sure(yes):
+            if not yes or self.closed:
+                return
+            try:
+                if key.startswith("stalker|"):
+                    rows = [r for r in self.stalkers() if "stalker|%s|%s" % (iptv.norm_mac(r["mac"]), r["server"]) != key]
+                    core.save_state(core.native(self.stalker_path()), rows)
+                elif key in core.xtream_sources():
+                    core.remove_xtream_source(key)
+                else:
+                    self.status(core.IPTV_PLAYLISTS)
+                    return
             except (OSError, IOError, ValueError):
-                self.set_text("status", _("save_error"))
+                self.status(_("save_error"))
+                return
+            if key == self.source:
+                self.source, self.server, self.playlist = "", None, None
+                self.settings.pop("source", None)
+                self.persist()
+            self.rehome()
+        self.session.openWithCallback(sure, MessageBox, core.native(_("del_ask", n=dict((k, v) for v, k in self.sources()).get(key, ""))), MessageBox.TYPE_YESNO)
 
-    def import_playlist(self, source):
-        if source:
-            self.worker(lambda: (core.load_configured_playlist if APP == "iptv" else core.load_playlist)(source.strip()), self.replace)
+    # --- IPTV: grupy, kanaly, filmy, seriale ----------------------------------
+    def group_id(self, kind, name):
+        return "%s/%s" % (kind, name)
 
-    def toggle_favorites(self):
-        self.show_favorites = not self.show_favorites
-        self.group = self.filter = ""
-        self.refresh()
+    def locked(self, kind, name):
+        """Grupa za PIN-em: zablokowana recznie albo dla doroslych, gdy PIN jest ustawiony."""
+        key = self.group_id(kind, name)
+        if not self.settings.get("pin") or key in self.unlocked or key in self.settings.get("open", []):
+            return False
+        return key in self.settings.get("locked", []) or iptv.adult(name)
 
-    def favorite(self):
-        row = self.selected()
-        if not row or row.get("directory"):
-            return
-        if any(f["url"] == row["url"] for f in self.favorites):
-            self.favorites = [f for f in self.favorites if f["url"] != row["url"]]
+    def allowed(self, kind, rows):
+        hidden = set(self.settings.get("hidden", []))
+        return [r for r in rows if self.group_id(kind, r.get("group", "")) not in hidden and not self.locked(kind, r.get("group", ""))
+                and not (self.settings.get("pin") and iptv.adult(r["name"]) and self.group_id(kind, r.get("group", "")) not in self.unlocked)]
+
+    def open_groups(self, kind):
+        title = _({"live": "live_tv", "movie": "movies", "series": "series"}[kind])
+        if self.playlist is not None:
+            rows = {"live": self.playlist.channels, "movie": self.playlist.movies, "series": self.playlist.series}[kind]
+            self.show_groups(kind, title, [(None, g, c) for g, c in core.groups(rows)], rows)
         else:
-            self.favorites.append(row)
-        self.refresh()
-        self.persist()
+            server = self.server
+            self.worker(lambda: [(cid, name, 0) for cid, name in server.categories(kind)], lambda found: self.show_groups(kind, title, found, None))
 
-    def options(self):
-        choices = [(_("fav_toggle"), "favorite"),
-                   (_("filter"), "filter"),
-                   (_("direct"), "direct")]
-        if APP == "iptv":
-            choices.append((_("groups"), "groups"))
-            choices.append((_("xtream_remove"), "xtream_remove"))
-        if APP == "radio":
-            choices.append((_("country"), "refresh"))
-            choices.append((_("primary_iptv"), "playlist"))
-            choices.append((_("stop"), "stop"))
-        if APP == "video" and self.folder:
-            choices.append((_("parent"), "parent"))
-        self.session.openWithCallback(self.option_selected, ChoiceBox, title=core.native(_("options")), list=choice_rows(choices))
+    def show_groups(self, kind, title, found, rows):
+        def make():
+            hidden = self.settings.get("hidden", [])
+            out = [self.menu(_("all_channels") if kind == "live" else _("all"), lambda: self.open_group(kind, None, None, rows))]
+            for cid, name, count in found:
+                gid = self.group_id(kind, name)
+                if gid not in hidden:
+                    out.append(self.menu(name or _("no_group"), lambda cid=cid, name=name: self.open_group(kind, cid, name, rows), _("unlock_group") if self.locked(kind, name) else "", count=count, gid=gid, cid=cid, kind=kind, gname=name))
+            return out
+        self.open_rows(title, make(), "groups", make)
 
-    def option_selected(self, choice):
-        if not choice:
+    def open_group(self, kind, cid, name, rows, sure=False):
+        if name is not None and not sure and self.locked(kind, name):
+            self.ask_pin(lambda: (self.unlocked.add(self.group_id(kind, name)), self.open_group(kind, cid, name, rows, True)))
             return
-        action = choice[1]
-        if action == "favorite":
-            self.favorite()
-        elif action == "filter":
-            self.ask(_("filter"), self.apply_filter)
-        elif action == "direct":
-            self.ask(_("direct"), self.direct, "http://")
-        elif action == "xtream_remove":
-            self.delete_xtream()
-        elif action == "groups":
-            source = self.favorites if self.show_favorites else self.catalog
-            choices = [(_("all"), "")] + [(g, g) for g in core.groups(source)]
-            self.session.openWithCallback(self.choose_group, ChoiceBox, title=core.native(_("groups")), list=choice_rows(choices))
-        elif action == "refresh":
-            self.fetch_catalog("")
-        elif action == "playlist":
-            self.pick_playlist()
-        elif action == "stop":
-            self.restore_radio()
-        elif action == "parent":
-            parent = os.path.dirname(self.folder.rstrip("/"))
-            if parent and parent != "/":
-                self.open_folder(parent)
+        title = name or (_("all_channels") if kind == "live" else _("all"))
+
+        def ready(found):
+            if name is None:
+                found = self.allowed(kind, found)
+            if kind == "series":
+                found = [dict(r, do=lambda r=r: self.open_series(r)) for r in found]
+            self.open_rows(title, found, "channels" if kind == "live" else "list")
+        if rows is not None:
+            ready([r for r in rows if name is None or r["group"] == name])
+        else:
+            server = self.server
+            self.worker(lambda: server.items(kind, cid), ready)
+
+    def open_series(self, show):
+        def ready(seasons):
+            rows = [self.menu(_("season", s=n), lambda n=n, eps=eps: self.open_rows(_("season", s=n), eps), count=len(eps)) for n, eps in seasons]
+            if len(rows) == 1:
+                rows[0]["do"]()
             else:
-                self.primary()
+                self.open_rows(show["name"], rows)
+        if show.get("eps"):
+            ready(iptv.m3u_seasons(show))
+        else:
+            server = self.server
+            self.worker(lambda: server.seasons(show), ready)
 
-    def choose_group(self, choice):
-        if choice:
-            self.group = choice[1]
-            self.filter = ""
-            self.refresh()
+    # --- przewodnik ------------------------------------------------------------
+    def programmes(self, row):
+        found = self.epg.get(row["url"])
+        return found[1] if found else []
 
-    def apply_filter(self, value):
-        if value is not None:
-            self.filter = value.strip()
-            self.refresh()
+    def load_guide(self, force=False):
+        """Przewodnik XMLTV dla listy M3U: adres z ustawien, z listy, a na koncu darmowy dla kraju."""
+        if self.guide_state == "loading" or not self.playlist or (self.guide_state and not force):
+            return
+        urls = [u for u in [self.settings.get("guide")] if u] or self.playlist.epg + iptv.free_guides(country())
+        rows, self.guide_state = self.playlist.channels, "loading"
 
-    def direct(self, url):
-        if url:
-            url = url.strip()
-            if core.valid_url(url):
-                self.play(core.item(url.split("://", 1)[1].split("/")[0], url))
-            else:
-                self.set_text("status", _("bad_url"))
+        def work():
+            error = None
+            for url in urls:
+                try:
+                    found = iptv.load_xmltv(url, rows)
+                    if found:
+                        return found
+                except (IOError, OSError, ValueError) as e:
+                    error = e
+            if error:
+                raise error
+            return {}
+
+        def done(found):
+            self.guide_state = "ready"
+            stamp = time.time() + 6 * 3600
+            for url, items in found.items():
+                self.epg[url] = (stamp, items)
+            self.selection()
+
+        def failed(error):
+            self.guide_state = "failed"
+        self.worker(work, done, True, failed)
+
+    def fetch_epg(self, row, then=None, full=False):
+        server, url = self.server, row["url"]
+        if server is None or not row.get("sid") or not row.get("live"):
+            return False
+
+        def done(found):
+            self.epg[url] = (time.time() + 600, found)
+            if then:
+                then()
+            elif self.selected() and self.selected()["url"] == url:
+                self.set_text("detail", self.describe(self.selected()))
+        self.worker(lambda: server.programmes(row, full), done, then is None, (lambda e: None) if then is None else None)
+        return True
+
+    def detail_later(self):
+        """Program, opis i obrazek dopiero, gdy zaznaczenie sie zatrzyma."""
+        self.detail_timer.stop()
+        row = self.selected()
+        if not row or self.busy:
+            return
+        found = self.epg.get(row["url"])
+        if APP == "iptv" and row.get("live") and (not found or found[0] < time.time()):
+            self.fetch_epg(row)
+        if row.get("vod") and row.get("sid") and "plot" not in row and isinstance(self.server, iptv.Xtream):
+            server = self.server
+
+            def plot(value):
+                row["plot"] = value
+                if self.selected() is row:
+                    self.set_text("detail", self.describe(row))
+            row["plot"] = ""
+            self.worker(lambda: server.movie(row["sid"]), plot, True, lambda e: None)
+        url = row.get("logo")
+        if url and not self.sd and self.option("logos", True) and core.valid_url(url):
+            self.picture_url = url
+            self.worker(lambda: picture(url), lambda path: self.picture_show(url, path), True, lambda e: None)
+
+    def info(self):
+        """INFO: caly program kanalu; to, co bylo, mozna wlaczyc z archiwum."""
+        row = self.selected()
+        if APP == "radio":
+            self.save_song()
+            return
+        if not row or not row.get("live"):
+            return
+
+        def show():
+            now, items = time.time(), self.programmes(row)
+            if not items:
+                self.status(_("guide_load") if self.guide_state == "loading" else _("guide_none"))
+                return
+            rows, at = [], 0
+            for i, p in enumerate(items):
+                if p[1] <= now:
+                    at = i + 1
+                past = iptv.catchup_url(row, p, self.server) if p[1] <= now else ""
+                name = "%s %s  %s" % (core.text(time.strftime(core.native("%d.%m"), time.localtime(p[0]))), clock(p[0]), p[2])
+                rows.append(self.menu(name + ("  [%s]" % _("archive") if past else ""), lambda p=p, past=past: self.open_programme(row, p, past), p[3]))
+            self.open_rows(row["name"], rows, "programmes", None, min(at, len(rows) - 1))
+        if not self.fetch_epg(row, show, True):
+            if self.playlist and self.guide_state != "ready":
+                self.load_guide(True)
+            show()
+
+    def open_programme(self, row, programme, past):
+        if past:
+            self.play_row(dict(core.item(programme[2] or row["name"], past, row["name"]), vod=1, ua=row.get("ua", ""), ref=row.get("ref", "")))
+        elif programme[0] <= time.time() < programme[1]:
+            self.play_row(row)
+        else:
+            self.status(_("no_archive") if programme[1] < time.time() else clock(programme[0]))
+
+    # --- obrazek --------------------------------------------------------------
+    def picture_hide(self):
+        self.picture_url = ""
+        self["picture"].hide()
+
+    def picture_show(self, url, path):
+        if not path or url != self.picture_url or not getattr(self["picture"], "instance", None):
+            return
+        try:
+            from enigma import ePicLoad
+            if self.loader is None:
+                self.loader = ePicLoad()
+                try:
+                    self.loader.PictureData.get().append(self.picture_ready)
+                except AttributeError:   # DreamOS
+                    self.loader_link = self.loader.PictureData.connect(self.picture_ready)
+            size = self["picture"].instance.size()
+            self.loader.setPara((size.width(), size.height(), 1, 1, False, 1, core.native(PANEL)))
+            self.loader.startDecode(core.native(path))
+        except Exception as e:
+            print("[Paker] obrazek: %s" % e)
+
+    def picture_ready(self, info=None):
+        if self.closed or not self.picture_url:
+            return
+        data = self.loader.getData()
+        if data is not None:
+            self["picture"].instance.setPixmap(data)
+            self["picture"].show()
+
+    # --- odtwarzanie ------------------------------------------------------------
+    def option(self, key, default):
+        return self.settings.get(key, default)
+
+    def service_kind(self, url):
+        kind = core.service_type(url)
+        chosen = self.option("player", 0)
+        return chosen if chosen and not url.startswith("/") else kind
+
+    def reference(self, row, url):
+        head = ["%s=%s" % (k, row[f]) for k, f in (("User-Agent", "ua"), ("Referer", "ref")) if row.get(f)]
+        full = url + ("#" + "&".join(head) if head and url.startswith("http") else "")
+        ref = eServiceReference(self.service_kind(url), 0, core.native(full))
+        ref.setName(core.native(row["name"]))
+        return ref
+
+    def resolve(self, row, done):
+        """Gotowy adres; portal Stalker wydaje go dopiero przy wlaczaniu."""
+        url = row["url"]
+        if url.startswith("stalker:"):
+            server = self.server if isinstance(self.server, iptv.Stalker) else None
+            if server is None:
+                self.status(_("gone"))
+                return
+            self.worker(lambda: server.play_url(row), lambda found: done(self.reference(row, found)))
+        elif core.valid_stream(url) or url.startswith(tuple(r + "/" for r in LOCAL)) and os.path.isfile(core.native(url)):
+            done(self.reference(row, url))
+        else:
+            self.status(_("gone"))
 
     def activate(self):
         row = self.selected()
-        if not row:
+        if not row or self.busy:
             return
-        if row.get("directory"):
-            self.open_folder(row["url"])
+        if row.get("do"):
+            row["do"]()
+        elif row.get("directory"):
+            self.open_folder(row["url"], row["name"])
+        elif row["url"].startswith("series:"):
+            self.open_series(row)
         else:
-            self.play(row)
+            self.play_row(row)
 
-    def play(self, row):
-        url = row["url"]
-        if not core.valid_url(url) and not (url.startswith("/") and os.path.isfile(core.native(url))):
-            self.set_text("status", _("gone"))
+    def play_row(self, row):
+        if APP == "radio":
+            self.play_radio(row)
             return
+        rows = [r for r in self.visible if not r.get("do") and not r.get("directory") and bool(r.get("live")) == bool(row.get("live"))]
+        index = next((i for i, r in enumerate(rows) if r is row), None)
+        if index is None:
+            rows, index = [row], 0
+        saved = self.resume.get(row["url"])
+        if saved and not row.get("live"):
+            choices = [(_("resume", t=length(saved[0])), saved[0]), (_("start"), 0)]
+            self.session.openWithCallback(lambda c: c and self.play_at(rows, index, c[1]), ChoiceBox, title=core.native(row["name"]), list=choice_rows(choices))
+        else:
+            self.play_at(rows, index, 0)
+
+    def play_at(self, rows, index, at):
+        host = Host(self, rows, index, at)
+        row = rows[index]
+
+        def start(ref):
+            self.remember(row)
+            try:
+                self.session.openWithCallback(lambda *a: self.player_closed(host), player_class(), ref, host)
+            except Exception as e:
+                print("[Paker] odtwarzacz: %r" % e)
+                self.status(_("unsupported"))
+        self.resolve(row, start)
+
+    def player_closed(self, host):
+        host.closed = True
+        if self.closed:
+            return
+        row = host.row()
+        if row in self.visible:
+            self.level().index = self.visible.index(row)
+        self.refresh()
+
+    def remember(self, row):
+        self.recent = [core.record(row)] + [r for r in self.recent if r["url"] != row["url"]][:59]
+        self.stack[0].rows = self.home()
+        self.persist()
+
+    def save_position(self, row, at, total):
+        if row.get("live"):
+            return
+        if at > 60 and (not total or at < total * 0.95):
+            self.resume[row["url"]] = [int(at), int(total)]
+            keep = set(r["url"] for r in self.recent)
+            self.resume = dict((k, v) for k, v in self.resume.items() if k in keep)
+        else:
+            self.resume.pop(row["url"], None)
+        self.stack[0].rows = self.home()
+        self.persist()
+
+    # --- radio ----------------------------------------------------------------------
+    def play_radio(self, row):
+        before = PLAYING.get("before") if PLAYING else self.previous
+        if row["url"].startswith("/"):
+            url = row["url"]
+        elif core.valid_stream(row["url"]):
+            url = row["url"]
+        else:
+            self.status(_("gone"))
+            return
+        result = self.session.nav.playService(self.reference(row, url))
+        PLAYING.clear()
+        PLAYING.update(row=row, before=before)
+        self.song = ""
+        self.remember(row)
+        self.set_text("detail", self.describe(row))
+        self.status(_("playing") % row["name"] if result in (0, None) else _("unsupported"))
+
+    def stop_radio(self):
+        if PLAYING.get("row"):
+            before = PLAYING.get("before")
+            PLAYING.clear()
+            SLEEP.off()
+            try:
+                self.session.nav.playService(before) if before is not None else self.session.nav.stopService()
+            except Exception as e:
+                print("[Paker] powrot do kanalu: %s" % e)
+            if not self.closed:
+                self.song = ""
+                self.status(_("stopped"))
+
+    def watch(self):
+        """Co trzy sekundy: tytul utworu i stan nagrywania."""
+        if RECORDER.reason:
+            self.status(_(RECORDER.reason))
+            RECORDER.reason = ""
+        if not PLAYING.get("row"):
+            return
+        title = ""
         try:
-            ref = eServiceReference(core.service_type(url), 0, core.native(url))
-            ref.setName(core.native(row["name"]))
-            if APP == "radio":
-                self.started_radio = True
-                result = self.session.nav.playService(ref)
-                if result not in (0, None):
-                    self.restore_radio()
-                    self.set_text("status", _("unsupported"))
-                else:
-                    self.set_text("status", _("playing") % row["name"])
-            else:
-                self.session.openWithCallback(self.movie_closed, player_class(), ref, self.neighbour if APP == "iptv" else None)
+            from enigma import iServiceInformation as tag
+            info = self.session.nav.getCurrentService().info()
+            artist, song = [radio.tidy(info.getInfoString(k)) for k in (tag.sTagArtist, tag.sTagTitle)]
+            title = "%s - %s" % (artist, song) if artist and song and artist.lower() not in song.lower() else song or artist
         except Exception:
-            self.set_text("status", _("unsupported"))
+            pass
+        if title and title != self.song:
+            self.song = title
+            self.history = [t for t in self.history if t != title][-49:] + [title]
+            row = self.selected()
+            if row and row["url"] == PLAYING["row"]["url"]:
+                self.set_text("detail", self.describe(row))
+            if not self.busy:
+                self.status("%s: %s" % (PLAYING["row"]["name"], title))
 
-    def neighbour(self, step):
-        """Nastepny kanal z biezacej listy; zaznaczenie idzie razem z nim."""
-        rows = [i for i, r in enumerate(self.visible) if core.valid_url(r["url"])]
-        if self.closed or not rows:
-            return None
-        now = self["items"].getSelectedIndex()
-        at = rows[(rows.index(now) + step) % len(rows)] if now in rows else rows[0]
-        self["items"].moveToIndex(at)
-        ref = eServiceReference(4097, 0, core.native(self.visible[at]["url"]))
-        ref.setName(core.native(self.visible[at]["name"]))
-        return ref
+    def save_song(self, title=None):
+        if not title and not PLAYING.get("row"):
+            return
+        station = PLAYING["row"]["name"] if PLAYING.get("row") else ""
+        title = title or self.song or station
+        stamp = core.text(time.strftime(core.native("%Y-%m-%d %H:%M"), time.localtime()))
+        self.songs = [[title, station, stamp]] + [s for s in self.songs if s[0] != title][:499]
+        self.stack[0].rows = self.home()
+        self.persist()
+        self.status("%s %s" % (_("song_saved"), title))
 
-    def movie_closed(self, *args):
-        if not self.closed:
+    def open_songs(self):
+        def make():
+            return [self.menu(s[0], lambda s=s: self.drop_song(s), "%s\n%s\n\nOK – %s" % (s[1], s[2], _("song_del"))) for s in self.songs]
+        self.open_rows(_("songs"), make(), "list", make)
+
+    def drop_song(self, song):
+        self.songs = [s for s in self.songs if s is not song]
+        self.stack[0].rows = self.home()
+        self.persist()
+        level = self.level()
+        level.index = self["items"].getSelectedIndex() or 0
+        level.rows = level.reload()
+        self.refresh()
+        self.status(_("song_removed"))
+
+    # --- pliki ------------------------------------------------------------------------
+    def disks(self):
+        out, seen = [], []
+        for base in ("/media", "/mnt"):
+            try:
+                names = sorted(os.listdir(core.native(base)))
+            except OSError:
+                continue
+            for name in names:
+                path = os.path.join(core.native(base), name)
+                real = os.path.realpath(path)
+                if os.path.isdir(path) and real not in seen and not name.startswith(core.native(".")):
+                    try:
+                        if not os.path.ismount(real) and not os.listdir(real):
+                            continue   # pusty punkt montowania
+                    except OSError:
+                        continue
+                    seen.append(real)
+                    out.append({"name": core.text(name), "url": core.text(path), "group": "", "directory": True})
+        return out
+
+    def open_folder(self, path, name):
+        def read():
+            rows = core.media_entries(path)
+            return sorted(rows, key=lambda r: (not r.get("directory"), -r.get("time", 0))) if self.option("sort", "name") == "date" else rows
+        self.load(name, read)
+
+    # --- szukanie, ulubione, opcje --------------------------------------------------------
+    def ask(self, title, callback, text=""):
+        def convert(value):
+            if not self.closed and value is not None:
+                callback(core.text(value))
+        self.session.openWithCallback(convert, VirtualKeyBoard, title=core.native(title), text=core.native(text))
+
+    def search(self):
+        self.ask(_("ask_station") if APP == "radio" else _("search"), self.search_for)
+
+    def search_for(self, query):
+        query = query.strip()
+        if not query:
+            if APP == "radio":
+                self.load(_("country"), lambda: radio.stations(country()))
+            return
+        title = "%s: %s" % (_("search"), query)
+        if APP == "radio":
+            self.load(title, lambda: radio.stations(name=query))
+        elif APP == "video":
+            def find():
+                out, stamp = [], self.generation   # czytane juz w tle, po zwiekszeniu licznika
+                for disk in self.disks():
+                    out += core.walk_media(disk["url"], query, 500 - len(out), lambda: stamp != self.generation or self.closed)
+                    if len(out) >= 500:
+                        break
+                return out
+            self.load(title, find)
+        elif self.playlist is not None:
+            want, p = iptv.fold(query), self.playlist
+            hit = lambda rows: [r for r in rows if want in iptv.fold(r["name"])]
+            series = [dict(r, do=lambda r=r: self.open_series(r)) for r in self.allowed("series", hit(p.series))]
+            self.open_rows(title, (self.allowed("live", hit(p.channels)) + self.allowed("movie", hit(p.movies)) + series)[:1000])
+        elif self.server is not None:
+            server = self.server
+
+            def ask():
+                out = [("live", r) for r in server.items("live", None, query)]
+                if isinstance(server, iptv.Xtream) and len(out) < 1000:
+                    for kind in ("movie", "series"):
+                        try:
+                            out += [(kind, r) for r in server.items(kind, None, query)]
+                        except (IOError, OSError, ValueError):
+                            pass
+                return out
+
+            def ready(found):
+                rows = []
+                for kind in ("live", "movie", "series"):
+                    part = self.allowed(kind, [r for k, r in found if k == kind])
+                    rows += [dict(r, do=lambda r=r: self.open_series(r)) for r in part] if kind == "series" else part
+                self.open_rows(title, rows[:1000])
+            self.worker(ask, ready)
+        else:
+            self.level().filter = query
             self.refresh()
 
-    def restore_radio(self):
-        if self.started_radio:
-            self.started_radio = False
+    def is_favorite(self, row):
+        return any(f["url"] == row.get("url") or (f.get("id") and f.get("id") == row.get("id")) for f in self.favorites)
+
+    def favorite(self):
+        row = self.selected()
+        if not row or row.get("directory") or not row.get("url"):
+            self.open_favorites()
+            return
+        if self.is_favorite(row):
+            self.favorites = [f for f in self.favorites if f["url"] != row["url"] and not (f.get("id") and f.get("id") == row.get("id"))]
+            if self.level().kind == "favorites":
+                self.level().rows = [r for r in self.level().rows if r is not row]
+        else:
+            self.favorites.append(core.record(row))
+        self.stack[0].rows = self.home()
+        self.persist()
+        self.level().index = self["items"].getSelectedIndex() or 0
+        self.refresh()
+
+    def options(self):
+        row, level, c = self.selected(), self.level(), []
+        plain = row is not None and not row.get("do") and not row.get("directory")
+        if plain and self.is_favorite(row):
+            c.append((_("folder_move"), self.move_to_folder))
+        if RECORDER.active:
+            c.append((_("record_stop"), RECORDER.stop))
+        elif APP == "iptv" and plain and row.get("live") or APP == "radio" and PLAYING.get("row"):
+            c.append((_("record"), self.record))
+        if APP == "radio":
+            if PLAYING.get("row"):
+                c += [(_("song_save"), self.save_song), (_("stop"), self.stop_radio)]
+            c.append((_("sleep"), self.ask_sleep))
+        if APP == "iptv":
+            if plain and row.get("live"):
+                c.append((_("guide"), self.info))
+            if row and row.get("gid"):
+                locked = row["gid"] in self.settings.get("locked", []) or iptv.adult(row["gname"]) and row["gid"] not in self.settings.get("open", [])
+                c += [(_("unlock_group") if locked and self.settings.get("pin") else _("lock_group"), lambda: self.toggle_lock(row)), (_("hide_group"), lambda: self.hide_group(row))]
+            if level.kind == "channels" or row and row.get("gid") and row.get("kind") == "live":
+                c.append((_("bouquet"), lambda: self.to_bouquet(row)))
+            if row and row.get("key"):
+                c.append((_("del_list"), lambda: self.delete_source(row["key"])))
+        if level.rows and level.kind != "home":
+            c.append((_("filter"), lambda: self.ask(_("filter"), self.apply_filter, level.filter)))
+        if level.kind == "recent" and level.rows:
+            c.append((_("clear"), self.clear_recent))
+        if level.reload and level.kind == "list":
+            c.append((_("refresh"), self.reload))
+        c += [(_("direct"), self.ask_direct), (_("settings"), self.open_settings)]
+        self.session.openWithCallback(lambda x: x and not self.closed and x[1](), ChoiceBox, title=core.native(_("options")), list=choice_rows(c))
+
+    def reload(self):
+        level = self.level()
+
+        def done(rows):
+            level.rows = rows
+            self.refresh()
+        self.worker(level.reload, done)
+
+    def apply_filter(self, value):
+        self.level().filter, self.level().index = value.strip(), 0
+        self.refresh()
+
+    def clear_recent(self):
+        self.recent, self.resume = [], {}
+        self.persist()
+        self.rehome()
+
+    def move_to_folder(self):
+        row = self.selected()
+        entry = next((f for f in self.favorites if f["url"] == row["url"]), None)
+        if entry is None:
+            return
+        folders = sorted(set(f["folder"] for f in self.favorites if f.get("folder")))
+
+        def put(name):
+            name = core.clean(name, 40)
+            if name:
+                entry["folder"] = name
+            else:
+                entry.pop("folder", None)
+            self.persist()
+            self.rehome()
+            self.open_favorites()
+        rows = [(_("folder_none"), lambda: put(""))] + [(f, lambda f=f: put(f)) for f in folders] + [(_("folder_new"), lambda: self.ask(_("folder_new"), put))]
+        self.session.openWithCallback(lambda x: x and x[1](), ChoiceBox, title=core.native(_("folder_move")), list=choice_rows(rows))
+
+    def ask_direct(self):
+        def play(url):
+            url = iptv.fix_url(url)
+            if core.valid_stream(url):
+                row = core.item(url.split("://", 1)[1].split("/")[0].split("@")[-1], url)
+                self.play_row(row)
+            else:
+                self.status(_("bad_url"))
+        self.ask(_("direct"), play, "http://")
+
+    # --- nagrywanie, timer ------------------------------------------------------------------
+    def record(self):
+        row = PLAYING["row"] if APP == "radio" else self.selected()
+        if not core.record_folder():
+            self.status(_("no_space"))
+            return
+
+        def begin(url):
+            programme = iptv.now_next(self.programmes(row))[0] if row.get("live") else None
+            name = "%s %s" % (row["name"], programme[2]) if programme else row["name"]
+            if RECORDER.start(name, url, row.get("ua", ""), row.get("ref", ""), APP == "radio"):
+                self.session.open(MessageBox, core.native("%s\n\n%s" % (_("recording", n=name), _("rec_own"))), MessageBox.TYPE_INFO, timeout=6)
+                self.show_status()
+            else:
+                self.status(_("no_space"))
+        if row["url"].startswith("stalker:"):
+            server = self.server
+            self.worker(lambda: server.play_url(row), begin)
+        elif core.valid_url(row["url"]):
+            begin(row["url"])
+        else:
+            self.status(_("rec_hls"))
+
+    def ask_sleep(self):
+        rows = [("%d min" % n, n) for n in (15, 30, 45, 60, 90, 120)] + [(_("sleep_off"), 0)]
+
+        def chosen(c):
+            if c and not self.closed:
+                SLEEP.set(self.session, c[1])
+                self.show_status()
+        self.session.openWithCallback(chosen, ChoiceBox, title=core.native(_("sleep")), list=choice_rows(rows))
+
+    # --- PIN, grupy, lista kanalow dekodera ------------------------------------------------------
+    def ask_pin(self, then):
+        def check(value):
+            if value == self.settings.get("pin"):
+                then()
+            else:
+                self.status(_("pin_bad"))
+        self.ask(_("pin"), check)
+
+    def set_pin(self):
+        def save(value):
+            value = value.strip()
+            if value and not re.match(r"^\d{4,8}$", value):
+                self.status(_("pin_rule"))
+                return
+            self.settings["pin"] = value
+            self.unlocked = set()
+            self.persist()
+            self.reopen_settings()
+            self.status(_("pin_saved") if value else _("off"))
+
+        def new():
+            self.ask(_("pin_new"), save)
+        self.ask_pin(new) if self.settings.get("pin") else new()
+
+    def flip(self, key, value, on):
+        rows = [x for x in self.settings.get(key, []) if x != value]
+        self.settings[key] = rows + [value] if on else rows
+
+    def regroup(self):
+        self.persist()
+        level = self.level()
+        level.index = self["items"].getSelectedIndex() or 0
+        if level.kind == "groups" and level.reload:
+            level.rows = level.reload()
+        self.refresh()
+
+    def toggle_lock(self, row):
+        if not self.settings.get("pin"):
+            self.status(_("pin_first"))
+            return
+        gid = row["gid"]
+
+        def go():
+            lock = not (gid in self.settings.get("locked", []) or iptv.adult(row["gname"]) and gid not in self.settings.get("open", []))
+            self.flip("locked", gid, lock)
+            self.flip("open", gid, not lock)
+            self.unlocked.discard(gid)
+            self.regroup()
+        self.ask_pin(go)
+
+    def hide_group(self, row):
+        self.flip("hidden", row["gid"], True)
+        self.regroup()
+
+    def to_bouquet(self, row):
+        group = row if row and row.get("gid") else None
+        name = "%s – %s" % (group["gname"] if group else self.level().title, "IPTV by Paker")
+
+        def save(rows):
             try:
-                if self.previous is not None:
-                    self.session.nav.playService(self.previous)
-                else:
-                    self.session.nav.stopService()
-            except Exception:
-                pass
-            if not self.closed:
-                self.set_text("status", _("stopped"))
+                count = iptv.save_bouquet(name, rows, self.option("player", 0) or 4097)
+                from enigma import eDVBDB
+                eDVBDB.getInstance().reloadBouquets()
+                self.status(_("bouquet_done") % count if count else _("cant_play"))
+            except (IOError, OSError):
+                self.status(_("save_error"))
+        if not group:
+            save([r for r in self.level().rows if not r.get("do")])
+        elif self.locked("live", group["gname"]):
+            self.status(_("pin_first") if not self.settings.get("pin") else _("pin"))
+        elif self.playlist is not None:
+            save([r for r in self.playlist.channels if r["group"] == group["gname"]])
+        else:
+            server = self.server
+            self.worker(lambda: server.items("live", group["cid"]), save)
+
+    # --- ustawienia --------------------------------------------------------------------------------
+    def setting_rows(self):
+        m, on = self.menu, lambda v: _("on") if v else _("off")
+
+        def flip(key, default):
+            def go():
+                self.settings[key] = not self.option(key, default)
+                self.reopen_settings()
+            return go
+        rows = []
+        if APP != "video":
+            rows.append(m("%s: %s" % (_("logos"), on(self.option("logos", True))), flip("logos", True)))
+        if APP == "radio":
+            rows.append(m("%s: %s" % (_("keep"), on(self.option("keep", False))), flip("keep", False)))
+        else:
+            rows.append(m("%s: %s" % (_("next_ep"), on(self.option("next_ep", True))), flip("next_ep", True)))
+        players = self.players()
+        now = self.option("player", 0)
+
+        def turn():
+            keys = [k for k, _n in players]
+            self.settings["player"] = keys[(keys.index(now) + 1) % len(keys)] if now in keys else 0
+            self.reopen_settings()
+        rows.append(m("%s: %s" % (_("player"), dict(players).get(now, _("auto"))), turn))
+        if APP == "video":
+            def order():
+                self.settings["sort"] = "name" if self.option("sort", "name") == "date" else "date"
+                self.reopen_settings()
+            rows.append(m("%s: %s" % (_("sort"), _("by_date") if self.option("sort", "name") == "date" else _("by_name")), order))
+        if APP == "iptv":
+            def guide(url):
+                url = iptv.fix_url(url) if url.strip() not in ("", "http://") else ""
+                if url and not core.valid_url(url):
+                    self.status(_("bad_url"))
+                    return
+                self.settings["guide"], self.guide_state = url, ""
+                self.reopen_settings()
+                self.load_guide(True)
+            rows += [m(_("guide_url"), lambda: self.ask(_("guide_url"), guide, self.settings.get("guide") or "http://"), self.settings.get("guide") or _("auto")),
+                     m("%s: %s" % (_("parental"), on(bool(self.settings.get("pin")))), self.set_pin, _("pin_set"))]
+            if self.settings.get("hidden"):
+                def restore():
+                    self.settings["hidden"] = []
+                    self.reopen_settings()
+                rows.append(m(_("hidden"), restore, _("all"), count=len(self.settings["hidden"])))
+        rows.append(m("%s %s" % (TITLE, VERSION), lambda: None, "pakersoft.com\npakersoft@gmail.com\n\nGNU GPL v3"))
+        return rows
+
+    def players(self):
+        """Ktorymi odtwarzaczami dysponuje ten dekoder."""
+        out = [(0, _("auto")), (4097, "GStreamer (4097)"), (1, "DVB (1)")]
+        if os.path.exists("/usr/bin/gstplayer") or os.path.exists(SERVICEAPP):
+            out.append((5001, "GstPlayer (5001)"))
+        if os.path.exists("/usr/bin/exteplayer3"):
+            out.append((5002, "ExtePlayer3 (5002)"))
+        if os.path.exists("/var/lib/dpkg/status"):
+            out.append((8193, "DreamOS (8193)"))
+        return out
+
+    def open_settings(self):
+        self.open_rows(_("settings"), self.setting_rows(), "settings")
+
+    def reopen_settings(self):
+        self.persist()
+        level = self.level()
+        if level.kind == "settings":
+            level.index = self["items"].getSelectedIndex() or 0
+            level.rows = self.setting_rows()
+            self.refresh()
+
+    # --- cyfry, wyjscie --------------------------------------------------------------------------------
+    def digit(self, n):
+        self.digits = (self.digits + "%d" % n)[-5:]
+        self.status(self.digits)
+        self.digit_timer.start(1200, True)
+
+    def digits_done(self):
+        self.digit_timer.stop()
+        n, self.digits = int(self.digits or 0), ""
+        index = next((i for i, r in enumerate(self.visible) if r.get("no") == n), n - 1)
+        if 0 <= index < len(self.visible):
+            self["items"].moveToIndex(index)
+        self.show_status()
+
+    def persist(self):
+        try:
+            core.save_state(STATE, {"favorites": [core.record(r) for r in self.favorites], "recent": self.recent, "songs": self.songs,
+                                    "settings": self.settings, "resume": self.resume})
+        except (OSError, IOError, ValueError):
+            self.status(_("save_error"))
 
     def back(self):
-        if self.show_favorites or self.group or self.filter:
-            self.show_favorites = False
-            self.group = self.filter = ""
+        if self.busy:   # przerwanie wczytywania
+            self.generation += 1
+            self.busy = False
+            self.refresh()
+        elif self.level().filter:
+            self.level().filter = ""
+            self.refresh()
+        elif len(self.stack) > 1:
+            self.stack.pop()
             self.refresh()
         else:
             self.close()
 
     def cleanup(self):
         self.closed = True
-        self.timer.stop()
-        if self.timer_callbacks is not None and self.poll in self.timer_callbacks:
-            self.timer_callbacks.remove(self.poll)
-        self.timer_connection = None
-        self.restore_radio()
+        self.generation += 1
+        for t in (self.poll_timer, self.detail_timer, self.digit_timer, self.watch_timer):
+            t.stop()
+        if self.loader is not None:
+            try:
+                self.loader.PictureData.get().remove(self.picture_ready)
+            except (AttributeError, ValueError):
+                pass
+            self.loader, self.loader_link = None, None
+        if APP == "radio" and not self.option("keep", False):
+            self.stop_radio()
 
 
 def main(session, **kwargs):
@@ -606,13 +1666,11 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    # Enigma2 calls this when scanning installed extensions.  Create IPTV
-    # configuration even if the package's postinst was deferred and no
-    # IPTV screen has been opened yet.  Retry later if /etc is unavailable.
+    # Enigma2 wola to przy przegladaniu wtyczek: plik na listy powstaje takze wtedy, gdy instalator pakietu go nie utworzyl.
     if APP == "iptv":
         try:
             core.ensure_iptv_playlists()
         except (OSError, IOError):
-            print("[PakerIPTV] Cannot initialize playlist configuration")
+            print("[PakerIPTV] nie mozna utworzyc playlists.txt")
     return [PluginDescriptor(name=core.native(TITLE), description=core.native(_("desc_" + APP)),
             where=PluginDescriptor.WHERE_PLUGINMENU, icon=core.native("plugin.png"), fnc=main, needsRestart=False)]

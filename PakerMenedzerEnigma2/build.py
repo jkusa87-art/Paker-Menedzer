@@ -90,6 +90,7 @@ def media(folder):
     icon = SITE / app["icon"].split("/", 3)[3].split("?")[0]
     files = {p.name: p.read_bytes() for p in (ROOT / "media").glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
+    files["certs.pem"] = (ROOT / "shared/certs.pem").read_bytes()
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
     files["plugin.png"] = png(icon, 40, (100, 40))
@@ -104,6 +105,8 @@ def sources(folder):
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files["plugin.png"] = png(ROOT / "art" / (folder + ".png"), 40, (100, 40))
+    if folder == "manager":
+        files["certs.pem"] = (ROOT / "shared/certs.pem").read_bytes()
     return files
 
 

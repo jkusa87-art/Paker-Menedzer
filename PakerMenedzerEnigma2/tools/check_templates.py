@@ -9,7 +9,7 @@ class Any(types.ModuleType):
     def __getattr__(self, n):
         if n.startswith("__"): raise AttributeError(n)
         if n[0].isupper() and "_" in n: return 1
-        return type(n, (), {"__init__": lambda s, *a, **k: None, "TYPE_TEXT": 0, "TYPE_PIXMAP_ALPHATEST": 1, "orVertical": 0, "orHorizontal": 1})
+        return type(n, (), {"__init__": lambda s, *a, **k: None, "TYPE_TEXT": 0, "TYPE_PIXMAP_ALPHATEST": 1, "orVertical": 0, "orHorizontal": 1, "orGrid": 2})
 for n in list(sys.modules):
     if n.split(".")[0] in ("Components", "Tools"): del sys.modules[n]
 sys.modules["enigma"] = Any("enigma"); s = Any("skin"); s.getSkinFactor = lambda: 1; s.parseColor = lambda c: c; sys.modules["skin"] = s

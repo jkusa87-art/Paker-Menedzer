@@ -1,0 +1,33 @@
+# -*- coding: utf-8 -*-
+# Stacje dodane na prosbe sluchaczy, z Radio-by-Paker/shared/core.js (EXTRA)
+from __future__ import unicode_literals
+EXTRA = (
+    {"name": "Radio WaMa", "url": "https://stream.radio7.pl:8002/wama.mp3", "logo": "https://radiowama.pl/assets/radio-wama-logo.png", "cc": "PL", "state": "Warmińsko-mazurskie", "tags": ""},
+    {"name": "Polskie Radio Jedynka", "url": "https://stream11.polskieradio.pl/pr1/pr1.sdp/playlist.m3u8", "logo": "", "cc": "PL", "state": "", "tags": "news,talk"},
+    {"name": "Polskie Radio Dwójka", "url": "https://stream12.polskieradio.pl/pr2/pr2.sdp/playlist.m3u8", "logo": "", "cc": "PL", "state": "", "tags": "classical,culture"},
+    {"name": "Polskie Radio 24", "url": "https://stream15.polskieradio.pl/pr24/pr24.sdp/playlist.m3u8", "logo": "", "cc": "PL", "state": "", "tags": "news,talk"},
+    {"name": "Dewuradio", "url": "https://stream4.nadaje.com:10185/radio", "logo": "https://dewuradio.pl/wp-content/uploads/2024/12/cropped-dr1-270x270.jpg", "cc": "PL", "state": "Dolnośląskie", "tags": "rock,indie,alternative"},
+    {"name": "Radio Red7", "url": "https://s.red7.pl/stream256", "logo": "https://red7.pl/img/R7.webp", "cc": "PL", "state": "", "tags": "club,dance"},
+    {"name": "Red7 Vibe", "url": "https://s.red7.pl/edm256", "logo": "https://red7.pl/img/R7.webp", "cc": "PL", "state": "", "tags": "edm,dance"},
+    {"name": "Red7 Disco", "url": "https://s.red7.pl/disco256", "logo": "https://red7.pl/img/R7.webp", "cc": "PL", "state": "", "tags": "disco polo"},
+    {"name": "Red7 Rap i Hip-Hop", "url": "https://s.red7.pl/rap256", "logo": "https://red7.pl/img/R7.webp", "cc": "PL", "state": "", "tags": "rap,hip hop"},
+    {"name": "Red7 Club Nights", "url": "https://s.red7.pl/mixes256", "logo": "https://red7.pl/img/R7.webp", "cc": "PL", "state": "", "tags": "club,mix"},
+    {"name": "Radio 90 FM", "url": "https://srv1.streamradiowy.eu/radio90", "logo": "https://www.radio90.pl/favicon.ico", "cc": "PL", "state": "Śląskie", "tags": "pop,rybnik"},
+    {"name": "Radio ESKA Olsztyn", "url": "https://ic1.smcdn.pl/2110-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Warmińsko-mazurskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Zielona Góra", "url": "https://ic1.smcdn.pl/2190-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Lubuskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Toruń", "url": "https://ic1.smcdn.pl/2150-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Kujawsko-pomorskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Grudziądz", "url": "https://ic1.smcdn.pl/2450-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Kujawsko-pomorskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Koszalin", "url": "https://ic1.smcdn.pl/2270-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Zachodniopomorskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Szczecinek", "url": "https://ic1.smcdn.pl/2310-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Zachodniopomorskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Ostrów-Kalisz", "url": "https://ic1.smcdn.pl/2200-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Wielkopolskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Bełchatów", "url": "https://ic1.smcdn.pl/2010-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Łódzkie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Łomża", "url": "https://ic1.smcdn.pl/2460-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Podlaskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Południe", "url": "https://ic1.smcdn.pl/2570-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Śląskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Beskidy", "url": "https://ic1.smcdn.pl/2300-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Śląskie", "tags": "pop,top 40"},
+    {"name": "Radio ESKA Małopolska", "url": "https://ic1.smcdn.pl/2330-1.mp3", "logo": "https://www.eska.pl/favicon.ico", "cc": "PL", "state": "Małopolskie", "tags": "pop,top 40"},
+    {"name": "Radio Radom", "url": "https://stream6.nadaje.com:15293/radioradompl", "logo": "https://radioradom.pl/favicon.ico", "cc": "PL", "state": "Mazowieckie", "tags": "local"},
+    {"name": "Radio Rekord Radom", "url": "https://stream3.nadaje.com:8007/radom2", "logo": "https://www.radiorekord.pl/img/icons/msapplication-icon-144x144.png", "cc": "PL", "state": "Mazowieckie", "tags": "pop,local"},
+    {"name": "KRDP Ciechanów", "url": "https://s1.slotex.pl/shoutcast/7762/stream?sid=1", "logo": "https://krdp.fm/wp-content/uploads/2021/02/cropped-cropped-LOGO_-1-270x270.png", "cc": "PL", "state": "Mazowieckie", "tags": "catholic,local"},
+    {"name": "Radio Meteor UAM", "url": "http://icecast.meteor.amu.edu.pl:8000/meteor.mp3", "logo": "", "cc": "PL", "state": "Wielkopolskie", "tags": "student,alternative"},
+    {"name": "Slonsky Radio", "url": "https://h2866159.stratoserver.net:8443/", "logo": "https://slonskyradio.eu/wp-content/uploads/2023/05/SlonskyRadio-logoA.png", "cc": "PL", "state": "Śląskie", "tags": "schlager,śląskie"},
+)

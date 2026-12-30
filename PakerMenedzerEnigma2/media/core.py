@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Native Enigma2 media helpers, compatible with Python 2.7 and 3."""
+"""Siec, pliki i ustawienia Radia, IPTV i Wideo na dekodery Enigma2. Python 2.7 i 3, bez ekranu."""
 from __future__ import absolute_import, unicode_literals
 import glob
 import json
@@ -8,8 +8,11 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
+import time
+import zlib
 try:
     import ssl
 except ImportError:
@@ -19,12 +22,13 @@ try:
 except ImportError:
     ipaddress = None
 try:
-    from urllib.parse import urlsplit, urlencode
+    from urllib.parse import urlsplit, urlencode, quote, unquote, parse_qs
+    from urllib.error import HTTPError
     from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler
 except ImportError:
-    from urlparse import urlsplit
-    from urllib import urlencode
-    from urllib2 import Request, build_opener, HTTPSHandler, HTTPRedirectHandler
+    from urlparse import urlsplit, parse_qs
+    from urllib import urlencode, quote, unquote
+    from urllib2 import HTTPError, Request, build_opener, HTTPSHandler, HTTPRedirectHandler
 
 PY2 = sys.version_info[0] == 2
 if PY2:
@@ -34,18 +38,33 @@ else:
     text_type = str
     strings = (str,)
 
-# Legacy receivers can have 64–128 MB RAM. Bound downloads and lists more tightly.
-MAX_BYTES = 2 * 1024 * 1024 if PY2 else 32 * 1024 * 1024
-MAX_ITEMS = 3000 if PY2 else 10000
-MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mov", ".webm", ".mpg", ".mpeg",
-         ".m4v", ".wmv", ".flv", ".mp3", ".aac", ".flac", ".ogg", ".wav")
-RADIO_SERVERS = ("https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info",
-                 "https://all.api.radio-browser.info")
+
+def memory():
+    """Pamiec RAM dekodera w MB."""
+    try:
+        with open("/proc/meminfo") as f:
+            return int(f.readline().split()[1]) // 1024
+    except (IOError, OSError, ValueError, IndexError):
+        return 256
+
+
+# Stare dekodery maja 64-256 MB pamieci, wiec dlugosc list zalezy od pamieci, a nie od wersji Pythona.
+RAM = memory()
+MAX_BYTES = 2 * 1024 * 1024 if RAM < 300 else 16 * 1024 * 1024   # male odpowiedzi czytane w calosci
+MAX_STREAM = 1024 * 1024 * 1024                                  # listy czytane po kawalku
+MAX_ITEMS = 6000 if RAM < 200 else 15000 if RAM < 450 else 50000
+CERTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs.pem")
+AGENT = "PakerSoft-Enigma2/0.3 (pakersoft.com)"
+MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mts", ".mov", ".webm", ".mpg", ".mpeg", ".vob",
+         ".m4v", ".wmv", ".flv", ".3gp", ".divx",
+         ".mp3", ".aac", ".flac", ".ogg", ".wav", ".m4a", ".wma", ".opus")
+# Na koncu http: spis stacji jest publiczny, a najstarsze obrazy nie maja dzialajacego HTTPS.
+RADIO_SERVERS = ("https://all.api.radio-browser.info", "https://de1.api.radio-browser.info",
+                 "https://de2.api.radio-browser.info", "http://all.api.radio-browser.info")
 IPTV_DIR = "/etc/enigma2/pakeriptv"
 LEGACY_IPTV_PLAYLISTS = ("/etc/enigma2/Iptv by Paker/playlists.txt", "/etc/Iptv by Paker/playlists.txt")
 IPTV_PLAYLISTS = os.path.join(IPTV_DIR, "playlists.txt")
 MAX_SOURCES = 50
-
 
 
 def text(value):
@@ -53,7 +72,7 @@ def text(value):
         return value
     if isinstance(value, bytes):
         return value.decode("utf-8", "replace")
-    return text_type(value or "")
+    return "" if value is None else text_type(value)
 
 
 def native(value):
@@ -111,65 +130,189 @@ def valid_url(url, public=False):
         port = p.port
         if port is not None and not 1 <= port <= 65535:
             return False
+        if port is None and re.search(r":\d+$", p.netloc):  # Python 2 oddaje None przy zbyt duzym numerze
+            return False
         return not public or public_host(p.hostname)
     except (ValueError, UnicodeError, TypeError):
         return False
+
+
+STREAM = re.compile(r"^(https?|rtmps?|rtmpe|rtsp|rtp|udp|mms|mmsh)://[^\s/]", re.I)
+
+
+def valid_stream(url):
+    """Adres do odtworzenia: takze rtmp, rtsp, udp i login w adresie, jak u czesci dostawcow."""
+    return isinstance(url, strings) and len(url) <= 8192 and bool(STREAM.match(url)) and not re.search(r"[\s\x00-\x1f\x7f]", url)
 
 
 def item(name, url, group=""):
     return {"name": clean(name) or "Media", "url": text(url), "group": clean(group)}
 
 
-class VerifiedRedirect(HTTPRedirectHandler):
-    def __init__(self, tls):
-        self.tls = tls
+class Redirect(HTTPRedirectHandler):
+    """Przekierowania takze 308 i z https na http (tak robi czesc dostawcow list). Klucze dostepu nie ida na obcy serwer."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not valid_url(newurl):
+        newurl = quote(native(newurl), safe=native("%/:=&?~#+!$,;'@()*[]"))
+        if not valid_url(text(newurl).split("#")[0]):
             raise ValueError("Invalid redirect")
-        target = urlsplit(newurl).scheme.lower()
-        source = urlsplit(req.get_full_url()).scheme.lower()
-        if (source == "https" and target != "https") or (target == "https" and not self.tls):
-            raise ValueError("Unsafe TLS redirect")
-        return HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        same = urlsplit(req.get_full_url()).netloc == urlsplit(newurl).netloc
+        keep = dict((k, v) for k, v in req.headers.items() if k.lower() not in ("content-length", "content-type", "host")
+                    and (same or k.lower() not in ("authorization", "cookie")))
+        return Request(newurl, headers=keep, unverifiable=True)
+
+    def http_error_308(self, req, fp, code, msg, headers):
+        return self.http_error_302(req, fp, 302, msg, headers)
 
 
-def read_url(url, limit=MAX_BYTES):
+class HttpStatus(IOError):
+    """Sam numer bledu, bez adresu, bo w adresie bywa login i haslo."""
+
+    def __init__(self, code):
+        IOError.__init__(self, "HTTP %d" % code)
+        self.code = code
+
+
+def curl_config(url, headers, timeout):
+    def esc(value):
+        return re.sub(r"[\r\n]", "", text(value)).replace("\\", "\\\\").replace('"', '\\"')
+    conf = ["silent", "fail", "location", 'proto = "=http,https"', 'proto-redir = "=http,https"',
+            "connect-timeout = %d" % timeout, "speed-time = %d" % timeout, "speed-limit = 1"]
+    if os.path.exists(CERTS):
+        conf.append('cacert = "%s"' % esc(CERTS))
+    conf += ['header = "%s: %s"' % (esc(k), esc(v)) for k, v in sorted(headers.items())]
+    return "\n".join(conf + ['url = "%s"' % esc(url)]) + "\n"
+
+
+class CurlResponse(object):
+    """Python bez sprawdzania certyfikatow (przed 2.7.9): HTTPS przez program curl.
+    Adres idzie przez wejscie, zeby login nie byl widoczny w spisie procesow."""
+
+    def __init__(self, url, headers, timeout):
+        self.p = subprocess.Popen(["curl", "-K", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, close_fds=True)
+        self.p.stdin.write(curl_config(url, headers, timeout).encode("utf-8"))
+        self.p.stdin.close()
+        self.headers = {}
+
+    def read(self, n=-1):
+        data = self.p.stdout.read(n)
+        if not data and self.p.wait():
+            raise IOError("curl %d" % self.p.returncode)
+        return data
+
+    def close(self):
+        if self.p.poll() is None:
+            self.p.kill()
+        self.p.stdout.close()
+        self.p.wait()
+
+
+def tls_context():
+    if ssl is None or not hasattr(ssl, "create_default_context"):
+        return None
+    context = ssl.create_default_context()
+    if os.path.exists(CERTS):  # stare obrazy maja nieaktualny albo pusty spis urzedow certyfikacji
+        try:
+            context.load_verify_locations(cafile=native(CERTS))
+        except (IOError, OSError, ValueError):
+            pass
+    return context
+
+
+def open_url(url, headers=None, timeout=20, tries=3):
     if not valid_url(url):
         raise ValueError("Invalid address")
-    # Python 2 before 2.7.9 did not verify HTTPS by default. Never silently
-    # downgrade to HTTP or switch SSL verification off on a legacy receiver.
-    context = None
-    if ssl is not None and hasattr(ssl, "create_default_context"):
-        context = ssl.create_default_context()
+    head = {"User-Agent": AGENT, "Accept": "*/*"}
+    head.update(headers or {})
+    head = dict((native(k), native(v)) for k, v in head.items())
+    context = tls_context()
     if urlsplit(url).scheme.lower() == "https" and context is None:
-        raise ValueError("Verified TLS unavailable")
-    handlers = [VerifiedRedirect(context is not None)]
+        try:
+            return CurlResponse(url, head, timeout)
+        except OSError:
+            raise ValueError("Verified TLS unavailable")
+    handlers = [Redirect()]
     if context is not None:
         handlers.append(HTTPSHandler(context=context))
-    req = Request(native(url), headers={native("User-Agent"): native("PakerSoft-Enigma2/0.1 (pakersoft.com)"),
-                                        native("Accept"): native("*/*")})
-    response = build_opener(*handlers).open(req, timeout=8)
+    while True:
+        tries -= 1
+        try:
+            return build_opener(*handlers).open(Request(native(url), headers=head), timeout=timeout)
+        except HTTPError as e:
+            code = e.code
+            e.close()
+            if code not in (429, 502, 503) or tries < 1:  # zajety serwer: probujemy jeszcze raz
+                raise HttpStatus(code)
+        time.sleep(2)
+
+
+def chunks(response, limit=MAX_STREAM):
+    """Kawalki odpowiedzi, rozpakowane z gzip, gdy trzeba."""
+    size, unzip, first = 0, None, True
+    while True:
+        data = response.read(65536)
+        if not data:
+            break
+        if first:
+            first = False
+            if data[:2] == b"\x1f\x8b":
+                unzip = zlib.decompressobj(47)
+        if unzip:
+            data = unzip.decompress(data)
+        size += len(data)
+        if size > limit:
+            raise ValueError("Size limit")
+        if data:
+            yield data
+
+
+def read_url(url, limit=None, headers=None, timeout=20):
+    response = open_url(url, headers, timeout)
     try:
-        if not valid_url(text(response.geturl())):
-            raise ValueError("Invalid redirect")
-        content = response.read(limit + 1)
+        content = b"".join(chunks(response, limit or MAX_BYTES))
     finally:
         response.close()
-    if len(content) > limit:
-        raise ValueError("Size limit")
     return content.decode("utf-8-sig", "replace")
 
 
-def read_local_playlist(path):
+def lines(parts):
+    """Wiersze tekstu z kawalkow bajtow; bardzo dlugi wiersz jest bledem, a nie powodem do zajecia calej pamieci."""
+    rest, first = b"", True
+    for part in parts:
+        rest += part
+        if first and len(rest) >= 3:
+            first = False
+            if rest[:3] == b"\xef\xbb\xbf":
+                rest = rest[3:]
+        rows = rest.split(b"\n")
+        rest = rows.pop()
+        if len(rest) > 1024 * 1024:
+            raise ValueError("Size limit")
+        for row in rows:
+            yield row.decode("utf-8", "replace").strip()
+    if rest:
+        yield rest.decode("utf-8", "replace").strip()
+
+
+def error_text(error):
+    """Krotki powod bledu do pokazania; nigdy nie zawiera adresu ani hasla."""
+    if isinstance(error, HttpStatus):
+        return "HTTP %d" % error.code
+    reason = getattr(error, "reason", None) or error
+    if "CERTIFICATE" in repr(reason).upper() or "Verified TLS" in repr(reason):
+        return "TLS"
+    if isinstance(reason, socket.timeout) or "timed out" in repr(reason):
+        return "timeout"
+    if isinstance(reason, socket.gaierror):
+        return "DNS"
+    return ""
+
+
+def open_local_playlist(path):
     path = native(path)  # Python 2 bez ustawionego LANG nie otworzy sciezki unicode z polskimi znakami
     if not os.path.isfile(path) or not text(path).lower().endswith((".m3u", ".m3u8")):
         raise ValueError("Select an M3U file")
-    with open(path, "rb") as f:
-        data = f.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("Size limit")
-    return data.decode("utf-8-sig", "replace")
+    return open(path, "rb")
 
 
 def ensure_iptv_playlists(path=None):
@@ -229,7 +372,7 @@ def configured_playlists(path=None):
             continue
         if not valid_url(line):
             if not line.startswith("/") or not line.lower().endswith((".m3u", ".m3u8")) or not os.path.isfile(native(line)):
-                raise ValueError("Invalid playlist source")
+                continue  # jeden bledny wiersz nie blokuje pozostalych list
         if line not in seen:
             sources.append(line)
             seen.add(line)
@@ -305,88 +448,21 @@ def remove_xtream_source(url, path=None):
         save_state(path, [s for s in sources if s != url])
 
 
-def load_configured_playlist(source):
-    if source == IPTV_PLAYLISTS:
-        result = parse_m3u(read_iptv_playlists())
-        if not result:
-            raise ValueError("Empty playlist")
-        return result
-    return load_playlist(source)
-
-
-def split_extinf(line):
-    quote = None
-    for i, char in enumerate(line):
-        if quote:
-            if char == quote:
-                quote = None
-        elif char in ("'", '"'):
-            quote = char
-        elif char == ",":
-            return line[:i], line[i + 1:]
-    return line, ""
-
-
-def parse_m3u(value):
-    if not isinstance(value, strings) or len(value) > MAX_BYTES:
-        raise ValueError("Size limit")
-    value = text(value)
-    if any(line.startswith("#EXT-X-") for line in value.splitlines()):
-        raise ValueError("HLS manifest; enter as a single stream")
-    out, seen, name, group = [], set(), "", ""
-    for line in value.splitlines():
-        line = line.strip()
-        if line.startswith("#EXTINF:"):
-            attrs, name = split_extinf(line[len("#EXTINF:"):])
-            match = re.search(r'group-title\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', attrs, re.I)
-            group = (match.group(1) or match.group(2) or "") if match else ""
-        elif line.startswith("#EXTGRP:"):
-            group = line.split(":", 1)[1]
-        elif not line or line.startswith("#"):
-            continue
-        else:
-            if valid_url(line) and line not in seen:
-                seen.add(line)
-                out.append(item(name or "TV %d" % (len(out) + 1), line, group))
-                if len(out) >= MAX_ITEMS:
-                    break
-            name, group = "", ""
-    return out
-
-
-def load_playlist(source):
-    value = read_url(source) if valid_url(source) else read_local_playlist(source)
-    result = parse_m3u(value)
-    if not result:
-        raise ValueError("Empty playlist")
-    return result
-
-
-def radio_catalog(query="", country="PL"):
-    params = {"hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 150 if PY2 else 300}
-    if query:
-        params["name"] = native(clean(query, 100))
-    else:
-        params["countrycode"] = country
-    querystring = text(urlencode(dict((native(k), v if isinstance(v, int) else native(v)) for k, v in params.items())))
-    for server in RADIO_SERVERS:
-        try:
-            rows = json.loads(read_url(server + "/json/stations/search?" + querystring))
-            if not isinstance(rows, list):
-                continue
-            result, seen = [], set()
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                url = row.get("url_resolved") or row.get("url")
-                if not valid_url(url, public=True) or url in seen:
-                    continue
-                seen.add(url)
-                result.append(item(row.get("name"), url, row.get("country") or row.get("tags")))
-            return result
-        except (ValueError, OSError, IOError):
-            continue
-    raise IOError("Radio catalog unavailable")
+def walk_media(folder, query, limit=500, stop=lambda: False):
+    """Szukanie plikow po nazwie, takze w podfolderach (z rozsadnym ograniczeniem)."""
+    want, out, seen = folded(query), [], 0
+    base = os.path.realpath(native(folder))
+    for path, dirs, names in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(native(".")) and text(d) not in ("lost+found", "picon", "timeshift"))
+        if path[len(base):].count(native(os.sep)) >= 8:
+            del dirs[:]
+        for name in sorted(names):
+            seen += 1
+            if text(name).lower().endswith(MEDIA) and not name.startswith(native(".")) and want in folded(name):
+                out.append(item(name, os.path.join(path, name), os.path.basename(path)))
+        if len(out) >= limit or seen > 50000 or stop():
+            break
+    return out[:limit]
 
 
 def media_entries(folder):
@@ -408,7 +484,13 @@ def media_entries(folder):
         if os.path.isdir(target):
             result.append({"name": text(name), "url": text(target), "group": "", "directory": True})
         elif os.path.isfile(target) and text(name).lower().endswith(MEDIA):
-            result.append(item(name, target))
+            row = item(name, target)
+            try:
+                st = os.stat(target)
+                row["size"], row["time"] = st.st_size, int(st.st_mtime)
+            except OSError:
+                pass
+            result.append(row)
         if len(result) >= MAX_ITEMS:
             break
     return sorted(result, key=lambda x: (not x.get("directory"), folded(x["name"])))
@@ -417,7 +499,7 @@ def media_entries(folder):
 def playlists():
     """Pliki .m3u z pendrive'a, dysku i typowych folderow dekodera (bez przeszukiwania calego dysku)."""
     found = []
-    for folder in ("/media/*", "/media/*/*", "/hdd", "/tmp", "/etc/enigma2"):
+    for folder in ("/media/*", "/media/*/*", "/hdd", "/tmp", "/etc/enigma2", IPTV_DIR):
         for path in sorted(glob.glob(native(folder + "/*"))):
             if text(path).lower().endswith((".m3u", ".m3u8")) and os.path.isfile(path) and os.path.realpath(path) not in [os.path.realpath(f) for f in found]:
                 found.append(path)
@@ -426,36 +508,48 @@ def playlists():
 
 def service_type(url):
     """Nagrania .ts odtwarza sam dekoder (1), reszte i strumienie - GStreamer (4097)."""
-    return 1 if url.startswith("/") and url.lower().endswith((".ts", ".m2ts")) else 4097
+    return 1 if url.startswith("/") and url.lower().endswith(".ts") else 4097
+
+
+EXTRA = ("id", "logo", "tvg", "ua", "ref", "cu", "cud", "cus", "sid", "src", "no", "folder", "live", "vod")
 
 
 def valid_record(record):
     if not isinstance(record, dict):
         return False
     url = record.get("url")
-    return isinstance(url, strings) and (valid_url(url) or
+    return isinstance(url, strings) and (valid_stream(url) or url.startswith(("stalker:", "series:")) or
            (url.startswith(("/media/", "/mnt/", "/hdd/")) and url.lower().endswith(MEDIA)))
 
 
+def record(r):
+    out = item(r.get("name"), r.get("url"), r.get("group"))
+    for key in EXTRA:
+        value = r.get(key)
+        if value and (isinstance(value, strings) and len(value) < 4096 or isinstance(value, int)):
+            out[key] = value
+    return out
+
+
 def load_state(path):
+    """Ulubione, ostatnie i ustawienia. Uszkodzony plik nie blokuje programu."""
     try:
         with open(path, "rb") as f:
-            data = f.read(MAX_BYTES + 1)
-        if len(data) > MAX_BYTES:
-            return {}
-        state = json.loads(data.decode("utf-8"))
+            state = json.loads(f.read(8 * 1024 * 1024).decode("utf-8"))
         if isinstance(state, dict):
-            return dict((key, [item(r.get("name"), r.get("url"), r.get("group")) for r in state.get(key, [])
-                               if valid_record(r)][:MAX_ITEMS]) for key in ("favorites", "catalog"))
-    except (OSError, IOError, ValueError, TypeError):
+            out = dict((k, [record(r) for r in state.get(k) or [] if valid_record(r)][:MAX_ITEMS]) for k in ("favorites", "catalog", "recent"))
+            out["songs"] = [[text(x) for x in s[:3]] for s in state.get("songs") or [] if isinstance(s, list) and len(s) >= 3][:500]
+            for k in ("settings", "resume"):
+                out[k] = state.get(k) if isinstance(state.get(k), dict) else {}
+            return out
+    except (OSError, IOError, ValueError, TypeError, AttributeError):
         pass
     return {}
 
 
 def save_state(path, state):
-    payload = json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    if len(payload) > MAX_BYTES:
-        raise ValueError("Size limit")
+    payload = json.dumps(state, ensure_ascii=False, separators=(native(","), native(":")))
+    payload = payload if isinstance(payload, bytes) else payload.encode("utf-8")
     fd, tmp = tempfile.mkstemp(prefix=".paker-", dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, "wb") as file:
@@ -470,4 +564,26 @@ def save_state(path, state):
 
 
 def groups(rows):
-    return sorted(set(r["group"] for r in rows if r.get("group")), key=folded)
+    """[(grupa, ile pozycji)] w kolejnosci z listy, jak w programie na telefon."""
+    count, order = {}, []
+    for r in rows:
+        g = r.get("group") or ""
+        if g not in count:
+            order.append(g)
+        count[g] = count.get(g, 0) + 1
+    return [(g, count[g]) for g in order]
+
+
+def record_folder():
+    """Pierwszy zamontowany dysk albo pendrive; nigdy pamiec wewnetrzna dekodera."""
+    for base in ["/media/hdd", "/hdd", "/media/usb"] + [text(p) for p in sorted(glob.glob(native("/media/*")))]:
+        real = os.path.realpath(native(base))
+        if os.path.isdir(real) and os.path.ismount(real) and os.access(real, os.W_OK):
+            movie = os.path.join(real, native("movie"))
+            return text(movie if os.path.isdir(movie) else real)
+    return ""
+
+
+def free_mb(folder):
+    s = os.statvfs(native(folder))
+    return s.f_bavail * s.f_frsize // 1048576
