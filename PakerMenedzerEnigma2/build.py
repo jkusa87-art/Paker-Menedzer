@@ -43,8 +43,22 @@ def ipk(meta, plugin):
                "Maintainer: PakerSoft.com <PakerSoft@gmail.com>\nHomepage: https://pakersoft.com\nLicense: GPL-3.0\n"
                "Description: {summary}\n").format(**meta)
     postrm = ('#!/bin/sh\n[ -n "$D" ] && exit 0\nd=/%s\n[ -f "$d"plugin.py ] || rm -rf "$d"\nexit 0\n' % base)
+    controls = {"control": (control.encode(), 0o644), "postrm": (postrm.encode(), 0o755)}
+    if meta["folder"] == "PakerIPTV":
+        # A generated user config is not owned by opkg, so updates/removal keep it.
+        postinst = """#!/bin/sh
+set -e
+d="${D:-}/etc/Iptv by Paker"
+umask 077
+mkdir -p "$d"
+if [ ! -e "$d/playlists.txt" ]; then
+    (set -C; printf '%s\\n' '# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.' > "$d/playlists.txt")
+fi
+exit 0
+"""
+        controls["postinst"] = (postinst.encode(), 0o755)
     parts = (("debian-binary", b"2.0\n"),
-             ("control.tar.gz", targz({"control": (control.encode(), 0o644), "postrm": (postrm.encode(), 0o755)})),
+             ("control.tar.gz", targz(controls)),
              ("data.tar.gz", targz({base + k: (v, 0o644) for k, v in plugin.items()})))
     out = b"!<arch>\n"
     for name, data in parts:

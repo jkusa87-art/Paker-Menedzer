@@ -24,6 +24,9 @@ A, B, C = [core.item(n, "http://example.com/%d" % i) for i, n in enumerate(("Ł�
 class Media(unittest.TestCase):
     def make(self, app):
         m = P[app]; m.STATE = os.path.join(TMP, app + ".json")
+        if app == "iptv":
+            m.core.IPTV_PLAYLISTS = os.path.join(TMP, "Iptv by Paker", "playlists.txt")
+            if os.path.exists(m.core.IPTV_PLAYLISTS): os.unlink(m.core.IPTV_PLAYLISTS)
         if os.path.exists(m.STATE): os.unlink(m.STATE)
         s = m.PakerMedia(fake.Session()); s.replace([A, B, C]); return m, s
     def test_languages_and_fit(self):
@@ -69,6 +72,53 @@ class Media(unittest.TestCase):
         self.assertEqual([(r["name"], r["group"]) for r in s.visible], [("Śląsk", "Polska, info"), ("TV 2", "")])
         self.assertEqual([r["name"] for r in m.core.load_state(m.STATE)["catalog"]], ["Śląsk", "TV 2"]); self.assertEqual(os.stat(m.STATE).st_mode & 0o777, 0o600)
         s.primary(); cb, a, k = s.session.calls[-1]; cb(k["list"][-1]); self.assertEqual(s.session.calls[-1][1][0], "VirtualKeyBoard")
+    def test_iptv_config_created_and_preserved(self):
+        m, s = self.make("iptv")
+        path = m.core.IPTV_PLAYLISTS
+        self.assertEqual(m.core.configured_playlists(), [])
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        content = b"# comment\r\nhttps://example.com/get.php?username=PRIVATE&password=SECRET\r\nhttps://example.com/other.m3u\nhttps://example.com/other.m3u\n"
+        with open(path, "wb") as f: f.write(content)
+        m.core.ensure_iptv_playlists()
+        with open(path, "rb") as f: self.assertEqual(f.read(), content)
+        self.assertEqual(len(m.core.configured_playlists()), 2)
+        s.primary()
+        choices = s.session.calls[-1][2]["list"]
+        self.assertEqual(len([v for label, v in choices if v.startswith("https://example.com")]), 2)
+        self.assertTrue(all("PRIVATE" not in label and "SECRET" not in label for label, value in choices))
+        s.close()
+    def test_iptv_config_import_and_refresh(self):
+        m, s = self.make("iptv")
+        s.favorite()
+        m.core.ensure_iptv_playlists()
+        with open(m.core.IPTV_PLAYLISTS, "wb") as f:
+            f.write('#EXTM3U\n#EXTINF:-1,Łódź\nhttp://example.com/one\n'.encode("utf-8-sig"))
+        s.initialize()
+        end = time.time() + 5
+        while s.busy and time.time() < end: s.poll(); time.sleep(.01)
+        self.assertEqual([r["name"] for r in s.visible], ["Łódź"])
+        self.assertEqual(s.favorites, [A])
+        with open(m.core.IPTV_PLAYLISTS, "wb") as f: f.write(b"https://example.com/new.m3u\n")
+        old = m.core.read_url
+        try:
+            m.core.read_url = lambda url: "#EXTM3U\n#EXTINF:-1,New\nhttp://example.com/new"
+            s.primary()
+            cb, args, kw = s.session.calls[-1]
+            cb(kw["list"][0])
+            end = time.time() + 5
+            while s.busy and time.time() < end: s.poll(); time.sleep(.01)
+            self.assertEqual([r["name"] for r in s.visible], ["New"])
+        finally:
+            m.core.read_url = old
+        s.close()
+    def test_invalid_iptv_config(self):
+        m, s = self.make("iptv")
+        m.core.ensure_iptv_playlists()
+        with open(m.core.IPTV_PLAYLISTS, "wb") as f: f.write(b"file:///etc/passwd\n")
+        self.assertRaises(ValueError, m.core.configured_playlists)
+        s.initialize()
+        self.assertEqual(s.catalog, [A, B, C])
+        s.close()
     def test_favorites_and_options(self):
         for app in P:
             m, s = self.make(app); s.favorite(); s.toggle_favorites(); self.assertEqual(s.visible, [A]); s.options()

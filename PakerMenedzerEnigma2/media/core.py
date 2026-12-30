@@ -40,6 +40,10 @@ MEDIA = (".mp4", ".mkv", ".avi", ".ts", ".m2ts", ".mov", ".webm", ".mpg", ".mpeg
          ".m4v", ".wmv", ".flv", ".mp3", ".aac", ".flac", ".ogg", ".wav")
 RADIO_SERVERS = ("https://de1.api.radio-browser.info", "https://de2.api.radio-browser.info",
                  "https://all.api.radio-browser.info")
+IPTV_DIR = "/etc/Iptv by Paker"
+IPTV_PLAYLISTS = os.path.join(IPTV_DIR, "playlists.txt")
+MAX_SOURCES = 50
+
 
 
 def text(value):
@@ -164,6 +168,70 @@ def read_local_playlist(path):
     if len(data) > MAX_BYTES:
         raise ValueError("Size limit")
     return data.decode("utf-8-sig", "replace")
+
+
+def ensure_iptv_playlists(path=None):
+    """Create the editable config once; never truncate an existing user file."""
+    path = native(path or IPTV_PLAYLISTS)
+    directory = os.path.dirname(path)
+    try:
+        os.mkdir(directory, 0o700)
+    except OSError:
+        if not os.path.isdir(directory):
+            raise
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except OSError:
+        if os.path.isfile(path):
+            return
+        raise
+    with os.fdopen(fd, "wb") as f:
+        f.write(b"# IPTV by Paker: one M3U URL per line, or paste a complete M3U playlist.\n")
+
+
+def read_iptv_playlists(path=None):
+    path = native(path or IPTV_PLAYLISTS)
+    with open(path, "rb") as f:
+        data = f.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("Size limit")
+    return data.decode("utf-8-sig", "replace")
+
+
+def is_full_m3u(value):
+    return any(line.strip().startswith(("#EXTM3U", "#EXTINF:")) for line in value.splitlines())
+
+
+def configured_playlists(path=None):
+    """One local full M3U or a bounded list of M3U URL/file sources."""
+    path = path or IPTV_PLAYLISTS
+    ensure_iptv_playlists(path)
+    value = read_iptv_playlists(path)
+    if is_full_m3u(value):
+        return [path]
+    sources, seen = [], set()
+    for line in value.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not valid_url(line):
+            if not line.startswith("/") or not line.lower().endswith((".m3u", ".m3u8")) or not os.path.isfile(native(line)):
+                raise ValueError("Invalid playlist source")
+        if line not in seen:
+            sources.append(line)
+            seen.add(line)
+            if len(sources) >= MAX_SOURCES:
+                break
+    return sources
+
+
+def load_configured_playlist(source):
+    if source == IPTV_PLAYLISTS:
+        result = parse_m3u(read_iptv_playlists())
+        if not result:
+            raise ValueError("Empty playlist")
+        return result
+    return load_playlist(source)
 
 
 def split_extinf(line):

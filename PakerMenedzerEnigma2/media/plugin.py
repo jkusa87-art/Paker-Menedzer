@@ -238,11 +238,22 @@ class PakerMedia(Screen):
             scale = min(width / 720.0, height / 576.0) if self.sd else min(width / 1280.0, height / 720.0)
             self["items"].l.setFont(gFont(core.native("Regular"), max(14, int(round((22 if self.sd else 24) * scale)))))
             self["items"].l.setItemHeight(max(24, int(round((32 if self.sd else 44) * scale))))
-        except (AttributeError, TypeError):
+        except (AttributeError, TypeError, ImportError):
             pass
         self.refresh()
         if APP == "radio" and not self.catalog:
             self.fetch_catalog("")
+        elif APP == "iptv":
+            try:
+                sources = core.configured_playlists()
+                if len(sources) == 1:
+                    self.import_playlist(sources[0])
+                elif sources and not self.catalog:
+                    self.pick_playlist()
+                elif not self.catalog:
+                    self.set_text("detail", core.IPTV_PLAYLISTS)
+            except (OSError, IOError, ValueError):
+                self.set_text("status", _("load_error"))
         elif APP == "video" and not self.catalog:
             self.open_folder("/media")
 
@@ -347,7 +358,16 @@ class PakerMedia(Screen):
 
     def pick_playlist(self):
         """Najpierw pliki z pendrive'a: dlugi adres trudno wpisac pilotem."""
-        rows = [(p, p) for p in core.playlists()] + [(_("type_url"), "")]
+        rows = []
+        if APP == "iptv":
+            try:
+                # Do not expose provider usernames/passwords in the choice labels.
+                rows = [(_("config_list") + " %d" % (i + 1), source)
+                        for i, source in enumerate(core.configured_playlists())]
+            except (OSError, IOError, ValueError):
+                self.set_text("status", _("load_error"))
+        rows += [(p, p) for p in core.playlists() if not any(value == p for label, value in rows)]
+        rows.append((_("type_url"), ""))
         self.session.openWithCallback(self.playlist_picked, ChoiceBox, title=core.native(_("pick_list")), list=choice_rows(rows))
 
     def playlist_picked(self, choice):
@@ -360,7 +380,7 @@ class PakerMedia(Screen):
 
     def import_playlist(self, source):
         if source:
-            self.worker(lambda: core.load_playlist(source.strip()), self.replace)
+            self.worker(lambda: (core.load_configured_playlist if APP == "iptv" else core.load_playlist)(source.strip()), self.replace)
 
     def toggle_favorites(self):
         self.show_favorites = not self.show_favorites
