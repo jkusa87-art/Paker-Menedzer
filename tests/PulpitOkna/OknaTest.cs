@@ -55,12 +55,14 @@ static class OknaTest
         var exe = Path.Combine(home, "Proba by Paker.exe"); File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe); var ready = Path.Combine(home, "Proba by Paker.gotowy");
         System.Diagnostics.Process Start() { var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-t 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!; Thread.Sleep(700); return p; }
         async Task<string> Request() { for (int i = 0; i < 100; i++) { if (Directory.GetFiles(home, "Proba by Paker-*.zamknij").FirstOrDefault() is { } f) return f; await Task.Delay(50); } return ""; }
-        Check(await AppClose.CloseAsync("radio", exe), "zamknięty program nie przeszkadza");
-        var a = Start(); Check(await AppClose.CloseAsync("radio", exe) && a.HasExited, "zwykły program zamknięty");
-        var b = Start(); Check(AppClose.Blocked("photo", exe) && !await AppClose.CloseAsync("photo", exe) && !b.HasExited, "program z pracą, bez zapisu: nietknięty");
-        File.WriteAllText(ready, "1"); Check(!AppClose.Blocked("photo", exe), "umie zapisać pracę");
-        var no = Task.Run(async () => File.Delete(await Request())); Check(!await AppClose.CloseAsync("photo", exe) && !b.HasExited, "odmowa programu uszanowana"); await no;
-        var yes = Task.Run(async () => { await Request(); await Task.Delay(800); b.Kill(); }); Check(await AppClose.CloseAsync("photo", exe) && b.HasExited, "zapisał pracę i się zamknął"); await yes;
+        Check(await AppClose.CloseAsync("radio", exe, null), "zamknięty program nie przeszkadza");
+        var a = Start(); Check(await AppClose.CloseAsync("radio", exe, null) && a.HasExited, "zwykły program zamknięty");
+        var b = Start(); Check(AppClose.Blocked("office", exe, null) && !await AppClose.CloseAsync("office", exe, null) && !b.HasExited, "program z pracą, bez zapisu: nietknięty");
+        File.WriteAllText(ready, "1"); Check(!AppClose.Blocked("office", exe, null), "umie zapisać pracę");
+        var no = Task.Run(async () => File.Delete(await Request())); Check(!await AppClose.CloseAsync("office", exe, null) && !b.HasExited, "odmowa programu uszanowana"); await no;
+        var yes = Task.Run(async () => { await Request(); await Task.Delay(800); b.Kill(); }); Check(await AppClose.CloseAsync("office", exe, null) && b.HasExited, "zapisał pracę i się zamknął"); await yes;
+        File.Delete(ready); var c = Start(); Check(AppClose.Blocked("photo", exe, new Version(2, 0, 20)) && !await AppClose.CloseAsync("photo", exe, new Version(2, 0, 20)) && !await AppClose.CloseAsync("mail", exe, null) && !c.HasExited, "starsza wersja, która nie zapisuje pracy: nietknięta");
+        Check(!AppClose.Blocked("photo", exe, new Version(2, 0, 21)) && await AppClose.CloseAsync("photo", exe, new Version(2, 0, 21)) && c.HasExited, "wersja z zapisem pracy nie jest już wyjątkiem");
         Check(Directory.GetFiles(home, "*.zamknij").Length == 0, "prośby posprzątane"); Environment.SetEnvironmentVariable("PAKER_WZNOWIENIE", null);
     }
 

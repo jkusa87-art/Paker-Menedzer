@@ -9,9 +9,16 @@ internal static class AppClose
     // Bez obsługi zapisu nie wolno ich zabijać: przepadłaby praca albo przerwałaby się operacja na dysku, płycie czy drukarce.
     private static readonly HashSet<string> Careful = new(StringComparer.OrdinalIgnoreCase)
     {
-        "office", "photo", "mail", "invoices", "pdf-editor", "pdf-reader", "recorder", "audio-discs", "partition-tools", "disk-tools",
+        "office", "recorder", "audio-discs", "partition-tools", "disk-tools",
         "file-recovery", "file-manager-ai", "backup", "phone-backup", "clouds", "downloads", "printer-service", "system-repair", "scan", "paker", "drivers", "cleaner-pro", "security",
     };
+
+    // Te programy zapisują pracę same, ale dopiero od podanej wersji. Starszej, jeszcze zainstalowanej, nadal nie wolno zabić.
+    private static readonly Dictionary<string, Version> SavesSince = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["photo"] = new(2, 0, 21), ["mail"] = new(0, 14, 1), ["invoices"] = new(0, 2, 10), ["pdf-editor"] = new(0, 22, 1), ["pdf-reader"] = new(0, 11, 31),
+    };
+    private static bool Protected(string id, Version? installed) => Careful.Contains(id) || (SavesSince.TryGetValue(id, out var since) && (installed == null || installed < since));
 
     internal static string Folder => Environment.GetEnvironmentVariable("PAKER_WZNOWIENIE") is { Length: > 0 } test ? test
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Paker", "aktualizacja");
@@ -19,10 +26,10 @@ internal static class AppClose
     private static bool Listens(string exe) => File.Exists(Path.Combine(Folder, Path.GetFileNameWithoutExtension(exe) + ".gotowy"));
 
     /// <summary>Program otwarty, trzyma pracę i nie umie jej jeszcze sam zapisać: nie ma sensu nawet pobierać aktualizacji.</summary>
-    public static bool Blocked(string id, string? exe) => exe != null && Careful.Contains(id) && Setup.IsRunning(exe) && !Listens(exe);
+    public static bool Blocked(string id, string? exe, Version? installed) => exe != null && Protected(id, installed) && Setup.IsRunning(exe) && !Listens(exe);
 
     /// <summary>true = programu już nie ma albo zamknie go instalator; false = trzeba go zostawić w spokoju.</summary>
-    public static async Task<bool> CloseAsync(string id, string? exe, int seconds = 25)
+    public static async Task<bool> CloseAsync(string id, string? exe, Version? installed, int seconds = 25)
     {
         if (exe == null || !Setup.IsRunning(exe)) return true;
         var name = Path.GetFileNameWithoutExtension(exe);
@@ -30,7 +37,7 @@ internal static class AppClose
         {
             var request = Path.Combine(Folder, $"{name}-{Guid.NewGuid():N}.zamknij");
             try { File.WriteAllText(request, ""); }
-            catch { return !Careful.Contains(id); }
+            catch { return !Protected(id, installed); }
             try
             {
                 for (var until = Stopwatch.StartNew(); until.Elapsed.TotalSeconds < seconds;)
@@ -43,7 +50,7 @@ internal static class AppClose
             }
             finally { try { File.Delete(request); } catch { } }
         }
-        if (Careful.Contains(id)) return false;
+        if (Protected(id, installed)) return false;
         // Reszta nie ma czego zapisywać. Część starszych instalatorów odmawia pracy przy otwartym programie (kod 2), więc zamykamy go tutaj.
         foreach (var p in Process.GetProcessesByName(name))
             using (p)
