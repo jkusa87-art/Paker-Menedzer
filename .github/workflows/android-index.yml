@@ -25,8 +25,8 @@ jobs:
         run: |
           node <<'JS'
           const fs = require('node:fs');
-          const gh = path => JSON.parse(require('node:child_process').execFileSync('gh',['api',path],{encoding:'utf8'}));
-          const catalog = JSON.parse(Buffer.from(gh('repos/jkusa87-art/jkusa87-art.github.io/contents/apps.json?ref=main').content,'base64'));
+          const gh = (path,...more) => JSON.parse(require('node:child_process').execFileSync('gh',['api',path,...more],{encoding:'utf8',maxBuffer:64*1024*1024}));
+          const catalog = gh('repos/jkusa87-art/jkusa87-art.github.io/contents/apps.json?ref=main','-H','Accept: application/vnd.github.raw+json');
           const repos = new Set([process.env.GITHUB_REPOSITORY]);
           for(const app of catalog.apps) if(app.android) repos.add(app.android.repo || app.repo);
           const releases = {};
