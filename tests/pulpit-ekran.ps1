@@ -121,7 +121,7 @@ $f = (Layout).Frames[0]; Check ($f.Title -eq 'Praca' -and $f.Items.Count -eq 2 -
 Drag @(420,122) @(212,434); Start-Sleep 2; Shot 'ramka-przesunieta'; Check ((Cell 'Faktury' 9 6) -eq '1,4' -and (Cell 'zdjecie.png' 9 6) -eq '2,4') 'ikony jadą razem z ramką'
 Drag @(312,520) @(416,624); Start-Sleep 2; Check (((Layout).Frames[0].Places.'9x6' -join ',') -eq '1,4,3,2') 'zmiana rozmiaru ramki'
 $q = Cell-At 'lista.txt'; Drag $q (At 3 4); Start-Sleep 2; Shot 'plik-w-ramce'; Check ((Layout).Frames[0].Items -contains 'lista.txt') 'plik włożony do ramki'
-$q = Cell-At 'lista.txt'; Right $q[0] $q[1]; Shot 'menu-pliku'; Keys '{DOWN}{DOWN}{ENTER}'; Shot 'wersje-bez-dysku'; Start-Sleep 7
+$q = Cell-At 'lista.txt'; Right $q[0] $q[1]; Shot 'menu-pliku'; Keys '{DOWN}{DOWN}{RIGHT}'; Shot 'zrob-z-tym-plikiem'; Keys '{LEFT}{DOWN}{ENTER}'; Shot 'wersje-bez-dysku'; Start-Sleep 7
 # do czasu weryfikacji Google funkcja jest widoczna tylko z zapisaną zgodą; tu wystarczy sam plik
 $q = Cell-At ':zdjecia'; Right $q[0] $q[1]; Shot 'menu-zdjecia-bez-zgody'; Keys '{ESC}'; Set-Content (Join-Path $cfg 'pulpit-zdjecia.bin') 'x'
 Right $q[0] $q[1]; Shot 'menu-zdjecia'; Keys '{DOWN}{DOWN}{ENTER}'; Start-Sleep 1; Shot 'zdjecia-google'; Keys '{ESC}'; Remove-Item (Join-Path $cfg 'pulpit-zdjecia.bin'); Start-Sleep 1

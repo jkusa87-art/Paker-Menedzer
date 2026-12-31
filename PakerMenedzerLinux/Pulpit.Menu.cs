@@ -146,6 +146,18 @@ internal sealed partial class Pulpit
         };
     }
 
+    /// <summary>Podmenu „Zrób z tym plikiem”: co z zaznaczonymi plikami umieją zainstalowane programy Paker.</summary>
+    private Control? TaskMenu(IReadOnlyCollection<(string Path, bool Folder)> picked)
+    {
+        var items = PulpitZadania.For(picked, windows: false).Select(z => (Task: z, App: host.InstalledApps.FirstOrDefault(a => a.Id == z.App))).Where(t => t.App != null).Select(t =>
+        {
+            var m = Item(L.Pick(t.Task.Pl, t.Task.En), () => { try { Installer.Start(t.App!.Id, t.Task.Args(false, picked.Select(p => p.Path))); } catch (Exception e) { Fail(e); } });
+            if (host.IconOf(t.App!.Id) is { } icon) m.Icon = new Image { Source = icon, Width = 20, Height = 20 };
+            ToolTip.SetTip(m, t.App.Title); return (Control?)m;
+        }).ToArray();
+        return items.Length == 0 ? null : Sub(picked.Count == 1 ? L.Pick("Zrób z tym plikiem", "Do with this file") : L.Pick("Zrób z tymi plikami", "Do with these files"), items);
+    }
+
     private IEnumerable<Control?> ItemMenu(Kafel t)
     {
         var i = t.Item; var group = Marked(); var one = group.Count == 1; void OpenAll() { foreach (var g in group) Open(g.Item, g.Home); }
@@ -159,6 +171,7 @@ internal sealed partial class Pulpit
         return new Control?[]
         {
             Item(L.Pick("Otwórz", "Open"), OpenAll), file && OpenerFor(i.Path) != null ? Item(L.Pick("Otwórz w domyślnym programie", "Open in the default program"), () => Installer.Open(i.Path)) : null,
+            group.All(g => g.Item is { OnDisk: true, App: null, Vault: false }) ? TaskMenu(group.Select(g => (g.Item.Path, g.Item.Folder)).ToList()) : null,
             file ? Item(L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => ShowVersions(i.Path)) : null,
             one && i.Key == ":dysk" && !Cloud.Connected ? Item(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), ConnectCloud) : null, one && i.Key == ":zdjecia" && Cloud.PhotosShown ? Item(L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), CopyPhotos) : null,
             one && i.Key == ":kosz" ? Item(L.Pick("Opróżnij kosz", "Empty trash"), EmptyTrash) : null, one && i.Vault && Vaults.Get(i.Path) != null ? Item(L.Pick("Zamknij Sejf", "Close the vault"), () => Vaults.Lock(i.Path)) : null,

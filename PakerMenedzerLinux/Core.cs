@@ -9,9 +9,10 @@ namespace Paker.Menedzer.Linux;
 internal sealed record Section(string Id, Dictionary<string, string> Name);
 
 internal sealed record AppEntry(string Id, string Section, Dictionary<string, string> Names, Dictionary<string, string> Tagline,
-    string Search, string Icon, int Hue, string? Repo, string? Asset, string? Web)
+    string Search, string Keywords, string Icon, int Hue, string? Repo, string? Asset, string? Web)
 {
     public bool Game => Asset == null;
+    public CatalogFilter.Card SearchCard => new(Title, Keywords, Search);
     public string Title => Pick(Names);
     public static string Pick(Dictionary<string, string> d) => d.TryGetValue(L.Language, out var s) && s.Length > 0 ? s : d.GetValueOrDefault("en") ?? d.Values.FirstOrDefault() ?? "";
 }
@@ -86,7 +87,7 @@ internal sealed class Catalog
             if (!ReleaseIntegrity.IsId(id) || (game ? !IsOurs(web) : asset == null || !ReleaseIntegrity.IsRepo(repo) || !ReleaseIntegrity.IsAssetName(asset, ".AppImage"))) continue;
             var names = Words(a, "names"); var tag = Words(a, "tagline");
             _ = int.TryParse(a.TryGetProperty("hue", out var h) ? h.ToString() : "25", out var hue);
-            c.Apps.Add(new(id!, Str(a, "section") ?? "", names, tag, Fold(string.Join(' ', names.Values.Concat(tag.Values).Concat(Words(a, "description").Values))), Str(a, "icon") ?? "", hue, repo, game ? null : asset, web));
+            c.Apps.Add(new(id!, Str(a, "section") ?? "", names, tag, Fold(string.Join(' ', names.Values.Concat(tag.Values).Concat(Words(a, "description").Values))), string.Join(' ', Words(a, "keywords").Values), Str(a, "icon") ?? "", hue, repo, game ? null : asset, web));
         }
         using var ver = JsonDocument.Parse(versionsJson);
         foreach (var v in ver.RootElement.GetProperty("apps").EnumerateObject())
@@ -159,14 +160,14 @@ internal static class Installer
         if (Directory.Exists(Dir(id))) Directory.Delete(Dir(id), recursive: true);
     }
 
-    /// <param name="open">plik do otwarcia w programie</param>
-    public static void Start(string id, string? open = null)
+    /// <param name="open">pliki i przełączniki dla programu</param>
+    public static void Start(string id, params string[] open)
     {
         var i = Installed(id) ?? throw new FileNotFoundException(id);
         var (exe, args, env) = Command(i.File, i.Electron);
         var p = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
         foreach (var a in args) p.ArgumentList.Add(a);
-        if (open != null) p.ArgumentList.Add(open);
+        foreach (var a in open) p.ArgumentList.Add(a);
         // zmienne naszego AppImage nie mogą przejść do uruchamianego programu
         foreach (var k in new[] { "APPIMAGE", "APPDIR", "ARGV0", "OWD" }) p.Environment.Remove(k);
         if (env.Length > 0) p.Environment["APPIMAGE_EXTRACT_AND_RUN"] = "1";

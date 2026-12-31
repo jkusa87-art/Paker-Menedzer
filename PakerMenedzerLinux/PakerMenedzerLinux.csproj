@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>paker-menedzer</AssemblyName>
     <RootNamespace>Paker.Menedzer.Linux</RootNamespace>
-    <Version>1.2.80</Version>
+    <Version>1.2.81</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Authors>PakerSoft</Authors>
     <Copyright>Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3</Copyright>
@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="Shared/ReleaseIntegrity.cs" />
+    <Compile Include="../Shared/CatalogFilter.cs" Link="Shared/CatalogFilter.cs" />
     <!-- Pulpit Paker: te same pliki, synchronizacja i tłumaczenia co na Windows i Androidzie -->
     <Compile Include="../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" />
     <Compile Include="../PakerMenedzer/Teksty.cs" Link="Wspolne/TekstyWindows.cs" />

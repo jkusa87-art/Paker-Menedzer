@@ -59,7 +59,7 @@ public sealed partial class MainForm : IPulpitHost
 
     void IPulpitHost.Say(string text) => pulpit?.Toast(text);
 
-    async void IPulpitHost.OpenApp(string id, string? file)
+    async void IPulpitHost.OpenApp(string id, params string[] args)
     {
         var r = rows.FirstOrDefault(r => r.App.Id == id);
         if (r == null) { pulpit?.Toast(L.Pick("Tego programu nie ma już na liście.", "This program is no longer on the list.")); return; }
@@ -76,7 +76,7 @@ public sealed partial class MainForm : IPulpitHost
                 await RunInstallsAsync(new[] { r });
                 if (r.Inst == null) return;
             }
-            Launch(r, file);
+            Launch(r, args);
         }
         catch (Exception e) { pulpit?.Toast(L.S("failed", r.App.Title, Friendly(e))); }
     }

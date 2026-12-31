@@ -27,6 +27,9 @@ public sealed class AppEntry
     [JsonPropertyName("webOnly")] public bool WebOnly { get; set; }
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
+    /// <summary>Słowa, po których ludzie szukają programu (co można nim zrobić); nie są nigdzie pokazywane.</summary>
+    [JsonPropertyName("keywords")] public Dictionary<string, string>? Keywords { get; set; }
+    [JsonIgnore] public Paker.CatalogFilter.Card SearchCard => new(Title, Keywords == null ? "" : string.Join(' ', Keywords.Values), Text(Tagline) + " " + Text(Description));
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
     [JsonPropertyName("icon")] public string? Icon { get; set; }
     [JsonPropertyName("animFrames")] public string[]? AnimFrames { get; set; }

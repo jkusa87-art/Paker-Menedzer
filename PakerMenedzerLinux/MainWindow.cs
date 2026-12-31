@@ -183,8 +183,8 @@ internal sealed class MainWindow : Window, IPulpitHost
         _installed = c.Apps.Where(a => !a.Game && Installer.Installed(a.Id) != null).ToList();
         foreach (var a in _installed) ShowIcon(a, new Image());
         var ids = string.Join(' ', _installed.Select(a => a.Id)); if (ids != _shown) { _shown = ids; _pulpit?.AppsChanged(); }
-        var word = Catalog.Fold(_search.Text?.Trim() ?? "");
-        if (word.Length > 0) Group(null, c.Apps.Where(a => a.Search.Contains(word)));
+        var word = _search.Text?.Trim() ?? "";
+        if (word.Length > 0) Group(null, CatalogFilter.Find(word, c.Apps, a => a.SearchCard));
         else
         {
             var desk = Tab(L.Pick("Pulpit Paker (wersja testowa)", "Paker Desktop (test version)"), new PulpitMark()); desk.Click += (_, _) => ShowPulpit(true);

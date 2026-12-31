@@ -567,7 +567,7 @@ internal sealed class PulpitIcons : Control
     {
         if (item.IsSystem) { view.OpenSystem(item.Key); return; }
         if (item.Trashed != null) { view.Host.Say(L.Pick("Najpierw przywróć ten element z kosza.", "Restore this item from the trash first.")); return; }
-        if (item.AppId is { } app) { view.Host.OpenApp(app, null); return; }
+        if (item.AppId is { } app) { view.Host.OpenApp(app); return; }
         if (item.Inside is { } x) { if (x.Folder) GoNode(x.Id); else if (Vault is { } v) view.Vaults.OpenItem(v, x); return; }
         if (item.IsVault) { view.Vaults.Open(item.Entry!.Path); return; }
         if (item.IsFolder) { if (place == Place.Folder) Go(item.Entry!.Path); else view.OpenFolder(item.Entry!.Path); return; }
@@ -712,6 +712,7 @@ internal sealed class PulpitIcons : Control
             menu.Add(app is { Ready: false } ? L.S("install") : L.Pick("Otwórz", "Open"), () => { foreach (var i in picked) Open(i); }).Font = new Font(menu.Font, FontStyle.Bold);
             if (one is { Entry: not null, AppId: null, IsFolder: false } && view.Host.OpenerFor(Path.GetExtension(one.Entry.Name)) != null)
                 menu.Add(L.Pick("Otwórz w domyślnym programie Windows", "Open in the default Windows program"), () => view.OpenFile(one.Entry.Path, true));
+            if (picked.All(i => i is { Entry: not null, AppId: null, IsVault: false })) view.TaskMenu(menu, picked.Select(i => (i.Entry!.Path, i.IsFolder)).ToList());
             if (one is { Entry: not null, AppId: null, IsFolder: false }) menu.Add(L.Pick("Wcześniejsze wersje…", "Earlier versions…"), () => view.ShowVersions(one.Entry.Path));
             if (one is { IsSystem: true, Key: ":dysk" } && !view.Cloud.Connected) menu.Add(L.Pick("Połącz z Dyskiem Google…", "Connect to Google Drive…"), () => view.CloudMenu(this, at, ToolStripDropDownDirection.BelowRight));
             if (one is { IsVault: true } && view.Vaults.Get(one.Entry!.Path) != null) menu.Add(L.Pick("Zamknij Sejf", "Close the vault"), () => view.Vaults.Lock(one.Entry.Path));

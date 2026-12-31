@@ -13,7 +13,8 @@ internal sealed record PulpitApp(string Id, string Title, Image? Icon, bool Read
 internal interface IPulpitHost
 {
     IReadOnlyList<PulpitApp> Apps { get; }
-    void OpenApp(string id, string? file);
+    /// <param name="args">pliki i przełączniki dla programu</param>
+    void OpenApp(string id, params string[] args);
     /// <summary>Zainstalowany program Paker, który otwiera pliki z tym rozszerzeniem.</summary>
     string? OpenerFor(string extension);
     void Say(string text);
@@ -290,6 +291,19 @@ internal sealed class PulpitView : Panel
         Start(path);
     }
 
+    /// <summary>Podmenu „Zrób z tym plikiem”: co z zaznaczonymi plikami umieją programy Paker.</summary>
+    public void TaskMenu(PulpitMenu menu, IReadOnlyCollection<(string Path, bool Folder)> picked)
+    {
+        var tasks = PulpitZadania.For(picked, windows: true).Select(z => (Task: z, App: Host.Apps.FirstOrDefault(a => a.Id == z.App))).Where(t => t.App != null).ToList();
+        if (tasks.Count == 0) return;
+        var sub = menu.Sub(picked.Count == 1 ? L.Pick("Zrób z tym plikiem", "Do with this file") : L.Pick("Zrób z tymi plikami", "Do with these files"));
+        foreach (var (task, app) in tasks)
+        {
+            var text = L.Pick(task.Pl, task.En) + (app!.Installed ? "" : " (" + L.S("install").ToLower() + ": " + PulpitTapeta.Short(app.Title) + ")");
+            menu.Add(sub, text, () => Host.OpenApp(app.Id, task.Args(true, picked.Select(p => p.Path))), true, app.Icon).ToolTipText = app.Title;
+        }
+    }
+
     private void Start(string what)
     {
         try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true })?.Dispose(); }
@@ -478,7 +492,7 @@ internal sealed class PulpitView : Panel
         foreach (var group in Installed.GroupBy(a => a.Category))
         {
             var sub = menu.Sub(group.Key);
-            foreach (var app in group) menu.Add(sub, app.Title, () => Host.OpenApp(app.Id, null), true, app.Icon);
+            foreach (var app in group) menu.Add(sub, app.Title, () => Host.OpenApp(app.Id), true, app.Icon);
         }
         if (Installed.Any()) menu.Line();
         foreach (var (id, title) in SystemIcons) menu.Add(title, () => OpenSystem(id));

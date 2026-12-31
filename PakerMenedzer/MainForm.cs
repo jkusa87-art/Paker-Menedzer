@@ -417,8 +417,8 @@ public sealed partial class MainForm : Form
     }
 
     private bool Searching => !string.IsNullOrWhiteSpace(search.Text);
-    private IEnumerable<Row> VisibleRows => !Searching && currentCat==SmartCategory ? PersonalRows() : rows.Where(r => !Searching ? r.App.Category == currentCat :
-        Paker.CatalogFilter.Matches(search.Text, r.App.Title, r.App.Text(r.App.Tagline), r.App.Text(r.App.Description)));
+    private IEnumerable<Row> VisibleRows => !Searching && currentCat==SmartCategory ? PersonalRows() : 
+        Searching ? Paker.CatalogFilter.Find(search.Text, rows, r => r.App.SearchCard) : rows.Where(r => r.App.Category == currentCat);
 
     private void UpdateAllButton()
     {
@@ -818,7 +818,7 @@ public sealed partial class MainForm : Form
         return i > 0 ? (cmd[..(i + 4)], cmd[(i + 4)..].Trim()) : (cmd, "");
     }
 
-    private void Launch(Row r, string? file = null)
+    private void Launch(Row r, params string[] args)
     {
         var p = (r.App.Portable ? FindInstalled(r.App) : r.Inst)?.ExePath;
         if (p != null && Directory.Exists(p)) p = Path.Combine(p, r.App.Exe);
@@ -826,7 +826,7 @@ public sealed partial class MainForm : Form
         try
         {
             var start = new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p)! };
-            if (file != null) start.ArgumentList.Add(file);
+            foreach (var a in args) start.ArgumentList.Add(a);
             Process.Start(start);
         }
         catch (Exception e) { SetStatus(L.S("failed", r.App.Name, Friendly(e))); }

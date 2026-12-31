@@ -532,8 +532,8 @@ public partial class MainActivity : Activity
                 AddListSwitch();
                 return;
             }
-            var apps = _cat.Apps.Where(a => _query.Length == 0 ? a.Category == _tab && Offered(a) :
-                Paker.CatalogFilter.Matches(_query, a.Title, a.Text(a.Tagline), a.Text(a.Description))).ToList();
+            var apps = _query.Length == 0 ? _cat.Apps.Where(a => a.Category == _tab && Offered(a)).ToList() :
+                Paker.CatalogFilter.Find(_query, _cat.Apps, a => a.SearchCard);
             var betaMatch = _query.Length > 0 && Paker.CatalogFilter.Matches(_query,
                 SecurityBetaTitle(), "beta Android", "Ochrona AI Security by Paker");
             if (betaMatch) { RenderSecurityBeta(); apps.RemoveAll(a => a.Id == "security"); }

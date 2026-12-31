@@ -447,6 +447,22 @@ finally { Directory.Delete(temp, true); }
 if (args.Length > 0)
 {
     var catalogText = File.ReadAllText(args[0]);
+    // pytania zadawane własnymi słowami: właściwy program ma być wśród trzech pierwszych
+    if (JsonDocument.Parse(catalogText).RootElement.GetProperty("apps").EnumerateArray().Any(a => a.TryGetProperty("keywords", out _)))
+    {
+        var cards = JsonDocument.Parse(catalogText).RootElement.GetProperty("apps").EnumerateArray().Select(a =>
+        {
+            string T(string k) => a.TryGetProperty(k, out var o) && o.ValueKind == JsonValueKind.Object ? o.GetProperty("pl").GetString()! : "";
+            return (Id: a.GetProperty("id").GetString()!, Card: new Paker.CatalogFilter.Card(T("names"), a.TryGetProperty("keywords", out var k) ? string.Join(' ', k.EnumerateObject().Select(p => p.Value.GetString())) : "", T("tagline") + " " + T("description")));
+        }).ToList();
+        foreach (var (question, id) in new[] { ("połącz pdf", "pdf-editor"), ("scal pdfy", "pdf-editor"), ("zdjęcia na pdf", "print-to-pdf"), ("nagrać ekran", "recorder"), ("nagraj płytę", "audio-discs"),
+            ("wolny komputer", "cleaner-pro"), ("antywirus", "security"), ("odzyskaj zdjęcia", "file-recovery"), ("usuń tło", "photo"), ("wyślij plik na telefon", "paker"), ("excel", "office"), ("scaner dokumentów", "scan"),
+            ("faktura", "invoices"), ("nie drukuje", "printer-service"), ("niebieski ekran", "system-repair"), ("kopia telefonu", "phone-backup"), ("wypal cd", "audio-discs"), ("merge pdf", "pdf-editor"), ("teamviewer", "remote") })
+        {
+            var found = Paker.CatalogFilter.Find(question, cards, c => c.Card).Select(c => c.Id).ToList();
+            Check(found.Take(3).Contains(id), $"search: {question} -> {id} ({string.Join(", ", found.Take(5))})");
+        }
+    }
     Check(ReleaseIntegrity.ValidCatalog(catalogText), "catalog schema and unique IDs");
     using var catalog = JsonDocument.Parse(catalogText);
     foreach (var item in catalog.RootElement.GetProperty("apps").EnumerateArray())
@@ -567,6 +583,11 @@ Check(FeedbackLink.Build("pdf-reader", null, null, "en") == "https://jkusa87-art
 }
 Check(Paker.CatalogFilter.Matches("lacze pdf", "Łącze", "PDF"), "Catalog search across fields and Polish accents");
 Check(!Paker.CatalogFilter.Matches("PDF CAD", "PDF Reader"), "All search terms must match");
+var shelf = new[] { ("skan", "Skaner", "skanuj dokument"), ("pdf", "Edytor PDF", "połącz scal pdf"), ("radio", "Radio", "stacje muzyka") };
+string Ask(string q) => string.Join(",", Paker.CatalogFilter.Find(q, shelf, x => new Paker.CatalogFilter.Card(x.Item2, x.Item3, "Program Paker")).Select(x => x.Item1));
+Check(Ask("jak połączyć PDF?") == "pdf" && Ask("scaner") == "skan" && Ask("skanujemy") == "skan" && Ask("polacz pdf") == "pdf", "Search understands tasks, word endings and typos");
+Check(Ask("") == "" && Ask("lodówka") == "" && Ask("radio pdf") == "" && Ask("paker") == "skan,pdf,radio", "Search returns nothing for unrelated words and keeps catalogue order");
+Check(!Paker.CatalogFilter.Near("serwis", "serwer") && !Paker.CatalogFilter.Near("druk", "drut") && Paker.CatalogFilter.Near("nagrac", "nagraj"), "Short or different words are not treated as typos");
 Check(Paker.CatalogFilter.Label("xx") == Paker.CatalogFilter.Label("en"), "Search uses English fallback");
 Check(Paker.CatalogFilter.Matches("測試", "中文測試"), "Search preserves Chinese");
 var crash = Paker.Security.CrashSummary.Build(new Version(1,2,25),new IOException("PRIVATE path C:/secret.txt"));

@@ -30,6 +30,9 @@ public sealed class AppEntry
     [JsonIgnore] public string Title => Names is { Count: > 0 } ? Text(Names) : L.Lang == "pl" || NameEn == null ? Name : NameEn;
     [JsonPropertyName("tagline")] public Dictionary<string, string> Tagline { get; set; } = new();
     [JsonPropertyName("description")] public Dictionary<string, string> Description { get; set; } = new();
+    /// <summary>Słowa, po których ludzie szukają programu (co można nim zrobić); nie są nigdzie pokazywane.</summary>
+    [JsonPropertyName("keywords")] public Dictionary<string, string>? Keywords { get; set; }
+    [JsonIgnore] public Paker.CatalogFilter.Card SearchCard => new(Title, Keywords == null ? "" : string.Join(' ', Keywords.Values), Text(Tagline) + " " + Text(Description));
     [JsonPropertyName("repo")] public string Repo { get; set; } = "";
     /// <summary>Nazwa pliku instalatora w wydaniu; {version} zastępowane numerem wersji (bez „v”).</summary>
     [JsonPropertyName("asset")] public string Asset { get; set; } = "";

@@ -111,7 +111,11 @@ internal sealed class PulpitSearchPanel : Panel
     {
         if (list.SelectedItem is not Found f) return;
         var menu = new PulpitMenu(view); menu.Add(L.Pick("Otwórz", "Open"), () => Open(false));
-        if (f.File != null) menu.Add(L.Pick("Pokaż w folderze", "Show in folder"), () => Open(true));
+        if (f.File != null)
+        {
+            menu.Add(L.Pick("Pokaż w folderze", "Show in folder"), () => Open(true));
+            view.TaskMenu(menu, new[] { (f.File.Path, f.File.IsFolder) });
+        }
         menu.Show(list, at);
     }
 
@@ -119,7 +123,7 @@ internal sealed class PulpitSearchPanel : Panel
     {
         if (list.SelectedItem is not Found f) return;
         CloseSearch();
-        if (f.App != null) { view.Host.OpenApp(f.App.Id, null); return; }
+        if (f.App != null) { view.Host.OpenApp(f.App.Id); return; }
         var hit = f.File!;
         if (!File.Exists(hit.Path) && !Directory.Exists(hit.Path)) { index = null; view.Host.Say(L.Pick("Tego pliku już nie ma.", "This file no longer exists.")); return; }
         var target = folder ? Path.GetDirectoryName(hit.Path)! : hit.Path;

@@ -4,7 +4,7 @@ set -uo pipefail
 B="$(readlink -f "$1")"; Z="$2"; mkdir -p "$Z"; export HOME="$(mktemp -d)" LANG=pl_PL.UTF-8; unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
 D="$HOME/Documents/Pulpit Paker"; mkdir -p "$HOME/bin" "$HOME/.config"; bad=0; n=0; echo "{\"theme\":\"${MOTYW:-dark}\"}" > "$HOME/.config/paker-menedzer.json"
 printf '#!/bin/sh\necho "$1" >> "$HOME/otwarte"\n' > "$HOME/bin/xdg-open"; chmod +x "$HOME/bin/xdg-open"; export PATH="$HOME/bin:$PATH"
-for a in office notatnik pdf-reader; do p="$HOME/.local/share/paker/programy/$a"; mkdir -p "$p"; printf '#!/bin/sh\necho "'$a' $*" >> "%s/otwarte"\n' "$HOME" > "$p/x.AppImage"; chmod +x "$p/x.AppImage"; echo '{"version":"999.0.0","file":"x.AppImage","electron":false}' > "$p/program.json"; done
+for a in office notatnik pdf-reader paker; do p="$HOME/.local/share/paker/programy/$a"; mkdir -p "$p"; printf '#!/bin/sh\necho "'$a' $*" >> "%s/otwarte"\n' "$HOME" > "$p/x.AppImage"; chmod +x "$p/x.AppImage"; echo '{"version":"999.0.0","file":"x.AppImage","electron":false}' > "$p/program.json"; done
 ok() { if eval "$1"; then echo " OK   $2"; else echo " BŁĄD $2"; bad=1; fi; }
 shot() { n=$((n+1)); import -window root "$Z/$(printf %02d $n)-$1.png"; }
 at() { xdotool mousemove --window $w $1 $2; sleep .2; }
@@ -32,7 +32,7 @@ click $(icon umowa.docx); xdotool key F2; sleep 1.5; shot zmiana-nazwy; xdotool 
 drag $(icon zdjęcie.png) $(icon :kosz); ok '[ ! -f "$D/zdjęcie.png" ]' 'plik w koszu'; twice $(icon :kosz); shot kosz
 xdotool key Escape; sleep .5
 click 720 $((TOP+430)) 3; shot menu-pulpitu; xdotool key Escape; sleep .5
-click $(icon kontrakt.docx) 3; shot menu-pliku; xdotool key Escape; sleep .5
+click $(icon kontrakt.docx) 3; shot menu-pliku; xdotool key Down Down Right; sleep .8; shot zrob-z-tym-plikiem; xdotool key Return; sleep 1.2; ok 'grep -q "^paker --zip .*kontrakt.docx" "$HOME/otwarte"' 'Zrób z tym plikiem: Spakuj do ZIP'; xdotool key Escape; sleep .5
 at 720 $((TOP+430)); xdotool key ctrl+f; sleep 2; xdotool type kontr; sleep 1; shot szukanie; xdotool key Escape; sleep .6
 python3 - "$HOME" <<'P'
 import json,sys
