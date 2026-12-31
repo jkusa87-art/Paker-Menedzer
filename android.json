@@ -1,36 +1,36 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.76",
+    "tag_name": "v1.2.77",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31233241,
-        "digest": "sha256:37142df171d979581281bd3b36d0cc6723c5e085ec60330bb281795ee4918e47",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.76/Paker-Menedzer-Android.apk"
+        "size": 31237337,
+        "digest": "sha256:0e566b7a52069250513a0e8d4e3426eacd2ca45d5f8251b8e0fa92398d78f546",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.77/Paker-Menedzer-Android.apk"
       }
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.36",
+    "tag_name": "v1.8.37",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.36.apk",
+        "name": "Paker-1.8.37.apk",
         "state": "uploaded",
         "size": 25699185,
-        "digest": "sha256:5248b6e93b399750c2f13313427d6720b11e46dc7f8968abcc2d321f62ae9c72",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.36/Paker-1.8.36.apk"
+        "digest": "sha256:0f13bfca641e6f6f980209106c8eef5682d9b1e529e04e8333f5cee2690f5c6f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.37/Paker-1.8.37.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
         "size": 25699185,
-        "digest": "sha256:5248b6e93b399750c2f13313427d6720b11e46dc7f8968abcc2d321f62ae9c72",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.36/Paker-Android.apk"
+        "digest": "sha256:0f13bfca641e6f6f980209106c8eef5682d9b1e529e04e8333f5cee2690f5c6f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.37/Paker-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.59",
+    "tag_name": "v0.65.60",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5464820,
-        "digest": "sha256:d48cf477b251ce0d63e46c0684a18d14c4e8f44429d1eac2a2dcce9725772ec6",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.59/Office-Android.apk"
+        "size": 5472372,
+        "digest": "sha256:136c8c1052316ac98c24f3b815279b8c1b36125ebdbb0cdcfca680836f20d0fa",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.60/Office-Android.apk"
       }
     ]
   },
@@ -133,7 +133,7 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.10",
+    "tag_name": "v1.9.12",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -141,8 +141,8 @@
         "name": "Remote-Android.apk",
         "state": "uploaded",
         "size": 22488071,
-        "digest": "sha256:303d91c1e9cee5d79e1360b39a10f9202d8dd77dcdfbedcd07e3bc4a6f4952e0",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.10/Remote-Android.apk"
+        "digest": "sha256:f2ade834318d2f900d857d9f28f9fe3056b9d5bc7c27ad1f6421c12588a636ea",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.12/Remote-Android.apk"
       }
     ]
   },
@@ -259,16 +259,16 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.15.3",
+    "tag_name": "v2.15.4",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5845677,
-        "digest": "sha256:800e84a931601f485a007eafa1735355aba15c6c26db5daee0555ce38e1680a9",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.3/IPTV-Android.apk"
+        "size": 5853357,
+        "digest": "sha256:462fd751f7bf07f839ab451d8dd3c6574f32870ba68948ebf30e58fdbac803b5",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.4/IPTV-Android.apk"
       }
     ]
   },
@@ -287,30 +287,30 @@
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.5.20",
+    "tag_name": "v0.5.21",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 5297399,
-        "digest": "sha256:7a417c3b5477d9e79816b07bbc7ce608e5213ecbed995537d51a493b0be73204",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.20/Music-Android.apk"
+        "size": 5303263,
+        "digest": "sha256:7905eca7296a73350fc8de03bb909dd244890d49c0710c0caaf205d8d3a98a4a",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.5.21/Music-Android.apk"
       }
     ]
   },
   "jkusa87-art/Video-by-Paker": {
-    "tag_name": "v2.1.22",
+    "tag_name": "v2.1.23",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Video-Android.apk",
         "state": "uploaded",
-        "size": 4307386,
-        "digest": "sha256:bdb9f848f26427c485cab2b462ad09073fae6598e26268cdeeb5a3e304c03766",
-        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.22/Video-Android.apk"
+        "size": 4315590,
+        "digest": "sha256:65bd6a5c68b57dd7549016e1daf1093556cd270790f51a3c2dc9e91ba2cbc5db",
+        "browser_download_url": "https://github.com/jkusa87-art/Video-by-Paker/releases/download/v2.1.23/Video-Android.apk"
       }
     ]
   },
@@ -413,7 +413,7 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.15.0",
+    "tag_name": "v0.16.0",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -421,8 +421,8 @@
         "name": "FileManager-Android.apk",
         "state": "uploaded",
         "size": 1410454,
-        "digest": "sha256:ac8a72f94277c60e0f3479bde86d2b7c7e4e50d6ed5fa039be10227fff9a4737",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.15.0/FileManager-Android.apk"
+        "digest": "sha256:a82b285f6eca26b4c3f48d6c4002c81f28c1b45ce5a54b48f724973db7bf9245",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.16.0/FileManager-Android.apk"
       }
     ]
   },
