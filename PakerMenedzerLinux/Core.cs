@@ -159,16 +159,26 @@ internal static class Installer
         if (Directory.Exists(Dir(id))) Directory.Delete(Dir(id), recursive: true);
     }
 
-    public static void Start(string id)
+    /// <param name="open">plik do otwarcia w programie</param>
+    public static void Start(string id, string? open = null)
     {
         var i = Installed(id) ?? throw new FileNotFoundException(id);
         var (exe, args, env) = Command(i.File, i.Electron);
         var p = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
         foreach (var a in args) p.ArgumentList.Add(a);
+        if (open != null) p.ArgumentList.Add(open);
         // zmienne naszego AppImage nie mogą przejść do uruchamianego programu
         foreach (var k in new[] { "APPIMAGE", "APPDIR", "ARGV0", "OWD" }) p.Environment.Remove(k);
         if (env.Length > 0) p.Environment["APPIMAGE_EXTRACT_AND_RUN"] = "1";
-        Process.Start(p);
+        Process.Start(p)?.Dispose();
+    }
+
+    /// <summary>Plik, folder albo adres w domyślnym programie systemu.</summary>
+    public static void Open(string what)
+    {
+        var p = new ProcessStartInfo("xdg-open") { UseShellExecute = false }; p.ArgumentList.Add(what);
+        foreach (var k in new[] { "APPIMAGE", "APPDIR", "ARGV0", "OWD", "LD_LIBRARY_PATH" }) p.Environment.Remove(k);
+        Process.Start(p)?.Dispose();
     }
 
     /// <summary>

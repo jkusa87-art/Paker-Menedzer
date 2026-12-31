@@ -14,7 +14,7 @@ using Avalonia.Threading;
 
 namespace Paker.Menedzer.Linux;
 
-internal sealed class MainWindow : Window
+internal sealed class MainWindow : Window, IPulpitHost
 {
     private static readonly IBrush Accent = Brush("#f97316"), OnAccent = Brush("#160c03");
     // bez samoczynnych przekierowań: ReleaseIntegrity sprawdza każdy adres
@@ -39,7 +39,8 @@ internal sealed class MainWindow : Window
         Icon = new WindowIcon(new Bitmap(new MemoryStream(Logo())));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Paker-Menedzer-Linux/" + Program.Version);
         _search.TextChanged += (_, _) => Fill();
-        ActualThemeVariantChanged += (_, _) => { Background = Brush(Dark ? "#0b101b" : "#f6f7fa"); if (_catalog != null) Refresh(); };
+        ActualThemeVariantChanged += (_, _) => { Background = Brush(Dark ? "#0b101b" : "#f6f7fa"); if (_catalog != null) Refresh(); _pulpit?.Restyle(); };
+        Closed += (_, _) => _pulpit?.Dispose();
         Build();
         Opened += async (_, _) =>
         {
@@ -54,6 +55,8 @@ internal sealed class MainWindow : Window
 
     private void Build()
     {
+        _pulpit?.Dispose(); if (_pulpit != null) _body.Children.Remove(_pulpit); _pulpit = null;
+        if (FullScreen) ToggleFullScreen(); _onPulpit = false; _body.Children.Clear();
         Title = L.T("name"); Background = Brush(Dark ? "#0b101b" : "#f6f7fa");
         _search.Watermark = L.T("search");
         foreach (Control c in new Control[] { _search, _tabs, _scroll, _body, _status, _bar }) (c.Parent as Panel)?.Children.Remove(c);
@@ -77,6 +80,7 @@ internal sealed class MainWindow : Window
         Add(foot, 0, ads); Add(foot, 1, mail);
         var root = new Grid { RowDefinitions = new("Auto,*,Auto,Auto") };
         var rows = new Control[] { head, _body, state, new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = Brush("#40808080"), Child = foot } };
+        _chrome = new[] { head, rows[2], rows[3], _tabs };
         for (var i = 0; i < rows.Length; i++) { Grid.SetRow(rows[i], i); root.Children.Add(rows[i]); }
         Content = root;
     }
@@ -87,7 +91,35 @@ internal sealed class MainWindow : Window
     // jak na pakersoft.com: w szerokim oknie stałe menu kategorii po lewej, w wąskim rząd przycisków nad listą
     private const double MenuWidth = 220;
     private double BodyWidth => Math.Min(1280, _body.Bounds.Width > 0 ? _body.Bounds.Width : Width);
-    private bool Side => BodyWidth >= 860;
+    private bool Side => BodyWidth >= 860 && !_onPulpit;
+
+    // ───────── Pulpit Paker ─────────
+    private Pulpit? _pulpit; private bool _onPulpit; private Control[] _chrome = Array.Empty<Control>(); private WindowState _beforeFull;
+    private List<AppEntry> _installed = new(); private string _shown = "";
+    IReadOnlyList<AppEntry> IPulpitHost.InstalledApps => _installed;
+    Bitmap? IPulpitHost.IconOf(string id) => _icons.GetValueOrDefault(id);
+    public bool FullScreen { get; private set; }
+
+    /// <summary>Pulpit (i jego folder na dysku) powstaje dopiero przy pierwszym otwarciu.</summary>
+    private void ShowPulpit(bool on)
+    {
+        if (on && _pulpit == null)
+        {
+            try { _pulpit = new Pulpit(this); _body.Children.Add(_pulpit); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _status.Text = Pulpit.Explain(e); return; }
+        }
+        _onPulpit = on; if (!on && FullScreen) ToggleFullScreen();
+        _body.MaxWidth = on ? double.PositiveInfinity : 1280; _scroll.IsVisible = !on; if (_pulpit != null) { _pulpit.IsVisible = on; if (on) _pulpit.Focus(); }
+        Arrange();
+    }
+
+    public void ToggleFullScreen()
+    {
+        if (!FullScreen && !_onPulpit) return;
+        FullScreen = !FullScreen; foreach (var c in _chrome) c.IsVisible = !FullScreen;
+        if (FullScreen) { _beforeFull = WindowState; WindowState = WindowState.FullScreen; } else WindowState = _beforeFull == WindowState.FullScreen ? WindowState.Normal : _beforeFull;
+    }
+
     private void Arrange()
     {
         var side = Side;
@@ -96,6 +128,7 @@ internal sealed class MainWindow : Window
         _tabs.Margin = side ? new Thickness(20, 18, 0, 0) : new Thickness(12, 0);
         Grid.SetColumn(_tabs, 0); Grid.SetRow(_tabs, 0); Grid.SetRowSpan(_tabs, side ? 2 : 1); Grid.SetColumnSpan(_tabs, side ? 1 : 2);
         Grid.SetColumn(_scroll, side ? 1 : 0); Grid.SetRow(_scroll, side ? 0 : 1); Grid.SetRowSpan(_scroll, side ? 2 : 1); Grid.SetColumnSpan(_scroll, side ? 1 : 2);
+        if (_pulpit != null) { Grid.SetColumn(_pulpit, 0); Grid.SetRow(_pulpit, 1); Grid.SetColumnSpan(_pulpit, 2); }
         foreach (var (tab, _) in _marks) { tab.Width = side ? MenuWidth : double.NaN; tab.Margin = side ? new Thickness(0, 0, 0, 2) : new Thickness(0, 0, 4, 4); }
         Mark();
     }
@@ -104,8 +137,9 @@ internal sealed class MainWindow : Window
     private void Mark()
     {
         if (_marks.Count == 0) return;
+        var first = _marks[0].Head is PulpitMark ? 1 : 0; // zakładka Pulpitu nie ma swojego nagłówka na liście
         var end = _scroll.Offset.Y > 0 && _scroll.Offset.Y + _scroll.Viewport.Height >= _scroll.Extent.Height - 2;
-        var now = end ? _marks.Count - 1 : Math.Max(0, _marks.FindLastIndex(m => m.Head.Bounds.Top <= _scroll.Offset.Y + 60));
+        var now = _onPulpit ? 0 : end ? _marks.Count - 1 : Math.Max(first, _marks.FindLastIndex(m => m.Head is not PulpitMark && m.Head.Bounds.Top <= _scroll.Offset.Y + 60));
         for (var i = 0; i < _marks.Count; i++)
         {
             var on = i == now; var t = _marks[i].Tab;
@@ -139,16 +173,30 @@ internal sealed class MainWindow : Window
     {
         if (_catalog is not { } c) return;
         _groups.Children.Clear(); _tabs.Children.Clear(); _marks.Clear(); _waiting.Clear();
+        _installed = c.Apps.Where(a => !a.Game && Installer.Installed(a.Id) != null).ToList();
+        foreach (var a in _installed) ShowIcon(a, new Image());
+        var ids = string.Join(' ', _installed.Select(a => a.Id)); if (ids != _shown) { _shown = ids; _pulpit?.AppsChanged(); }
         var word = Catalog.Fold(_search.Text?.Trim() ?? "");
         if (word.Length > 0) Group(null, c.Apps.Where(a => a.Search.Contains(word)));
         else
         {
+            var desk = Tab(L.Pick("Pulpit Paker (wersja testowa)", "Paker Desktop (test version)"), new PulpitMark()); desk.Click += (_, _) => ShowPulpit(true);
             Group(L.T("installed"), c.Apps.Where(a => Installer.Installed(a.Id) != null));
             foreach (var s in c.Sections) Group(AppEntry.Pick(s.Name), c.Apps.Where(a => a.Section == s.Id));
         }
-        _tabs.IsVisible = word.Length == 0;
+        if (word.Length > 0 && _onPulpit) ShowPulpit(false); // szukanie w nagłówku dotyczy listy programów
+        _tabs.IsVisible = word.Length == 0 && !FullScreen;
         Arrange();
         if (_groups.Children.Count == 0) _groups.Children.Add(new TextBlock { Text = L.T("empty"), Margin = new Thickness(0, 20) });
+    }
+
+    /// <summary>Miejsce zakładki Pulpitu wśród kategorii.</summary>
+    private sealed class PulpitMark : Control { }
+
+    private Button Tab(string title, Control head)
+    {
+        var tab = new Button { Content = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, FontWeight = FontWeight.SemiBold, FontSize = 15, Padding = new Thickness(12, 9), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(3, 0, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(tab, title); _marks.Add((tab, head)); _tabs.Children.Add(tab); return tab;
     }
 
     private void Group(string? title, IEnumerable<AppEntry> apps)
@@ -158,10 +206,8 @@ internal sealed class MainWindow : Window
         if (title != null)
         {
             var head = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 14, 0, 2) };
-            var tab = new Button { Content = title, Background = Brushes.Transparent, FontWeight = FontWeight.SemiBold, FontSize = 15, Padding = new Thickness(12, 9), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(3, 0, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Left };
-            ToolTip.SetTip(tab, title); _marks.Add((tab, head));
-            tab.Click += (_, _) => _scroll.Offset = new Vector(0, head.Bounds.Top);
-            _tabs.Children.Add(tab); _groups.Children.Add(head);
+            Tab(title, head).Click += (_, _) => { if (_onPulpit) { ShowPulpit(false); UpdateLayout(); } _scroll.Offset = new Vector(0, head.Bounds.Top); };
+            _groups.Children.Add(head);
         }
         var tiles = new UniformGrid { Tag = list[0].Game, Margin = new Thickness(-Gap / 2, 0), Columns = Columns(list[0].Game) };
         foreach (var a in list) tiles.Children.Add(Card(a));
@@ -230,7 +276,7 @@ internal sealed class MainWindow : Window
             {
                 var bytes = await IconBytes(a);
                 var bitmap = bytes == null ? null : Bitmap.DecodeToWidth(new MemoryStream(bytes), 144);
-                if (bitmap != null) Dispatcher.UIThread.Post(() => { _icons[a.Id] = bitmap; foreach (var i in list) i.Source = bitmap; });
+                if (bitmap != null) Dispatcher.UIThread.Post(() => { _icons[a.Id] = bitmap; foreach (var i in list) i.Source = bitmap; if (_installed.Any(x => x.Id == a.Id)) _pulpit?.RefreshAll(); });
             }
             catch (Exception e) { Console.Error.WriteLine(a.Id + ": " + e.Message); }
             finally { _icon.Release(); }

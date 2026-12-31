@@ -19,6 +19,39 @@ internal static class L
 
     public static string T(string key) => Text[key][Array.IndexOf(Codes, Language)];
 
+    /// <summary>Teksty Pulpitu: te same, co na Windows i Androidzie (PakerMenedzer/Teksty.cs, kluczem jest tekst polski).</summary>
+    public static string Pick(string pl, string en) => Language switch
+    {
+        "pl" => pl, "en" => en,
+        _ => PakerMenedzer.Teksty.More.TryGetValue(pl, out var t) && Array.IndexOf(PakerMenedzer.Teksty.Codes, Language) is >= 0 and var i ? t[i] : en,
+    };
+
+    // program działa bez biblioteki ICU, więc nazwy dni i miesięcy ma własne; tydzień od poniedziałku
+    private static readonly string[] MonthNames =
+    {
+        "styczeń,luty,marzec,kwiecień,maj,czerwiec,lipiec,sierpień,wrzesień,październik,listopad,grudzień", "January,February,March,April,May,June,July,August,September,October,November,December",
+        "Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember", "janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre",
+        "enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre", "gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre",
+        "janeiro,fevereiro,março,abril,maio,junho,julho,agosto,setembro,outubro,novembro,dezembro", "januari,februari,maart,april,mei,juni,juli,augustus,september,oktober,november,december",
+        "leden,únor,březen,duben,květen,červen,červenec,srpen,září,říjen,listopad,prosinec", "január,február,marec,apríl,máj,jún,júl,august,september,október,november,december",
+        "січень,лютий,березень,квітень,травень,червень,липень,серпень,вересень,жовтень,листопад,грудень", "январь,февраль,март,апрель,май,июнь,июль,август,сентябрь,октябрь,ноябрь,декабрь",
+        "Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık", "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
+    };
+    private static readonly string[] DayNames =
+    {
+        "poniedziałek,wtorek,środa,czwartek,piątek,sobota,niedziela", "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday", "Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag",
+        "lundi,mardi,mercredi,jeudi,vendredi,samedi,dimanche", "lunes,martes,miércoles,jueves,viernes,sábado,domingo", "lunedì,martedì,mercoledì,giovedì,venerdì,sabato,domenica",
+        "segunda-feira,terça-feira,quarta-feira,quinta-feira,sexta-feira,sábado,domingo", "maandag,dinsdag,woensdag,donderdag,vrijdag,zaterdag,zondag", "pondělí,úterý,středa,čtvrtek,pátek,sobota,neděle",
+        "pondelok,utorok,streda,štvrtok,piatok,sobota,nedeľa", "понеділок,вівторок,середа,четвер,п’ятниця,субота,неділя", "понедельник,вторник,среда,четверг,пятница,суббота,воскресенье",
+        "Pazartesi,Salı,Çarşamba,Perşembe,Cuma,Cumartesi,Pazar", "星期一,星期二,星期三,星期四,星期五,星期六,星期日",
+    };
+    private static readonly string[] DayMarks = { "pn,wt,śr,cz,pt,so,nd", "Mo,Tu,We,Th,Fr,Sa,Su", "Mo,Di,Mi,Do,Fr,Sa,So", "lu,ma,me,je,ve,sa,di", "lu,ma,mi,ju,vi,sá,do", "lu,ma,me,gi,ve,sa,do", "2ª,3ª,4ª,5ª,6ª,sá,do", "ma,di,wo,do,vr,za,zo", "po,út,st,čt,pá,so,ne", "po,ut,st,št,pi,so,ne", "пн,вт,ср,чт,пт,сб,нд", "пн,вт,ср,чт,пт,сб,вс", "Pt,Sa,Ça,Pe,Cu,Ct,Pa", "一,二,三,四,五,六,日" };
+    private static string[] Mine(string[] all) => all[Array.IndexOf(Codes, Language)].Split(',');
+    public static string Month(DateTime d) => Mine(MonthNames)[d.Month - 1] + " " + d.Year;
+    public static string Day(DateTime d) => Mine(DayNames)[((int)d.DayOfWeek + 6) % 7];
+    public static string[] Marks => Mine(DayMarks);
+    public static string Date(DateTime d) => Language switch { "en" => d.ToString("d MMM yyyy"), "zh" => d.ToString("yyyy-MM-dd"), "fr" or "es" or "it" or "pt" => d.ToString("dd'/'MM'/'yyyy"), "nl" => d.ToString("dd-MM-yyyy"), _ => d.ToString("dd.MM.yyyy") };
+
     public static readonly Dictionary<string, string[]> Text = new()
     {
         ["name"] = new[] { "Menedżer aplikacji Paker", "Paker App Manager", "Paker-App-Manager", "Gestionnaire d’applis Paker", "Gestor de aplicaciones Paker", "Gestore app Paker", "Gerenciador de apps Paker", "Paker-appbeheer", "Správce aplikací Paker", "Správca aplikácií Paker", "Менеджер застосунків Paker", "Менеджер приложений Paker", "Paker Uygulama Yöneticisi", "Paker 应用管理器" },

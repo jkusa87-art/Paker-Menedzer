@@ -24,6 +24,12 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/ReleaseIntegrity.cs" Link="Shared/ReleaseIntegrity.cs" />
+    <!-- Pulpit Paker: te same pliki, synchronizacja i tłumaczenia co na Windows i Androidzie -->
+    <Compile Include="../Shared/Pulpit*.cs" Link="Wspolne/%(Filename).cs" />
+    <Compile Include="../PakerMenedzer/Teksty.cs" Link="Wspolne/TekstyWindows.cs" />
     <AvaloniaResource Include="Assets/**" />
   </ItemGroup>
+  <!-- tylko do próby (-p:PulpitTest=true): udawany Dysk Google zamiast prawdziwego -->
+  <PropertyGroup Condition="'$(PulpitTest)' == 'true'"><DefineConstants>$(DefineConstants);PULPIT_TEST</DefineConstants></PropertyGroup>
+  <ItemGroup Condition="'$(PulpitTest)' == 'true'"><Compile Include="../tests/Pulpit/FakeDrive.cs" /></ItemGroup>
 </Project>

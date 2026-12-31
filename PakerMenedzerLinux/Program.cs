@@ -23,7 +23,9 @@ internal static class Program
 
 internal sealed class App : Application
 {
-    public override void Initialize() { Name = "Paker"; Styles.Add(new FluentTheme()); ApplyTheme(); }
+    public override void Initialize() { Name = "Paker"; 
+        // pola, listy i zaznaczenia w pomarańczu Paker zamiast niebieskiego
+        var accent = Avalonia.Media.Color.Parse("#f97316"); Styles.Add(new FluentTheme { Palettes = { [ThemeVariant.Light] = new ColorPaletteResources { Accent = accent }, [ThemeVariant.Dark] = new ColorPaletteResources { Accent = accent } } }); ApplyTheme(); }
 
     public static void ApplyTheme()
     {
