@@ -141,16 +141,51 @@ class Media(unittest.TestCase):
         for f in p.onLayoutFinish: f()
         def end(): p.leavePlayer(); cb()
         p.end = end; return p
-    def answer(self, s, value): s.session.calls[-1][0](value if value is None else core.native(value))
+    def answer(self, s, value): cb, a, k = s.session.calls[-1]; cb([value] if getattr(a[0], "__name__", "") == "PakerForm" and value is not None else value if value is None else core.native(value))
     def pick(self, s, n): cb, a, k = s.session.calls[-1]; cb(k["list"][n] if isinstance(n, int) else [r for r in k["list"] if core.text(r[0]).startswith(n)][0])
-    def form(self, s, *values):
-        """Wszystkie pola na jednym ekranie: OK otwiera klawiature, a po wpisaniu zaznacza nastepne pole."""
-        cb, a, k = s.session.calls[-1]; self.assertEqual((a[0].__name__, len(a[2])), ("PakerForm", len(values))); f = a[0](s.session, *a[1:]); f.callback = cb
+    def keyboard(self, s):
+        cb, a, k = s.session.calls[-1]; self.assertEqual(a[0].__name__, "PakerForm"); f = a[0](s.session, *a[1:], **k); f.callback = cb
         for x in f.onLayoutFinish: x()
-        f.save(); self.assertFalse(f.closed); self.assertIn("Nieprawidłowy adres", core.text(f["note"].text))
+        return f
+    def type(self, f, value):
+        """Pisze samymi strzalkami i OK, jak z pilota."""
+        for c in value:
+            for _i in range(5):
+                hit = [(r, i) for r, row in enumerate(f.rows) for i, key in enumerate(row) if key[0] in ("c" + c, "c" + c.lower()) and (key[0] == "c" + c or f.plane in ("abc", "cyr"))]
+                if hit: break
+                self.goto(f, [(r, i) for r, row in enumerate(f.rows) for i, key in enumerate(row) if key[0] in ("set",)][0]); f.press()
+            if c != c.lower(): self.goto(f, [(r, i) for r, row in enumerate(f.rows) for i, key in enumerate(row) if key[0] == "up"][0]); f.press()
+            self.goto(f, hit[-1]); f.press()
+    def goto(self, f, spot):
+        for _i in range(9):
+            if f.row == spot[0]: break
+            (f.down if f.row < spot[0] else f.up)()
+        for _i in range(20):
+            if f.col == spot[1]: break
+            f.right_key()
+        self.assertEqual((f.row, f.col), spot)
+    def form(self, s, *values):
+        """Wszystkie pola i klawiatura na jednym ekranie."""
+        f = self.keyboard(s); self.assertEqual(len(f.names), len(values)); f.save(); self.assertFalse(f.closed); self.assertIn("Nieprawidłowy adres", core.text(f["note"].text))
         for i, v in enumerate(values):
-            self.assertEqual(f.at, i); self.assertTrue(f["box%d" % i].instance.pixmap.endswith("field-on-%s.png" % f.page.size)); f.edit(); s.session.calls[-1][0](core.native(v)); self.assertEqual(core.text(f["val%d" % i].text), v)
-        f.save(); self.assertTrue(f.closed)
+            self.assertEqual(f.at, i); self.assertTrue(f["box%d" % i].instance.pixmap.endswith("field-on-%s.png" % f.page.size)); f.wipe(); self.type(f, v); self.assertEqual(f.typed[i], v)
+            self.assertEqual(core.text(f["kgo"].text), "Gotowe" if i == len(values) - 1 else "Dalej"); self.goto(f, (4, 5)); f.press()
+        self.assertTrue(f.closed)
+    def test_keyboard(self):
+        m, s = self.make("video"); s.search(); f = self.keyboard(s); self.assertEqual(core.text(f["kgo"].text), "Szukaj"); self.type(f, "Żółw 7"); f.digit(5); self.assertEqual(f.typed, ["Żółw 75"]); f.erase(); self.assertEqual(core.text(f["val0"].text), "Żółw 7|"); f.leave(); self.assertTrue(f.closed)
+        for code in m.CODES:
+            fake.LANG[0] = core.native(code + "_XX")
+            try:
+                for kind in ("text", "url", "pin"):
+                    s.session.calls.append((lambda v: None, (sys.modules[s.form.__func__.__globals__["PakerForm"].__module__].PakerForm, "T", [("a", "", kind), ("b", "", "text")]), {})); f = self.keyboard(s)
+                    for _i in range(4):
+                        for r, row in enumerate(f.rows):
+                            self.assertTrue(len(row) <= (16 if r == 0 else 12), (code, row))
+                            if r: self.assertTrue(row[0][3] >= 0 and row[-1][3] + row[-1][2] <= f.wide, (code, row))
+                        for r in range(4):
+                            for i in range(len(f.rows[r + 1])): self.assertTrue(os.path.exists(f["kb%d_%d" % (r, i)].instance.pixmap)); f.row, f.col = r + 1, i; f.draw(); self.assertTrue(f["kb%d_%d" % (r, i)].instance.pixmap.endswith("-on-%s.png" % f.page.size))
+                        f.plane = f.next_plane(); f.draw()
+            finally: fake.LANG[0] = "pl_PL" if str is bytes else "pl_PL"
     def test_television_is_silent(self):
         for app in P:
             m = P[app]; nav = fake.Nav; m2, s = self.make(app, start=False); tv = m.eServiceReference(1, 0, core.native("tvp")); s.previous = tv; s.session.nav.now = tv

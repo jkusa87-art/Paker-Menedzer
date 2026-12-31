@@ -996,7 +996,7 @@ class PakerMedia(Screen):
         rows += [m(p, lambda p=p: self.open_source(p)) for p in core.playlists() if p not in have]
         if APP == "iptv":
             rows += [m(_("xtream_add"), self.add_xtream), m(_("stalker_add"), self.add_stalker)]
-        rows.append(m(_("type_url"), lambda: self.ask(_("ask_url"), self.add_url, "http://")))
+        rows.append(m(_("type_url"), lambda: self.form(_("ask_url"), [("", "http://", "url")], lambda v: "" if core.valid_url(iptv.fix_url(v[0])) and v[0] != "http://" else _("bad_url"), lambda v: self.add_url(v[0]))))
         self.open_rows(_("playlists") if APP == "iptv" else _("primary_iptv"), rows, "sources")
         self.set_text("footer", core.IPTV_PLAYLISTS if APP == "iptv" else _("pick_list"))
 
@@ -1053,7 +1053,7 @@ class PakerMedia(Screen):
         def closed(values):
             if values and not self.closed:
                 done(values)
-        self.session.openWithCallback(closed, PakerForm, title, fields, check, {"close": _("close"), "save": _("save"), "hint": _("form_hint")})
+        self.session.openWithCallback(closed, PakerForm, title, fields, check)
 
     def add_xtream(self):
         def url_of(values):
@@ -1079,7 +1079,7 @@ class PakerMedia(Screen):
         def caption(key):   # "Xtream Codes - login" -> "Login"
             name = _(key).split(" – ")[-1].strip()
             return name[:1].upper() + name[1:]
-        self.form(_("xtream_add"), [(caption("xtream_host"), "http://"), (caption("xtream_user"), ""), (caption("xtream_pass"), "")], check, done)
+        self.form(_("xtream_add"), [(caption("xtream_host"), "http://", "url"), (caption("xtream_user"), "", "text"), (caption("xtream_pass"), "", "text")], check, done)
 
     def add_stalker(self):
         def check(values):
@@ -1092,7 +1092,7 @@ class PakerMedia(Screen):
             url, value = iptv.fix_url(values[0]), iptv.norm_mac(values[1])
             rows = [r for r in self.stalkers() if (r["server"], r["mac"]) != (url, value)] + [{"server": url, "mac": value}]
             self.open_source("stalker|%s|%s" % (value, url), lambda: (core.ensure_iptv_playlists(), core.save_state(core.native(self.stalker_path()), rows)))
-        self.form(_("stalker_add"), [(_("portal"), "http://"), (_("mac"), "00:1A:79:")], check, done)
+        self.form(_("stalker_add"), [(_("portal"), "http://", "url"), (_("mac"), "00:1A:79:", "text")], check, done)
 
     def delete_source(self, key):
         def sure(yes):
@@ -1554,14 +1554,21 @@ class PakerMedia(Screen):
         self.load(name, read)
 
     # --- szukanie, ulubione, opcje --------------------------------------------------------
-    def ask(self, title, callback, text=""):
+    def ask(self, title, callback, text="", kind="text", search=False):
+        def typed(values):
+            if not self.closed and values is not None:
+                callback(core.text(values[0]))
+        if lang() != "zh" or kind != "text":   # znaki chinskie wybiera sie w klawiaturze systemu
+            self.session.openWithCallback(typed, PakerForm, title, [("", text, kind)], None, search)
+            return
+
         def convert(value):
             if not self.closed and value is not None:
                 callback(core.text(value))
         self.session.openWithCallback(convert, VirtualKeyBoard, title=core.native(title), text=core.native(text))
 
     def search(self):
-        self.ask(_("ask_station") if APP == "radio" else _("search"), self.search_for)
+        self.ask(_("ask_station") if APP == "radio" else _("search"), self.search_for, search=True)
 
     def search_for(self, query):
         query = query.strip()
@@ -1653,7 +1660,7 @@ class PakerMedia(Screen):
             if row and row.get("key"):
                 c.append((_("del_list"), lambda: self.delete_source(row["key"])))
         if level.rows and level.kind != "home":
-            c.append((_("filter"), lambda: self.ask(_("filter"), self.apply_filter, level.filter)))
+            c.append((_("filter"), lambda: self.ask(_("filter"), self.apply_filter, level.filter, search=True)))
         if level.kind == "recent" and level.rows:
             c.append((_("clear"), self.clear_recent))
         if level.reload and level.kind == "list":
@@ -1705,7 +1712,7 @@ class PakerMedia(Screen):
                 self.play_row(row)
             else:
                 self.status(_("bad_url"))
-        self.ask(_("direct"), play, "http://")
+        self.ask(_("direct"), play, "http://", "url")
 
     # --- nagrywanie, timer ------------------------------------------------------------------
     def record(self):
@@ -1746,7 +1753,7 @@ class PakerMedia(Screen):
                 then()
             else:
                 self.status(_("pin_bad"))
-        self.ask(_("pin"), check)
+        self.ask(_("pin"), check, kind="pin")
 
     def set_pin(self):
         def save(value):
@@ -1761,7 +1768,7 @@ class PakerMedia(Screen):
             self.status(_("pin_saved") if value else _("off"))
 
         def new():
-            self.ask(_("pin_new"), save)
+            self.ask(_("pin_new"), save, kind="pin")
         self.ask_pin(new) if self.settings.get("pin") else new()
 
     def flip(self, key, value, on):
@@ -1860,7 +1867,7 @@ class PakerMedia(Screen):
                 self.settings["guide"], self.guide_state = url, ""
                 self.reopen_settings()
                 self.load_guide(True)
-            rows += [m(_("guide_url"), lambda: self.ask(_("guide_url"), guide, self.settings.get("guide") or "http://"), self.settings.get("guide") or _("auto")),
+            rows += [m(_("guide_url"), lambda: self.ask(_("guide_url"), guide, self.settings.get("guide") or "http://", "url"), self.settings.get("guide") or _("auto")),
                      m("%s: %s" % (_("parental"), on(bool(self.settings.get("pin")))), self.set_pin, _("pin_set"))]
             if self.settings.get("hidden"):
                 def restore():

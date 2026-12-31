@@ -2,6 +2,6 @@
  "id": "ip-scanner",
  "package": "enigma2-plugin-extensions-paker-ipscanner",
  "folder": "PakerIPScanner",
- "version": "0.3.1",
+ "version": "0.3.2",
  "summary": "IP Scanner by Paker - devices in the home network"
 }

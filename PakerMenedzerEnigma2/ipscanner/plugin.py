@@ -16,7 +16,8 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from . import net
 from . import oui
 from .board import BLUE, CARD, MUTED, ORANGE, WHITE, Board, Page, cut
-from .paker import Task, native, pick, read_json, save_json, plugin_icon, descriptor
+from .form import PakerForm
+from .paker import Task, native, pick, read_json, save_json, plugin_icon, descriptor, lang
 from .texts import CODES, NAME, T
 from .update import Updater
 
@@ -215,6 +216,7 @@ class PakerIPScanner(Screen):
         def save(value):
             if value is None:
                 return
+            value = value[0] if isinstance(value, list) else value   # okno Paker oddaje liste pol
             value = value.decode("utf-8", "replace") if isinstance(value, bytes) else value
             value = " ".join(value.split())[:40]
             if value:
@@ -223,7 +225,10 @@ class PakerIPScanner(Screen):
                 self.names.pop(mac, None)
             self.keep(NAMES, self.names)
             self.fill()
-        self.session.openWithCallback(save, VirtualKeyBoard, title=_("rename"), text=native(self.names.get(mac, "")))
+        if lang() == "zh":   # znaki chinskie wybiera sie w klawiaturze systemu
+            self.session.openWithCallback(save, VirtualKeyBoard, title=_("rename"), text=native(self.names.get(mac, "")))
+        else:
+            self.session.openWithCallback(save, PakerForm, _("rename"), [("", self.names.get(mac, ""), "text")])
 
     def keep(self, path, value):
         try:

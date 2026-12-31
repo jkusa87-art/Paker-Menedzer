@@ -93,6 +93,7 @@ def media(folder):
     files = {p.name: p.read_bytes() for p in (ROOT / "media").glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files["board.py"] = (ROOT / "shared/board.py").read_bytes()
+    files.update(form())
     files.update(ads(folder))
     files.update(updater())
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
@@ -125,6 +126,11 @@ def ads(folder):
     return files
 
 
+def form():
+    """Okno z polami i klawiatura Paker."""
+    return {"form.py": (ROOT / "shared/form.py").read_bytes(), **{"ui/" + p.name: p.read_bytes() for p in (ROOT / "art/ui/form").glob("*.png")}}
+
+
 def updater():
     """Pytanie „Aktualizuj / Pomiń” po otwarciu programu; pobieranie i teksty są te same co w menedżerze."""
     return {name: (ROOT / src).read_bytes() for name, src in (("update.py", "shared/update.py"), ("certs.pem", "shared/certs.pem"),
@@ -139,6 +145,8 @@ def sources(folder):
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files.update(browser(folder))
     files.update(ads(folder))
+    if folder == "ipscanner":
+        files.update(form())
     files.update({n: (ROOT / "shared" / n).read_bytes() for n in ("board.py",) + (("oui.py", "oui.gz") if folder != "manager" else ())})
     icon = SITE / "img" / {"manager": "menedzer.png", "ipscanner": "ip-scanner.png", "wifiscanner": "wifi-scanner.png"}[folder]
     files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x14, 0x1b, 0x2a, 255) if folder == "manager" else (0x13, 0x20, 0x3a, 255)) for k, n in (("sd", 29), ("hd", 52), ("fhd", 78))})
