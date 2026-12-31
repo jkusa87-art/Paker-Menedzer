@@ -9,7 +9,7 @@ namespace PakerMenedzer.Droid;
 /// <summary>Ikony i tapety Pulpitu – te same rysunki co na Windows (PulpitArt).</summary>
 internal static class PulpitRys
 {
-    public static readonly string[] Wallpapers = { "noc", "swit", "las", "jasna" };
+    public static readonly string[] Wallpapers = { PulpitTapeta.Name, "noc", "swit", "las", "jasna" };
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Bitmap> Ready = new(); // widżet rysuje w innym wątku
 
     private static Paint P(string hex) => new(PaintFlags.AntiAlias) { Color = Color.ParseColor(hex) };
@@ -98,14 +98,36 @@ internal static class PulpitRys
         }
     });
 
-    /// <summary>Tapeta: niebo i trzy fale.</summary>
+    /// <summary>Tapeta „Paker” ma barwy strony i programów, więc napisy i płytki też są w ich kolorach; na pozostałych zostają białe z cieniem.</summary>
+    public static bool Soft { get; set; } = true;
+    public static Color Fore => Soft ? Ui.Ink : Color.White;
+    public static Color Pale => Soft ? Ui.Muted : Color.ParseColor("#CBD5E1");
+    public static Color Sunday => Soft ? Ui.Notice : Color.ParseColor("#FDBA74");
+    public static Color Edge => Soft ? Ui.Line : Color.Argb(70, 255, 255, 255);
+    public static Color Plate(int dark) => Soft ? Clear(Ui.Card, 205) : Color.Argb(dark, 15, 23, 42);
+    public static Color Clear(Color c, int alpha) => Color.Argb(alpha, c.R, c.G, c.B);
+    /// <summary>Podpis na tapecie.</summary>
+    public static void Caption(Context c, Android.Widget.TextView text)
+    {
+        text.SetTextColor(Fore);
+        if (Soft) { text.SetShadowLayer(0, 0, 0, Color.Transparent); text.SetTypeface(Typeface.Create("sans-serif-medium", TypefaceStyle.Normal), TypefaceStyle.Normal); }
+        else text.SetShadowLayer(Ui.Dp(c, 2), 0, Ui.Dp(c, 1), Color.Black);
+    }
+
+    /// <summary>Tapeta „Paker” ze strony albo niebo i trzy fale.</summary>
     public sealed class Wall : View
     {
-        public string Name = "noc";
+        public string Name = PulpitTapeta.Name; private Bitmap? soft; private bool dark;
         public Wall(Context c) : base(c) { }
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas); float w = Width, h = Height; if (w < 1 || h < 1) return;
+            if (Name == PulpitTapeta.Name)
+            {
+                int sw = Math.Clamp(Width / 6, 2, 400), sh = Math.Clamp(Height / 6, 2, 400);
+                if (soft == null || soft.Width != sw || soft.Height != sh || dark != Ui.Dark) { soft?.Dispose(); dark = Ui.Dark; soft = Bitmap.CreateBitmap(PulpitTapeta.Pixels(sw, sh, dark), sw, sh, Bitmap.Config.Argb8888!)!; }
+                using var smooth = new Paint(PaintFlags.FilterBitmap | PaintFlags.Dither); using var all = new RectF(0, 0, w, h); canvas.DrawBitmap(soft, null, all, smooth); return;
+            }
             var (top, bottom, waves) = Name switch
             {
                 "swit" => ("#312e81", "#fb923c", new[] { "#be185d", "#9d174d", "#4c1d95" }), "las" => ("#0f766e", "#052e16", new[] { "#115e59", "#14532d", "#052e16" }),

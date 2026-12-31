@@ -34,7 +34,7 @@ internal sealed class PulpitLink
     public string Email => login.Session?.Email ?? "";
     public string? FolderUrl => Connected && state.RootId.Length > 0 ? "https://drive.google.com/drive/folders/" + System.Uri.EscapeDataString(state.RootId) : null;
     public bool WifiOnly { get => Prefs.GetBoolean("tylko-wifi", true); set => Prefs.Edit()!.PutBoolean("tylko-wifi", value)!.Apply(); }
-    public string Wallpaper { get => Prefs.GetString("tapeta", "noc") ?? "noc"; set => Prefs.Edit()!.PutString("tapeta", value)!.Apply(); }
+    public string Wallpaper { get => PulpitWidzet.Wallpaper(Prefs); set => Prefs.Edit()!.PutString("tapeta", value)!.PutBoolean("tapeta-paker", true)!.Apply(); }
 
     public PulpitFoto Photos { get; }
     // poza Pulpitem, więc odszyfrowana kopia nie trafi na Dysk Google; z kopii zapasowej Androida też jest wyłączona

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widzet_tlo" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widzet_paker" android:clipToOutline="true" android:padding="6dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:id="@+id/widzet_tytul" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp"
+        android:singleLine="true" android:ellipsize="end" android:text="@string/desk_name" android:textColor="@color/widzet_tekst" android:textSize="15sp" android:textStyle="bold" />
+    <TextView android:id="@+id/widzet_dodaj" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center" android:text="＋" android:textColor="@color/widzet_tekst" android:textSize="22sp" android:textStyle="bold" />
+  </LinearLayout>
+  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <GridView android:id="@+id/widzet_siatka" android:layout_width="match_parent" android:layout_height="match_parent" android:numColumns="auto_fit" android:columnWidth="74dp" android:stretchMode="columnWidth" android:verticalSpacing="2dp" android:scrollbars="none" />
+    <TextView android:id="@+id/widzet_pusto" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="20dp" android:textColor="@color/widzet_tekst" android:textSize="15sp" android:visibility="gone" />
+  </FrameLayout>
+</LinearLayout>

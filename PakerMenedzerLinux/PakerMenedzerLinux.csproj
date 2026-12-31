@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>paker-menedzer</AssemblyName>
     <RootNamespace>Paker.Menedzer.Linux</RootNamespace>
-    <Version>1.2.77</Version>
+    <Version>1.2.78</Version>
     <Product>Menedżer aplikacji Paker</Product>
     <Authors>PakerSoft</Authors>
     <Copyright>Copyright © 2026 PakerSoft (pakersoft.com) – licencja GPL v3</Copyright>

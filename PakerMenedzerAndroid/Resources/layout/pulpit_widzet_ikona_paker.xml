@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widzet_ikona" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="6dp" android:paddingBottom="4dp" android:background="?android:attr/selectableItemBackground">
+  <ImageView android:id="@+id/widzet_obraz" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+  <TextView android:id="@+id/widzet_nazwa" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_horizontal" android:lines="2" android:ellipsize="end" android:paddingTop="3dp"
+      android:textColor="@color/widzet_tekst" android:textSize="11.5sp" android:fontFamily="sans-serif-medium" />
+</LinearLayout>

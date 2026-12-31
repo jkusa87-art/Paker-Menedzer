@@ -25,7 +25,9 @@ internal sealed class PulpitSettings
 {
     public const string OwnWallpaper = "wlasna";
     public string Root { get; set; } = "";
-    public string Wallpaper { get; set; } = "noc";
+    public string Wallpaper { get; set; } = PulpitTapeta.Name;
+    /// <summary>Tapeta „Paker” była już ustawiona; bez tego dawna domyślna „Noc” raz na nią przechodzi.</summary>
+    public bool SoftSeen { get; set; }
     /// <summary>Zainstalowane programy, które dostały już ikonę; null = jeszcze żaden (albo wersja sprzed 1.2.64).</summary>
     public List<string>? Given { get; set; }
     public PulpitLayout Layout { get; set; } = new();
@@ -48,6 +50,7 @@ internal sealed class PulpitSettings
         s.Layout = (s.Layout ?? new()).Clean(); s.SavedLayout = s.SavedLayout?.Clean();
         if (s.Cells is { Count: > 0 } old && s.Layout.Sizes.Count == 0) { s.Layout.Sizes["*"] = old; s.Layout.Clean(); }
         s.Cells = null;
+        if (!s.SoftSeen) { s.SoftSeen = true; if (s.Wallpaper == "noc") s.Wallpaper = PulpitTapeta.Name; }
         if (!PulpitVaults.Minutes.Contains(s.VaultMinutes)) s.VaultMinutes = 5;
         if (!Path.IsPathFullyQualified(s.Root ?? ""))
             s.Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), L.Pick("Pulpit Paker", "Paker Desktop"));
