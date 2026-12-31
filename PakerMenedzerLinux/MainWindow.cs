@@ -19,8 +19,10 @@ internal sealed class MainWindow : Window
     private static readonly IBrush Accent = Brush("#f97316"), OnAccent = Brush("#160c03");
     // bez samoczynnych przekierowań: ReleaseIntegrity sprawdza każdy adres
     private readonly HttpClient _http = new(new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.All, ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromMinutes(35) };
-    private readonly StackPanel _groups = new() { Spacing = 10, MaxWidth = 1280, Margin = new Thickness(20, 4, 20, 20) };
-    private readonly WrapPanel _tabs = new() { MaxWidth = 1280, Margin = new Thickness(12, 0) };
+    private readonly StackPanel _groups = new() { Spacing = 10, Margin = new Thickness(20, 4, 20, 20) };
+    private readonly WrapPanel _tabs = new() { VerticalAlignment = VerticalAlignment.Top };
+    private readonly Grid _body = new() { RowDefinitions = new("Auto,*"), ColumnDefinitions = new("Auto,*"), MaxWidth = 1280 };
+    private readonly List<(Button Tab, Control Head)> _marks = new();
     private readonly ScrollViewer _scroll = new();
     private readonly TextBox _search = new() { Width = 240, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -33,7 +35,7 @@ internal sealed class MainWindow : Window
 
     public MainWindow()
     {
-        Width = 1100; Height = 720; MinWidth = 520; MinHeight = 420;
+        Width = 1240; Height = 780; MinWidth = 520; MinHeight = 420;
         Icon = new WindowIcon(new Bitmap(new MemoryStream(Logo())));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Paker-Menedzer-Linux/" + Program.Version);
         _search.TextChanged += (_, _) => Fill();
@@ -54,7 +56,7 @@ internal sealed class MainWindow : Window
     {
         Title = L.T("name"); Background = Brush(Dark ? "#0b101b" : "#f6f7fa");
         _search.Watermark = L.T("search");
-        foreach (Control c in new Control[] { _search, _tabs, _scroll, _status, _bar }) (c.Parent as Panel)?.Children.Remove(c);
+        foreach (Control c in new Control[] { _search, _tabs, _scroll, _body, _status, _bar }) (c.Parent as Panel)?.Children.Remove(c);
         var gear = new Button { Content = new PakerGlyph("gear", 20), Width = 36, Height = 36, CornerRadius = new CornerRadius(18), Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(gear, L.T("settings")); gear.Click += async (_, _) => await Settings();
         var head = new Grid { ColumnDefinitions = new("Auto,*,Auto,Auto"), MaxWidth = 1280, Margin = new Thickness(20, 14, 20, 12), ColumnSpacing = 14 };
@@ -62,7 +64,10 @@ internal sealed class MainWindow : Window
         Add(head, 1, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = L.T("name"), FontSize = 20, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis }, new TextBlock { Text = L.T("tag"), FontSize = 13, Opacity = .7, TextTrimming = TextTrimming.CharacterEllipsis } } });
         Add(head, 2, _search); Add(head, 3, gear);
         _scroll.Content = _groups;
-        _scroll.SizeChanged -= Resized; _scroll.SizeChanged += Resized;
+        _body.Children.Add(_tabs); _body.Children.Add(_scroll);
+        _body.SizeChanged -= Resized; _body.SizeChanged += Resized;
+        _scroll.ScrollChanged -= Scrolled; _scroll.ScrollChanged += Scrolled;
+        Arrange();
         var state = new Grid { ColumnDefinitions = new("*,Auto"), MaxWidth = 1280, Margin = new Thickness(20, 6), MinHeight = 30 };
         Add(state, 0, _status); Add(state, 1, _bar);
         var ads = PakerAds.Create("menedzer");
@@ -70,13 +75,51 @@ internal sealed class MainWindow : Window
         mail.Click += (_, _) => Browse($"https://pakersoft.com/feedback/index.html#app=menedzer&version={Program.Version}&platform=linux&lang={L.Language}");
         var foot = new Grid { ColumnDefinitions = new("*,Auto") };
         Add(foot, 0, ads); Add(foot, 1, mail);
-        var root = new Grid { RowDefinitions = new("Auto,Auto,*,Auto,Auto") };
-        var rows = new Control[] { head, _tabs, _scroll, state, new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = Brush("#40808080"), Child = foot } };
+        var root = new Grid { RowDefinitions = new("Auto,*,Auto,Auto") };
+        var rows = new Control[] { head, _body, state, new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = Brush("#40808080"), Child = foot } };
         for (var i = 0; i < rows.Length; i++) { Grid.SetRow(rows[i], i); root.Children.Add(rows[i]); }
         Content = root;
     }
 
-    private void Resized(object? sender, SizeChangedEventArgs e) => FitTiles();
+    private void Resized(object? sender, SizeChangedEventArgs e) { Arrange(); FitTiles(); }
+    private void Scrolled(object? sender, ScrollChangedEventArgs e) => Mark();
+
+    // jak na pakersoft.com: w szerokim oknie stałe menu kategorii po lewej, w wąskim rząd przycisków nad listą
+    private const double MenuWidth = 220;
+    private double BodyWidth => Math.Min(1280, _body.Bounds.Width > 0 ? _body.Bounds.Width : Width);
+    private bool Side => BodyWidth >= 860;
+    private void Arrange()
+    {
+        var side = Side;
+        _tabs.Orientation = side ? Orientation.Vertical : Orientation.Horizontal;
+        _tabs.Width = side ? MenuWidth : double.NaN;
+        _tabs.Margin = side ? new Thickness(20, 18, 0, 0) : new Thickness(12, 0);
+        Grid.SetColumn(_tabs, 0); Grid.SetRow(_tabs, 0); Grid.SetRowSpan(_tabs, side ? 2 : 1); Grid.SetColumnSpan(_tabs, side ? 1 : 2);
+        Grid.SetColumn(_scroll, side ? 1 : 0); Grid.SetRow(_scroll, side ? 0 : 1); Grid.SetRowSpan(_scroll, side ? 2 : 1); Grid.SetColumnSpan(_scroll, side ? 1 : 2);
+        foreach (var (tab, _) in _marks) { tab.Width = side ? MenuWidth : double.NaN; tab.Margin = side ? new Thickness(0, 0, 0, 2) : new Thickness(0, 0, 4, 4); }
+        Mark();
+    }
+
+    /// <summary>Podświetla w menu kategorię, którą właśnie widać.</summary>
+    private void Mark()
+    {
+        if (_marks.Count == 0) return;
+        var end = _scroll.Offset.Y > 0 && _scroll.Offset.Y + _scroll.Viewport.Height >= _scroll.Extent.Height - 2;
+        var now = end ? _marks.Count - 1 : Math.Max(0, _marks.FindLastIndex(m => m.Head.Bounds.Top <= _scroll.Offset.Y + 60));
+        for (var i = 0; i < _marks.Count; i++)
+        {
+            var on = i == now; var t = _marks[i].Tab;
+            t.Background = on ? Brush(Dark ? "#33f97316" : "#fff0e2") : Brushes.Transparent;
+            t.Foreground = on ? Brush(Dark ? "#fdba74" : "#b43a0c") : Brush(Dark ? "#c3ccda" : "#45546c");
+            t.BorderBrush = on ? Accent : Brushes.Transparent;
+            // Fluent pod myszą bierze własne kolory; wybrana kategoria ma zostać pomarańczowa
+            foreach (var k in new[] { "PointerOver", "Pressed" })
+            {
+                t.Resources["ButtonBackground" + k] = on ? t.Background : Brush("#1f808080");
+                t.Resources["ButtonForeground" + k] = t.Foreground; t.Resources["ButtonBorderBrush" + k] = t.BorderBrush;
+            }
+        }
+    }
     private static void Add(Grid g, int column, Control c) { Grid.SetColumn(c, column); g.Children.Add(c); }
 
     private async Task Load()
@@ -95,7 +138,7 @@ internal sealed class MainWindow : Window
     private void Fill()
     {
         if (_catalog is not { } c) return;
-        _groups.Children.Clear(); _tabs.Children.Clear(); _waiting.Clear();
+        _groups.Children.Clear(); _tabs.Children.Clear(); _marks.Clear(); _waiting.Clear();
         var word = Catalog.Fold(_search.Text?.Trim() ?? "");
         if (word.Length > 0) Group(null, c.Apps.Where(a => a.Search.Contains(word)));
         else
@@ -104,6 +147,7 @@ internal sealed class MainWindow : Window
             foreach (var s in c.Sections) Group(AppEntry.Pick(s.Name), c.Apps.Where(a => a.Section == s.Id));
         }
         _tabs.IsVisible = word.Length == 0;
+        Arrange();
         if (_groups.Children.Count == 0) _groups.Children.Add(new TextBlock { Text = L.T("empty"), Margin = new Thickness(0, 20) });
     }
 
@@ -114,7 +158,8 @@ internal sealed class MainWindow : Window
         if (title != null)
         {
             var head = new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 14, 0, 2) };
-            var tab = new Button { Content = title, Background = Brushes.Transparent, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 4, 4) };
+            var tab = new Button { Content = title, Background = Brushes.Transparent, FontWeight = FontWeight.SemiBold, FontSize = 15, Padding = new Thickness(12, 9), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(3, 0, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Left };
+            ToolTip.SetTip(tab, title); _marks.Add((tab, head));
             tab.Click += (_, _) => _scroll.Offset = new Vector(0, head.Bounds.Top);
             _tabs.Children.Add(tab); _groups.Children.Add(head);
         }
@@ -125,8 +170,8 @@ internal sealed class MainWindow : Window
 
     // układ jak na pakersoft.com: treść najwyżej 1280 px na środku okna, trzy kafle obok siebie, w wąskim oknie dwa albo jeden
     private const double Gap = 16;
-    private double RowWidth => Math.Min(1280, (_scroll.Bounds.Width > 0 ? _scroll.Bounds.Width : Width) - 40);
-    private int Columns(bool games) => games ? Math.Clamp((int)(RowWidth / 240), 1, 5) : RowWidth >= 960 ? 3 : RowWidth >= 620 ? 2 : 1;
+    private double RowWidth => BodyWidth - 40 - (Side ? MenuWidth + 20 : 0);
+    private int Columns(bool games) => games ? Math.Clamp((int)(RowWidth / 240), 1, 5) : RowWidth >= 900 ? 3 : RowWidth >= 620 ? 2 : 1;
     private void FitTiles() { foreach (var g in _groups.Children.OfType<UniformGrid>()) g.Columns = Columns(g.Tag is true); }
 
     /// <summary>Ciemny motyw: granat okna podbarwiony barwą programu (na stronie color-mix).</summary>
@@ -165,7 +210,7 @@ internal sealed class MainWindow : Window
         Add(g, 0, picture); Add(g, 1, text);
         return new Border
         {
-            Height = a.Game ? 96 : 150, Margin = new Thickness(Gap / 2), Padding = new Thickness(16), CornerRadius = new CornerRadius(16), Child = g,
+            Height = a.Game ? 96 : 164, Margin = new Thickness(Gap / 2), Padding = new Thickness(16, a.Game ? 16 : 8), CornerRadius = new CornerRadius(16), Child = g,
             Background = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft, EndPoint = RelativePoint.BottomRight, GradientStops = { new GradientStop(Dark ? Tint(a.Hue, .38) : HslColor.ToRgb(a.Hue, .62, .92), 0), new GradientStop(Dark ? Tint(a.Hue, .14) : HslColor.ToRgb(a.Hue, .62, .84), 1) } },
         };
     }
