@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.79",
+    "tag_name": "v1.2.80",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31327937,
-        "digest": "sha256:a881c92ee9dda1563a1713bf795c09e30c8fb95c94ed152dad3c28c637d9db8e",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.79/Paker-Menedzer-Android.apk"
+        "size": 31328003,
+        "digest": "sha256:c9b7a599c3d3062907d9ca57cd16da3db4e381ea942213283332c5389a815178",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.80/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.14.0",
+    "tag_name": "v0.15.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
-        "size": 1773723,
-        "digest": "sha256:34777943c9e2aaa1b9b058513893007c8c78db3f7c6b7f4c9505285880c4f05b",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.14.0/Phone-Link-Android.apk"
+        "size": 1802575,
+        "digest": "sha256:5b1e7e4e0ca175d674fe27cc6ebc8efce22aef9f5bfe8864a77756cb92b4f0e8",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.15.0/Phone-Link-Android.apk"
       }
     ]
   },
@@ -203,16 +203,16 @@
     ]
   },
   "jkusa87-art/Battery-Info-by-Paker": {
-    "tag_name": "v0.7.7",
+    "tag_name": "v0.8.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "BatteryInfo-Android.apk",
         "state": "uploaded",
-        "size": 1439823,
-        "digest": "sha256:6605237dbff7e6b184963df91642693bd22979f434a75fdb2892a2513fa24b3a",
-        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.7.7/BatteryInfo-Android.apk"
+        "size": 1448343,
+        "digest": "sha256:2f6fd520a4d3ad9a88501dc7fcacde538a1e28d0c0dad8efcb20741925290880",
+        "browser_download_url": "https://github.com/jkusa87-art/Battery-Info-by-Paker/releases/download/v0.8.1/BatteryInfo-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.57",
+    "tag_name": "v1.9.58",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6118264,
-        "digest": "sha256:b8d18bbd6d087d9b65135f0e69c2a98884e7f6ba60b4d623daa2ed8d56d8fd50",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.57/Radio-Android.apk"
+        "size": 6147958,
+        "digest": "sha256:759cea8f2d316bc6a5fa19a09323b2536586759afd3363bb7222859e82d3a33b",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.58/Radio-Android.apk"
       }
     ]
   },
