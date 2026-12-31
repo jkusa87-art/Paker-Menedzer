@@ -278,6 +278,22 @@ class Names(unittest.TestCase):
             pump(lambda: m.apps); m.board.setIndex(1); m.install(); self.assertTrue(m.busy); m.leave(); self.assertTrue(m.closed)
         finally: stop.set(); core.download = old
 
+class About(unittest.TestCase):
+    def test_line_for_reports(self):
+        import io
+        try: import builtins as b
+        except ImportError: import __builtin__ as b
+        files = {"/proc/stb/info/boxtype": "h9s\n", "/etc/image-version": "creator=OpenPLi\nversion=9.2\n"}; real = b.open
+        def fake_open(path, *a, **k):
+            if path in files: return io.StringIO(files[path] if str is not bytes else files[path].decode("ascii"))
+            raise IOError(path)
+        b.open = fake_open
+        try: line = core.about_box({"enigma2-plugin-extensions-paker-manager": "0.2.4", "enigma2-plugin-extensions-pakeriptv": "0.4.4", "inny": "1"}); 
+        finally: b.open = real
+        self.assertEqual(line, "h9s, OpenPLi 9.2, Python %d.%d, manager 0.2.4, iptv 0.4.4" % sys.version_info[:2]); self.assertIn("Python", core.about_box({}))
+        from PakerManager.banner_data import ADS
+        self.assertEqual(ADS[0]["title"]["pl"], "Paker")
+
 class Net(unittest.TestCase):
     def test_vendor(self):
         self.assertEqual((oui.vendor("50:C7:BF:00:00:01"), oui.vendor("9A:2F:44:1E:C0:6B"), oui.vendor(""), oui.private("9A:2F:44:1E:C0:6B")), ("TP-LINK", "", "", True)); self.assertEqual(oui.vendor("00:00:00:11:22:33"), "XEROX")

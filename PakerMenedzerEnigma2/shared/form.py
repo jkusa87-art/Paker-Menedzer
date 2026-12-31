@@ -75,7 +75,7 @@ class PakerForm(Screen):
         for i, name in enumerate(self.names):
             if len(self.names) > 1:
                 self["cap%d" % i].setText(native(name))
-        for name, word in (("red", self.words[5]), ("green", self.words[6]), ("yellow", self.words[8]), ("blue", self.words[1]), ("note", self.words[7])):
+        for name, word in (("red", self.words[5]), ("green", self.words[2 if self.search else 6]), ("yellow", self.words[8]), ("blue", self.words[1]), ("note", self.words[7])):
             self[name].setText(native(word))
         self.pick_field(0)
 

@@ -2,6 +2,6 @@
  "id": "wifi-scanner",
  "package": "enigma2-plugin-extensions-paker-wifiscanner",
  "folder": "PakerWiFiScanner",
- "version": "0.1.2",
+ "version": "0.1.3",
  "summary": "WiFi Scanner by Paker - networks, signal and channels"
 }

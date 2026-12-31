@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 
 try:
     from urllib.request import Request, urlopen as system_open
@@ -194,3 +195,32 @@ def commands(package, path=None):
     if path:
         return "dpkg -i %s" % path if dpkg else "opkg install --force-reinstall %s" % path
     return "dpkg -r %s" % package if dpkg else "opkg remove %s" % package
+
+
+def about_box(have):
+    """Jeden wiersz do zgloszenia bledu: dekoder, oprogramowanie, Python i wersje programow Paker. Bez danych uzytkownika."""
+    def first(*paths):
+        for path in paths:
+            try:
+                with open(path) as f:
+                    line = f.readline().strip()
+                if line:
+                    return line[:40]
+            except (IOError, OSError, UnicodeError):
+                pass
+        return ""
+    system = {}
+    for path in ("/etc/image-version", "/usr/lib/enigma.info", "/etc/os-release"):
+        try:
+            with open(path) as f:
+                for line in f:
+                    key, _eq, value = line.strip().partition("=")
+                    system.setdefault(key.lower(), value.strip("\"' "))
+        except (IOError, OSError, UnicodeError):
+            pass
+    box = system.get("displaymodel") or first("/proc/stb/info/vumodel", "/proc/stb/info/boxtype", "/etc/hostname", "/proc/stb/info/model")
+    image = system.get("displaydistro") or system.get("creator") or system.get("pretty_name") or first("/etc/issue")
+    version = system.get("imageversion") or ("" if system.get("pretty_name") == image else system.get("version", ""))
+    parts = [box, ("%s %s" % (image[:40], version[:20])).strip(), "Python %d.%d" % sys.version_info[:2]]
+    parts += ["%s %s" % (name.rsplit("-", 1)[-1].replace("paker", "") or name, have[name]) for name in sorted(have) if "paker" in name]
+    return ", ".join(p for p in parts if p)

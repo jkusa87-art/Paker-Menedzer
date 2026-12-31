@@ -44,7 +44,7 @@ class PakerIPScanner(Screen):
             p.label(name, x, 128, w, 26, 15, MUTED)
         self.board = Board(p, 36, 156, 1208, 44, 1, 9, 0, 4, (
             ("kind", "pic", 12, 10, 24, 24, 0, "", ()), ("ip", "text", 48, 6, 150, 32, 18, "left", (WHITE, MUTED)),
-            ("name", "text", 204, 6, 230, 32, 18, "left", (WHITE, MUTED)), ("newb", "pic", 426, 10, 62, 24, 0, "", ()), ("new", "text", 429, 12, 56, 20, 11, "center", (WHITE,)),
+            ("name", "text", 204, 6, 230, 32, 18, "left", (WHITE, MUTED)), ("newb", "pic", 426, 10, 62, 24, 0, "", ()), ("new", "text", 430, 12, 54, 20, 11, "center", (WHITE,)),
             ("mac", "text", 504, 6, 186, 32, 16, "left", (MUTED,)), ("vendor", "text", 702, 6, 226, 32, 15, "left", (WHITE,)),
             ("ports", "text", 936, 6, 164, 32, 15, "left", (MUTED,)), ("dot", "pic", 1106, 16, 12, 12, 0, "", ()), ("ping", "text", 1124, 6, 78, 32, 16, "left", (WHITE,))), self.view, newbg=("new", ORANGE))
         p.label("message", 36, 260, 1208, 160, 22, MUTED, halign="center", z=6)

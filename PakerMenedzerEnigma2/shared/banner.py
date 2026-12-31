@@ -52,7 +52,8 @@ class Banner(object):
     def turn(self):
         ad = ADS[self.at % len(ADS)]
         self.at += 1
-        text = native(pick(ad["text"]))
+        from .paker import lang
+        text = native(ad["text"].get(lang(), ""))   # bez podstawiania angielskiego: haslo moglo byc za dlugie
         self.screen["ad_text"].setText(pick(ad["title"]) + ("  -  " + text if text else ""))
         icon = self.screen["ad_icon"]
         picture = LoadPixmap(native(os.path.join(UI, "ad-%s-%s.png" % (ad["id"], self.size)))) if getattr(icon, "instance", None) else None

@@ -117,9 +117,16 @@ def ads(folder):
     """Pasek na dole: wybrane programy z banners.json strony, bez samego siebie."""
     rows = {b["id"]: b for b in json.loads((SITE / "banners.json").read_text("utf-8"))["banners"]}
     rows = [rows[i] for i in ADS if i in rows and i != folder]
+    apps = {a["id"]: a for a in json.loads((SITE / "apps.json").read_text("utf-8"))["apps"]}
+
+    def words(b):
+        """Nazwa i haslo z apps.json; haslo tylko wtedy, gdy zmiesci sie obok nazwy."""
+        title = {k: "Paker" if v == "Paker by Paker" else v for k, v in (b.get("titles") or {"en": b["title"]}).items()}
+        tag = {} if b["id"] == "video" else apps[b["id"]].get("tagline") or {}   # haslo Wideo mowi o serwisach, ktorych na dekoderze nie ma
+        return {"id": b["id"], "title": title, "text": {k: v for k, v in tag.items() if len(v) + len(title.get(k, title["en"])) <= 66}}
     files = {"banner.py": (ROOT / "shared/banner.py").read_bytes()}
     files["banner_data.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nADS = %s\n" % json.dumps(
-        [{"id": b["id"], "title": b.get("titles") or {"en": b["title"]}, "text": b.get("text") or {}} for b in rows], ensure_ascii=False)).encode()
+        [words(b) for b in rows], ensure_ascii=False)).encode()
     for k, n in (("hd", 42), ("fhd", 63)):
         files.update({"ui/ad-%s-%s.png" % (b["id"], k): png(SITE / b["icon"], n, back=(0x18, 0x26, 0x3f, 255)) for b in rows})
         files["ui/ad-pill-%s.png" % k] = (ROOT / "art/ui" / ("ad-pill-%s.png" % k)).read_bytes()

@@ -3,8 +3,8 @@ import os, sys, types, xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tests"))
 import fake
 from PIL import Image, ImageDraw, ImageFont
-FONT = "/usr/share/fonts/truetype/google-fonts/ofl/opensans/OpenSans[wdth,wght].ttf"
-font = lambda n: ImageFont.truetype(FONT, int(int(n) * 0.82))
+FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"   # taka sama jak w skorkach dekoderow
+font = lambda n: ImageFont.truetype(FONT, int(int(n) * 0.9))
 col = lambda c: tuple(bytes.fromhex(c[-6:]))
 def text(d, box, s, f, c, h="left", v="top"):
     x, y, w, hh = box; lines = []

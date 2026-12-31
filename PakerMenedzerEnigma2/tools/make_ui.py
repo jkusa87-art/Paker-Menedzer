@@ -77,7 +77,7 @@ with sync_playwright() as pw:
                 save(soft(n(112), n(40), n(10), acc), "btn"); save(soft(n(112), n(40), n(10), (38, 49, 71)), "btn2"); continue
             save(soft(n(1208), n(44), n(10), CARD, (32, 48, 78), n(1)), "row"); save(soft(n(1208), n(44), n(10), CARD, acc, n(3)), "row-on")
             if app == "ipscanner":
-                save(soft(n(300), n(40), n(10), CARD, LINE, n(1)), "range"); save(soft(n(62), n(24), n(12), ORANGE), "new")
+                save(soft(n(300), n(40), n(10), CARD, LINE, n(1)), "range"); save(soft(n(62), n(24), n(4), ORANGE), "new")
                 for i, c in enumerate((GOOD, WARN, BAD)): save(soft(n(12), n(12), n(6), c), "ping-%d" % i)
                 for name in KINDS: save(icon("kind-" + name, n(24), hexa(acc), CARD), "kind-" + name)
             else:

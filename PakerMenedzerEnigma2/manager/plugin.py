@@ -123,7 +123,7 @@ class PakerManager(Screen):
             self.remarks()
 
     def remarks(self):
-        self.session.open(MessageBox, _("remarks_info") + "\n\npakersoft.com/feedback\npakersoft@gmail.com", MessageBox.TYPE_INFO)
+        self.session.open(MessageBox, _("remarks_info") + "\n\npakersoft.com/feedback\npakersoft@gmail.com\n\n" + _("remarks_box") + "\n" + core.about_box(self.have), MessageBox.TYPE_INFO)
 
     def current(self):
         return self.board.getCurrent()
