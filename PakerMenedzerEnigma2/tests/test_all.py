@@ -111,6 +111,21 @@ class Manager(unittest.TestCase):
         i = m.board.index; self.assertEqual((m["dob%d" % i].shown, m["doa%d" % i].text, m["statec%d" % i].shown), (False, "Aktualizuj", True)); calls = []; m.install = lambda: calls.append(1); m.enter(); self.assertEqual(calls, [1])
     def test_old_catalog_without_groups(self):
         m = self.m; m.apps = [dict((k, v) for k, v in a.items() if k not in ("section", "group", "hue")) for a in m.apps]; m.fill(); self.assertEqual(len(m.tabs.names), 2); self.assertEqual(len(m.board.list), 6)
+    def test_update_all(self):
+        m = self.m; self.assertEqual(m["yellow"].text, "Prześlij uwagi"); m.yellow(); self.assertIn("feedback", self.s.opened[-1][1])
+        by = dict((a["id"], a) for a in m.apps); ids = ["ip-scanner", "wifi-scanner", "video"]; have = dict((by[i]["package"], "0.0.1") for i in ids); put = lambda: status(**dict((k.replace("-", "_"), v) for k, v in have.items()))
+        def shell(cmd):
+            pkg = [i for i in ids if by[i]["package"] in cmd][0]
+            if pkg == "video": return 1, "brak miejsca"
+            have[by[pkg]["package"]] = by[pkg]["version"]; put(); return 0, ""
+        old = fake.Container.run; fake.Container.run = staticmethod(shell); quits = lambda: len([o for o in self.s.opened if o[0] == "TryQuitMainloop"])
+        try:
+            put(); m.fill(); self.assertEqual(m["yellow"].text, "Aktualizuj wszystko (3)"); self.s.answer = True; n = len(self.s.opened); m.yellow(); self.assertIn("1/3", m["state"].text); m.leave(); m.yellow()
+            pump(lambda: not m.busy and m.batch is None); self.assertEqual(len([c for c in fake.Container.log if "install" in c]), 3)
+            asked = self.s.opened[n]; self.assertIn("brak miejsca", asked[1]); self.assertIn("2/3", m["state"].text); self.assertEqual((len(self.s.opened) - n, quits()), (2, 1)); self.assertEqual(m["yellow"].text, "Aktualizuj wszystko (1)")
+            m.yellow(); pump(lambda: not m.busy); self.assertIn("brak miejsca", self.s.opened[-1][1]); self.assertEqual(quits(), 1); self.assertFalse(m.closed if hasattr(m, "closed") else False)
+        finally: fake.Container.run = old
+        m.apps = [dict(a) for a in m.apps]; man = dict(by["ip-scanner"], id="manager", package="x"); m.apps.insert(0, man); m.have = {"x": "0.0.1", by["ip-scanner"]["package"]: "0.0.1"}; self.assertEqual([a["id"] for a in m.waiting()], ["ip-scanner", "manager"])
     def test_no_exit_while_busy(self):
         self.m.busy = True; self.m.leave(); self.assertFalse(self.m.closed)
     def test_languages(self):

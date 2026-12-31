@@ -11,6 +11,7 @@ T = {
     "update": ("jest nowa wersja", "update available", "neue Version verfügbar", "nouvelle version disponible", "hay una versión nueva", "nuova versione disponibile", "há uma versão nova", "nieuwe versie beschikbaar", "je nová verze", "je nová verzia", "є нова версія", "есть новая версия", "yeni sürüm var", "有新版本"),
     "install": ("Zainstaluj", "Install", "Installieren", "Installer", "Instalar", "Installa", "Instalar", "Installeren", "Nainstalovat", "Nainštalovať", "Встановити", "Установить", "Kur", "安装"),
     "upgrade": ("Aktualizuj", "Update", "Aktualisieren", "Mettre à jour", "Actualizar", "Aggiorna", "Atualizar", "Bijwerken", "Aktualizovat", "Aktualizovať", "Оновити", "Обновить", "Güncelle", "更新"),
+    "upgrade_all": ("Aktualizuj wszystko", "Update all", "Alle aktualisieren", "Tout mettre à jour", "Actualizar todo", "Aggiorna tutto", "Atualizar tudo", "Alles bijwerken", "Aktualizovat vše", "Aktualizovať všetko", "Оновити все", "Обновить всё", "Tümünü güncelle", "全部更新"),
     "again": ("Zainstaluj ponownie", "Reinstall", "Neu installieren", "Réinstaller", "Reinstalar", "Reinstalla", "Reinstalar", "Opnieuw installeren", "Přeinstalovat", "Preinštalovať", "Перевстановити", "Переустановить", "Yeniden kur", "重新安装"),
     "remove": ("Usuń", "Remove", "Entfernen", "Supprimer", "Eliminar", "Rimuovi", "Remover", "Verwijderen", "Odebrat", "Odstrániť", "Видалити", "Удалить", "Kaldır", "删除"),
     "open": ("otwórz", "open", "öffnen", "ouvrir", "abrir", "apri", "abrir", "openen", "otevřít", "otvoriť", "відкрити", "открыть", "aç", "打开"),

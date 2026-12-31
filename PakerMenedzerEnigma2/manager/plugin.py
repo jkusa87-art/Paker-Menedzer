@@ -59,14 +59,14 @@ class PakerManager(Screen):
         self["sub"].setText(_("desc"))
         self["side"].setText("pakersoft.com")
         self["blue"].setText(_("refresh"))
-        self["yellow"].setText(_("remarks"))
         self.board.onSelectionChanged.append(self.show_app)
         self.icon = {"sd": 32, "hd": 56, "fhd": 84}[p.size]
         self.apps, self.have, self.task, self.shell, self.busy, self.asked = [], {}, None, None, False, False
-        self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions", "ChannelSelectBaseActions"], {
+        self.batch = None   # "Aktualizuj wszystko": {queue, all, good, bad}
+        self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions", "ChannelSelectBaseActions", "MenuActions"], {
             "up": self.board.up, "down": self.board.down, "left": self.board.left, "right": self.board.right,
             "nextBouquet": self.board.pageUp, "prevBouquet": self.board.pageDown,
-            "ok": self.enter, "cancel": self.leave, "red": self.ask_remove, "green": self.install, "yellow": self.remarks, "blue": self.load}, -1)
+            "ok": self.enter, "cancel": self.leave, "red": self.ask_remove, "green": self.install, "yellow": self.yellow, "menu": self.remarks, "blue": self.load}, -1)
         self.onLayoutFinish.append(self.begin)
         self.onClose.append(self.cleanup)
 
@@ -108,6 +108,16 @@ class PakerManager(Screen):
         if not self.busy:
             self.close()
 
+    def waiting(self):
+        """Programy z nowsza wersja; menedzer na koncu, bo podmienia sam siebie."""
+        return sorted([a for a in self.apps if core.state(a, self.have) == "update"], key=lambda a: a["id"] == "manager")
+
+    def yellow(self):
+        if self.waiting():
+            self.update_all()
+        else:
+            self.remarks()
+
     def remarks(self):
         self.session.open(MessageBox, _("remarks_info") + "\n\npakersoft.com/feedback\npakersoft@gmail.com", MessageBox.TYPE_INFO)
 
@@ -133,6 +143,8 @@ class PakerManager(Screen):
 
     def fill(self):
         self.have = core.installed()
+        count = len(self.waiting())
+        self["yellow"].setText("%s (%d)" % (_("upgrade_all"), count) if count else _("remarks"))   # uwagi sa zawsze pod MENU
         now = self.current()
         groups = self.groups()
         self.tabs.set([n for _k, n in groups])
@@ -167,15 +179,27 @@ class PakerManager(Screen):
     # instalacja -----------------------------------------------------------
     def install(self):
         a = self.current()
-        if not a or self.busy:
-            return
+        if a and not self.busy:
+            self.get(a)
+
+    def update_all(self):
+        todo = self.waiting()
+        if todo and not self.busy:
+            self.batch = {"queue": todo[1:], "all": len(todo), "good": 0, "bad": []}
+            self.get(todo[0])
+
+    def step(self, key):
+        b = self.batch
+        return "%s%s: %s" % ("%d/%d  " % (b["all"] - len(b["queue"]), b["all"]) if b else "", _(key), pick(self.app["names"]))
+
+    def get(self, a):
         self.busy, self.app = True, a
         self.fresh = a["package"] not in self.have
-        self["state"].setText("%s: %s" % (_("downloading"), pick(a["names"])))
+        self["state"].setText(self.step("downloading"))
         self.task = Task(lambda t: core.download(a, t), self.downloaded, self.progress)
 
     def progress(self, news):
-        self["state"].setText("%s: %s  %d%%" % (_("downloading"), pick(self.app["names"]), news[-1]))
+        self["state"].setText("%s  %d%%" % (self.step("downloading"), news[-1]))
 
     def downloaded(self, path, error):
         if error:
@@ -183,7 +207,7 @@ class PakerManager(Screen):
             self.fail(_("space") if isinstance(error, core.NoSpace) else _("bad") if isinstance(error, core.BadPackage) else _("net"))
             return
         self.path = path
-        self["state"].setText("%s: %s…" % (_("installing"), pick(self.app["names"])))
+        self["state"].setText("%s…" % self.step("installing"))
         self.shell = Shell(core.commands(self.app["package"], path), self.installed)
 
     def installed(self, code, output):
@@ -195,6 +219,10 @@ class PakerManager(Screen):
         have = core.installed().get(self.app["package"])
         if code or not have or core.version_key(have) != core.version_key(self.app["version"]):
             self.fail(_("failed") + "\n" + output[-400:])
+            return
+        if self.batch:
+            self.batch["good"] += 1
+            self.next()
             return
         self.finish()
         if not self.fresh or self.app["id"] == "manager":
@@ -209,7 +237,26 @@ class PakerManager(Screen):
         self["state"].setText("%s: %s" % (_("done"), pick(self.app["names"])))
         self.fill()
 
+    def next(self):
+        """Kolejny program z "Aktualizuj wszystko"; blad jednego nie zatrzymuje reszty, a o restart pytamy raz, na koncu."""
+        b = self.batch
+        self.fill()
+        if b["queue"]:
+            self.get(b["queue"].pop(0))
+            return
+        self.batch, bad = None, "\n\n".join(b["bad"])
+        if not b["good"]:
+            self.fail(bad)
+            return
+        self.finish()
+        self["state"].setText("%s: %d/%d" % (_("done"), b["good"], b["all"]))
+        self.session.openWithCallback(self.restart, MessageBox, (bad + "\n\n" if bad else "") + _("restart"), MessageBox.TYPE_YESNO)
+
     def fail(self, text):
+        if self.batch:
+            self.batch["bad"].append("%s: %s" % (pick(self.app["names"]), text[:300]))
+            self.next()
+            return
         self.busy = False
         self["state"].setText("")
         self.fill()
