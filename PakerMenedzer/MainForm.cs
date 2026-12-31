@@ -758,9 +758,11 @@ public sealed partial class MainForm : Form
                 string? file = null;
                 try
                 {
+                    if (AppClose.Blocked(r.App.Id, oldTarget)) throw new IOException(L.Pick("Program jest otwarty. Zapisz w nim pracę i zamknij go, a potem ponów aktualizację.", "The program is open. Save your work, close it and update again."));
                     var report = new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p));
                     if (r.App.PinnedBeta) file = await Net.DownloadBetaAsync(report);
                     else file = await Net.DownloadAsync(r.App.Repo, r.Tag, ReleaseIntegrity.ResolveAsset(r.App.DownloadTemplate, r.Tag, r.App.DownloadExtension), report, extension: r.App.DownloadExtension);
+                    if (!await AppClose.CloseAsync(r.App.Id, oldTarget)) throw new IOException(L.Pick("Program jest otwarty. Zapisz w nim pracę i zamknij go, a potem ponów aktualizację.", "The program is open. Save your work, close it and update again."));
                     await InstallingAsync(r.App.Name, async () =>
                     {
                         if (!r.App.Portable) { exit = await Setup.RunAsync(file, "/S"); return; }

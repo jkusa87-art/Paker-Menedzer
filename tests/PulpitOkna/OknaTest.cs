@@ -48,6 +48,22 @@ static class OknaTest
         });
     }
 
+    /// <summary>Zamykanie otwartego programu przed aktualizacją: zapis pracy, odmowa i programy, których nie wolno zabić.</summary>
+    private static async Task Closing()
+    {
+        var home = Directory.CreateTempSubdirectory("zamykanie").FullName; Environment.SetEnvironmentVariable("PAKER_WZNOWIENIE", home);
+        var exe = Path.Combine(home, "Proba by Paker.exe"); File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe); var ready = Path.Combine(home, "Proba by Paker.gotowy");
+        System.Diagnostics.Process Start() { var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-t 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!; Thread.Sleep(700); return p; }
+        async Task<string> Request() { for (int i = 0; i < 100; i++) { if (Directory.GetFiles(home, "Proba by Paker-*.zamknij").FirstOrDefault() is { } f) return f; await Task.Delay(50); } return ""; }
+        Check(await AppClose.CloseAsync("radio", exe), "zamknięty program nie przeszkadza");
+        var a = Start(); Check(await AppClose.CloseAsync("radio", exe) && a.HasExited, "zwykły program zamknięty");
+        var b = Start(); Check(AppClose.Blocked("photo", exe) && !await AppClose.CloseAsync("photo", exe) && !b.HasExited, "program z pracą, bez zapisu: nietknięty");
+        File.WriteAllText(ready, "1"); Check(!AppClose.Blocked("photo", exe), "umie zapisać pracę");
+        var no = Task.Run(async () => File.Delete(await Request())); Check(!await AppClose.CloseAsync("photo", exe) && !b.HasExited, "odmowa programu uszanowana"); await no;
+        var yes = Task.Run(async () => { await Request(); await Task.Delay(800); b.Kill(); }); Check(await AppClose.CloseAsync("photo", exe) && b.HasExited, "zapisał pracę i się zamknął"); await yes;
+        Check(Directory.GetFiles(home, "*.zamknij").Length == 0, "prośby posprzątane"); Environment.SetEnvironmentVariable("PAKER_WZNOWIENIE", null);
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -55,7 +71,7 @@ static class OknaTest
         using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Paker\Menedzer")) { key.SetValue("Language", args[1]); key.SetValue("Theme", args[2]); }
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         Check(L.Lang == args[1], "język");
-        Footer();
+        Footer(); Closing().GetAwaiter().GetResult();
         var tmp = Directory.CreateTempSubdirectory("pulpit-okna").FullName; var store = new PulpitStore(Path.Combine(tmp, "Pulpit")); var drive = new FakeDrive(); var http = new HttpClient(drive);
         var api = new DriveApi(http, new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r" })) { RetryDelay = TimeSpan.Zero }; var state = new SyncState();
         var file = Path.Combine(store.Root, "Umowa najmu.docx"); var lone = Path.Combine(store.Root, "nowy.txt"); File.WriteAllText(lone, "x");
