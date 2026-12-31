@@ -24,7 +24,7 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
-from . import core, iptv, radio, shelf
+from . import core, iptv, radio, shelf, youtube
 from .form import PakerForm
 from .paker import BG, KEYS, PANEL, ROW, descriptor, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
@@ -1927,6 +1927,15 @@ class PakerMedia(Screen):
                 return p
         return None
 
+    def dress_youtube(self):
+        """Dzwiek i miniatury we wtyczce YouTube."""
+        self.tune_youtube()
+        try:
+            __import__(core.native("Plugins.Extensions.YouTube.YouTubeUi"))
+            youtube.improve(sys.modules[core.native("Plugins.Extensions.YouTube.YouTubeUi")], picture)
+        except Exception as e:
+            print("[Paker] miniatury YouTube: %s" % e)
+
     def tune_youtube(self):
         """Osobny obraz i dzwiek (DASH) gra tylko ExtePlayer3; inaczej film jest niemy. Ustawiamy raz, potem rzadzi uzytkownik."""
         want = "exte" if self.has_exte() else "plain"
@@ -1954,7 +1963,7 @@ class PakerMedia(Screen):
                 self.persist()
                 self.install(EXTE_CMD, _("yt_sound"), self.has_exte, lambda: self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO), _("exte_fail"))
                 return
-            self.tune_youtube()
+            self.dress_youtube()
             found(session=self.session)
             return
         if not os.path.exists("/usr/bin/opkg"):
@@ -1975,7 +1984,7 @@ class PakerMedia(Screen):
         def ready():
             again = self.youtube()
             if again:
-                self.tune_youtube()
+                self.dress_youtube()
                 again(session=self.session)
             else:
                 self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)

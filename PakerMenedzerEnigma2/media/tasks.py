@@ -104,9 +104,12 @@ def picture(url):
         return ""
     if not os.path.isdir(PICTURES):
         os.makedirs(PICTURES)
-    old = sorted((os.path.getmtime(os.path.join(PICTURES, f)), f) for f in os.listdir(PICTURES))
-    for _t, f in old[:-60]:   # /tmp to pamiec RAM, trzymamy najwyzej kilkadziesiat
-        os.unlink(os.path.join(PICTURES, f))
+    try:   # /tmp to pamiec RAM, trzymamy najwyzej kilkadziesiat; plik mogl juz skasowac drugi watek
+        old = sorted((os.path.getmtime(os.path.join(PICTURES, f)), f) for f in os.listdir(PICTURES))
+        for _t, f in old[:-60]:
+            os.unlink(os.path.join(PICTURES, f))
+    except OSError:
+        pass
     with open(base + size[0], "wb") as f:
         f.write(data)
     return base + size[0]

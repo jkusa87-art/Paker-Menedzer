@@ -208,6 +208,32 @@ class Media(unittest.TestCase):
         fake.mod(core.native("Components.config"), config=type(str("C"), (), {"plugins": type(str("P"), (), {"YouTube": yt})})); [fake.mod(core.native(n)) for n in ("Plugins.Extensions", "Plugins.Extensions.YouTube", "Plugins.Extensions.YouTube.YouTubeUi")]
         s.has_exte = lambda: False; s.tune_youtube(); self.assertEqual((yt.player.value, yt.useDashMP4.value), ("4097", False)); yt.useDashMP4.value = True; s.tune_youtube(); self.assertTrue(yt.useDashMP4.value)   # wybor uzytkownika zostaje
         s.has_exte = lambda: True; s.tune_youtube(); self.assertEqual((yt.player.value, yt.useDashMP4.value), ("5002", True))
+    def test_youtube_pictures(self):
+        """Miniatury w cudzej liscie: w tle, po powrocie do listy zostaja, a zle adresy nie przerywaja reszty."""
+        yt = importlib.import_module(str("PakerVideo.youtube")); self.assertEqual(yt.better("https://i.ytimg.com/vi/a-B_1/default.jpg?x=1"), "https://i.ytimg.com/vi/a-B_1/mqdefault.jpg"); self.assertEqual(yt.better("https://yt3.ggpht.com/abc"), "https://yt3.ggpht.com/abc")
+        net = []
+        class YouTubeMain(fake.Screen):   # tyle, ile robi wtyczka Taapata
+            def setEntryList(self):
+                for e in self.yts[0]["entry_list"]:
+                    if e[2]: continue
+                    if e[0] in self.thumbnails: self.updateThumbnails(e[0])
+                    elif e[1]: net.append(e[1])
+            def decodeThumbnail(self, i, image=None): pass
+            def updateThumbnails(self, i, delete=False):
+                for n, e in enumerate(self.yts[0].get("entry_list", [])):
+                    if e[0] == i and i in self.thumbnails: t = self.thumbnails[i]; self.yts[0]["entry_list"][n] = (e[0], e[1], self.thumbnails["default"] if t is True else t)
+        ui = type(str("UI"), (), {"YouTubeMain": YouTubeMain}); asked = []
+        def load(url):
+            asked.append(url)
+            if "zly" in url: raise IOError("404")
+            return "" if "mqdefault" in url and "bez" in url else core.native("/tmp/x.jpg")
+        self.assertTrue(yt.improve(ui, load)); self.assertFalse(yt.improve(ui, load)); self.assertFalse(yt.improve(type(str("U"), (), {}), load))
+        s = YouTubeMain(fake.Session()); s.thumbnails = {"default": "ikona"}; s["thumbnail"] = fake.Widget(); row = lambda n: (n, "https://i.ytimg.com/vi/%s/default.jpg" % n, None)
+        first = [row("a%d" % i) for i in range(6)] + [row("zly"), row("bez"), ("menu", "", None)]; s.yts = [{"entry_list": first}]; s.setEntryList(); self.assertEqual((net, first[0][2]), ([], "ikona"))
+        pic = lambda l: [e[0] for e in l if isinstance(e[2], fake.Decoded)]; end = time.time() + 5
+        while time.time() < end and len(pic(first)) < 7: time.sleep(.01); fake.tick()
+        self.assertEqual(pic(first), ["a0", "a1", "a2", "a3", "a4", "a5", "bez"]); self.assertEqual(first[6][2], "ikona"); self.assertEqual((first[0][2].size().width()), 150 if fake.Size.w >= 1900 else 100)
+        n = len(asked); again = [row("a1"), row("b")]; s.yts = [{"entry_list": again}]; s.setEntryList(); self.assertEqual(pic(again), ["a1"]); s.close(); [c() for c in s.onClose]; time.sleep(.05); fake.tick(); self.assertEqual(pic(again), ["a1"]); self.assertFalse([u for u in asked[n:] if "/a1/" in u])
     def test_order_and_banner(self):
         self.assertTrue(P["iptv"].Plugins()[0].weight < P["radio"].Plugins()[0].weight < P["video"].Plugins()[0].weight < 0)
         m, s = self.make("radio"); first = s["ad_text"].text; self.assertEqual(core.text(s["ad_more"].text), "Zobacz na PakerSoft.com"); s.shelf.ads.turn(); self.assertNotEqual(first, s["ad_text"].text); self.assertTrue(os.path.exists(s["ad_icon"].instance.pixmap))
