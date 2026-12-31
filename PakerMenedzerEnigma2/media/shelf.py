@@ -10,6 +10,7 @@ from Components.Label import Label
 from Components.Pixmap import Pixmap
 from Tools.LoadPixmap import LoadPixmap
 
+from . import banner
 from .core import native, text
 from .paker import KEYS, make_timer
 from .settings import ACCENT
@@ -24,15 +25,15 @@ class Plan(object):
     def __init__(self, radio):
         self.radio = radio
         if radio:
-            self.cols, self.rows, self.x, self.y, self.w, self.h, self.gx, self.gy = 4, 4, 36, 126, 293, 100, 12, 10
-            self.logo, self.title, self.sub, self.star = (12, 14, 72, 72), (96, 18, 188, 32, 19), (96, 52, 160, 28, 15), (260, 54, 24, 24)
+            self.cols, self.rows, self.x, self.y, self.w, self.h, self.gx, self.gy = 4, 4, 36, 118, 293, 92, 12, 8
+            self.logo, self.title, self.sub, self.star = (12, 10, 72, 72), (96, 14, 188, 32, 19), (96, 48, 160, 28, 15), (260, 50, 24, 24)
             self.nav, self.nx, self.ny, self.nw, self.nh, self.ngx, self.ngy, self.nchars = 6, 282, 14, 152, 44, 158, 0, 11
-            self.chars, self.subchars, self.big = 18, 20, (96, 14, 188, 72, 19)
+            self.chars, self.subchars, self.big = 18, 20, (96, 10, 188, 72, 19)
         else:
-            self.cols, self.rows, self.x, self.y, self.w, self.h, self.gx, self.gy = 1, 8, 256, 122, 586, 60, 0, 4
-            self.logo, self.title, self.sub, self.star = (10, 8, 64, 44), (86, 5, 456, 28, 20), (86, 31, 488, 20, 15), (550, 8, 24, 24)
-            self.nav, self.nx, self.ny, self.nw, self.nh, self.ngx, self.ngy, self.nchars = 11, 16, 84, 208, 44, 0, 50, 17
-            self.chars, self.subchars, self.big = 42, 60, (86, 8, 456, 44, 20)
+            self.cols, self.rows, self.x, self.y, self.w, self.h, self.gx, self.gy = 1, 8, 256, 120, 586, 56, 0, 4
+            self.logo, self.title, self.sub, self.star = (10, 6, 64, 44), (86, 3, 456, 28, 20), (86, 29, 488, 20, 15), (550, 6, 24, 24)
+            self.nav, self.nx, self.ny, self.nw, self.nh, self.ngx, self.ngy, self.nchars = 11, 16, 82, 208, 42, 0, 48, 17
+            self.chars, self.subchars, self.big = 42, 60, (86, 6, 456, 44, 20)
         self.cells = self.cols * self.rows
 
     def cell(self, i):
@@ -51,7 +52,7 @@ def build(app, width, height):
                 % (name, xy(x, y), xy(w, h), max(12, round(font * k)), fg, bg, valign, halign, z))
 
     def pixmap(name, x, y, w, h, z=2, picture=""):
-        return '<widget name="%s" position="%s" size="%s" zPosition="%d"%s scale="1" />' % (
+        return '<widget name="%s" position="%s" size="%s" zPosition="%d"%s alphatest="on" scale="1" />' % (
             name, xy(x, y), xy(w, h), z, ' pixmap="%s"' % escape(os.path.join(UI, "%s-%s.png" % (picture, size)), {'"': "&quot;"}) if picture else "")
 
     def box(x, y, w, h, color, z=-1):
@@ -60,17 +61,17 @@ def build(app, width, height):
            box(0, 0, 1280, 72, BAR), pixmap("brand", 36, 10, 52, 52, 2, "brand")]
     if p.radio:
         out += [label("headline", 98, 12, 178, 48, 21, bg=BAR), label("subtitle", 36, 82, 600, 34, 21), label("status", 640, 82, 470, 34, 17, MUTED, halign="right"),
-                label("count", 1120, 82, 124, 34, 17, MUTED, halign="right"), box(0, 568, 1280, 86, BAR),
-                label("detail_head", 36, 572, 580, 32, 21, ACCENT, BAR), label("detail", 36, 604, 580, 46, 16, MUTED, BAR, "top"),
-                label("now_head", 640, 572, 604, 32, 17, MUTED, BAR), label("now", 640, 604, 604, 46, 21, WHITE, BAR, "top"), label("message", 36, 280, 1208, 100, 24, MUTED, halign="center", z=5)]
+                label("count", 1120, 82, 124, 34, 17, MUTED, halign="right"), box(0, 520, 1280, 88, BAR),
+                label("detail_head", 36, 524, 580, 32, 21, ACCENT, BAR), label("detail", 36, 556, 580, 46, 16, MUTED, BAR, "top"),
+                label("now_head", 640, 524, 604, 32, 17, MUTED, BAR), label("now", 640, 556, 604, 46, 21, WHITE, BAR, "top"), label("message", 36, 280, 1208, 100, 24, MUTED, halign="center", z=5)]
     else:
-        out += [label("headline", 98, 12, 700, 48, 24, bg=BAR), label("clock", 1000, 12, 244, 48, 22, MUTED, BAR, halign="right"), box(0, 72, 240, 582, BAR),
-                label("subtitle", 256, 80, 480, 36, 19), label("count", 740, 80, 102, 36, 17, MUTED, halign="right"), box(858, 80, 386, 550, CARD),
-                pixmap("picture", 874, 376, 354, 200, 3), label("detail_head", 874, 90, 354, 60, 21, ACCENT, CARD), label("detail", 874, 156, 354, 214, 18, WHITE, CARD, "top"),
-                label("status", 874, 584, 354, 42, 15, MUTED, CARD), label("message", 266, 240, 566, 200, 22, MUTED, halign="center", z=5)]
+        out += [label("headline", 98, 12, 700, 48, 24, bg=BAR), label("clock", 1000, 12, 244, 48, 22, MUTED, BAR, halign="right"), box(0, 72, 240, 538, BAR),
+                label("subtitle", 256, 80, 480, 36, 19), label("count", 740, 80, 102, 36, 17, MUTED, halign="right"), box(858, 80, 386, 526, CARD),
+                pixmap("picture", 874, 362, 354, 200, 3), label("detail_head", 874, 90, 354, 60, 21, ACCENT, CARD), label("detail", 874, 156, 354, 200, 18, WHITE, CARD, "top"),
+                label("status", 874, 566, 354, 38, 15, MUTED, CARD), label("message", 266, 240, 566, 200, 22, MUTED, halign="center", z=5)]
     for i in range(p.nav):
         x, y = p.nx + i * p.ngx, p.ny + i * p.ngy
-        out += [pixmap("nb%d" % i, x, y, p.nw, p.nh, 1, "pill"), pixmap("ni%d" % i, x + 10, y + 10, 24, 24, 3),
+        out += [pixmap("nb%d" % i, x, y, p.nw, p.nh, 1, "pill"), pixmap("ni%d" % i, x + 10, y + (p.nh - 24) // 2, 24, 24, 3),
                 label("nt%d" % i, x + 42, y + 5, p.nw - 48, p.nh - 10, 18, WHITE, BAR), label("na%d" % i, x + 42, y + 5, p.nw - 48, p.nh - 10, 18, DARK, ACCENT)]
     for i in range(p.cells):
         x, y = p.cell(i)
@@ -83,10 +84,11 @@ def build(app, width, height):
             out.append(label("cn%d" % i, *(at((p.logo[0] + 6, p.logo[1] + 18, 60, 36, 24)) + (WHITE, CARD, "center", "center", 4))).replace('transparent="0"', 'transparent="1"'))
         else:
             out += [label("cn%d" % i, *(at((p.logo[0] + 4, p.logo[1] + 6, 56, 32, 20)) + (WHITE, CARD, "center", "center", 4))).replace('transparent="0"', 'transparent="1"'),
-                    label("cp%d" % i, x + p.title[0], y + 52, 480, 3, 12, ACCENT, ACCENT)]
+                    label("cp%d" % i, x + p.title[0], y + 51, 480, 3, 12, ACCENT, ACCENT)]
     for i, (name, color) in enumerate(KEYS):
-        out += [label(name, 36 + i * 304, 658, 296, 26, 17, halign="center"), box(36 + i * 304, 685, 296, 4, color)]
-    out.append(label("footer", 36, 692, 1208, 20, 13, MUTED))
+        out += [label(name, 36 + i * 304, 614, 296, 26, 17, halign="center"), box(36 + i * 304, 641, 296, 4, color)]
+    out.append(label("footer", 36, 647, 1208, 20, 13, MUTED))
+    out.append(banner.xml(k))
     return "".join(out) + "</screen>"
 
 
@@ -162,6 +164,7 @@ class Shelf(object):
                 screen[n + "%d" % i] = Pixmap()
             for n in ("ct", "cu", "cv", "cn") + (() if p.radio else ("cp",)):
                 screen[n + "%d" % i] = Label("")
+        self.ads = banner.Banner(screen, scale)
         for n in ("count", "message") + (("now_head", "now") if p.radio else ("clock",)):
             screen[n] = Label("")
 

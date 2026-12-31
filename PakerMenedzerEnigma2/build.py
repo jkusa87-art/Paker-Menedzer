@@ -92,12 +92,14 @@ def media(folder):
     icon = SITE / app["icon"].split("/", 3)[3].split("?")[0]
     files = {p.name: p.read_bytes() for p in (ROOT / "media").glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
+    files["board.py"] = (ROOT / "shared/board.py").read_bytes()
+    files.update(ads(folder))
     files.update(updater())
     files["settings.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nAPP = %r\nPACKAGE = %r\nVERSION = %r\nACCENT = %r\nNAMES = %s\n" % (
         folder, m["package"], m["version"], MEDIA[folder][1], json.dumps(app["names"], ensure_ascii=False))).encode()
     files.update(browser(folder))
     files["brand-sd.png"] = png(icon, 48, back=BG)
-    files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x13, 0x20, 0x3a, 255)) for k, n in (("hd", 52), ("fhd", 78))})
+    files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x13, 0x20, 0x3a, 255)) for k, n in (("sd", 29), ("hd", 52), ("fhd", 78))})
     files.update({"ui/" + p.name: p.read_bytes() for p in (ROOT / "art/ui" / folder).glob("*.png")})   # tools/make_ui.py
     return files
 
@@ -105,6 +107,22 @@ def media(folder):
 def browser(folder):
     """Ikona w przeglądarce wtyczek (tools/make_icons.py)."""
     return {"plugin.png": (ROOT / "art" / ("wtyczka-%s-maly.png" % folder)).read_bytes(), "plugin-hd.png": (ROOT / "art" / ("wtyczka-%s.png" % folder)).read_bytes()}
+
+
+ADS = ("paker", "iptv", "radio", "video", "remote", "phone-link", "photo", "office", "pdf-editor", "qr")
+
+
+def ads(folder):
+    """Pasek na dole: wybrane programy z banners.json strony, bez samego siebie."""
+    rows = {b["id"]: b for b in json.loads((SITE / "banners.json").read_text("utf-8"))["banners"]}
+    rows = [rows[i] for i in ADS if i in rows and i != folder]
+    files = {"banner.py": (ROOT / "shared/banner.py").read_bytes()}
+    files["banner_data.py"] = ("# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\nADS = %s\n" % json.dumps(
+        [{"id": b["id"], "title": b.get("titles") or {"en": b["title"]}, "text": b.get("text") or {}} for b in rows], ensure_ascii=False)).encode()
+    for k, n in (("hd", 42), ("fhd", 63)):
+        files.update({"ui/ad-%s-%s.png" % (b["id"], k): png(SITE / b["icon"], n, back=(0x18, 0x26, 0x3f, 255)) for b in rows})
+        files["ui/ad-pill-%s.png" % k] = (ROOT / "art/ui" / ("ad-pill-%s.png" % k)).read_bytes()
+    return files
 
 
 def updater():
@@ -120,6 +138,7 @@ def sources(folder):
     files = {p.name: p.read_bytes() for p in d.glob("*.py")}
     files["paker.py"] = (ROOT / "shared/paker.py").read_bytes()
     files.update(browser(folder))
+    files.update(ads(folder))
     files.update({n: (ROOT / "shared" / n).read_bytes() for n in ("board.py",) + (("oui.py", "oui.gz") if folder != "manager" else ())})
     icon = SITE / "img" / {"manager": "menedzer.png", "ipscanner": "ip-scanner.png", "wifiscanner": "wifi-scanner.png"}[folder]
     files.update({"ui/brand-%s.png" % k: png(icon, n, back=(0x14, 0x1b, 0x2a, 255) if folder == "manager" else (0x13, 0x20, 0x3a, 255)) for k, n in (("sd", 29), ("hd", 52), ("fhd", 78))})

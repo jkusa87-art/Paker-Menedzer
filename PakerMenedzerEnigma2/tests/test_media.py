@@ -143,8 +143,31 @@ class Media(unittest.TestCase):
         p.end = end; return p
     def answer(self, s, value): s.session.calls[-1][0](value if value is None else core.native(value))
     def pick(self, s, n): cb, a, k = s.session.calls[-1]; cb(k["list"][n] if isinstance(n, int) else [r for r in k["list"] if core.text(r[0]).startswith(n)][0])
+    def form(self, s, *values):
+        """Wszystkie pola na jednym ekranie: OK otwiera klawiature, a po wpisaniu zaznacza nastepne pole."""
+        cb, a, k = s.session.calls[-1]; self.assertEqual((a[0].__name__, len(a[2])), ("PakerForm", len(values))); f = a[0](s.session, *a[1:]); f.callback = cb
+        for x in f.onLayoutFinish: x()
+        f.save(); self.assertFalse(f.closed); self.assertIn("Nieprawidłowy adres", core.text(f["note"].text))
+        for i, v in enumerate(values):
+            self.assertEqual(f.at, i); self.assertTrue(f["box%d" % i].instance.pixmap.endswith("field-on-%s.png" % f.page.size)); f.edit(); s.session.calls[-1][0](core.native(v)); self.assertEqual(core.text(f["val%d" % i].text), v)
+        f.save(); self.assertTrue(f.closed)
+    def test_television_is_silent(self):
+        for app in P:
+            m = P[app]; nav = fake.Nav; m2, s = self.make(app, start=False); tv = m.eServiceReference(1, 0, core.native("tvp")); s.previous = tv; s.session.nav.now = tv
+            s.tv_off(); self.assertIsNone(s.session.nav.now); s.closed = True; s.tv_on(); self.assertIs(s.session.nav.now, tv)
+        m, s = self.make("radio", start=False); s.previous = tv; s.session.nav.now = tv; s.tv_off(); row = core.item("RMF", "http://rs.example.com/rmf"); s.remember = lambda r: None; s.play_radio(row); self.assertEqual(s.session.nav.now.url, row["url"])
+        s.stop_radio(); self.assertIsNone(s.session.nav.now); s.play_radio(row); s.closed = True; s.stop_radio(); self.assertIs(s.session.nav.now, tv)
+    def test_youtube_sound(self):
+        m, s = self.make("video"); val = lambda v: type(str("V"), (), {"value": v, "save": lambda me: None})(); yt = type(str("Y"), (), {"player": val("4097"), "useDashMP4": val(True)})
+        fake.mod(core.native("Components.config"), config=type(str("C"), (), {"plugins": type(str("P"), (), {"YouTube": yt})})); [fake.mod(core.native(n)) for n in ("Plugins.Extensions", "Plugins.Extensions.YouTube", "Plugins.Extensions.YouTube.YouTubeUi")]
+        s.has_exte = lambda: False; s.tune_youtube(); self.assertEqual((yt.player.value, yt.useDashMP4.value), ("4097", False)); yt.useDashMP4.value = True; s.tune_youtube(); self.assertTrue(yt.useDashMP4.value)   # wybor uzytkownika zostaje
+        s.has_exte = lambda: True; s.tune_youtube(); self.assertEqual((yt.player.value, yt.useDashMP4.value), ("5002", True))
+    def test_order_and_banner(self):
+        self.assertTrue(P["iptv"].Plugins()[0].weight < P["radio"].Plugins()[0].weight < P["video"].Plugins()[0].weight < 0)
+        m, s = self.make("radio"); first = s["ad_text"].text; self.assertEqual(core.text(s["ad_more"].text), "Zobacz na PakerSoft.com"); s.shelf.ads.turn(); self.assertNotEqual(first, s["ad_text"].text); self.assertTrue(os.path.exists(s["ad_icon"].instance.pixmap))
+        self.assertNotIn("radio", [a["id"] for a in importlib.import_module(str("PakerRadio.banner_data")).ADS])
     def add_xtream(self, s):
-        self.go(s, "Listy kanałów"); self.go(s, "Dodaj konto Xtream Codes"); self.answer(s, BASE); self.answer(s, "u"); self.answer(s, "p&ż"); self.wait(s)
+        self.go(s, "Listy kanałów"); self.go(s, "Dodaj konto Xtream Codes"); self.form(s, BASE, "u", "p&ż"); self.wait(s)
 
     def test_languages_and_fit(self):
         from xml.etree import ElementTree as ET
@@ -192,6 +215,7 @@ class Media(unittest.TestCase):
             m.os.path.exists = lambda p: p == "/usr/bin/opkg" or ex(p); s.session.answer = False; self.go(s, "YouTube"); self.assertEqual((opened, s.shell), ([], None))
             s.session.answer = True; fake.Container.run = staticmethod(lambda c: (1, "brak")); self.go(s, "YouTube"); self.assertIn("Nie udało", core.text(s.session.opened[-1][1]))
             m.os.path.isdir = lambda p: p == m.YOUTUBE or isd(p); fake.Container.run = staticmethod(lambda c: setattr(fake.Plugins, "items", [plugin]) or (0, "")); self.go(s, "YouTube"); self.assertEqual(opened, [{"session": s.session}]); self.assertIn("enigma2-plugin-extensions-youtube", fake.Container.log[-1])
+            self.go(s, "YouTube"); self.assertIn("exteplayer3", fake.Container.log[-1]); self.assertEqual(len(opened), 1)   # raz proponuje odtwarzacz z dzwiekiem
             n = len(fake.Container.log); self.go(s, "YouTube"); self.assertEqual((len(opened), len(fake.Container.log)), (2, n))
         finally: fake.Plugins.items = items; m.os.path.exists, m.os.path.isdir = ex, isd; fake.Container.run = run
         s.close()
@@ -215,7 +239,7 @@ class Media(unittest.TestCase):
         self.go(s, "PL| Ogólne"); self.assertEqual(self.names(s), ["TVP 1 HD", "Polsat]}"]); self.wait(s, lambda: "Wiadomości" in core.text(s["detail"].text)); self.assertIn("Później", core.text(s["detail"].text))
         s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, core.native(BASE + "/live/u/p%26%C5%BC/11.ts")); self.assertIn("Wiadomości", core.text(p.bar["now"].text)); self.assertTrue(p.bar["name"].text.startswith("7  TVP 1"))
         p["PakerZap"]["nextBouquet"](); self.assertTrue(s.session.nav.now.url.endswith("/12.ts")); p.up(); self.assertTrue(s.session.nav.now.url.endswith("/11.ts"))
-        p.digit(8); fake.tick(); self.assertTrue(s.session.nav.now.url.endswith("/12.ts")); p.end(); self.assertEqual(s.session.nav.now, "TVP1"); self.assertEqual(s.selected()["no"], 8)
+        p.digit(8); fake.tick(); self.assertTrue(s.session.nav.now.url.endswith("/12.ts")); p.end(); self.assertIsNone(s.session.nav.now); self.assertEqual(s.previous, "TVP1"); self.assertEqual(s.selected()["no"], 8)
         s.shelf.moveToIndex(0); s.info(); self.wait(s); self.assertEqual(len(s.visible), 3); self.assertIn("[Archiwum]", self.names(s)[0]); self.assertEqual(s.shelf.getSelectedIndex(), 1)
         s.shelf.moveToIndex(0); s.activate(); p = self.player(s); self.assertEqual(s.session.nav.now.url, core.native(BASE + "/timeshift/u/p%26%C5%BC/60/2026-12-30:18-05/11.ts")); p.end()
         s.back(); s.back(); s.back(); self.go(s, "Filmy"); self.go(s, "PL| Ogólne"); self.wait(s, lambda: "Fabuła" in core.text(s["detail"].text)); s.activate(); p = self.player(s); self.assertTrue(s.session.nav.now.url.endswith("/movie/u/p%26%C5%BC/21.mkv")); p.end()
@@ -224,7 +248,7 @@ class Media(unittest.TestCase):
         s.search_for("tvp"); self.wait(s); self.assertEqual(self.names(s), ["TVP 1 HD"]); s.close()
         m, s = self.make("iptv", True); self.assertEqual(self.names(s)[0], "Wszystkie kanały"); s.back(); self.assertEqual(self.names(s)[0], "TV na żywo"); s.close()   # po ponownym otwarciu lista jest od razu
     def test_wrong_password(self):
-        m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj konto Xtream Codes"); self.answer(s, BASE); self.answer(s, "u"); self.answer(s, "zle"); self.wait(s)
+        m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj konto Xtream Codes"); self.form(s, BASE, "u", "zle"); self.wait(s)
         self.assertIn("odrzucił", core.text(s["status"].text)); self.assertEqual(m.core.xtream_sources(), []); s.close()
     def test_xtream_without_api_uses_m3u(self):
         Server.api = False
@@ -284,7 +308,7 @@ class Media(unittest.TestCase):
         finally: fake.Container.run = old
         s.open_settings(); self.assertIn("System Stabilnego Obrazu: Włączone", self.names(s)); self.go(s, "System Stabilnego Obrazu: Włączone"); self.assertIn("System Stabilnego Obrazu: Wyłączone", self.names(s)); s.close()
     def test_stalker(self):
-        m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj portal Stalker (adres MAC)"); self.answer(s, BASE + "/c/"); self.answer(s, "00-1a-79-aa-bb-cc"); self.wait(s)
+        m, s = self.make("iptv"); self.go(s, "Listy kanałów"); self.go(s, "Dodaj portal Stalker (adres MAC)"); self.form(s, BASE + "/c/", "00-1a-79-aa-bb-cc"); self.wait(s)
         self.assertEqual(self.names(s)[0:2], ["TV na żywo", "Ulubione"]); self.go(s, "TV na żywo"); self.go(s, "Info"); self.assertEqual(self.names(s), ["Kanał 1", "Kanał 2", "Kanał 3"])
         s.shelf.moveToIndex(1); s.activate(); self.wait(s); p = self.player(s); self.assertTrue(s.session.nav.now.url.startswith(BASE + "/live.ts?stream=2&t=1#User-Agent=Mozilla")); p.end()
         self.wait(s, lambda: "Na żywo" in core.text(s["detail"].text)); s.close()

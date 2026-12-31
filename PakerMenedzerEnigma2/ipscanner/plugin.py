@@ -16,7 +16,7 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from . import net
 from . import oui
 from .board import BLUE, CARD, MUTED, ORANGE, WHITE, Board, Page, cut
-from .paker import Task, native, pick, read_json, save_json, plugin_icon
+from .paker import Task, native, pick, read_json, save_json, plugin_icon, descriptor
 from .texts import CODES, NAME, T
 from .update import Updater
 
@@ -41,13 +41,13 @@ class PakerIPScanner(Screen):
         p.label("state", 350, 82, 894, 40, 17, MUTED, halign="right")
         for name, x, w in (("h_ip", 84, 150), ("h_name", 240, 250), ("h_mac", 540, 190), ("h_vendor", 738, 230), ("h_ports", 972, 160), ("h_ping", 1140, 104)):
             p.label(name, x, 128, w, 26, 15, MUTED)
-        self.board = Board(p, 36, 156, 1208, 44, 1, 10, 0, 4, (
+        self.board = Board(p, 36, 156, 1208, 44, 1, 9, 0, 4, (
             ("kind", "pic", 12, 10, 24, 24, 0, "", ()), ("ip", "text", 48, 6, 150, 32, 18, "left", (WHITE, MUTED)),
             ("name", "text", 204, 6, 230, 32, 18, "left", (WHITE, MUTED)), ("newb", "pic", 426, 10, 62, 24, 0, "", ()), ("new", "text", 429, 12, 56, 20, 11, "center", (WHITE,)),
             ("mac", "text", 504, 6, 186, 32, 16, "left", (MUTED,)), ("vendor", "text", 702, 6, 226, 32, 15, "left", (WHITE,)),
             ("ports", "text", 936, 6, 164, 32, 15, "left", (MUTED,)), ("dot", "pic", 1106, 16, 12, 12, 0, "", ()), ("ping", "text", 1124, 6, 78, 32, 16, "left", (WHITE,))), self.view, newbg=("new", ORANGE))
         p.label("message", 36, 260, 1208, 160, 22, MUTED, halign="center", z=6)
-        p.label("detail", 36, 638, 1208, 24, 15, MUTED)
+        p.label("detail", 36, 588, 1208, 24, 15, MUTED)
         p.keys()
         self.skin = p.xml()
         Screen.__init__(self, session)
@@ -277,4 +277,4 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    return PluginDescriptor(name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main)
+    return descriptor(-30, name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main)

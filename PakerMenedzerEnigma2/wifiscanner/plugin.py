@@ -12,7 +12,7 @@ from Screens.Screen import Screen
 
 from . import oui, wifi
 from .board import BAD, BLUE, CARD, GOOD, MUTED, WARN, WHITE, Board, Page, Tabs, cut
-from .paker import make_timer, native, pick, plugin_icon
+from .paker import make_timer, native, pick, plugin_icon, descriptor
 from .texts import CODES, NAME, T
 from .update import Shell, Updater
 
@@ -37,13 +37,13 @@ class PakerWiFiScanner(Screen):
         p.label("state", 440, 82, 804, 40, 17, MUTED, halign="right")
         for name, x, w in (("h_name", 76, 300), ("h_signal", 392, 150), ("h_channel", 556, 80), ("h_band", 640, 100), ("h_security", 746, 150), ("h_vendor", 906, 330)):
             p.label(name, x, 128, w, 26, 15, MUTED)
-        self.board = Board(p, 36, 156, 1208, 44, 1, 10, 0, 4, (
+        self.board = Board(p, 36, 156, 1208, 44, 1, 9, 0, 4, (
             ("dot", "pic", 14, 15, 14, 14, 0, "", ()), ("name", "text", 40, 6, 304, 32, 19, "left", (WHITE, BLUE)),
             ("bars", "pic", 356, 10, 28, 24, 0, "", ()), ("dbm", "text", 392, 6, 110, 32, 17, "left", (GOOD, WARN, BAD)),
             ("channel", "text", 520, 6, 80, 32, 18, "left", (WHITE,)), ("band", "text", 604, 6, 100, 32, 17, "left", (MUTED,)),
             ("security", "text", 710, 6, 150, 32, 17, "left", (BAD, WARN, GOOD, BLUE)), ("vendor", "text", 870, 6, 324, 32, 16, "left", (MUTED,))), self.view, tabs=self.tabs)
         p.label("message", 36, 260, 1208, 200, 22, MUTED, halign="center", z=6)
-        p.label("detail", 36, 638, 1208, 24, 16, MUTED)
+        p.label("detail", 36, 588, 1208, 24, 16, MUTED)
         # kanaly
         for i in range(2):
             p.pic("rb%d" % i, 36 + i * 610, 134, 598, 96, 1)
@@ -51,12 +51,12 @@ class PakerWiFiScanner(Screen):
             p.label("rt%d" % i, 176 + i * 610, 148, 444, 34, 19, WHITE, CARD)
             p.label("ru%d" % i, 176 + i * 610, 182, 444, 34, 15, MUTED, CARD)
         p.label("chart", 36, 240, 1208, 32, 18)
-        p.label("axis", 36, 588, 1208, 2, 10, "#002a3a57", "#002a3a57")
+        p.label("axis", 36, 548, 1208, 2, 10, "#002a3a57", "#002a3a57")
         for i in range(SLOTS):
             for c, color in enumerate((GOOD, WARN, BAD)):
-                p.label("v%d%s" % (i, "abc"[c]), 40 + i * 43, 500, 30, 88, 10, color, color)
+                p.label("v%d%s" % (i, "abc"[c]), 40 + i * 43, 460, 30, 88, 10, color, color)
             p.label("vp%d" % i, 34 + i * 43, 280, 42, 20, 12, MUTED, halign="center")
-            p.label("vc%d" % i, 34 + i * 43, 592, 42, 24, 14, WHITE, halign="center")
+            p.label("vc%d" % i, 34 + i * 43, 552, 42, 24, 14, WHITE, halign="center")
         # szukanie routera
         p.pic("fb", 240, 170, 800, 380, 1)
         p.label("fn", 270, 190, 740, 40, 26, WHITE, CARD, "center")
@@ -191,15 +191,15 @@ class PakerWiFiScanner(Screen):
             at = 36 + i * step
             row = rows[i] if i < len(rows) else None
             level = 0 if not row or row[1] < 25 else 1 if row[1] < 55 else 2
-            height = max(3, row[1] * 2.8) if row else 1
+            height = max(3, row[1] * 2.4) if row else 1
             for c in range(3):
                 name = "v%d%s" % (i, "abc"[c])
                 if row and c == level:
-                    page.place(name, at + 6, 588 - height, step - 12, height)
+                    page.place(name, at + 6, 548 - height, step - 12, height)
                 page.see(name, bool(row) and c == level)
             if row:
-                page.place("vp%d" % i, at, 588 - height - 22, step, 20)
-                page.place("vc%d" % i, at, 592, step, 24)
+                page.place("vp%d" % i, at, 548 - height - 22, step, 20)
+                page.place("vc%d" % i, at, 552, step, 24)
             page.write("vp%d" % i, "%d%%" % row[1] if row and row[1] else "", bool(row and row[1]))
             page.write("vc%d" % i, "%d" % row[0] if row else "", bool(row))
 
@@ -268,4 +268,4 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    return PluginDescriptor(name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main)
+    return descriptor(-20, name=app_name(), description=_("desc"), where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main)

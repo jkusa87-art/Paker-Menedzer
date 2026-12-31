@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     def icon(name, n, color, back, fill="none"):
         page.set_content('<body style="margin:0;background:%s"><svg viewBox="0 0 24 24" width="%d" height="%d" fill="%s" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block">%s</svg>' % (hexa(back), n, n, fill, color, SVG[name]))
         return Image.open(io.BytesIO(page.screenshot(clip={"x": 0, "y": 0, "width": n, "height": n}))).convert("RGB")
-    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir(parents=True)
 
     # menedżer i skanery (shared/board.py): rogi przezroczyste, reszta w pełni kryjąca
     BLUE, ORANGE, GOOD, WARN, BAD, LINE = (59, 158, 255), (240, 138, 36), (52, 201, 139), (245, 181, 61), (240, 88, 107), (42, 58, 87)
@@ -63,6 +63,7 @@ with sync_playwright() as pw:
 
     def hsl(h, s, l): return tuple(int(round(255 * c)) for c in colorsys.hls_to_rgb(h / 360, l, s))
     def tint(hue, part): return tuple(int(round(a + (b - a) * part)) for a, b in zip((20, 27, 42), hsl(hue, .75, .45)))   # Ui.cs menedżera na Androida
+    for size, k in (("hd", 1), ("fhd", 1.5)): soft(int(300 * k), int(36 * k), int(18 * k), ORANGE).save(OUT / ("ad-pill-%s.png" % size), optimize=True)   # pasek na dole
     for app in ("manager", "ipscanner", "wifiscanner"):
         d = OUT / app; d.mkdir(parents=True); acc = ORANGE if app == "manager" else BLUE
         for size, k in (("sd", .5625), ("hd", 1), ("fhd", 1.5)):
@@ -72,7 +73,7 @@ with sync_playwright() as pw:
                 save(soft(n(w), n(40), n(20), CARD, LINE, n(1)), "tab"); save(soft(n(w), n(40), n(20), acc), "tab-on"); save(soft(n(w), n(40), n(20), acc, (255, 255, 255), n(3)), "tab-focus")
             if app == "manager":
                 for hue in range(0, 360, 45):
-                    c = (tint(hue, .38), tint(hue, .14)); save(soft(n(598), n(100), n(16), None, None, 0, c), "app-%d" % hue); save(soft(n(598), n(100), n(16), None, acc, n(4), c), "app-%d-on" % hue)
+                    c = (tint(hue, .38), tint(hue, .14)); save(soft(n(598), n(92), n(16), None, None, 0, c), "app-%d" % hue); save(soft(n(598), n(92), n(16), None, acc, n(4), c), "app-%d-on" % hue)
                 save(soft(n(112), n(40), n(10), acc), "btn"); save(soft(n(112), n(40), n(10), (38, 49, 71)), "btn2"); continue
             save(soft(n(1208), n(44), n(10), CARD, (32, 48, 78), n(1)), "row"); save(soft(n(1208), n(44), n(10), CARD, acc, n(3)), "row-on")
             if app == "ipscanner":
@@ -88,9 +89,13 @@ with sync_playwright() as pw:
                     save(im.resize((n(28), n(24)), Image.LANCZOS), "bars-%d" % b)
     for app, names in USED.items():
         d = OUT / app; d.mkdir(parents=True); acc = ACC[app]
+        if app == "iptv":   # pola formularza konta
+            for size, k in (("sd", .5625), ("hd", 1), ("fhd", 1.5)):
+                n = lambda v: max(1, int(round(v * k)))
+                soft(n(900), n(64), n(12), CARD, LINE, n(1)).save(d / ("field-%s.png" % size), optimize=True); soft(n(900), n(64), n(12), CARD, acc, n(3)).save(d / ("field-on-%s.png" % size), optimize=True)
         for size, k in (("hd", 1), ("fhd", 1.5)):
             n = lambda v: int(round(v * k)); save = lambda im, name: im.convert("RGBA").save(d / ("%s-%s.png" % (name, size)), optimize=True)
-            (w, h), (lw, lh), pill, glyph = ((293, 100), (72, 72), (152, 44), 36) if app == "radio" else ((586, 60), (64, 44), (208, 44), 28)
+            (w, h), (lw, lh), pill, glyph = ((293, 92), (72, 72), (152, 44), 36) if app == "radio" else ((586, 56), (64, 44), (208, 42), 28)
             save(rounded(n(w), n(h), n(14), CARD, BG, (36, 53, 84), max(1, n(1))), "card"); save(rounded(n(w), n(h), n(14), CARD, BG, acc, n(3)), "card-on"); save(rounded(n(pill[0]), n(pill[1]), n(10), acc, BAR), "pill")
             save(icon("star", n(24), hexa(acc), CARD, hexa(acc)), "star")
             for i, hue in enumerate((.97, .04, .10, .15, .28, .40, .48, .56, .70, .80)):

@@ -43,6 +43,15 @@ def plugin_icon():
     return "plugin.png"
 
 
+def descriptor(weight, **values):
+    """Wpis w przegladarce wtyczek. Waga ustawia programy Paker obok siebie, na gorze i zawsze w tej samej kolejnosci."""
+    from Plugins.Plugin import PluginDescriptor
+    try:
+        return PluginDescriptor(weight=weight, **values)
+    except TypeError:   # obraz bez wag
+        return PluginDescriptor(**values)
+
+
 def make_timer(owner, fnc):
     t = eTimer()
     try:

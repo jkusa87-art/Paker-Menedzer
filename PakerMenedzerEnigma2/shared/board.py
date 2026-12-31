@@ -10,6 +10,7 @@ from Components.Label import Label
 from Components.Pixmap import Pixmap
 from Tools.LoadPixmap import LoadPixmap
 
+from . import banner
 from .paker import KEYS, esc, native
 
 BG, BAR, CARD, LINE = "#000d1526", "#0013203a", "#0018263f", "#002a3a57"
@@ -59,8 +60,9 @@ class Page(object):
 
     def keys(self):
         for i, (name, color) in enumerate(KEYS):
-            self.label(name, 36 + i * 304, 664, 296, 28, 17, halign="center")
-            self.box(36 + i * 304, 693, 296, 4, color)
+            self.label(name, 36 + i * 304, 614, 296, 28, 17, halign="center")
+            self.box(36 + i * 304, 643, 296, 4, color)
+        self.parts.append(banner.xml(self.k))
 
     def xml(self):
         return native('<screen position="center,center" size="%s" title="%s" backgroundColor="%s" flags="wfNoBorder">%s</screen>') % (
@@ -70,6 +72,7 @@ class Page(object):
         """Po Screen.__init__: pola, o ktorych mowi wyglad."""
         for name, kind in self.widgets.items():
             self.screen[name] = Label("") if kind == "text" else Pixmap()
+        self.ads = banner.Banner(self.screen, self.k)
         if "title" in self.widgets:
             self.screen["title"].setText(self.title)
 

@@ -25,7 +25,8 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
 from . import core, iptv, radio, shelf
-from .paker import BG, KEYS, PANEL, ROW, lang, make_timer, pick, plugin_icon
+from .form import PakerForm
+from .paker import BG, KEYS, PANEL, ROW, descriptor, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
 from .tasks import RECORDER, picture
 from .texts import CODES, T
@@ -544,7 +545,8 @@ class PakerMedia(Screen):
         self.shell = None
         self.source, self.server, self.playlist, self.epg, self.unlocked = "", None, None, {}, set()
         self.guide_state, self.song, self.history, self.picture_url, self.error = "", "", [], "", None
-        self.previous = current_service(session.nav)
+        self.previous = PLAYING.get("before") if PLAYING else current_service(session.nav)
+        self.quiet = bool(PLAYING)   # telewizja wylaczona na czas programu
         self.results = queue.Queue()
         self.poll_timer = make_timer(self, self.poll)
         self.detail_timer = make_timer(self, self.detail_later)
@@ -576,6 +578,7 @@ class PakerMedia(Screen):
             self.shelf.ready = True
             self.now_bar()
         self["picture"].hide()
+        self.tv_off()
         self.open_rows(TITLE, self.home(), "home", self.home)
         self.watch_timer.start(3000, False)
         self.updater = Updater(self, PACKAGE, lambda: self.busy or RECORDER.active)
@@ -588,6 +591,24 @@ class PakerMedia(Screen):
                 self.open_source(keys[0], start=True)
         elif APP == "radio" and not self.favorites and not PLAYING:
             self.load(_("country"), lambda: radio.stations(country()))
+
+    def tv_off(self):
+        """W programie nie gra kanal z tla; wraca po wyjsciu. Wlaczonego timeshiftu nie ruszamy, zeby nie przepadl."""
+        if self.quiet or self.previous is None:
+            return
+        try:
+            from Screens.InfoBar import InfoBar
+            bar = InfoBar.instance
+            if bar is not None and hasattr(bar, "timeshiftEnabled") and bar.timeshiftEnabled():
+                return
+        except Exception as e:
+            print("[Paker] timeshift: %s" % e)
+        self.quiet = True
+        self.session.nav.stopService()
+
+    def tv_on(self):
+        if self.quiet and not PLAYING.get("row") and self.previous is not None and current_service(self.session.nav) is None:
+            self.session.nav.playService(self.previous)
 
     def migrate(self):
         """Kanaly wczytane w wersji 0.2 trafiaja do zwyklego pliku M3U, zeby po aktualizacji nic nie zniknelo."""
@@ -1028,49 +1049,50 @@ class PakerMedia(Screen):
             return
         self.open_source(url, (lambda: core.add_xtream_source(url)) if APP == "iptv" else None)
 
+    def form(self, title, fields, check, done):
+        def closed(values):
+            if values and not self.closed:
+                done(values)
+        self.session.openWithCallback(closed, PakerForm, title, fields, check, {"close": _("close"), "save": _("save"), "hint": _("form_hint")})
+
     def add_xtream(self):
-        def server(host):
-            if not host:
-                return
-            host = iptv.fix_url(host)
+        def url_of(values):
+            return core.xtream_url(iptv.fix_url(values[0]), values[1], values[2])
+
+        def check(values):
             try:
-                core.xtream_url(host, "test", "test")   # adres sprawdzamy, zanim zapytamy o haslo
+                core.xtream_url(iptv.fix_url(values[0]), "test", "test")
             except ValueError:
-                self.status(_("bad_url"))
-                return
+                return _("bad_url")
+            try:
+                if not values[1] or not values[2]:
+                    raise ValueError("empty")
+                url_of(values)
+            except ValueError:
+                return _("xtream_invalid")
+            return ""
 
-            def user(name):
-                if name and name.strip():
-                    self.ask(_("xtream_pass"), lambda password: password and finish(name, password))
+        def done(values):
+            url = url_of(values)
+            self.open_source(url, lambda: core.add_xtream_source(url))
 
-            def finish(name, password):
-                try:
-                    url = core.xtream_url(host, name, password)
-                except ValueError:
-                    self.status(_("xtream_invalid"))
-                    return
-                self.open_source(url, lambda: core.add_xtream_source(url))
-            self.ask(_("xtream_user"), user)
-        self.ask(_("xtream_host"), server, "http://")
+        def caption(key):   # "Xtream Codes - login" -> "Login"
+            name = _(key).split(" – ")[-1].strip()
+            return name[:1].upper() + name[1:]
+        self.form(_("xtream_add"), [(caption("xtream_host"), "http://"), (caption("xtream_user"), ""), (caption("xtream_pass"), "")], check, done)
 
     def add_stalker(self):
-        def server(url):
-            url = iptv.fix_url(url or "")
-            if not url or url == "http://":
-                return
-            if not core.valid_url(url):
-                self.status(_("bad_url"))
-                return
+        def check(values):
+            url = iptv.fix_url(values[0])
+            if url == "http://" or not core.valid_url(url):
+                return _("bad_url")
+            return "" if iptv.norm_mac(values[1]) else _("mac") + "?"
 
-            def mac(value):
-                value = iptv.norm_mac(value or "")
-                if not value:
-                    self.status(_("xtream_invalid"))
-                    return
-                rows = [r for r in self.stalkers() if (r["server"], r["mac"]) != (url, value)] + [{"server": url, "mac": value}]
-                self.open_source("stalker|%s|%s" % (value, url), lambda: (core.ensure_iptv_playlists(), core.save_state(core.native(self.stalker_path()), rows)))
-            self.ask(_("mac"), mac, "00:1A:79:")
-        self.ask(_("portal"), server, "http://")
+        def done(values):
+            url, value = iptv.fix_url(values[0]), iptv.norm_mac(values[1])
+            rows = [r for r in self.stalkers() if (r["server"], r["mac"]) != (url, value)] + [{"server": url, "mac": value}]
+            self.open_source("stalker|%s|%s" % (value, url), lambda: (core.ensure_iptv_playlists(), core.save_state(core.native(self.stalker_path()), rows)))
+        self.form(_("stalker_add"), [(_("portal"), "http://"), (_("mac"), "00:1A:79:")], check, done)
 
     def delete_source(self, key):
         def sure(yes):
@@ -1286,7 +1308,7 @@ class PakerMedia(Screen):
             if not self.closed and url == self.picture_url:
                 from enigma import ePoint, eSize
                 w, h = data.size().width(), data.size().height()
-                x, y = [int(round(v * self.zoom)) for v in (874, 376)]
+                x, y = [int(round(v * self.zoom)) for v in (874, 362)]
                 self["picture"].instance.resize(eSize(min(w, size[0]), min(h, size[1])))
                 self["picture"].instance.move(ePoint(x + max(0, size[0] - w) // 2, y + max(0, size[1] - h) // 2))
                 self["picture"].instance.setPixmap(data)
@@ -1443,8 +1465,8 @@ class PakerMedia(Screen):
             before = PLAYING.get("before")
             PLAYING.clear()
             SLEEP.off()
-            try:
-                self.session.nav.playService(before) if before is not None else self.session.nav.stopService()
+            try:   # w otwartym programie zostaje cisza, kanal wraca dopiero po wyjsciu
+                self.session.nav.playService(before) if before is not None and (self.closed or not self.quiet) else self.session.nav.stopService()
             except Exception as e:
                 print("[Paker] powrot do kanalu: %s" % e)
             if not self.closed:
@@ -1898,9 +1920,34 @@ class PakerMedia(Screen):
                 return p
         return None
 
+    def tune_youtube(self):
+        """Osobny obraz i dzwiek (DASH) gra tylko ExtePlayer3; inaczej film jest niemy. Ustawiamy raz, potem rzadzi uzytkownik."""
+        want = "exte" if self.has_exte() else "plain"
+        if self.settings.get("yt_mode") == want:
+            return
+        try:
+            __import__(core.native("Plugins.Extensions.YouTube.YouTubeUi"))
+            from Components.config import config
+            options = config.plugins.YouTube
+            options.player.value = core.native("5002" if want == "exte" else "4097")
+            options.useDashMP4.value = want == "exte"
+            options.player.save()
+            options.useDashMP4.save()
+        except Exception as e:
+            print("[Paker] ustawienia YouTube: %s" % e)
+            return
+        self.settings["yt_mode"] = want
+        self.persist()
+
     def open_youtube(self):
         found = self.youtube()
         if found:
+            if not self.has_exte() and not self.settings.get("yt_asked") and os.path.exists("/usr/bin/opkg"):
+                self.settings["yt_asked"] = True
+                self.persist()
+                self.install(EXTE_CMD, _("yt_sound"), self.has_exte, lambda: self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO), _("exte_fail"))
+                return
+            self.tune_youtube()
             found(session=self.session)
             return
         if not os.path.exists("/usr/bin/opkg"):
@@ -1921,6 +1968,7 @@ class PakerMedia(Screen):
         def ready():
             again = self.youtube()
             if again:
+                self.tune_youtube()
                 again(session=self.session)
             else:
                 self.session.openWithCallback(self.restart, MessageBox, update_text("restart"), MessageBox.TYPE_YESNO)
@@ -1996,6 +2044,7 @@ class PakerMedia(Screen):
             self.shelf.close()
         if APP == "radio" and not self.option("keep", False):
             self.stop_radio()
+        self.tv_on()
 
 
 def main(session, **kwargs):
@@ -2009,5 +2058,5 @@ def Plugins(**kwargs):
             core.ensure_iptv_playlists()
         except (OSError, IOError):
             print("[PakerIPTV] nie mozna utworzyc playlists.txt")
-    return [PluginDescriptor(name=core.native(TITLE), description=core.native(_("desc_" + APP)),
+    return [descriptor({"iptv": -60, "radio": -50}.get(APP, -40), name=core.native(TITLE), description=core.native(_("desc_" + APP)),
             where=PluginDescriptor.WHERE_PLUGINMENU, icon=plugin_icon(), fnc=main, needsRestart=False)]

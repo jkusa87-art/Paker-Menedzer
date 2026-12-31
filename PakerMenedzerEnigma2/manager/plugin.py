@@ -13,7 +13,7 @@ from Tools.Directories import SCOPE_PLUGINS, resolveFilename
 
 from . import core, update
 from .board import Board, Page, Tabs, cut
-from .paker import ACCENT, Task, native, pick, plugin_icon
+from .paker import ACCENT, Task, descriptor, native, pick, plugin_icon
 from .texts import CODES, NAME, T
 from .update import Shell
 
@@ -40,19 +40,19 @@ class PakerManager(Screen):
     def __init__(self, session):
         p = self.page = Page(self, app_name(), ACCENT, "#000b101b", "#00141b2a")
         p.head()
-        self.tabs = Tabs(p, 36, 82, 232, 40, 5, 12, 20)
+        self.tabs = Tabs(p, 36, 80, 232, 40, 5, 12, 20)
         self.tabs.changed = self.fill
-        self.board = Board(p, 36, 134, 598, 100, 2, 4, 12, 8, (
-            ("icon", "pic", 16, 22, 56, 56, 0, "", ()), ("name", "text", 88, 10, 370, 32, 20, "left", (INK,)),
-            ("text", "text", 88, 42, 370, 22, 14, "left", (SOFT,)), ("state", "text", 88, 66, 370, 24, 14, "left", (SOFT, "#0086efac", "#00fdba74")),
-            ("btn", "pic", 470, 30, 112, 40, 0, "", ()), ("do", "text", 474, 36, 104, 28, 15, "center", ("#00110b04", INK))), self.view, clear=True, tabs=self.tabs)
+        self.board = Board(p, 36, 128, 598, 92, 2, 4, 12, 8, (
+            ("icon", "pic", 16, 18, 56, 56, 0, "", ()), ("name", "text", 88, 7, 370, 30, 20, "left", (INK,)),
+            ("text", "text", 88, 37, 370, 22, 14, "left", (SOFT,)), ("state", "text", 88, 60, 370, 24, 14, "left", (SOFT, "#0086efac", "#00fdba74")),
+            ("btn", "pic", 470, 26, 112, 40, 0, "", ()), ("do", "text", 474, 32, 104, 28, 15, "center", ("#00110b04", INK))), self.view, clear=True, tabs=self.tabs)
         p.label("message", 36, 280, 1208, 120, 22, SOFT, halign="center", z=6)
-        p.box(0, 566, 1280, 90, "#00141b2a")
-        p.label("name", 36, 570, 760, 28, 20, ACCENT, "#00141b2a")
-        p.label("info", 36, 598, 760, 54, 15, INK, "#00141b2a", valign="top")
-        p.label("ver", 820, 570, 424, 28, 15, SOFT, "#00141b2a", halign="right")
-        p.label("ok", 820, 598, 424, 26, 16, ACCENT, "#00141b2a", halign="right")
-        p.label("state", 820, 624, 424, 28, 15, SOFT, "#00141b2a", halign="right")
+        p.box(0, 528, 1280, 82, "#00141b2a")
+        p.label("name", 36, 530, 760, 28, 20, ACCENT, "#00141b2a")
+        p.label("info", 36, 558, 760, 50, 15, INK, "#00141b2a", valign="top")
+        p.label("ver", 820, 530, 424, 26, 15, SOFT, "#00141b2a", halign="right")
+        p.label("ok", 820, 556, 424, 26, 16, ACCENT, "#00141b2a", halign="right")
+        p.label("state", 820, 582, 424, 26, 15, SOFT, "#00141b2a", halign="right")
         p.keys()
         self.skin = p.xml()
         Screen.__init__(self, session)
@@ -319,5 +319,5 @@ def main(session, **kwargs):
 
 
 def Plugins(**kwargs):
-    return [PluginDescriptor(name=app_name(), description=_("desc"), where=w, icon=plugin_icon(), fnc=main)
+    return [descriptor(-70, name=app_name(), description=_("desc"), where=w, icon=plugin_icon(), fnc=main)
             for w in (PluginDescriptor.WHERE_PLUGINMENU, PluginDescriptor.WHERE_EXTENSIONSMENU)]
