@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.81",
+    "tag_name": "v1.2.82",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31397635,
-        "digest": "sha256:13d7c5a72a2f9718d380426bdb98e97169fb1dbef68b86a08c4c262c4c748691",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.81/Paker-Menedzer-Android.apk"
+        "size": 31401731,
+        "digest": "sha256:cfff359f5e8218e0d57a974ee98a3d3748fb463150ff8a06d8b4fdc9979ef3f8",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.82/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -385,16 +385,16 @@
     ]
   },
   "jkusa87-art/Notepad-by-Paker": {
-    "tag_name": "v0.3.15",
+    "tag_name": "v0.3.16",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Notepad-Android.apk",
         "state": "uploaded",
-        "size": 12140093,
-        "digest": "sha256:96207a9bd7cb18a144891e8fa8948a6ac7f8508abe2fc0034ce50c76dc38dfc3",
-        "browser_download_url": "https://github.com/jkusa87-art/Notepad-by-Paker/releases/download/v0.3.15/Notepad-Android.apk"
+        "size": 12140269,
+        "digest": "sha256:d8364b9e16703f1b8f966a375852ef90437db22fa9e46d67429182e900a19ed0",
+        "browser_download_url": "https://github.com/jkusa87-art/Notepad-by-Paker/releases/download/v0.3.16/Notepad-Android.apk"
       }
     ]
   },
