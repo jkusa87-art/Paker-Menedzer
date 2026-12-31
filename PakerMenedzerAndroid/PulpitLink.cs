@@ -36,6 +36,18 @@ internal sealed class PulpitLink
     public bool WifiOnly { get => Prefs.GetBoolean("tylko-wifi", true); set => Prefs.Edit()!.PutBoolean("tylko-wifi", value)!.Apply(); }
     public string Wallpaper { get => PulpitWidzet.Wallpaper(Prefs); set => Prefs.Edit()!.PutString("tapeta", value)!.PutBoolean("tapeta-paker", true)!.Apply(); }
 
+    // ───────── układ ikon ─────────
+    public bool IconsLocked { get => Prefs.GetBoolean("ikony-zablokowane", false); set => Prefs.Edit()!.PutBoolean("ikony-zablokowane", value)!.Apply(); }
+    private sealed record Kept(DateTime At, string Order, PulpitLayout Layout);
+    private static Kept? Load() { try { return Prefs.GetString("uklad-zapisany", null) is { } t && JsonSerializer.Deserialize<Kept>(t) is { Order: not null, Layout: not null } k ? k : null; } catch (JsonException) { return null; } }
+    /// <summary>Kiedy zapisano układ; null = jeszcze nigdy.</summary>
+    public DateTime? KeptAt => Load()?.At;
+    public void KeepIcons() => Prefs.Edit()!.PutString("uklad-zapisany", JsonSerializer.Serialize(new Kept(DateTime.Now, PulpitKolejnosc.Export(), Layout.Copy())))!.Apply();
+    public void RestoreIcons() { if (Load() is not { } k) return; PulpitKolejnosc.Import(k.Order); if (k.Layout.Clean().Frames.Count > 0) Layout.Frames = k.Layout.Frames; SaveLayout(); }
+
+    /// <summary>Własny obraz na tapetę, już obrócony i zmniejszony.</summary>
+    public const string OwnWall = "wlasna"; public static string OwnFile => Path.Combine(App.FilesDir!.AbsolutePath, "pulpit-tapeta.jpg");
+
     public PulpitFoto Photos { get; }
     // poza Pulpitem, więc odszyfrowana kopia nie trafi na Dysk Google; z kopii zapasowej Androida też jest wyłączona
     public PulpitSejf Sejf { get; } = new(Path.Combine(App.FilesDir!.AbsolutePath, "sejf-otwarte"), Prefs);

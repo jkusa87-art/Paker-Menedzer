@@ -18,11 +18,14 @@ internal sealed partial class Pulpit
         ("zolty", "#fef08a", "#facc15", "Żółty", "Yellow"), ("zielony", "#bbf7d0", "#4ade80", "Zielony", "Green"), ("niebieski", "#bfdbfe", "#60a5fa", "Niebieski", "Blue"), ("rozowy", "#fbcfe8", "#f472b6", "Różowy", "Pink"), ("szary", "#e2e8f0", "#94a3b8", "Szary", "Grey"),
     };
 
-    private void AddExtra(string kind)
+    private static (string Id, string Back, string Head, string Pl, string En) NoteColor(string id) => NoteColors.FirstOrDefault(c => c.Id == id) is { Id: not null } c ? c : NoteColors[0];
+    private void Toggle(string kind) { if (extras.List.FirstOrDefault(e => e.Kind == kind) is { } e) Remove(e); else AddExtra(kind, null); }
+
+    private void AddExtra(string kind, Point? click)
     {
         var e = new PulpitExtra { Kind = kind }; double w = deskScroll.Bounds.Width, h = deskScroll.Bounds.Height;
         // pierwsze wolne miejsce od prawej, żeby nowa rzecz nie zakryła poprzedniej
-        var taken = extras.List.Select(x => x.At(cols, rows, (int)w, (int)h)).OfType<(int X, int Y, int W, int H)>().Select(p => new Rect(p.X, p.Y, p.W, p.H)).ToList(); var (ew, eh) = e.Default; Point? at = null;
+        var taken = extras.List.Select(x => x.At(cols, rows, (int)w, (int)h)).OfType<(int X, int Y, int W, int H)>().Select(p => new Rect(p.X, p.Y, p.W, p.H)).ToList(); var (ew, eh) = e.Default; Point? at = click is { } c && c.X + ew <= w && c.Y + eh <= h ? c : null;
         for (int x = (int)w - ew - 16; x >= 0 && at == null; x -= 40) for (int y = 16; y + eh <= h; y += 20) if (!taken.Any(t => t.Inflate(8).Intersects(new Rect(x, y, ew, eh)))) { at = new Point(x, y); break; }
         if (at is not { } p) { Toast(L.Pick("Na tak małym oknie to się nie zmieści. Powiększ okno albo włącz pełny ekran (F11).", "This doesn’t fit in such a small window. Enlarge the window or use full screen (F11).")); return; }
         e.Put(cols, rows, (int)p.X, (int)p.Y, ew, eh, (int)w, (int)h); extras.List.Add(e); unsaved = true; SaveExtras(); BuildExtras(); Arrange();
@@ -55,7 +58,7 @@ internal sealed partial class Pulpit
     private void Movable(PulpitExtra e, Border plate, Control handle, bool grip = false)
     {
         Point? from = null; Rect start = default;
-        handle.PointerPressed += (_, a) => { if (!a.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return; a.Handled = true; if (set.Locked) return; from = a.GetPosition(desk); start = new Rect(Canvas.GetLeft(plate), Canvas.GetTop(plate), plate.Width, plate.Height); a.Pointer.Capture(handle); };
+        handle.PointerPressed += (_, a) => { if (!a.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return; a.Handled = true; if (set.Locked) { LockedNote(); return; } from = a.GetPosition(desk); start = new Rect(Canvas.GetLeft(plate), Canvas.GetTop(plate), plate.Width, plate.Height); a.Pointer.Capture(handle); };
         handle.PointerMoved += (_, a) =>
         {
             if (from is not { } f) return; var d = a.GetPosition(desk) - f; double w = deskScroll.Bounds.Width, h = deskScroll.Bounds.Height;
@@ -70,15 +73,15 @@ internal sealed partial class Pulpit
     }
 
     private void Remove(PulpitExtra e) { extras.List.Remove(e); unsaved = true; SaveExtras(); BuildExtras(); Arrange(); }
-    private Border Plain(PulpitExtra e, Control child, string name)
+    private Border Plain(PulpitExtra e, Control child, string name, Func<MenuItem>? more = null)
     {
         var b = new Border { Background = Rys.Plate, BorderBrush = Rys.Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Child = child }; Avalonia.Automation.AutomationProperties.SetName(b, name); Movable(e, b, b);
-        b.ContextRequested += (_, a) => { a.Handled = true; Menu(Item(L.Pick("Usuń z Pulpitu", "Remove from the desktop"), () => Remove(e))).ShowAt(b, true); }; return b;
+        b.ContextRequested += (_, a) => { a.Handled = true; Menu(more?.Invoke(), new Separator(), Item(L.Pick("Usuń z Pulpitu", "Remove from the desktop"), () => Remove(e))).ShowAt(b, true); }; return b;
     }
 
     private Border NotePlate(PulpitExtra e)
     {
-        var c = NoteColors.FirstOrDefault(x => x.Id == e.Color); if (c.Id == null) c = NoteColors[0];
+        var c = NoteColor(e.Color);
         async void Delete() { if (e.Text.Trim().Length == 0 || await Ask(L.Pick("Usunąć tę karteczkę? Tego nie da się cofnąć.", "Delete this note? This can’t be undone."), L.Pick("Usuń karteczkę", "Delete note"))) Remove(e); }
         var close = new Button { Content = "✕", Foreground = Brushes.Black, Background = Brushes.Transparent, Padding = new Thickness(8, 3), HorizontalAlignment = HorizontalAlignment.Right, FontSize = 12 }; close.Click += (_, _) => Delete();
         var head = new Panel { Background = Rys.B(c.Head), Height = 26, Children = { close } };
@@ -88,14 +91,25 @@ internal sealed partial class Pulpit
         box.TextChanged += (_, _) => { if (e.Text == (box.Text ?? "")) return; e.Text = box.Text ?? ""; unsaved = true; }; box.LostFocus += (_, _) => SaveExtras();
         var grip = new Border { Width = 16, Height = 16, Background = Rys.B(c.Head), CornerRadius = new CornerRadius(8, 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Cursor = new Cursor(StandardCursorType.BottomRightCorner) }; SetRow(box, 1); SetRow(grip, 1);
         var plate = new Border { ClipToBounds = true, CornerRadius = new CornerRadius(4), Child = new Grid { RowDefinitions = new("Auto,*"), Children = { head, box, grip } }, Tag = box }; Movable(e, plate, head); Movable(e, plate, grip, true);
-        head.ContextRequested += (_, a) => { a.Handled = true; Menu(Sub(L.Pick("Kolor", "Colour"), NoteColors.Select(n => Item(L.Pick(n.Pl, n.En), () => { e.Color = n.Id; unsaved = true; SaveExtras(); BuildExtras(); }, n.Id == c.Id)).ToArray()), Item(L.Pick("Usuń karteczkę", "Delete note"), Delete)).ShowAt(head, true); };
+        head.ContextRequested += (_, a) => { a.Handled = true; Menu(Item(L.Pick("Nowa karteczka", "New note"), () => AddExtra(PulpitExtra.Note, new Point(Canvas.GetLeft(plate) + 28, Canvas.GetTop(plate) + 28))), Sub(L.Pick("Kolor", "Colour"), NoteColors.Select(n => (Control?)Item(L.Pick(n.Pl, n.En), () => { e.Color = n.Id; unsaved = true; SaveExtras(); BuildExtras(); }, n.Id == c.Id)).ToArray()), Item(L.Pick("Usuń karteczkę", "Delete note"), Delete)).ShowAt(head, true); };
         return plate;
     }
 
     private Border ClockPlate(PulpitExtra e)
     {
+        MenuItem Face() => Item(L.Pick("Tarcza ze wskazówkami", "Clock face with hands"), () =>
+        {
+            // prawa krawędź zostaje na miejscu, bo zegar zwykle stoi po prawej
+            var b = plates[e]; double w = deskScroll.Bounds.Width, h = deskScroll.Bounds.Height, right = Canvas.GetLeft(b) + b.Width; e.Hands = !e.Hands; var (nw, nh) = e.Default;
+            e.Put(cols, rows, (int)Math.Max(0, right - nw), (int)Math.Clamp(Canvas.GetTop(b), 0, Math.Max(0, h - nh)), nw, nh, (int)w, (int)h); unsaved = true; SaveExtras(); BuildExtras(); Arrange();
+        }, e.Hands);
+        if (e.Hands)
+        {
+            var dial = new Tarcza(); var under = new TextBlock { FontSize = 13, Foreground = Rys.Fore, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; SetRow(under, 1);
+            ticks += now => { dial.Set(now); under.Text = L.Day(now) + ", " + L.Date(now); }; return Plain(e, new Grid { RowDefinitions = new("152,*"), Children = { dial, under } }, L.Pick("Zegar", "Clock"), Face);
+        }
         var big = new TextBlock { FontSize = 46, FontWeight = FontWeight.SemiBold, Foreground = Rys.Fore, HorizontalAlignment = HorizontalAlignment.Center }; var small = new TextBlock { FontSize = 14, Foreground = Rys.Fore, HorizontalAlignment = HorizontalAlignment.Center };
-        ticks += now => { big.Text = now.ToString("HH:mm"); small.Text = L.Day(now) + ", " + L.Date(now); }; return Plain(e, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { big, small } }, L.Pick("Zegar", "Clock"));
+        ticks += now => { big.Text = now.ToString("HH:mm"); small.Text = L.Day(now) + ", " + L.Date(now); }; return Plain(e, new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { big, small } }, L.Pick("Zegar", "Clock"), Face);
     }
 
     private Border CalendarPlate(PulpitExtra e)
@@ -113,6 +127,18 @@ internal sealed partial class Pulpit
         }
         Button Go(string text, int step) { var b = new Button { Content = text, Foreground = Rys.Fore, Background = Brushes.Transparent, Padding = new Thickness(10, 2), FontSize = 16 }; b.Click += (_, _) => { month = month.AddMonths(step); Fill(); }; return b; }
         var back = Go("‹", -1); var next = Go("›", 1); SetColumn(name, 1); SetColumn(next, 2); SetRow(days, 1); Fill(); ticks += _ => { if (drawn != DateTime.Today) { month = DateTime.Today; Fill(); } };
-        return Plain(e, new Grid { RowDefinitions = new("Auto,*"), Margin = new Thickness(8), Children = { new Grid { ColumnDefinitions = new("Auto,*,Auto"), Children = { back, name, next } }, days } }, L.Pick("Kalendarz", "Calendar"));
+        return Plain(e, new Grid { RowDefinitions = new("Auto,*"), Margin = new Thickness(8), Children = { new Grid { ColumnDefinitions = new("Auto,*,Auto"), Children = { back, name, next } }, days } }, L.Pick("Kalendarz", "Calendar"), () => Item(L.Pick("Dzisiaj", "Today"), () => { month = DateTime.Today; Fill(); }));
+    }
+
+    /// <summary>Okrągła tarcza zegara.</summary>
+    private sealed class Tarcza : Control
+    {
+        private DateTime now; public void Set(DateTime t) { if (t.Minute == now.Minute && t.Hour == now.Hour) return; now = t; InvalidateVisual(); }
+        public override void Render(DrawingContext g)
+        {
+            var c = new Point(Bounds.Width / 2, Bounds.Height / 2 + 4); double r = 66; Point At(double turn, double len) => new(c.X + Math.Sin(turn * 2 * Math.PI) * len, c.Y - Math.Cos(turn * 2 * Math.PI) * len);
+            for (int i = 0; i < 60; i++) using (g.PushOpacity(i % 5 == 0 ? 1 : .45)) g.DrawLine(new Pen(Rys.Fore, i % 5 == 0 ? 2 : 1), At(i / 60.0, i % 5 == 0 ? r - 9 : r - 3), At(i / 60.0, r));
+            g.DrawLine(new Pen(Rys.Fore, 5, null, PenLineCap.Round), c, At((now.Hour % 12 + now.Minute / 60.0) / 12, r * .52)); g.DrawLine(new Pen(Rys.Accent, 3, null, PenLineCap.Round), c, At(now.Minute / 60.0, r * .8)); g.DrawEllipse(Rys.Accent, null, c, 5, 5);
+        }
     }
 }

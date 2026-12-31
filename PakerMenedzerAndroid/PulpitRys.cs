@@ -117,11 +117,15 @@ internal static class PulpitRys
     /// <summary>Tapeta „Paker” ze strony albo niebo i trzy fale.</summary>
     public sealed class Wall : View
     {
-        public string Name = PulpitTapeta.Name; private Bitmap? soft; private bool dark;
+        public string Name = PulpitTapeta.Name; private Bitmap? soft, own; private bool dark;
         public Wall(Context c) : base(c) { }
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas); float w = Width, h = Height; if (w < 1 || h < 1) return;
+            if (Name == PulpitLink.OwnWall && (own ??= BitmapFactory.DecodeFile(PulpitLink.OwnFile)) is { } picture)
+            {
+                float k = Math.Max(w / picture.Width, h / picture.Height), pw = picture.Width * k, ph = picture.Height * k; using var fine = new Paint(PaintFlags.FilterBitmap); using var to = new RectF((w - pw) / 2, (h - ph) / 2, (w + pw) / 2, (h + ph) / 2); canvas.DrawBitmap(picture, null, to, fine); return;
+            }
             if (Name == PulpitTapeta.Name)
             {
                 int sw = Math.Clamp(Width / 6, 2, 400), sh = Math.Clamp(Height / 6, 2, 400);

@@ -17,6 +17,7 @@ internal static class Program
     {
         L.Init(Store.Get("lang"));
         if (args.Contains("--version")) { Console.WriteLine(Version); return 0; }
+        Czuwanie.Formats("CLIPBOARD", "TARGETS", "MULTIPLE", "UTF8_STRING", "text/uri-list", "x-special/gnome-copied-files", "application/x-kde4-urilist", "application/x-kde-cutselection");
         return AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().With(new X11PlatformOptions { WmClass = "paker-menedzer" }).StartWithClassicDesktopLifetime(args);
     }
 }

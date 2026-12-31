@@ -760,6 +760,31 @@ internal sealed class PulpitIcons : Control
         menu.Add(L.Pick("Zamknij Sejf", "Close the vault"), () => view.Vaults.Lock(Dir));
     }
 
+    /// <summary>Kopiuje wybrane pliki do tego folderu; oryginały zostają na miejscu.</summary>
+    private async void PickFiles(Point at)
+    {
+        using var dialog = new OpenFileDialog { Multiselect = true };
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK) await Transfer(dialog.FileNames, Dir, false, at);
+    }
+
+    // ───────── układanie ─────────
+    private bool Framed(Item i) => areas.Any(a => a.Frame.Items.Contains(i.Key, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Ikony po kolei kolumnami; te w ramkach zostają na miejscu.</summary>
+    private void Sort(bool byKind)
+    {
+        Settle(); var order = PulpitUklad.Sort(items.Where(i => !Framed(i)).Select(i => new PulpitUklad.Icon(i.Key, i.Title, i.IsFolder, i.AppId != null)), byKind);
+        view.Settings.Layout.Keep(size.Cols, size.Rows, PulpitUklad.Fill(order, Cells(), areas, scroll.Visible ? new HashSet<(int, int)>() : Covered(), cols, rows)); view.Settings.Save(); Rearrange();
+    }
+
+    private void Tidy()
+    {
+        if (!view.Ask(L.Pick("Skróty do aplikacji trafią do folderów z nazwami kategorii. Pliki i ikony w ramkach zostaną na miejscu.", "App shortcuts will go into folders named after categories. Files and icons in frames stay where they are."))) return;
+        var groups = items.Where(i => i.AppId != null && !Framed(i)).Select(i => (Item: i, App: view.Host.Apps.FirstOrDefault(a => a.Id == i.AppId))).Where(x => x.App != null).GroupBy(x => x.App!.Category).Where(g => g.Count() > 1).Select(g => (g.Key, g.Select(x => x.Item.Entry!.Path).ToList())).ToList();
+        if (groups.Count == 0) { view.Host.Say(L.Pick("Za mało skrótów, żeby zrobić z nich foldery.", "There are too few shortcuts to make folders from them.")); return; }
+        view.Try(new Action[] { () => PulpitUklad.Tidy(view.Store, groups) });
+    }
+
     private void SurfaceMenu(PulpitMenu menu, Point at)
     {
         var fresh = menu.Sub(L.Pick("Nowy", "New"));
@@ -780,10 +805,13 @@ internal sealed class PulpitIcons : Control
             foreach (var (kind, title) in new[] { (PulpitExtra.Clock, L.Pick("Zegar", "Clock")), (PulpitExtra.Calendar, L.Pick("Kalendarz", "Calendar")) }) menu.Add(add, title, () => extras.Toggle(kind)).Checked = extras.Has(kind);
             if (view.Cloud.PhotosShown) menu.Add(add, L.Pick("Kopiuj ze Zdjęć Google…", "Copy from Google Photos…"), view.CopyPhotos);
         }
+        menu.Add(L.Pick("Dodaj pliki…", "Add files…"), () => PickFiles(at));
         menu.Add(L.Pick("Wklej", "Paste"), () => Paste(at), FromClipboard() is not { Length: 0 });
         menu.Line();
         if (place == Place.Desktop)
         {
+            var sort = menu.Sub(L.Pick("Ułóż ikony", "Arrange icons")); bool free = !view.Settings.Locked;
+            menu.Add(sort, L.Pick("Według nazwy", "By name"), () => Sort(false), free); menu.Add(sort, L.Pick("Według rodzaju", "By type"), () => Sort(true), free); menu.Add(sort, L.Pick("Aplikacje do folderów według kategorii", "Apps into folders by category"), Tidy, free);
             var layout = menu.Sub(L.Pick("Układ ikon", "Icon layout"));
             menu.Add(layout, L.Pick("Zablokuj ikony", "Lock icons"), () => { view.Settings.Locked = !view.Settings.Locked; view.Settings.Save(); }).Checked = view.Settings.Locked;
             menu.Add(layout, L.Pick("Zapisz ten układ", "Save this layout"), () => { Settle(); view.Settings.SavedLayout = view.Settings.Layout.Copy(); view.Settings.SavedAt = DateTime.Now; view.Settings.Save(); view.Host.Say(L.Pick("Układ ikon zapisany.", "Icon layout saved.")); });

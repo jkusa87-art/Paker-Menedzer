@@ -51,6 +51,7 @@ public sealed class VaultDesk
         {
             if (Directory.Exists(Dir(box)))
             {
+                if (Held(Dir(box))) return false;
                 var all = new DirectoryInfo(Dir(box)).GetFiles("*", SearchOption.AllDirectories);
                 // najpierw sprawdzamy wszystkie, żeby nie usunąć połowy
                 foreach (var f in all) { if (f.IsReadOnly) f.IsReadOnly = false; using var _ = new FileStream(f.FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.None); }
@@ -59,6 +60,20 @@ public sealed class VaultDesk
             File.Delete(Path.Combine(root, box + ".json")); boxes.TryRemove(box, out _); return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>
+    /// Linux pozwala usunąć plik, który inny program ma otwarty, i zapis przepadłby bez śladu. Dlatego sprawdzamy to sami:
+    /// otwarte pliki programów tego użytkownika i pliki blokady LibreOffice („.~lock.nazwa#”).
+    /// </summary>
+    private static bool Held(string dir)
+    {
+        if (!OperatingSystem.IsLinux()) return false;
+        if (Directory.EnumerateFiles(dir, ".~lock.*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Any()) return true;
+        foreach (var process in Directory.EnumerateDirectories("/proc").Where(p => int.TryParse(Path.GetFileName(p), out var id) && id != Environment.ProcessId))
+            try { foreach (var fd in Directory.EnumerateFileSystemEntries(process + "/fd")) if (new FileInfo(fd).LinkTarget is { } to && to.StartsWith(dir + "/", StringComparison.Ordinal)) return true; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // cudzy albo właśnie zakończony program
+        return false;
     }
 
     // bez blokady: pyta o to okno programu, a w tle może akurat trwać otwieranie dużego pliku

@@ -10,6 +10,8 @@ internal sealed class PulpitChmura : IDisposable
     public enum Mood { Off, Connecting, Working, Good, Problem }
     private const string KeysUrl = "https://pakersoft.com/clouds/config.js";
     private static string TokenFile => Path.Combine(Store.Data, "pulpit-google.json");
+    // osobna zgoda: można ją usunąć, a Dysk działa dalej
+    private static string PhotosFile => Path.Combine(Store.Data, "pulpit-zdjecia.json");
     private static string StateFile => Path.Combine(Store.Data, "pulpit-sync.json");
 
     private readonly Pulpit view; private readonly HttpClient http; private readonly CancellationTokenSource life = new();
@@ -32,7 +34,7 @@ internal sealed class PulpitChmura : IDisposable
         http = new HttpClient(Pulpit.TestDrive); login = new GoogleLogin(http, new GoogleLogin.Saved { Id = "1", Secret = "s", Refresh = "r", Email = "test@example.com" }); state = new SyncState();
 #else
         http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(20) }) { Timeout = TimeSpan.FromMinutes(30) };
-        login = new GoogleLogin(http, LoadToken()); state = LoadState();
+        login = new GoogleLogin(http, LoadToken(TokenFile)); state = LoadState();
 #endif
         Snapshot();
         soon.Tick += (_, _) => { soon.Stop(); _ = SyncAsync(false); }; every.Tick += (_, _) => _ = SyncAsync(false);
@@ -45,6 +47,17 @@ internal sealed class PulpitChmura : IDisposable
     /// <summary>Zmiana na pulpicie: synchronizacja po 5 sekundach spokoju.</summary>
     public void Changed() { if (!Connected || life.IsCancellationRequested) return; soon.Stop(); soon.Start(); }
 
+    private async Task<GoogleLogin.Keys> KeysAsync(CancellationToken ct) => GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, ct)) ?? throw new HttpRequestException("config");
+
+    public bool PhotosShown => PhotosApi.Ready || File.Exists(PhotosFile);
+    /// <summary>Kopiowanie ze Zdjęć Google na osobnej zgodzie. Działa też bez połączenia z Dyskiem.</summary>
+    public PulpitZdjecia Photos()
+    {
+        var saved = LoadToken(PhotosFile); var photos = new GoogleLogin(http, saved, scope: PhotosApi.Scope);
+        return new PulpitZdjecia(view.Files, new PulpitPhotos(view.Files, photos, new PhotosApi(http, photos)), () => KeysAsync(life.Token), Email.Length > 0 ? Email : saved?.Email ?? "", Connected, saved != null,
+            s => { if (s != null) SaveToken(PhotosFile, s); else { photos.Forget(); try { File.Delete(PhotosFile); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } } }, () => { view.RefreshAll(); Changed(); });
+    }
+
     public async Task ConnectAsync()
     {
         if (Now == Mood.Connecting) { signing?.Cancel(); return; }
@@ -52,10 +65,10 @@ internal sealed class PulpitChmura : IDisposable
         Set(Mood.Connecting, L.Pick("Dokończ logowanie w przeglądarce…", "Finish signing in in your browser…"));
         try
         {
-            var keys = GoogleLogin.ReadKeys(await http.GetStringAsync(KeysUrl, cancel.Token)) ?? throw new HttpRequestException("config");
+            var keys = await KeysAsync(cancel.Token);
             await login.SignInAsync(keys, Installer.Open, L.Pick("Gotowe. Możesz zamknąć tę kartę i wrócić do Pulpitu Paker.", "Done. You can close this tab and return to Paker Desktop."), cancel.Token);
             if (life.IsCancellationRequested) return;
-            state = new SyncState(); SaveState(); Snapshot(); SaveToken(login.Session!); // inne konto = zaczynamy od porównania obu stron
+            state = new SyncState(); SaveState(); Snapshot(); SaveToken(TokenFile, login.Session!); // inne konto = zaczynamy od porównania obu stron
             view.Front(); every.Start(); Set(Mood.Good, ""); await SyncAsync(false);
         }
         catch (Exception e)
@@ -139,15 +152,15 @@ internal sealed class PulpitChmura : IDisposable
         _ => L.Pick("Nie udało się: {0}", "Failed: {0}").Replace("{0}", e.Message),
     };
 
-    private static GoogleLogin.Saved? LoadToken() { try { return JsonSerializer.Deserialize<GoogleLogin.Saved>(File.ReadAllText(TokenFile)) is { Refresh.Length: > 0 } s ? s : null; } catch { return null; } }
+    private static GoogleLogin.Saved? LoadToken(string file) { try { return JsonSerializer.Deserialize<GoogleLogin.Saved>(File.ReadAllText(file)) is { Refresh.Length: > 0 } s ? s : null; } catch { return null; } }
 
     /// <summary>Plik od początku ma prawa 600, więc inni użytkownicy komputera nigdy go nie odczytają.</summary>
-    private static void SaveToken(GoogleLogin.Saved s)
+    private static void SaveToken(string file, GoogleLogin.Saved s)
     {
         try
         {
-            Directory.CreateDirectory(Store.Data); File.Delete(TokenFile);
-            using var f = new FileStream(TokenFile, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
+            Directory.CreateDirectory(Store.Data); File.Delete(file);
+            using var f = new FileStream(file, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
             JsonSerializer.Serialize(f, s);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.Error.WriteLine(e.Message); }

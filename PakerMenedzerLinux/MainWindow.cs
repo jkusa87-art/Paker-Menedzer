@@ -41,6 +41,12 @@ internal sealed class MainWindow : Window, IPulpitHost
         _search.TextChanged += (_, _) => Fill();
         ActualThemeVariantChanged += (_, _) => { Background = Brush(Dark ? "#0b101b" : "#f6f7fa"); if (_catalog != null) Refresh(); _pulpit?.Restyle(); };
         Closed += (_, _) => _pulpit?.Dispose();
+        Closing += async (_, e) =>
+        {
+            // odszyfrowana kopia otwarta w innym programie: najpierw pytamy
+            if (_leave || _pulpit == null || e.CloseReason == WindowCloseReason.OSShutdown || _pulpit.Vaults.ReadyToExit()) return;
+            e.Cancel = true; if (await Ask(L.Pick("Plik z Sejfu jest jeszcze otwarty w innym programie. Zamknij go najpierw, bo inaczej jego niezaszyfrowana kopia zostanie na dysku do następnego otwarcia Sejfu. Zamknąć Menedżera mimo to?", "A file from the vault is still open in another program. Close it first, otherwise its unencrypted copy will stay on the disk until the vault is opened again. Close the manager anyway?"), L.Pick("Zamknij", "Close"))) { _leave = true; Close(); }
+        };
         Build();
         Opened += async (_, _) =>
         {
@@ -94,9 +100,10 @@ internal sealed class MainWindow : Window, IPulpitHost
     private bool Side => BodyWidth >= 860 && !_onPulpit;
 
     // ───────── Pulpit Paker ─────────
-    private Pulpit? _pulpit; private bool _onPulpit; private Control[] _chrome = Array.Empty<Control>(); private WindowState _beforeFull;
+    private Pulpit? _pulpit; private bool _onPulpit, _leave; private Control[] _chrome = Array.Empty<Control>(); private WindowState _beforeFull;
     private List<AppEntry> _installed = new(); private string _shown = "";
     IReadOnlyList<AppEntry> IPulpitHost.InstalledApps => _installed;
+    string IPulpitHost.CategoryOf(AppEntry app) => _catalog?.Sections.FirstOrDefault(s => s.Id == app.Section) is { } s ? AppEntry.Pick(s.Name) : L.T("installed");
     Bitmap? IPulpitHost.IconOf(string id) => _icons.GetValueOrDefault(id);
     public bool FullScreen { get; private set; }
 

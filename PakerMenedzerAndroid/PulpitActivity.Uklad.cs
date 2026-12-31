@@ -26,7 +26,7 @@ public sealed partial class PulpitActivity
     /// <summary>Przytrzymanie ikony: puszczenie w miejscu pokazuje menu, a przesunięcie ją przenosi.</summary>
     private void Hold(Cell c, View v)
     {
-        if (c.Inner != null || c.Trashed != null || !v.IsInTouchMode || held != null) { CellMenu(c); return; }
+        if (c.Inner != null || c.Trashed != null || !v.IsInTouchMode || held != null || link.IconsLocked) { CellMenu(c); return; }
         held = c; heldView = v; away = false;
         if (!v.StartDragAndDrop(ClipData.NewPlainText("", ""), new View.DragShadowBuilder(v), null, 0)) { held = null; heldView = null; CellMenu(c); return; }
         v.Alpha = 0.35f; Creep();
@@ -121,6 +121,7 @@ public sealed partial class PulpitActivity
     /// <summary>To samo co przeciąganie, tylko z pilota.</summary>
     private void Shift(Cell c, int by)
     {
+        if (IconsLocked()) return;
         var order = cells.Select(x => x.Name).ToList(); int at = order.IndexOf(c.Name), to = at + by; if (at < 0 || to < 0 || to >= order.Count) return;
         (order[at], order[to]) = (order[to], order[at]); PulpitKolejnosc.Set(Here, order); Reload(); if (!HasBoard) view.SetSelection(to);
     }
@@ -128,7 +129,7 @@ public sealed partial class PulpitActivity
     // ───────── porządkowanie ─────────
     private void SortMenu()
     {
-        if (trash || V != null) return;
+        if (trash || V != null || IconsLocked()) return;
         Menu(L.Pick("Ułóż ikony", "Arrange icons"), (L.Pick("Według nazwy", "By name"), () => { PulpitKolejnosc.Set(Here, null); Reload(); }),
             (L.Pick("Według rodzaju", "By type"), () => { PulpitKolejnosc.Set(Here, cells.OrderBy(c => c.Folder ? 0 : c.App != null ? 1 : c.Phone != null ? 2 : 3).ThenBy(c => c.Folder || c.App != null || c.Phone != null ? "" : Path.GetExtension(c.Name).ToLowerInvariant()).ThenBy(Shown, StringComparer.CurrentCultureIgnoreCase).Select(c => c.Name).ToList()); Reload(); }),
             (L.Pick("Aplikacje do folderów według kategorii", "Apps into folders by category"), () => Confirm(L.Pick("Skróty do aplikacji trafią do folderów z nazwami kategorii. Pliki i ikony w ramkach zostaną na miejscu.", "App shortcuts will go into folders named after categories. Files and icons in frames stay where they are."), L.Pick("Ułóż ikony", "Arrange icons"), Tidy)));

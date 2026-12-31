@@ -76,11 +76,12 @@ internal static class Rys
         var line = Pen("#475569", 1.8); c.DrawGeometry(B("#cbd5e1"), line, Path(true, 10, 15, 38, 15, 35, 45, 13, 45)); Ln(c, line, 19, 21, 20, 39); Ln(c, line, 24, 21, 24, 39); Ln(c, line, 29, 21, 28, 39); Box(c, "#475569", 7, 12, 34, 4.5, 2);
     });
 
-    public static Bitmap Vault => Draw("sejf", c =>
+    public static Bitmap Vault(bool open) => Draw("sejf" + open, c =>
     {
         Box(c, "#0f172a", 9, 40, 7, 5, 1.5); Box(c, "#0f172a", 32, 40, 7, 5, 1.5); Down(c, "#94a3b8", "#475569", 4, 4, 40, 38, 5); Down(c, "#64748b", "#334155", 8.5, 8.5, 31, 29, 3); Box(c, "#1e293b", 5, 13, 4, 7, 1.5); Box(c, "#1e293b", 5, 27, 4, 7, 1.5);
         for (int i = 0; i < 3; i++) { double t = Math.PI / 3 * i, dx = Math.Cos(t) * 10, dy = Math.Sin(t) * 10; Ln(c, Pen("#fdba74", 2.6), 25 - dx, 23 - dy, 25 + dx, 23 + dy); }
         Disc(c, "#f97316", 25, 23, 6); Disc(c, "#ffedd5", 25, 23, 2);
+        if (open) { Disc(c, "#ffffff", 38, 38, 8); Disc(c, "#16a34a", 38, 38, 6.4); c.DrawGeometry(null, Pen("#ffffff", 2.2), Path(false, 35, 38, 37.4, 40.4, 41.4, 35.6)); }
     });
 
     public static Bitmap Photos => Draw("zdjecia", c => { Box(c, "#ffffff", 3, 6, 42, 36, 5); Box(c, "#93c5fd", 6, 9, 36, 30, 3); Disc(c, "#fb923c", 33, 17, 4.5); Poly(c, "#15803d", 6, 39, 19, 20, 32, 39); Poly(c, "#16a34a", 22, 39, 32, 27, 42, 39); });

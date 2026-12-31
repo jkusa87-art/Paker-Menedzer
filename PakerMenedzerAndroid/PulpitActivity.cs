@@ -18,7 +18,7 @@ namespace PakerMenedzer.Droid;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.UiMode | ConfigChanges.Density | ConfigChanges.Navigation)]
 public sealed partial class PulpitActivity : Activity
 {
-    private const int PickFiles = 71, SaveFile = 72, SaveKey = 73;
+    private const int PickFiles = 71, SaveFile = 72, SaveKey = 73, PickWall = 74;
     private sealed record Cell(string Name, string Path, bool Folder, bool Vault, AppEntry? App, PulpitStore.Trashed? Trashed, PulpitVault.Item? Inner = null, string? Phone = null);
 
     private PulpitLink link = null!; private PulpitStore Store => link.Store;
@@ -402,6 +402,10 @@ public sealed partial class PulpitActivity : Activity
         var resolver = ContentResolver!; var into = Directory.Exists(dir) ? dir : Store.Root;
         try
         {
+            if (code == PickWall)
+            {
+                if (data.Data is { } picture) await SetOwnWall(picture); return;
+            }
             if (code == PickFiles)
             {
                 var uris = new List<Uri>(); if (data.ClipData is { } clip) for (int i = 0; i < clip.ItemCount; i++) { if (clip.GetItemAt(i)?.Uri is { } u) uris.Add(u); } else if (data.Data is { } u) uris.Add(u);
@@ -639,13 +643,37 @@ public sealed partial class PulpitActivity : Activity
     // ───────── ustawienia ─────────
     private void ShowSettings()
     {
-        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Ułóż ikony", "Arrange icons"), SortMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
+        var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Ułóż ikony", "Arrange icons"), SortMenu), (L.Pick("Układ ikon", "Icon layout"), LayoutMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
         PakerSettings.Show(this, dark, PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; PulpitWidzet.Refresh(this); Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }
 
     private void WallMenu() => Menu(L.Pick("Tapeta", "Wallpaper"), new[] { (PulpitTapeta.Name, "Paker"), ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) }
-        .Select(w => ((string, Action)?)(w.Item2, () => { if (link.Wallpaper == w.Item1) return; link.Wallpaper = w.Item1; PulpitWidzet.Refresh(this); Recreate(); })).ToArray());
+        .Select(w => ((string, Action)?)(w.Item2, () => { if (link.Wallpaper == w.Item1) return; link.Wallpaper = w.Item1; PulpitWidzet.Refresh(this); Recreate(); }))
+        .Append((L.Pick("Własny obraz…", "Your own picture…"), () => { var i = new Intent(Intent.ActionOpenDocument); i.AddCategory(Intent.CategoryOpenable); i.SetType("image/*"); Picker(i, PickWall); })).ToArray());
+
+    /// <summary>Kopiuje obraz do programu: obrócony według aparatu i zmniejszony, żeby duże zdjęcie nie zapchało pamięci.</summary>
+    private async Task SetOwnWall(Uri from)
+    {
+        var resolver = ContentResolver!; bool ok = await Task.Run(() =>
+        {
+            var size = new BitmapFactory.Options { InJustDecodeBounds = true }; using (var s = resolver.OpenInputStream(from)) BitmapFactory.DecodeStream(s, null, size); if (size.OutWidth < 1) return false;
+            int most = Math.Max(size.OutWidth, size.OutHeight), step = 1; while (most / step > 3200) step *= 2;
+            Bitmap? b; using (var s = resolver.OpenInputStream(from)) b = BitmapFactory.DecodeStream(s, null, new BitmapFactory.Options { InSampleSize = step }); if (b == null) return false;
+            int turn = 0; try { using var s = resolver.OpenInputStream(from)!; turn = new Android.Media.ExifInterface(s).GetAttributeInt(Android.Media.ExifInterface.TagOrientation, 1) switch { 3 => 180, 6 => 90, 8 => 270, _ => 0 }; } catch (Java.IO.IOException) { }
+            float k = Math.Min(1f, 2560f / Math.Max(b.Width, b.Height)); if (turn != 0 || k < 1) { using var m = new Matrix(); m.PostScale(k, k); m.PostRotate(turn); b = Bitmap.CreateBitmap(b, 0, 0, b.Width, b.Height, m, true)!; }
+            var temp = PulpitLink.OwnFile + ".tmp"; using (var file = File.Create(temp)) b.Compress(Bitmap.CompressFormat.Jpeg!, 88, file); File.Move(temp, PulpitLink.OwnFile, true); return true;
+        });
+        if (IsDestroyed) return; if (!ok) { Say(L.Pick("Nie udało się wczytać tego obrazu.", "This picture could not be loaded.")); return; }
+        link.Wallpaper = PulpitLink.OwnWall; PulpitWidzet.Refresh(this); Recreate();
+    }
+
+    private void LayoutMenu() => Menu(L.Pick("Układ ikon", "Icon layout"), ((link.IconsLocked ? "☑ " : "☐ ") + L.Pick("Zablokuj ikony", "Lock icons"), () => link.IconsLocked = !link.IconsLocked),
+        (L.Pick("Zapisz ten układ", "Save this layout"), () => { link.KeepIcons(); Say(L.Pick("Układ ikon zapisany.", "Icon layout saved.")); }),
+        link.KeptAt is { } at && !link.IconsLocked ? (L.Pick("Przywróć zapisany układ", "Restore saved layout") + " (" + at.ToString("g") + ")", () => Try(link.RestoreIcons)) : null);
+
+    /// <summary>Ikony zablokowane: mówi, gdzie je odblokować.</summary>
+    private bool IconsLocked() { if (link.IconsLocked) Say(L.Pick("Ikony są zablokowane. Odblokujesz je w ustawieniach Pulpitu: Układ ikon.", "Icons are locked. Unlock them in the desktop settings: Icon layout.")); return link.IconsLocked; }
 
     /// <summary>Lista dla GridView i ListView z widokami robionymi w kodzie.</summary>
     private sealed class Items : BaseAdapter

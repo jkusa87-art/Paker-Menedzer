@@ -76,6 +76,10 @@ internal static class PulpitKolejnosc
         return items.OrderBy(i => at.GetValueOrDefault(name(i), int.MaxValue)).ToList(); // nowe ikony na końcu
     }
     public static void Set(string folder, List<string>? names) { lock (Prefs0) { if (names == null) All.Remove(folder); else All[folder] = names; Save(); } }
+    /// <summary>Cały układ jako tekst, do zapisania i przywrócenia.</summary>
+    public static string Export() { lock (Prefs0) return JsonSerializer.Serialize(All); }
+    public static void Import(string text) { lock (Prefs0) { try { all = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(text) ?? new(); Save(); } catch (JsonException) { } } }
+
     public static void Rename(string folder, string from, string to)
     {
         lock (Prefs0) if (All.TryGetValue(folder, out var order) && order.FindIndex(n => n.Equals(from, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i) { order[i] = to; Save(); }
