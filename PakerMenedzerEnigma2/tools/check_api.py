@@ -5,11 +5,11 @@ NEED = {   # plik (bez .py) -> nazwy, które muszą w nim być
     "Components/MenuList": ("setList", "getSelectedIndex", "moveToIndex", "pageUp", "pageDown", "up", "down", "onSelectionChanged"),
     "Components/ActionMap": ("ActionMap", "NumberActionMap"), "Components/Language": ("getLanguage", "language"), "Components/Pixmap": ("Pixmap",), "Components/Label": ("Label",),
     "Components/Sources/List": ("List", "setList", "getCurrent", "getIndex", "setIndex", "onSelectionChanged"), "Components/PluginComponent": ("readPluginList", "getPlugins"),
-    "Screens/InfoBar": ("MoviePlayer", "leavePlayer", "leavePlayerOnExit", "handleLeave", "doEofInternal", "up", "down", "cur_service"), "Screens/ChoiceBox": ("ChoiceBox", "list", "title"),
+    "Screens/InfoBar": ("MoviePlayer", "leavePlayer", "leavePlayerOnExit", "handleLeave", "doEofInternal", "InfoBarSubtitleSupport", "up", "down", "cur_service"), "Screens/ChoiceBox": ("ChoiceBox", "list", "title"),
     "Screens/VirtualKeyBoard": ("VirtualKeyBoard", "title"), "Screens/MessageBox": ("TYPE_YESNO", "TYPE_INFO", "TYPE_ERROR", "timeout", "default"), "Screens/Standby": ("TryQuitMainloop",),
     "Tools/LoadPixmap": ("LoadPixmap",), "Tools/Directories": ("SCOPE_PLUGINS", "resolveFilename"), "Plugins/Plugin": ("WHERE_PLUGINMENU", "WHERE_EXTENSIONSMENU", "needsRestart")}
 KEYS = {"OkCancelActions": ("ok", "cancel"), "ColorActions": ("red", "green", "yellow", "blue"), "MenuActions": ("menu",), "DirectionActions": ("up", "down", "left", "right"),
-        "ChannelSelectBaseActions": ("nextBouquet", "prevBouquet"), "EPGSelectActions": ("info",), "NumberActions": tuple("0123456789")}
+        "ChannelSelectBaseActions": ("nextBouquet", "prevBouquet"), "EPGSelectActions": ("info",), "InfobarTeletextActions": ("startTeletext",), "InfobarSubtitleSelectionActions": ("subtitleSelection",), "NumberActions": tuple("0123456789")}
 bad = 0
 for tree in sorted(p for p in pathlib.Path(sys.argv[1]).iterdir() if (p / "lib/python/Screens/InfoBar.py").exists()):
     miss = []

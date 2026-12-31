@@ -469,6 +469,37 @@ class Media(unittest.TestCase):
             p.doEofInternal(True); self.assertEqual((s.session.nav.now.url, s.session.nav.now.kind), ("/media/usb/b.ts", 1)); self.assertNotIn("/media/usb/Żółty.mkv", s.resume); p.up(); self.assertFalse(p.asked); p.end(); s.close()
             st = m.core.load_state(m.STATE); self.assertEqual(sorted(st["resume"]), ["/media/usb/b.ts"])
         finally: os.path.isfile = isf
+    def test_subtitle_files(self):
+        S = P["video"].subscreen.subs; u = lambda s: s.encode("utf-8"); at = lambda s, x: s.at(x)
+        srt = S.parse(S.decode(u("\ufeff1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Zażółć</i>\r\n{\\an8}gęślą\r\n\r\n2\r\n00:01:00,000 --> 00:01:01,000\r\n2024\r\n\r\n3\n00:01:02,000 --> 00:01:03,000\nA & B < C\n")))
+        self.assertEqual([at(srt, x) for x in (999, 1000, 2499, 2500, 60500, 62000)], ["", "Zażółć\ngęślą", "Zażółć\ngęślą", "", "2024", "A & B < C"])
+        for code in ("cp1250", "iso-8859-2", "utf-8", "utf-16"): self.assertEqual(S.decode("Zażółć gęślą jaźń ŚĄŹ".encode(code), "pl"), "Zażółć gęślą jaźń ŚĄŹ")
+        self.assertEqual(S.decode("Привет".encode("cp1251"), "ru"), "Привет")
+        mdvd = S.parse("{1}{1}25.000\n{25}{50}{y:i}Ala|ma kota\n{100}{}Koniec\n"); self.assertEqual((mdvd.frames, mdvd.fps, mdvd.fixed, len(mdvd.rows)), (True, 25.0, True, 2)); self.assertEqual([at(mdvd, x) for x in (900, 1000, 1999, 2000, 4100)], ["", "Ala\nma kota", "Ala\nma kota", "", "Koniec"])
+        self.assertFalse(S.parse("{25}{50}a\n{60}{70}b\n").fixed)
+        mpl = S.parse("[10][25]/Kursywa|druga\n[30][40]x\n"); self.assertEqual((at(mpl, 1000), at(mpl, 3000)), ("Kursywa\ndruga", "x"))
+        tm = S.parse("00:00:01:Raz\n00:00:03:Dwa|trzy\n00:01:00:\n"); self.assertEqual([at(tm, x) for x in (1000, 2400, 2600, 3000, 30000)], ["Raz", "Raz", "", "Dwa\ntrzy", ""])
+        ass = S.parse("[Script Info]\nTitle: x\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.50,0:00:03.00,D,,0,0,0,,{\\b1}Tak, wiem\\Ndobrze\nDialogue: 0,0:00:01.50,0:00:03.00,D,,0,0,0,,{\\p1}m 0 0 l 1 1\n"); self.assertEqual((len(ass.rows), at(ass, 1500)), (1, "Tak, wiem\ndobrze"))
+        self.assertEqual(at(S.parse("WEBVTT\n\n00:01.000 --> 00:02.000 line:0\nHej\n"), 1500), "Hej"); self.assertEqual(at(S.parse("[INFORMATION]\n\n00:00:01.00,00:00:02.00\nA[br]B\n"), 1500), "A\nB")
+        self.assertEqual(S.parse("Opis filmu\nReżyseria: X").rows, [])
+    def test_subtitles_in_player(self):
+        d = os.path.join(TMP, "filmy"); os.path.isdir(d) or os.makedirs(os.path.join(d, "Napisy")); put = lambda n, t: open(core.native(os.path.join(d, n)), "wb").write(t.encode("cp1250"))
+        srt = "1\n00:00:01,000 --> 00:00:09,000\n%s\n\n2\n00:00:20,000 --> 00:00:21,000\nx\n"; put("Żółty.txt", srt % "Żółć"); put("Żółty.mkv", ""); put("b.mkv", ""); put("Napisy/inny.sub", "{0}{100}Klatki\n{200}{300}y\n"); put("czytaj.txt", "Opis")
+        m, s = self.make("video"); nav = s.session.nav; f = lambda n: d + "/" + n; s.settings["next_ep"] = True
+        real = s.resolve; s.resolve = lambda row, done: done(fake.Ref(4097, 0, core.native(row["url"])))
+        s.play_at([core.item(n, f(n)) for n in ("Żółty.mkv", "b.mkv")], 0, 0); p = self.player(s); r = p.paker_subs; line = lambda: core.text(r.window["line8"].text)
+        self.assertEqual(r.path, f("Żółty.txt")); nav.at = 5; r.tick(); self.assertEqual((line(), core.text(r.window["line0"].text)), ("Żółć", "Żółć")); nav.at = 15; r.tick(); self.assertEqual(line(), "")
+        self.assertIsNone(p.getCurrentServiceSubtitle().getCachedSubtitle()); self.assertEqual(p.getCurrentServiceSubtitle().getSubtitleList(), [])
+        p.subtitleSelection(); names = [core.text(x[0]) for x in s.session.calls[-1][2]["list"]]; self.assertEqual(names, ["Wyłącz napisy", "Przesunięcie napisów: 0 s", "Wielkość liter: 2 / 4", "> Żółty.txt", "czytaj.txt", "Napisy/inny.sub"])
+        self.pick(s, "Wielkość"); self.assertEqual(m.core.load_state(m.STATE)["settings"]["subs_size"], 2)
+        shift = P["video"].subscreen.PakerShift(s.session, r, "Przesunięcie", "x"); [shift.turn(5000) for _ in range(2)]; self.assertEqual((line(), core.text(shift["value"].text)), ("Żółć", "Przesunięcie: +10,0 s")); shift.turn(-500); shift.turn(0); self.assertEqual((r.shift, line()), (0, ""))
+        p.subtitleSelection(); self.pick(s, "czytaj"); self.assertEqual(r.path, f("Żółty.txt")); self.assertIn("nie ma napisów", core.text(s.session.opened[-1][1]))
+        p.paker_text(); nav.rate = 25000; self.pick(s, "Napisy/inny"); nav.at = 3; r.tick(); self.assertEqual((line(), r.found.fps), ("Klatki", 25.0)); p.subtitleSelection(); self.pick(s, "Klatki na"); self.assertAlmostEqual(r.found.fps, 29.97)
+        p.subtitleSelection(); self.pick(s, "Wyłącz"); self.assertIsNone(r.window); self.assertTrue(r.mute)
+        nav.tracks = [(2, 0, 4, 0, "pl")]; p.subtitleSelection(); self.pick(s, "Napisy wbudowane"); self.assertTrue(p.system_menu); self.assertFalse(r.mute); self.assertIs(p.getCurrentServiceSubtitle(), nav)
+        r.use(f("Żółty.txt")); p.doEofInternal(True); self.assertEqual((r.path, r.video, r.window, r.mute), ("", f("b.mkv"), None, False)); nav.tracks = None
+        p.end(); s.settings["subs_auto"] = False; s.play_at([core.item("a", f("Żółty.mkv"))], 0, 0); p = self.player(s); self.assertEqual(p.paker_subs.path, ""); p.subtitleSelection(); self.pick(s, "Żółty.txt"); self.assertIsNotNone(p.paker_subs.window); r = p.paker_subs; p.end(); p.close() if r.window else None; self.assertIsNone(r.window)
+        s.resolve = real; s.play_at([core.item("yt", "https://x.pl/a.mp4")], 0, 0); p = self.player(s); p.system_menu = False; p.subtitleSelection(); self.assertTrue(p.system_menu); p.end(); s.open_settings(); self.go(s, "Włączaj napisy same: Wyłączone"); self.assertIn("Włączaj napisy same: Włączone", self.names(s))
     def test_folder_with_polish_names(self):
         d = os.path.realpath(TMP); os.mkdir(core.native(d + "/Żółte filmy")); open(core.native(d + "/Święta.mkv"), "w").close(); open(core.native(d + "/Żółte filmy/Święto lasu.mp4"), "w").close()
         self.assertEqual(sorted(r["name"] for r in core.walk_media(d, "świę")), ["Święta.mkv", "Święto lasu.mp4"]); self.assertRaises(ValueError, core.media_entries, "/etc")

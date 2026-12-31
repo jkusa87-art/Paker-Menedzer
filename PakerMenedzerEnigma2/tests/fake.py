@@ -135,6 +135,8 @@ class MoviePlayer(Screen):
     def handleLeave(self, how): self.asked = True
     def showMovies(self): self.asked = True
     def up(self): self.showMovies()
+    def subtitleSelection(self): self.system_menu = True
+    def getCurrentServiceSubtitle(self): return self.session.nav.getCurrentService()
 class Nav(object):
     def __init__(self): self.now = "TVP1"
     def getCurrentlyPlayingServiceReference(self): return self.now
@@ -145,6 +147,10 @@ class Nav(object):
     def seek(self): return self
     tags, at, total, sought = {}, 0, 0, None
     def getInfoString(self, k): return self.tags.get(k, "")
+    rate, tracks = -1, None
+    def getInfo(self, k): return self.rate
+    def subtitle(self): return self
+    def getSubtitleList(self): return self.tracks
     def getPlayPosition(self): return [0, self.at * 90000]
     def getLength(self): return [0, self.total * 90000]
     def seekTo(self, p): self.sought = p // 90000
@@ -154,7 +160,7 @@ class Language(object):
 for p in ("Components", "Components.Sources", "Plugins", "Screens", "Tools"):
     mod(p)
 mod("enigma", eServiceReference=Ref, eTimer=Timer, getDesktop=lambda n: Desk(), eConsoleAppContainer=Container, ePoint=Size2, eSize=Size2, ePicLoad=PicLoad,
-    iServiceInformation=type("I", (), {"sTagArtist": 1, "sTagTitle": 2}), eDVBDB=type("DB", (), {"getInstance": classmethod(lambda c: c), "reloadBouquets": classmethod(lambda c: setattr(c, "reloaded", True))}))
+    iServiceInformation=type("I", (), {"sTagArtist": 1, "sTagTitle": 2, "sFrameRate": 3}), eDVBDB=type("DB", (), {"getInstance": classmethod(lambda c: c), "reloadBouquets": classmethod(lambda c: setattr(c, "reloaded", True))}))
 def amap(ctx, d, prio):
     assert all(isinstance(c, str) for c in ctx) and all(callable(f) for f in d.values()); return d
 mod("Components.ActionMap", ActionMap=amap, NumberActionMap=amap)

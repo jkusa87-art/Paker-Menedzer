@@ -24,7 +24,7 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
-from . import core, iptv, radio, shelf, youtube
+from . import core, iptv, radio, shelf, subscreen, youtube
 from .form import PakerForm
 from .paker import BG, KEYS, PANEL, ROW, descriptor, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
@@ -197,6 +197,7 @@ def player_class():
             self.host, self.bar, self.left_player, self.digits, self.tries, self.seek_left = host, None, False, "", 0, 0
             self.tried, self.waits, self.pounder = time.time(), False, None
             self.guard_reset()
+            self.paker_subs = None
             MoviePlayer.__init__(self, session, service)
             self.skinName = "MoviePlayer"
             self.bar_timer = make_timer(self, self.bar_hide)
@@ -213,7 +214,11 @@ def player_class():
                 self["PakerInfo"] = ActionMap([core.native("EPGSelectActions")], {"info": self.bar_show}, -3)
                 self.bar = session.instantiateDialog(PakerBar)
                 self.onLayoutFinish.append(self.bar_show)
-            elif host.resume_at:
+            else:
+                self.paker_subs = subscreen.Reader(self, _, host.screen.option, host.screen.keep_option)
+                self["PakerSubsKey"] = ActionMap([core.native("InfobarTeletextActions")], {"startTeletext": self.paker_text}, -3)   # nie kazdy pilot ma SUBTITLE
+                self.onLayoutFinish.append(lambda: self.paker_subs.start(self.host.row()["url"]))
+            if not host.live and host.resume_at:
                 self.seek_left = 20
                 self.seek_timer.start(700, False)
             self.onClose.append(self.paker_cleanup)
@@ -221,11 +226,30 @@ def player_class():
         def paker_cleanup(self):
             for t in (self.bar_timer, self.seek_timer, self.retry_timer, self.digit_timer, self.guard_timer):
                 t.stop()
+            if self.paker_subs is not None:
+                self.paker_subs.off()
             if self.pounder is not None:
                 self.pounder.ENABLE, self.pounder = True, None
             if self.bar is not None:
                 self.session.deleteDialog(self.bar)
                 self.bar = None
+
+        # napisy: z pliku pokazujemy sami, wbudowane w film - system
+        def subtitleSelection(self):
+            show = getattr(super(PakerPlayer, self), "subtitleSelection", lambda: 0)
+            if self.paker_subs is None or not self.paker_subs.video:
+                return show()
+            self.paker_subs.menu(show)
+
+        def getCurrentServiceSubtitle(self):
+            if self.paker_subs is not None and self.paker_subs.mute:
+                return subscreen.Silent()   # inaczej system wlaczylby drugie napisy na nasze
+            return super(PakerPlayer, self).getCurrentServiceSubtitle()
+
+        def paker_text(self):
+            if core.text(self.host.row()["url"]).lower().endswith((".ts", ".m2ts")):
+                return 0   # nagranie z telewizji ma prawdziwa telegazete
+            return self.subtitleSelection()
 
         # wyjscie i koniec pliku
         def leavePlayer(self):
@@ -351,6 +375,8 @@ def player_class():
                 self.tried = time.time()
                 self.cur_service = ref
                 self.session.nav.playService(ref)
+                if self.paker_subs is not None:
+                    self.paker_subs.start(self.host.row()["url"])
                 self.bar_show()
 
         # przelaczanie
@@ -1824,6 +1850,10 @@ class PakerMedia(Screen):
             self.worker(lambda: server.items("live", group["cid"]), save)
 
     # --- ustawienia --------------------------------------------------------------------------------
+    def keep_option(self, key, value):
+        self.settings[key] = value
+        self.persist()
+
     def setting_rows(self):
         m, on = self.menu, lambda v: _("on") if v else _("off")
 
@@ -1854,6 +1884,8 @@ class PakerMedia(Screen):
         if APP == "iptv" and os.path.exists("/usr/bin/opkg") and not self.has_exte():
             rows.append(m(_("exte"), self.install_exte, _("exte_hint")))
         if APP == "video":
+            rows.append(m("%s: %s" % (_("subs_auto"), on(self.option("subs_auto", True))), flip("subs_auto", True), _("subs_hint")))
+
             def order():
                 self.settings["sort"] = "name" if self.option("sort", "name") == "date" else "date"
                 self.reopen_settings()
