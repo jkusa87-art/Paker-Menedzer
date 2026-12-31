@@ -128,4 +128,6 @@ Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; 
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2
 Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Keys '{F11}'; Start-Sleep 2; Shot 'po-ponownym-starcie'; Check ((Layout).Frames[0].Items.Count -eq 3 -and (Cell 'Faktury' 9 6) -eq '1,4') 'ramka po ponownym uruchomieniu'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2; Set-ItemProperty 'HKCU:\Software\Paker\Menedzer' Theme 'light'; Launch; Keys '2580{ENTER}'; Start-Sleep 1; Keys '{F11}'; Start-Sleep 2; Shot 'jasny-motyw'
+Check ((Get-Content (Join-Path $cfg 'pulpit.json') -Raw | ConvertFrom-Json).Wallpaper -eq 'paker') 'dawna tapeta Noc przeszła na Paker'
 if ($script:bad) { exit 1 }

@@ -140,11 +140,12 @@ internal abstract class PulpitWidget : Control
 
     private void Open(Point at) { var menu = new PulpitMenu(this); Menu(menu); menu.Add(Data.Kind == PulpitExtra.Note ? L.Pick("Usuń karteczkę", "Delete note") : L.Pick("Usuń z Pulpitu", "Remove from the desktop"), () => Owner.Remove(this)); menu.Show(this, at); }
 
-    /// <summary>Ciemna półprzezroczysta płytka, czytelna na każdej tapecie.</summary>
+    protected Color Fore => PulpitArt.Text(View.Settings.Wallpaper);
+    /// <summary>Półprzezroczysta płytka: na tapecie „Paker” w kolorach programu, na pozostałych ciemna.</summary>
     protected void Plate(Graphics g)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-        using var path = PulpitArt.Box(new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), S(12)); using var fill = new SolidBrush(Color.FromArgb(175, 15, 23, 42)); using var pen = new Pen(Color.FromArgb(70, 255, 255, 255)); g.FillPath(fill, path); g.DrawPath(pen, path);
+        using var path = PulpitArt.Box(new RectangleF(0.5f, 0.5f, Width - 1, Height - 1), S(12)); using var fill = new SolidBrush(PulpitArt.Plate(View.Settings.Wallpaper, 175)); using var pen = new Pen(PulpitArt.Edge(View.Settings.Wallpaper)); g.FillPath(fill, path); g.DrawPath(pen, path);
     }
     protected static readonly StringFormat Middle = new(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
     /// <summary>Nazwy dni i miesięcy w języku programu.</summary>
@@ -171,7 +172,7 @@ internal sealed class PulpitClock : PulpitWidget
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var g = e.Graphics; var now = drawn = DateTime.Now; Plate(g); using var white = new SolidBrush(Color.White);
+        var g = e.Graphics; var now = drawn = DateTime.Now; Plate(g); using var white = new SolidBrush(Fore);
         var date = now.ToString("dddd", Words) + ", " + now.ToString("M", Words);
         if (!Data.Hands)
         {
@@ -179,9 +180,9 @@ internal sealed class PulpitClock : PulpitWidget
             g.DrawString(now.ToString("t", CultureInfo.CurrentCulture), big, white, new RectangleF(0, S(4), Width, S(62)), Middle); g.DrawString(date, small, white, new RectangleF(S(6), S(64), Width - S(12), S(28)), Middle); return;
         }
         float cx = Width / 2f, cy = S(82), r = S(68);
-        for (int i = 0; i < 60; i++) { double t = i * Math.PI / 30; float from = i % 5 == 0 ? r - S(9) : r - S(3); using var mark = new Pen(Color.FromArgb(i % 5 == 0 ? 255 : 120, 255, 255, 255), i % 5 == 0 ? S(2) : 1); g.DrawLine(mark, cx + (float)Math.Sin(t) * from, cy - (float)Math.Cos(t) * from, cx + (float)Math.Sin(t) * r, cy - (float)Math.Cos(t) * r); }
+        for (int i = 0; i < 60; i++) { double t = i * Math.PI / 30; float from = i % 5 == 0 ? r - S(9) : r - S(3); using var mark = new Pen(Color.FromArgb(i % 5 == 0 ? 255 : 120, Fore), i % 5 == 0 ? S(2) : 1); g.DrawLine(mark, cx + (float)Math.Sin(t) * from, cy - (float)Math.Cos(t) * from, cx + (float)Math.Sin(t) * r, cy - (float)Math.Cos(t) * r); }
         void Hand(double turn, float length, int width, Color color) { using var pen = new Pen(color, S(width)) { StartCap = LineCap.Round, EndCap = LineCap.Round }; double t = turn * 2 * Math.PI; g.DrawLine(pen, cx, cy, cx + (float)Math.Sin(t) * length, cy - (float)Math.Cos(t) * length); }
-        Hand((now.Hour % 12 + now.Minute / 60.0) / 12, r * 0.52f, 5, Color.White); Hand(now.Minute / 60.0, r * 0.8f, 3, MainForm.Accent);
+        Hand((now.Hour % 12 + now.Minute / 60.0) / 12, r * 0.52f, 5, Fore); Hand(now.Minute / 60.0, r * 0.8f, 3, MainForm.Accent);
         using var hub = new SolidBrush(MainForm.Accent); g.FillEllipse(hub, cx - S(5), cy - S(5), S(10), S(10));
         using var under = new Font("Segoe UI", 9.5F); g.DrawString(date, under, white, new RectangleF(S(4), S(156), Width - S(8), S(28)), Middle);
     }
@@ -208,13 +209,13 @@ internal sealed class PulpitCalendar : PulpitWidget
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics; Plate(g);
-        using var white = new SolidBrush(Color.White); using var pale = new SolidBrush(Color.FromArgb(203, 213, 225)); using var faint = new SolidBrush(Color.FromArgb(110, 255, 255, 255)); using var sunday = new SolidBrush(Color.FromArgb(253, 186, 116)); using var accent = new SolidBrush(MainForm.Accent); using var onAccent = new SolidBrush(MainForm.OnAccent);
+        using var white = new SolidBrush(Fore); using var pale = new SolidBrush(PulpitArt.Pale(View.Settings.Wallpaper)); using var faint = new SolidBrush(Color.FromArgb(PulpitArt.Soft(View.Settings.Wallpaper) ? 140 : 110, Fore)); using var sunday = new SolidBrush(PulpitArt.Sunday(View.Settings.Wallpaper)); using var accent = new SolidBrush(MainForm.Accent); using var onAccent = new SolidBrush(MainForm.OnAccent);
         using var bold = new Font("Segoe UI Semibold", 11F); using var normal = new Font("Segoe UI", 10F); using var small = new Font("Segoe UI", 8.5F);
         g.DrawString(month.ToString("Y", Words), bold, white, Title, Middle);
         foreach (var (box, side) in new[] { (Back, -1), (Next, 1) })
         {
-            if (box.Contains(mouse)) { using var path = PulpitArt.Box(box, S(6)); using var hover = new SolidBrush(Color.FromArgb(60, 255, 255, 255)); g.FillPath(hover, path); }
-            int cx = box.X + box.Width / 2, cy = box.Y + box.Height / 2, d = S(5); using var pen = new Pen(Color.White, S(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round }; g.DrawLines(pen, new[] { new Point(cx - side * d / 2, cy - d), new Point(cx + side * d / 2, cy), new Point(cx - side * d / 2, cy + d) });
+            if (box.Contains(mouse)) { using var path = PulpitArt.Box(box, S(6)); using var hover = new SolidBrush(Color.FromArgb(40, Fore)); g.FillPath(hover, path); }
+            int cx = box.X + box.Width / 2, cy = box.Y + box.Height / 2, d = S(5); using var pen = new Pen(Fore, S(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round }; g.DrawLines(pen, new[] { new Point(cx - side * d / 2, cy - d), new Point(cx + side * d / 2, cy), new Point(cx - side * d / 2, cy + d) });
         }
         // pierwszy dzień tygodnia jak w ustawieniach Windows
         int start = (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek; float w = (Width - S(16)) / 7f, h = S(28); var first = month.AddDays(-(((int)month.DayOfWeek - start + 7) % 7));

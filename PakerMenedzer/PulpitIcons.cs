@@ -206,7 +206,7 @@ internal sealed class PulpitIcons : Control
         foreach (var a in areas)
         {
             var b = BoxOf(a); var color = PulpitWidgets.ColorOf(a.Frame.Color).Head; using var path = PulpitArt.Box(b, S(10));
-            using (var fill = new SolidBrush(Color.FromArgb(110, 15, 23, 42))) g.FillPath(fill, path);
+            using (var fill = new SolidBrush(PulpitArt.Plate(view.Settings.Wallpaper, 110))) g.FillPath(fill, path);
             var state = g.Save(); g.SetClip(path, CombineMode.Intersect); using (var head = new SolidBrush(Color.FromArgb(215, color))) g.FillRectangle(head, b.X, b.Y, b.Width, S(24)); g.Restore(state);
             using (var pen = new Pen(Color.FromArgb(200, color))) g.DrawPath(pen, path);
             using (var ink = new SolidBrush(Color.FromArgb(28, 25, 23))) g.DrawString(a.Frame.Title, bold, ink, new RectangleF(b.X + S(6), b.Y, b.Width - S(12), S(24)), center);
@@ -277,6 +277,7 @@ internal sealed class PulpitIcons : Control
         g.TextRenderingHint = place == Place.Desktop ? System.Drawing.Text.TextRenderingHint.AntiAliasGridFit : System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         using var format = new StringFormat(StringFormatFlags.LineLimit) { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
         using var light = new SolidBrush(Color.White); using var shade = new SolidBrush(Color.FromArgb(190, 0, 0, 0)); using var ink = new SolidBrush(ForeColor);
+        bool soft = PulpitArt.Soft(view.Settings.Wallpaper); using var strong = new Font("Segoe UI Semibold", Font.SizeInPoints);
         if (place == Place.Desktop) DrawFrames(g);
         foreach (var item in items)
         {
@@ -294,7 +295,8 @@ internal sealed class PulpitIcons : Control
             DrawIcon(g, item, at);
             if (item.Entry != null && cut.Contains(item.Entry.Path)) { using var veil = new SolidBrush(Color.FromArgb(120, BackColor)); g.FillRectangle(veil, at); }
             var label = new RectangleF(item.Box.X + S(1), at.Bottom + S(4), item.Box.Width - S(2), item.Box.Bottom - at.Bottom - S(4));
-            if (place == Place.Desktop)
+            if (place == Place.Desktop && soft) g.DrawString(PulpitTapeta.Short(item.Title), strong, ink, label, format);
+            else if (place == Place.Desktop)
             {
                 // cień z czterech stron: podpis czytelny na każdej tapecie
                 foreach (var (dx, dy) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) }) g.DrawString(item.Title, Font, shade, new RectangleF(label.X + dx, label.Y + dy, label.Width, label.Height), format);
@@ -789,7 +791,7 @@ internal sealed class PulpitIcons : Control
                 () => { settle.Stop(); var back = view.Settings.SavedLayout!.Copy(); if (back.Frames.Count == 0) back.Frames = view.Settings.Layout.Frames; view.Settings.Layout = back; view.Settings.Save(); Reload(); }, view.Settings.SavedLayout != null && !view.Settings.Locked);
             menu.Add(layout, L.Pick("Uporządkuj ikony", "Tidy up icons"), () => { settle.Stop(); view.Settings.Layout.Reset(size.Cols, size.Rows); Reload(); }, !view.Settings.Locked);
             var walls = menu.Sub(L.Pick("Tapeta", "Wallpaper"));
-            foreach (var (id, title) in new[] { ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) })
+            foreach (var (id, title) in new[] { (PulpitTapeta.Name, "Paker"), ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) })
                 menu.Add(walls, title, () => view.SetWallpaper(id)).Checked = view.Settings.Wallpaper == id;
             menu.Add(walls, L.Pick("Własny obraz…", "Your own picture…"), view.PickWallpaper).Checked = view.Settings.Wallpaper == PulpitSettings.OwnWallpaper;
             var pin = menu.Sub(L.Pick("PIN na wejście", "Entry PIN"));

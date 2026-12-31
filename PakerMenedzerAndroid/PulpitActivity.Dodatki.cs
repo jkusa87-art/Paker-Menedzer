@@ -63,7 +63,7 @@ public sealed partial class PulpitActivity
         var flow = new Flow(this, D(92), 0);
         foreach (var i in which)
         {
-            var c = cells[i]; var v = CellView(i, null, null); v.Clickable = true; v.Focusable = true; v.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(Color.Argb(70, 255, 255, 255)), null, Ui.Round(this, Color.White, 10));
+            var c = cells[i]; var v = CellView(i, null, null); v.Clickable = true; v.Focusable = true; v.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(PulpitRys.Clear(PulpitRys.Fore, 60)), null, Ui.Round(this, Color.White, 10));
             v.Click += (_, _) => Open(c); v.LongClick += (_, e) => { e.Handled = true; Hold(c, v); }; v.ContextClick += (_, e) => { e.Handled = true; CellMenu(c); }; flow.AddView(v); spots.Add((v, i));
         }
         return flow;
@@ -71,16 +71,16 @@ public sealed partial class PulpitActivity
 
     /// <summary>Dotknięcie, przytrzymanie i przycisk MENU na pilocie.</summary>
     private static T Act<T>(T v, Action click, Action hold) where T : View { v.Clickable = true; v.Focusable = true; v.Click += (_, _) => click(); v.LongClick += (_, e) => { e.Handled = true; hold(); }; return v; }
-    private Drawable Plate() => Ui.Round(this, Color.Argb(175, 15, 23, 42), 12, Color.Argb(70, 255, 255, 255));
+    private Drawable Plate() => Ui.Round(this, PulpitRys.Plate(175), 12, PulpitRys.Edge);
 
     // ───────── ramki ─────────
     private View FrameView(PulpitLayout.Frame f, List<int> icons)
     {
-        var color = Color.ParseColor(ColorOf(f.Color).Head); var box = new LinearLayout(this) { Orientation = Orientation.Vertical, Background = Ui.Round(this, Color.Argb(150, 15, 23, 42), 12, color) }; box.SetPadding(D(2), D(2), D(2), D(4));
+        var color = Color.ParseColor(ColorOf(f.Color).Head); var box = new LinearLayout(this) { Orientation = Orientation.Vertical, Background = Ui.Round(this, PulpitRys.Plate(150), 12, color) }; box.SetPadding(D(2), D(2), D(2), D(4));
         var head = Ui.Label(this, f.Title, 14, Dark, true); head.Gravity = GravityFlags.Center; head.SetSingleLine(true); head.Ellipsize = TextUtils.TruncateAt.End; head.SetPadding(D(10), D(7), D(10), D(7)); head.Background = Ui.Round(this, color, 10);
         box.AddView(Act(head, () => FrameMenu(f), () => FrameMenu(f)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         if (icons.Count > 0) box.AddView(Icons(icons), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        else { var hint = Ui.Label(this, L.Pick("Pusta ramka. Dotknij tytułu, żeby wybrać ikony.", "Empty frame. Tap the title to choose icons."), 13, Color.White); hint.Gravity = GravityFlags.Center; hint.SetPadding(D(12), D(14), D(12), D(14)); box.AddView(hint); }
+        else { var hint = Ui.Label(this, L.Pick("Pusta ramka. Dotknij tytułu, żeby wybrać ikony.", "Empty frame. Tap the title to choose icons."), 13, PulpitRys.Fore); hint.Gravity = GravityFlags.Center; hint.SetPadding(D(12), D(14), D(12), D(14)); box.AddView(hint); }
         plates.Add((box, f)); return box;
     }
 
@@ -161,8 +161,8 @@ public sealed partial class PulpitActivity
     private View ClockView(PulpitExtra e)
     {
         var box = new LinearLayout(this) { Orientation = Orientation.Vertical, Background = Plate(), ContentDescription = L.Pick("Zegar", "Clock") }; box.SetGravity(GravityFlags.Center); box.SetPadding(D(14), D(8), D(14), D(10));
-        var date = Ui.Label(this, "", 14, Color.White); date.Gravity = GravityFlags.Center; TextView? big = null; Face? face = null;
-        if (e.Hands) box.AddView(face = new Face(this), new LinearLayout.LayoutParams(D(140), D(140))); else { big = Ui.Label(this, "", 42, Color.White, true); big.Gravity = GravityFlags.Center; box.AddView(big); }
+        var date = Ui.Label(this, "", 14, PulpitRys.Fore); date.Gravity = GravityFlags.Center; TextView? big = null; Face? face = null;
+        if (e.Hands) box.AddView(face = new Face(this), new LinearLayout.LayoutParams(D(140), D(140))); else { big = Ui.Label(this, "", 42, PulpitRys.Fore, true); big.Gravity = GravityFlags.Center; box.AddView(big); }
         box.AddView(date);
         void Tick()
         {
@@ -181,17 +181,17 @@ public sealed partial class PulpitActivity
         {
             base.OnDraw(canvas); float r = Math.Min(Width, Height) / 2f * 0.94f, cx = Width / 2f, cy = Height / 2f, u = r / 68; using var p = new Paint(PaintFlags.AntiAlias) { StrokeCap = Paint.Cap.Round };
             void Line(double turn, float from, float to, float width, Color color) { double t = turn * 2 * Math.PI; float x = (float)Math.Sin(t), y = -(float)Math.Cos(t); p.StrokeWidth = width * u; p.Color = color; canvas.DrawLine(cx + x * from, cy + y * from, cx + x * to, cy + y * to, p); }
-            for (int i = 0; i < 60; i++) Line(i / 60.0, i % 5 == 0 ? r - 9 * u : r - 3 * u, r, i % 5 == 0 ? 2 : 1, Color.Argb(i % 5 == 0 ? 255 : 120, 255, 255, 255));
-            var now = DateTime.Now; Line((now.Hour % 12 + now.Minute / 60.0) / 12, 0, r * 0.52f, 5, Color.White); Line(now.Minute / 60.0, 0, r * 0.8f, 3, Ui.Accent); p.Color = Ui.Accent; canvas.DrawCircle(cx, cy, 5 * u, p);
+            for (int i = 0; i < 60; i++) Line(i / 60.0, i % 5 == 0 ? r - 9 * u : r - 3 * u, r, i % 5 == 0 ? 2 : 1, PulpitRys.Clear(PulpitRys.Fore, i % 5 == 0 ? 255 : 120));
+            var now = DateTime.Now; Line((now.Hour % 12 + now.Minute / 60.0) / 12, 0, r * 0.52f, 5, PulpitRys.Fore); Line(now.Minute / 60.0, 0, r * 0.8f, 3, Ui.Accent); p.Color = Ui.Accent; canvas.DrawCircle(cx, cy, 5 * u, p);
         }
     }
 
     private View CalendarView(PulpitExtra e)
     {
         var box = new LinearLayout(this) { Orientation = Orientation.Vertical, Background = Plate(), ContentDescription = L.Pick("Kalendarz", "Calendar") }; box.SetPadding(D(8), D(6), D(8), D(8));
-        var head = new LinearLayout(this); head.SetGravity(GravityFlags.CenterVertical); var name = Ui.Label(this, "", 15, Color.White, true); name.Gravity = GravityFlags.Center; name.SetSingleLine(true); name.SetPadding(0, D(8), 0, D(8)); var days = new Days(this, Words); var today = DateTime.Today;
+        var head = new LinearLayout(this); head.SetGravity(GravityFlags.CenterVertical); var name = Ui.Label(this, "", 15, PulpitRys.Fore, true); name.Gravity = GravityFlags.Center; name.SetSingleLine(true); name.SetPadding(0, D(8), 0, D(8)); var days = new Days(this, Words); var today = DateTime.Today;
         void Go(DateTime to) { month = First(to); name.Text = month.ToString("Y", Words); days.Month = month; days.Invalidate(); }
-        View Arrow(string sign, int step, string what) { var b = Ui.Label(this, sign, 24, Color.White, true); b.Gravity = GravityFlags.Center; b.ContentDescription = what; b.Clickable = true; b.Focusable = true; b.Click += (_, _) => Go(month.AddMonths(step)); return b; }
+        View Arrow(string sign, int step, string what) { var b = Ui.Label(this, sign, 24, PulpitRys.Fore, true); b.Gravity = GravityFlags.Center; b.ContentDescription = what; b.Clickable = true; b.Focusable = true; b.Click += (_, _) => Go(month.AddMonths(step)); return b; }
         void Options() => Menu(L.Pick("Kalendarz", "Calendar"), (L.Pick("Dzisiaj", "Today"), () => Go(DateTime.Today)), (L.Pick("Usuń z Pulpitu", "Remove from the desktop"), () => Remove(e)));
         head.AddView(Arrow("‹", -1, L.Pick("Poprzedni miesiąc", "Previous month")), new LinearLayout.LayoutParams(D(44), D(40))); head.AddView(Act(name, Options, Options), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f)); head.AddView(Arrow("›", 1, L.Pick("Następny miesiąc", "Next month")), new LinearLayout.LayoutParams(D(44), D(40)));
         box.AddView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); box.AddView(days, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, D(196))); Go(month);
@@ -208,13 +208,13 @@ public sealed partial class PulpitActivity
         {
             base.OnDraw(canvas); float w = Width / 7f, h = Height / 7f; using var p = new Paint(PaintFlags.AntiAlias) { TextAlign = Paint.Align.Center };
             void Text(string s, int col, int row, Color color, bool bold) { p.Color = color; p.TextSize = h * (row == 0 ? 0.46f : 0.54f); p.SetTypeface(bold ? Typeface.DefaultBold : Typeface.Default); canvas.DrawText(s, (col + 0.5f) * w, (row + 0.5f) * h - (p.Ascent() + p.Descent()) / 2, p); }
-            for (int i = 0; i < 7; i++) Text(words.DateTimeFormat.ShortestDayNames[(start + i) % 7], i, 0, Color.ParseColor("#CBD5E1"), false);
+            for (int i = 0; i < 7; i++) Text(words.DateTimeFormat.ShortestDayNames[(start + i) % 7], i, 0, PulpitRys.Pale, false);
             var first = Month.AddDays(-(((int)Month.DayOfWeek - start + 7) % 7));
             for (int i = 0; i < 42; i++)
             {
                 var d = first.AddDays(i); bool today = d == DateTime.Today; int col = i % 7, row = 1 + i / 7;
                 if (today) { p.Color = Ui.Accent; canvas.DrawCircle((col + 0.5f) * w, (row + 0.5f) * h, h * 0.48f, p); }
-                Text(d.Day.ToString(), col, row, today ? Ui.OnAccent : d.Month != Month.Month ? Color.Argb(110, 255, 255, 255) : d.DayOfWeek == DayOfWeek.Sunday ? Color.ParseColor("#FDBA74") : Color.White, today);
+                Text(d.Day.ToString(), col, row, today ? Ui.OnAccent : d.Month != Month.Month ? PulpitRys.Clear(PulpitRys.Fore, PulpitRys.Soft ? 140 : 110) : d.DayOfWeek == DayOfWeek.Sunday ? PulpitRys.Sunday : PulpitRys.Fore, today);
             }
         }
     }

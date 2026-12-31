@@ -20,6 +20,12 @@ public sealed class PulpitWidzet : AppWidgetProvider
 
     public override void OnUpdate(Context? context, AppWidgetManager? manager, int[]? ids) { if (context != null && manager != null && ids != null) Draw(context, manager, ids); }
 
+    /// <summary>Wybrana tapeta; dawna domyślna „Noc” raz przechodzi na „Paker”.</summary>
+    internal static string Wallpaper(ISharedPreferences prefs) { var name = prefs.GetString("tapeta", null) ?? PulpitTapeta.Name; return name == "noc" && !prefs.GetBoolean("tapeta-paker", false) ? PulpitTapeta.Name : name; }
+    internal static string Wallpaper(Context c) => Wallpaper(c.GetSharedPreferences("pulpit", FileCreationMode.Private)!);
+    /// <summary>Kolor podpisów, gdy motyw wybrano na stałe; przy „Jak w systemie” dobiera go sam telefon (values-night).</summary>
+    internal static void Ink(RemoteViews v, params int[] texts) { if (PakerBar.Theme is "dark" or "light") foreach (var id in texts) v.SetTextColor(id, Color.ParseColor(PakerBar.Theme == "dark" ? "#F3F6FB" : "#101828")); }
+
     /// <summary>Po każdej zmianie na Pulpicie; bez widżetu nic nie robi.</summary>
     internal static void Refresh(Context c)
     {
@@ -31,9 +37,9 @@ public sealed class PulpitWidzet : AppWidgetProvider
 
     private static void Draw(Context c, AppWidgetManager m, int[] ids)
     {
-        var v = new RemoteViews(c.PackageName, Resource.Layout.pulpit_widzet); bool pin = Pinned(c);
-        var wall = c.GetSharedPreferences("pulpit", FileCreationMode.Private)!.GetString("tapeta", "noc");
-        v.SetInt(Resource.Id.widzet_tlo, "setBackgroundResource", wall switch { "swit" => Resource.Drawable.widzet_swit, "las" => Resource.Drawable.widzet_las, "jasna" => Resource.Drawable.widzet_jasna, _ => Resource.Drawable.widzet_noc });
+        var wall = Wallpaper(c); bool soft = wall == PulpitTapeta.Name; var v = new RemoteViews(c.PackageName, soft ? Resource.Layout.pulpit_widzet_paker : Resource.Layout.pulpit_widzet); bool pin = Pinned(c);
+        if (soft) Ink(v, Resource.Id.widzet_tytul, Resource.Id.widzet_dodaj, Resource.Id.widzet_pusto);
+        v.SetInt(Resource.Id.widzet_tlo, "setBackgroundResource", wall switch { PulpitTapeta.Name => PakerBar.Theme switch { "dark" => Resource.Drawable.widzet_paker_ciemny, "light" => Resource.Drawable.widzet_paker_jasny, _ => Resource.Drawable.widzet_paker }, "swit" => Resource.Drawable.widzet_swit, "las" => Resource.Drawable.widzet_las, "jasna" => Resource.Drawable.widzet_jasna, _ => Resource.Drawable.widzet_noc });
         v.SetTextViewText(Resource.Id.widzet_tytul, L.Pick("Pulpit Paker", "Paker Desktop")); v.SetContentDescription(Resource.Id.widzet_dodaj, L.Pick("Dodaj", "Add"));
         v.SetTextViewText(Resource.Id.widzet_pusto, pin ? L.Pick("Pulpit chroni PIN. Dotknij, żeby otworzyć.", "The desktop is protected by a PIN. Tap to open it.") : L.Pick("Pusto. Dotknij, żeby coś dodać.", "Nothing here yet. Tap to add something."));
         v.SetOnClickPendingIntent(Resource.Id.widzet_tytul, Go(c, 1, false)); v.SetOnClickPendingIntent(Resource.Id.widzet_dodaj, Go(c, 2, true)); v.SetOnClickPendingIntent(Resource.Id.widzet_pusto, Go(c, pin ? 1 : 2, !pin));
@@ -82,7 +88,7 @@ public sealed class PulpitWidzetDane : RemoteViewsService
         public RemoteViews? GetViewAt(int position)
         {
             var now = list; if (position >= now.Count) return null;
-            var (e, app, phone) = now[position]; var v = new RemoteViews(c.PackageName, Resource.Layout.pulpit_widzet_ikona); int size = Math.Min(Ui.Dp(c, 48), 192); Bitmap? icon = null;
+            var (e, app, phone) = now[position]; bool soft = PulpitWidzet.Wallpaper(c) == PulpitTapeta.Name; var v = new RemoteViews(c.PackageName, soft ? Resource.Layout.pulpit_widzet_ikona_paker : Resource.Layout.pulpit_widzet_ikona); int size = Math.Min(Ui.Dp(c, 48), 192); Bitmap? icon = null;
             try
             {
                 icon = app != null ? MainActivity.FetchWebIcon(c, app).GetAwaiter().GetResult() : phone != null ? PulpitTelefon.Icon(c, phone, size) : null;
@@ -90,7 +96,7 @@ public sealed class PulpitWidzetDane : RemoteViewsService
             }
             catch (Exception x) when (x is IOException or Java.Lang.Exception) { }
             if (icon != null) v.SetImageViewBitmap(Resource.Id.widzet_obraz, icon); else v.SetImageViewResource(Resource.Id.widzet_obraz, Resource.Mipmap.appicon);
-            v.SetTextViewText(Resource.Id.widzet_nazwa, app?.Title ?? PulpitActivity.NameShown(e.Name)); v.SetOnClickFillInIntent(Resource.Id.widzet_ikona, new Intent().PutExtra("co", e.Name)); return v;
+            if (soft) PulpitWidzet.Ink(v, Resource.Id.widzet_nazwa); v.SetTextViewText(Resource.Id.widzet_nazwa, app is { } a ? PulpitTapeta.Short(a.Title) : PulpitActivity.NameShown(e.Name)); v.SetOnClickFillInIntent(Resource.Id.widzet_ikona, new Intent().PutExtra("co", e.Name)); return v;
         }
     }
 }

@@ -1,11 +1,12 @@
 using System.Drawing.Drawing2D;
+using Paker.Desktop;
 
 namespace PakerMenedzer;
 
 /// <summary>Ikony i tapety Pulpitu Paker rysowane w kodzie – ostre w każdej skali ekranu.</summary>
 internal static class PulpitArt
 {
-    public static readonly string[] Wallpapers = { "noc", "swit", "las", "jasna" };
+    public static readonly string[] Wallpapers = { PulpitTapeta.Name, "noc", "swit", "las", "jasna" };
 
     private static Color C(string hex) => ColorTranslator.FromHtml(hex);
 
@@ -159,6 +160,13 @@ internal static class PulpitArt
     }
 
     // ───────── tapety ─────────
+    /// <summary>Tapeta „Paker” ma barwy strony i programów, więc napisy i płytki też są w ich kolorach; na pozostałych zostają białe z cieniem.</summary>
+    public static bool Soft(string wallpaper) => wallpaper == PulpitTapeta.Name;
+    public static Color Text(string wallpaper) => Soft(wallpaper) ? MainForm.Ink : Color.White;
+    public static Color Pale(string wallpaper) => Soft(wallpaper) ? MainForm.Muted : C("#cbd5e1");
+    public static Color Sunday(string wallpaper) => Soft(wallpaper) ? MainForm.Notice : C("#fdba74");
+    public static Color Plate(string wallpaper, int dark) => Soft(wallpaper) ? Color.FromArgb(205, MainForm.Surface) : Color.FromArgb(dark, 15, 23, 42);
+    public static Color Edge(string wallpaper) => Soft(wallpaper) ? MainForm.Line : Color.FromArgb(70, 255, 255, 255);
     public static Bitmap Wallpaper(string name, Image? own, Size size)
     {
         var bitmap = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height));
@@ -170,6 +178,17 @@ internal static class PulpitArt
             float k = Math.Max(w / own.Width, h / own.Height);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.DrawImage(own, (w - own.Width * k) / 2, (h - own.Height * k) / 2, own.Width * k, own.Height * k);
+            return bitmap;
+        }
+        if (Soft(name))
+        {
+            int sw = Math.Clamp((int)(w / 6), 2, 480), sh = Math.Clamp((int)(h / 6), 2, 480);
+            using var small = new Bitmap(sw, sh, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var data = small.LockBits(new Rectangle(0, 0, sw, sh), System.Drawing.Imaging.ImageLockMode.WriteOnly, small.PixelFormat);
+            System.Runtime.InteropServices.Marshal.Copy(PulpitTapeta.Pixels(sw, sh, MainForm.Dark), 0, data.Scan0, sw * sh); small.UnlockBits(data);
+            using var edges = new System.Drawing.Imaging.ImageAttributes(); edges.SetWrapMode(WrapMode.TileFlipXY);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(small, new Rectangle(0, 0, bitmap.Width, bitmap.Height), 0, 0, sw, sh, GraphicsUnit.Pixel, edges);
             return bitmap;
         }
         var (top, bottom, waves) = name switch

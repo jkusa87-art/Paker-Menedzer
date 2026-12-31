@@ -115,7 +115,7 @@ public sealed partial class PulpitActivity : Activity
         top.AddView(names, 1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
         root.AddView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        var place = new FrameLayout(this); wall = new PulpitRys.Wall(this) { Name = link.Wallpaper };
+        var place = new FrameLayout(this); wall = new PulpitRys.Wall(this) { Name = link.Wallpaper }; PulpitRys.Soft = wall.Name == PulpitTapeta.Name;
         place.AddView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         grid = new Items(() => cells.Count, CellView);
         view = new GridView(this) { StretchMode = StretchMode.StretchColumnWidth, VerticalScrollBarEnabled = false, Adapter = grid, ContentDescription = L.Pick("Pulpit Paker", "Paker Desktop") };
@@ -125,7 +125,7 @@ public sealed partial class PulpitActivity : Activity
         place.AddView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         board = new ScrollView(this) { VerticalScrollBarEnabled = false, Visibility = ViewStates.Gone }; boardBox = new LinearLayout(this) { Orientation = Orientation.Vertical }; boardBox.SetPadding(D(8), D(10), D(8), D(10)); board.AddView(boardBox);
         place.AddView(board, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-        empty = Ui.Label(this, "", 15, Color.White); empty.Gravity = GravityFlags.Center; empty.SetPadding(D(32), D(32), D(32), D(32)); empty.SetShadowLayer(D(2), 0, D(1), Color.Black);
+        empty = Ui.Label(this, "", 15, Color.White); empty.Gravity = GravityFlags.Center; empty.SetPadding(D(32), D(32), D(32), D(32)); PulpitRys.Caption(this, empty);
         place.AddView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, GravityFlags.Center));
         line = new View(this) { Visibility = ViewStates.Gone, Background = Ui.Round(this, Ui.Accent, 3) }; place.AddView(line, new FrameLayout.LayoutParams(D(5), D(70))); root.Drag += (_, e) => e.Handled = e.Event != null && OnDrag(e.Event);
 
@@ -216,11 +216,11 @@ public sealed partial class PulpitActivity : Activity
         {
             box = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetGravity(GravityFlags.CenterHorizontal); box.SetPadding(D(3), D(8), D(3), D(4));
             icon = new ImageView(this); icon.SetScaleType(ImageView.ScaleType.FitCenter); box.AddView(icon, new LinearLayout.LayoutParams(D(54), D(54)));
-            text = Ui.Label(this, "", 12, Color.White); text.Gravity = GravityFlags.CenterHorizontal; text.SetLines(2); text.Ellipsize = Android.Text.TextUtils.TruncateAt.End; text.SetShadowLayer(D(2), 0, D(1), Color.Black); text.SetPadding(0, D(4), 0, 0);
+            text = Ui.Label(this, "", 12, Color.White); text.Gravity = GravityFlags.CenterHorizontal; text.SetLines(2); text.Ellipsize = Android.Text.TextUtils.TruncateAt.End; PulpitRys.Caption(this, text); text.SetPadding(0, D(4), 0, 0);
             box.AddView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         }
         else { icon = (ImageView)box.GetChildAt(0)!; text = (TextView)box.GetChildAt(1)!; }
-        var c = cells[index]; text.Text = Shown(c); box.ContentDescription = Shown(c); icon.Tag = c.Path; icon.ImageAlpha = 255; int size = D(54);
+        var c = cells[index]; text.Text = PulpitTapeta.Short(Shown(c)); box.ContentDescription = Shown(c); icon.Tag = c.Path; icon.ImageAlpha = 255; int size = D(54);
         if (c.App is { } app) AppIcon(icon, app, c.Path);
         else if (c.Phone != null) PhoneIcon(icon, c.Phone, c.Path);
         else if (c.Vault) icon.SetImageBitmap(PulpitRys.Vault(size));
@@ -641,11 +641,11 @@ public sealed partial class PulpitActivity : Activity
     {
         var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Ułóż ikony", "Arrange icons"), SortMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
         PakerSettings.Show(this, dark, PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
-            t => { PakerBar.Theme = t; Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
+            t => { PakerBar.Theme = t; PulpitWidzet.Refresh(this); Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }
 
-    private void WallMenu() => Menu(L.Pick("Tapeta", "Wallpaper"), new[] { ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) }
-        .Select(w => ((string, Action)?)(w.Item2, () => { link.Wallpaper = w.Item1; wall.Name = w.Item1; wall.Invalidate(); })).ToArray());
+    private void WallMenu() => Menu(L.Pick("Tapeta", "Wallpaper"), new[] { (PulpitTapeta.Name, "Paker"), ("noc", L.Pick("Noc", "Night")), ("swit", L.Pick("Świt", "Dawn")), ("las", L.Pick("Las", "Forest")), ("jasna", L.Pick("Jasna", "Light")) }
+        .Select(w => ((string, Action)?)(w.Item2, () => { if (link.Wallpaper == w.Item1) return; link.Wallpaper = w.Item1; PulpitWidzet.Refresh(this); Recreate(); })).ToArray());
 
     /// <summary>Lista dla GridView i ListView z widokami robionymi w kodzie.</summary>
     private sealed class Items : BaseAdapter
