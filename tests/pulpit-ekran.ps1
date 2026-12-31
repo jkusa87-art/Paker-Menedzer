@@ -127,8 +127,9 @@ Right $q[0] $q[1]; Shot 'menu-zdjecia'; Keys '{DOWN}{DOWN}{ENTER}'; Start-Sleep 
 Click 50 702; Shot 'menu-paker'; Keys '{ESC}{ESC}'; Shot 'pasek'; Keys '{F11}'; Shot 'zwykle-okno'
 $p.Refresh(); Check (!$p.HasExited -and $p.MainWindowTitle -eq 'Menedżer aplikacji Paker') "program działa do końca ($($p.MainWindowTitle))"
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2
-Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Keys '{F11}'; Start-Sleep 2; Shot 'po-ponownym-starcie'; Check ((Layout).Frames[0].Items.Count -eq 3 -and (Cell 'Faktury' 9 6) -eq '1,4') 'ramka po ponownym uruchomieniu'; Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
-$q = At 7 5; Right $q[0] $q[1]; Keys '{UP}{UP}{UP}{UP}{UP}{UP}{RIGHT}'; Shot 'menu-uloz'; Keys '{ENTER}'; Start-Sleep 2; Shot 'ulozone-wedlug-nazwy'
+Launch; Shot 'start-z-pinem'; Keys '2580{ENTER}'; Start-Sleep 1; Shot 'start-po-pinie'; Keys '{F11}'; Start-Sleep 2; Shot 'po-ponownym-starcie'; Check ((Layout).Frames[0].Items.Count -eq 3 -and (Cell 'Faktury' 9 6) -eq '1,4') 'ramka po ponownym uruchomieniu'
+function Alive($what) { $p.Refresh(); Check (!$p.HasExited) "program działa: $what"; if ($p.HasExited) { "kod wyjścia: $($p.ExitCode)"; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-3) } -ErrorAction SilentlyContinue | Where-Object ProviderName -match 'NET Runtime|Application Error|Error Reporting' | ForEach-Object { $_.Message } } }
+$q = At 7 5; Alive 'przed menu'; Right $q[0] $q[1]; Alive 'menu'; Shot 'menu-przed-uloz'; Keys '{UP}{UP}{UP}{UP}{UP}{UP}{RIGHT}'; Shot 'menu-uloz'; Alive 'układanie w menu'; $before = Cell 'Kosz' 9 6; Keys '{ENTER}'; Start-Sleep 2; Shot 'ulozone-wedlug-nazwy'; Alive 'po ułożeniu'; Check ((Cell 'Kosz' 9 6) -ne $before) 'ikony ułożone według nazwy'
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue; Start-Sleep 2; Set-ItemProperty 'HKCU:\Software\Paker\Menedzer' Theme 'light'; Launch; Keys '2580{ENTER}'; Start-Sleep 1; Keys '{F11}'; Start-Sleep 2; Shot 'jasny-motyw'
 Check ((Get-Content (Join-Path $cfg 'pulpit.json') -Raw | ConvertFrom-Json).Wallpaper -eq 'paker') 'dawna tapeta Noc przeszła na Paker'
 if ($script:bad) { exit 1 }
