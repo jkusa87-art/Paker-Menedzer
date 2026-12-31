@@ -33,7 +33,7 @@ class PakerWiFiScanner(Screen):
         p = self.page = Page(self, app_name(), BLUE)
         p.head()
         self.tabs = Tabs(p, 36, 82, 180, 40, 2)
-        self.tabs.changed = self.show
+        self.tabs.changed = self.show_nets
         p.label("state", 440, 82, 804, 40, 17, MUTED, halign="right")
         for name, x, w in (("h_name", 76, 300), ("h_signal", 392, 150), ("h_channel", 556, 80), ("h_band", 640, 100), ("h_security", 746, 150), ("h_vendor", 906, 330)):
             p.label(name, x, 128, w, 26, 15, MUTED)
@@ -91,7 +91,7 @@ class PakerWiFiScanner(Screen):
         self["green"].setText(_("scan"))
         self.board.ready = True
         self.tabs.set([_("nets"), _("chans")])
-        self.show()
+        self.show_nets()
         self.updater = Updater(self, "enigma2-plugin-extensions-paker-wifiscanner", lambda: self.shell is not None)
         self.start()
 
@@ -133,9 +133,9 @@ class PakerWiFiScanner(Screen):
         rows = list(self.nets)
         self["state"].setText("%s: %d" % (_("nets"), len(rows)) if rows else "")
         self.board.index = next((i for i, n in enumerate(rows) if now and n["bssid"] == now["bssid"]), self.board.index)
-        self.show(rows)
+        self.show_nets(rows)
 
-    def show(self, rows=None):
+    def show_nets(self, rows=None):
         chans, page = self.tabs.index == 1, self.page
         nets = self.nets if rows is None else rows
         lists = not chans and not self.finder
@@ -219,7 +219,7 @@ class PakerWiFiScanner(Screen):
                 return
             self.finder = n["bssid"]
             self.start()
-        self.show()
+        self.show_nets()
 
     def draw_finder(self):
         page = self.page

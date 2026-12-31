@@ -24,7 +24,13 @@ class Size(object):
 class Desk(object):
     def size(self): return Size()
 
+RESERVED = set(n for n in dir(dict) if n[:2] != "__") | set("""show hide close execBegin execEnd doClose setTitle getTitle setFocus applySkin createGUIScreen deleteGUIScreen createSummary addSummary
+removeSummary getRelatedScreen callLater setImage getImage setDesktop reloadSkin showHelp setAnimationMode screenContentChanged setStandAlone getStandAlone isStandAlone isAlreadyShown scale desktop instance
+renderer parent helpList shown already_shown alreadyShown active_components summaries additionalWidgets mandatoryWidgets handledWidgets ignoreWidgets standAlone stand_alone close_on_next_exec""".split())
 class Screen(dict):
+    def __setattr__(self, name, value):
+        assert name not in RESERVED or name in ("shown", "instance"), "pole ekranu Enigmy: " + name
+        dict.__setattr__(self, name, value)
     def __init__(self, session): self.session = session; self.onLayoutFinish = []; self.onClose = []; self.closed = False; self.execing = True
     def close(self, *a):
         assert not self.closed; self.closed = True

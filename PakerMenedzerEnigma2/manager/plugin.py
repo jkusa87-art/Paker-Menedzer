@@ -2,6 +2,7 @@
 # Menedzer aplikacji Paker na dekodery Enigma2.
 from __future__ import absolute_import
 import os
+import time
 
 from Components.ActionMap import ActionMap
 from Components.PluginComponent import plugins
@@ -102,11 +103,14 @@ class PakerManager(Screen):
     def cleanup(self):
         if self.task:
             self.task.cancel()
+        if self.shell:
+            self.shell.done = None
 
     def leave(self):
-        # w trakcie instalacji nie zamykamy, zeby nie zostawic jej w polowie bez informacji
-        if not self.busy:
-            self.close()
+        # samej instalacji nie przerywamy w polowie, ale pobieranie mozna porzucic, a zawieszona instalacja nie blokuje wyjscia
+        if self.shell and self.shell.done and time.time() - self.since < 180:
+            return
+        self.close()
 
     def waiting(self):
         """Programy z nowsza wersja; menedzer na koncu, bo podmienia sam siebie."""
@@ -180,19 +184,19 @@ class PakerManager(Screen):
     def install(self):
         a = self.current()
         if a and not self.busy:
-            self.get(a)
+            self.fetch_app(a)
 
     def update_all(self):
         todo = self.waiting()
         if todo and not self.busy:
             self.batch = {"queue": todo[1:], "all": len(todo), "good": 0, "bad": []}
-            self.get(todo[0])
+            self.fetch_app(todo[0])
 
     def step(self, key):
         b = self.batch
         return "%s%s: %s" % ("%d/%d  " % (b["all"] - len(b["queue"]), b["all"]) if b else "", _(key), pick(self.app["names"]))
 
-    def get(self, a):
+    def fetch_app(self, a):
         self.busy, self.app = True, a
         self.fresh = a["package"] not in self.have
         self["state"].setText(self.step("downloading"))
@@ -208,6 +212,7 @@ class PakerManager(Screen):
             return
         self.path = path
         self["state"].setText("%s…" % self.step("installing"))
+        self.since = time.time()
         self.shell = Shell(core.commands(self.app["package"], path), self.installed)
 
     def installed(self, code, output):
@@ -242,7 +247,7 @@ class PakerManager(Screen):
         b = self.batch
         self.fill()
         if b["queue"]:
-            self.get(b["queue"].pop(0))
+            self.fetch_app(b["queue"].pop(0))
             return
         self.batch, bad = None, "\n\n".join(b["bad"])
         if not b["good"]:
@@ -278,6 +283,7 @@ class PakerManager(Screen):
         if yes:
             self.busy = True
             self["state"].setText("%s: %s…" % (_("removing"), pick(self.app["names"])))
+            self.since = time.time()
             self.shell = Shell(core.commands(self.app["package"]), self.removed)
 
     def removed(self, code, output):

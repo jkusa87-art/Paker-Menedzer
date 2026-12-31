@@ -18,6 +18,7 @@ except ImportError:  # menedzer ma te czesci u siebie
     from .texts import CODES, T
 from .paker import ACCENT, Skin, Task, make_timer, native, pick, read_json, save_json
 
+MANAGER = "enigma2-plugin-extensions-paker-manager"
 SKIPPED = "/etc/enigma2/paker-pominiete.json"  # {pakiet: pominieta wersja}
 
 
@@ -58,7 +59,8 @@ def newer(apps, package):
 
 
 def find(package):
-    return newer(packages.parse(packages.fetch(packages.CATALOG_URL, packages.MAX_CATALOG)), package)
+    apps = packages.parse(packages.fetch(packages.CATALOG_URL, packages.MAX_CATALOG))
+    return newer(apps, package) or newer(apps, MANAGER)   # nowego menedzera moze zaproponowac kazda wtyczka Paker
 
 
 def ask(session, app, have, update):

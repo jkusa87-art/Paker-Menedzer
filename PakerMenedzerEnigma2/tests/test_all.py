@@ -120,14 +120,14 @@ class Manager(unittest.TestCase):
             have[by[pkg]["package"]] = by[pkg]["version"]; put(); return 0, ""
         old = fake.Container.run; fake.Container.run = staticmethod(shell); quits = lambda: len([o for o in self.s.opened if o[0] == "TryQuitMainloop"])
         try:
-            put(); m.fill(); self.assertEqual(m["yellow"].text, "Aktualizuj wszystko (3)"); self.s.answer = True; n = len(self.s.opened); m.yellow(); self.assertIn("1/3", m["state"].text); m.leave(); m.yellow()
+            put(); m.fill(); self.assertEqual(m["yellow"].text, "Aktualizuj wszystko (3)"); self.s.answer = True; n = len(self.s.opened); m.yellow(); self.assertIn("1/3", m["state"].text); m.yellow()
             pump(lambda: not m.busy and m.batch is None); self.assertEqual(len([c for c in fake.Container.log if "install" in c]), 3)
             asked = self.s.opened[n]; self.assertIn("brak miejsca", asked[1]); self.assertIn("2/3", m["state"].text); self.assertEqual((len(self.s.opened) - n, quits()), (2, 1)); self.assertEqual(m["yellow"].text, "Aktualizuj wszystko (1)")
             m.yellow(); pump(lambda: not m.busy); self.assertIn("brak miejsca", self.s.opened[-1][1]); self.assertEqual(quits(), 1); self.assertFalse(m.closed if hasattr(m, "closed") else False)
         finally: fake.Container.run = old
         m.apps = [dict(a) for a in m.apps]; man = dict(by["ip-scanner"], id="manager", package="x"); m.apps.insert(0, man); m.have = {"x": "0.0.1", by["ip-scanner"]["package"]: "0.0.1"}; self.assertEqual([a["id"] for a in m.waiting()], ["ip-scanner", "manager"])
     def test_no_exit_while_busy(self):
-        self.m.busy = True; self.m.leave(); self.assertFalse(self.m.closed)
+        self.m.busy = True; self.m.shell = type("S", (), {"done": 1})(); self.m.since = time.time(); self.m.leave(); self.assertFalse(self.m.closed); self.m.since -= 200; self.m.leave(); self.assertTrue(self.m.closed)
     def test_languages(self):
         for t in (mp.T, ip.T, wp.T):
             for k, v in t.items(): self.assertEqual((k, len(v), len(set(x.count("%") for x in v))), (k, 14, 1))
@@ -258,6 +258,25 @@ class WiFi(unittest.TestCase):
             with open(path, "rb") as f: t = f.read().decode("utf-8-sig")
             os.unlink(path); self.assertIn(u'"S\u0105siad";"50:C7:BF:00:00:01";"-58";', t); s.close(); s.scanned(0, ""); s.start()
         finally: wifi.cards, fake.Container.run = old
+
+class Names(unittest.TestCase):
+    def test_nothing_hides_enigma_screen(self):
+        """Ekran Enigmy to slownik: metoda get albo show w naszej klasie psuje klawisze lub pokazywanie okna."""
+        import importlib
+        for folder in sorted(os.listdir(EXT)):
+            for part in ("plugin", "update"):
+                m = importlib.import_module("%s.%s" % (folder, part))
+                for c in list(vars(m).values()):
+                    if isinstance(c, type) and issubclass(c, fake.Screen) and c.__module__ == m.__name__:
+                        self.assertEqual(sorted(set(vars(c)) & fake.RESERVED - set(["close"])), [], "%s.%s" % (folder, c.__name__))
+    def test_download_can_be_left(self):
+        import threading
+        stop = threading.Event(); old = core.download; core.download = lambda a, t: stop.wait(5)
+        s = fake.Session(); m = mp.PakerManager(s)
+        try:
+            for c in m.onLayoutFinish: c()
+            pump(lambda: m.apps); m.board.setIndex(1); m.install(); self.assertTrue(m.busy); m.leave(); self.assertTrue(m.closed)
+        finally: stop.set(); core.download = old
 
 class Net(unittest.TestCase):
     def test_vendor(self):

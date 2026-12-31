@@ -518,11 +518,11 @@ class PakerMedia(Screen):
         self["picture"] = Pixmap()
         self["headline"] = make_label(TITLE)
         self["subtitle"] = make_label(_("desc_" + APP) + "  ·  " + VERSION)
-        self.scale = min(size.width() / 1280.0, size.height() / 720.0)
+        self.zoom = min(size.width() / 1280.0, size.height() / 720.0)
         if self.sd:
             self.shelf = self["items"] = MenuList([])
         else:   # kafelki albo menu z lista, jak na Androidzie
-            self.shelf = shelf.Shelf(self, APP, self.scale, self.cell, self.fetch_logo, lambda: self.option("logos", True))
+            self.shelf = shelf.Shelf(self, APP, self.zoom, self.cell, self.fetch_logo, lambda: self.option("logos", True))
         for name, value in (("detail_head", ""), ("detail", ""), ("status", ""), ("red", _("close")), ("green", _("search")),
                             ("yellow", _("favorites") + " +/–"), ("blue", _("options")), ("footer", _("hint_list" if APP == "iptv" else "hint"))):
             self[name] = make_label(value)
@@ -1280,13 +1280,13 @@ class PakerMedia(Screen):
     def picture_show(self, url, path):
         if self.sd or not path or url != self.picture_url or not getattr(self["picture"], "instance", None):
             return
-        size = [int(round(v * self.scale)) for v in (354, 200)]
+        size = [int(round(v * self.zoom)) for v in (354, 200)]
 
         def done(data):
             if not self.closed and url == self.picture_url:
                 from enigma import ePoint, eSize
                 w, h = data.size().width(), data.size().height()
-                x, y = [int(round(v * self.scale)) for v in (874, 376)]
+                x, y = [int(round(v * self.zoom)) for v in (874, 376)]
                 self["picture"].instance.resize(eSize(min(w, size[0]), min(h, size[1])))
                 self["picture"].instance.move(ePoint(x + max(0, size[0] - w) // 2, y + max(0, size[1] - h) // 2))
                 self["picture"].instance.setPixmap(data)
