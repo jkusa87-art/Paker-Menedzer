@@ -63,6 +63,7 @@ static class OknaTest
         var yes = Task.Run(async () => { await Request(); await Task.Delay(800); b.Kill(); }); Check(await AppClose.CloseAsync("office", exe, null) && b.HasExited, "zapisał pracę i się zamknął"); await yes;
         File.Delete(ready); var c = Start(); Check(AppClose.Blocked("photo", exe, new Version(2, 0, 20)) && !await AppClose.CloseAsync("photo", exe, new Version(2, 0, 20)) && !await AppClose.CloseAsync("mail", exe, null) && !c.HasExited, "starsza wersja, która nie zapisuje pracy: nietknięta");
         Check(!AppClose.Blocked("photo", exe, new Version(2, 0, 21)) && await AppClose.CloseAsync("photo", exe, new Version(2, 0, 21)) && c.HasExited, "wersja z zapisem pracy nie jest już wyjątkiem");
+        var d = Start(); Check(AppClose.Blocked("security", exe, new Version(9, 0)) && AppClose.Blocked("partition-tools", exe, new Version(0, 3, 31)) && !AppClose.Blocked("partition-tools", exe, new Version(0, 3, 32)) && AppClose.Blocked("office", exe, new Version(0, 65, 60)) && !AppClose.Blocked("office", exe, new Version(0, 65, 61)), "granica wersji z zapisem pracy"); d.Kill(); d.WaitForExit();
         Check(Directory.GetFiles(home, "*.zamknij").Length == 0, "prośby posprzątane"); Environment.SetEnvironmentVariable("PAKER_WZNOWIENIE", null);
     }
 

@@ -7,16 +7,18 @@ namespace PakerMenedzer;
 internal static class AppClose
 {
     // Bez obsługi zapisu nie wolno ich zabijać: przepadłaby praca albo przerwałaby się operacja na dysku, płycie czy drukarce.
-    private static readonly HashSet<string> Careful = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "office", "recorder", "audio-discs", "partition-tools", "disk-tools",
-        "file-recovery", "file-manager-ai", "backup", "phone-backup", "clouds", "downloads", "printer-service", "system-repair", "scan", "paker", "drivers", "cleaner-pro", "security",
-    };
+    // Nowy program z pracą użytkownika trafia tutaj, a po wdrożeniu standardu (STANDARD.md, „Aktualizacja otwartego programu”) do SavesSince.
+    // „security” Menedżer na razie tylko pokazuje: instaluje się ze strony.
+    private static readonly HashSet<string> Careful = new(StringComparer.OrdinalIgnoreCase) { "security" };
 
-    // Te programy zapisują pracę same, ale dopiero od podanej wersji. Starszej, jeszcze zainstalowanej, nadal nie wolno zabić.
+    // Te programy zapisują pracę same albo odmawiają, gdy coś trwa, ale dopiero od podanej wersji. Starszej, jeszcze zainstalowanej, nadal nie wolno zabić.
     private static readonly Dictionary<string, Version> SavesSince = new(StringComparer.OrdinalIgnoreCase)
     {
         ["photo"] = new(2, 0, 21), ["mail"] = new(0, 14, 1), ["invoices"] = new(0, 2, 10), ["pdf-editor"] = new(0, 22, 1), ["pdf-reader"] = new(0, 11, 31),
+        ["office"] = new(0, 65, 61), ["scan"] = new(0, 3, 26), ["recorder"] = new(1, 1, 20), ["downloads"] = new(0, 7, 8), ["audio-discs"] = new(1, 7, 21),
+        ["partition-tools"] = new(0, 3, 32), ["disk-tools"] = new(0, 2, 35), ["file-recovery"] = new(0, 9, 2), ["file-manager-ai"] = new(0, 17, 2),
+        ["backup"] = new(0, 1, 22), ["phone-backup"] = new(1, 13, 12), ["clouds"] = new(0, 9, 4), ["printer-service"] = new(0, 17, 3),
+        ["system-repair"] = new(0, 4, 3), ["paker"] = new(1, 8, 39), ["drivers"] = new(0, 3, 16), ["cleaner-pro"] = new(1, 5, 6),
     };
     private static bool Protected(string id, Version? installed) => Careful.Contains(id) || (SavesSince.TryGetValue(id, out var since) && (installed == null || installed < since));
 
