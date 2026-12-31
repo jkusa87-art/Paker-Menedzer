@@ -18,3 +18,17 @@ foreach ($t in 'light','dark') {
   }
   Stop-Process -Id $p.Id -Force; Start-Sleep 2
 }
+# dolna belka podczas pobierania i instalowania oraz to samo okno przy skali ekranu 150%
+Add-Type 'using System; using System.Runtime.InteropServices; public static class Skala { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, int b, IntPtr c, uint d); }'
+foreach ($scale in 0,2) {
+  [Skala]::SystemParametersInfo(0x009F, $scale, [IntPtr]::Zero, 1) | Out-Null; Start-Sleep 3
+  Set-ItemProperty 'HKCU:\Software\Paker\Menedzer' Theme 'light'
+  $p = Start-Process $Exe -PassThru; Start-Sleep 25; $p.Refresh(); Shot "skala-$scale"
+  $w = [Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+  $c = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), 'Zainstaluj'
+  $b = $w.FindFirst([Windows.Automation.TreeScope]::Descendants, $c); if (!$b) { throw 'brak przycisku Zainstaluj' }
+  $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+  foreach ($i in 1..8) { Start-Sleep -Milliseconds 1200; Shot "skala-$scale-praca-$i" }
+  Start-Sleep 20; Shot "skala-$scale-po"
+  Stop-Process -Id $p.Id -Force; Start-Sleep 2
+}

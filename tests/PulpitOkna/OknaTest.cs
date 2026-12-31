@@ -34,15 +34,15 @@ static class OknaTest
         var set = typeof(MainForm).GetMethod("SetStatus", any)!; T Get<T>(string n) => (T)typeof(MainForm).GetField(n, any)!.GetValue(f)!;
         Run(f, async () =>
         {
-            await Task.Delay(9000); var status = Get<Label>("status"); var auto = Get<CheckBox>("chkAuto"); var bar = Get<ProgressBar>("progress"); var foot = status.Parent!;
-            Bitmap Photo() { var r = foot.RectangleToScreen(new Rectangle(0, 0, foot.Width - bar.Width - 40, foot.Height)); var b = new Bitmap(r.Width, r.Height); using var g = Graphics.FromImage(b); g.CopyFromScreen(r.Location, Point.Empty, r.Size); return b; }
+            await Task.Delay(9000); var status = Get<StatusLine>("status"); var auto = Get<CheckBox>("chkAuto"); var foot = status.Parent!;
+            Bitmap Photo() { var r = foot.RectangleToScreen(new Rectangle(0, 0, foot.Width, foot.Height)); var b = new Bitmap(r.Width, r.Height); using var g = Graphics.FromImage(b); g.CopyFromScreen(r.Location, Point.Empty, r.Size); return b; }
             bool Same(Bitmap a, Bitmap b) { if (a.Size != b.Size) return false; for (int y = 0; y < a.Height; y++) for (int x = 0; x < a.Width; x++) if (a.GetPixel(x, y) != b.GetPixel(x, y)) return false; return true; }
-            set.Invoke(f, new object?[] { "", null }); await Task.Delay(300); var box = foot.Bounds; int n = 0;
+            set.Invoke(f, new object?[] { "", null, true }); await Task.Delay(300); var box = foot.Bounds; int n = 0;
             foreach (var (text, p) in new (string, double?)[] { (L.S("downloading", "Wszystkie Twoje Chmury by Paker", 9), 0.09), (L.S("downloading", "Wszystkie Twoje Chmury by Paker", 99), 0.99), (L.S("installing", "Wszystkie Twoje Chmury by Paker"), null), (L.S("done"), null) })
             {
-                set.Invoke(f, new object?[] { text, p }); Thread.Sleep(150); using var frozen = Photo(); Check(foot.Bounds == box, "stopka się nie przesuwa: " + text);
+                set.Invoke(f, new object?[] { text, p, true }); Thread.Sleep(150); using var frozen = Photo(); Check(foot.Bounds == box, "stopka się nie przesuwa: " + text);
                 frozen.Save(Path.Combine(dir, $"okna-{tag}-stopka-{++n}.png"), ImageFormat.Png); await Task.Delay(400); using var later = Photo(); Check(Same(frozen, later), "napis od razu cały: " + text);
-                Check(status.Width >= status.PreferredWidth && status.Height >= status.PreferredHeight && auto.Height >= auto.PreferredSize.Height && status.Bottom <= foot.ClientSize.Height && auto.Top >= 0 && auto.Bottom <= status.Top, "napisy mieszczą się w stopce");
+                Check(TextRenderer.MeasureText(status.Text, status.Font).Width + (p == null ? 0 : 192 * status.DeviceDpi / 96) <= status.Width && status.Height >= status.Font.Height && auto.Height >= auto.PreferredSize.Height && status.Bottom <= foot.ClientSize.Height && auto.Top >= 0 && auto.Bottom <= foot.ClientSize.Height && auto.Right <= status.Left, "napisy mieszczą się w stopce");
                 if (n == 2) Shot(f, "okno-pobieranie");
             }
         });

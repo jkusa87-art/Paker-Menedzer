@@ -24,11 +24,9 @@ public sealed partial class MainForm : Form
 
     private readonly FlowLayoutPanel tabs = new() { AutoSize = true, WrapContents = true, Margin = Padding.Empty, BackColor = Color.Transparent };
     private readonly FlowLayoutPanel list = new() { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = Bg };
-    // stała wysokość wiersza: pokazanie i schowanie paska postępu nie przesuwa stopki
-    private readonly Label status = new() { AutoSize = true, MinimumSize = new Size(0, 26), TextAlign = ContentAlignment.MiddleLeft, ForeColor = Muted, Margin = new Padding(0, 6, 0, 0) };
-    private readonly ProgressBar progress = new() { Visible = false };
+    private readonly StatusLine status;
     private readonly Button btnAll = new(), btnRefresh = new(), btnFb = new();
-    private readonly CheckBox chkAuto = new() { AutoSize = true, Text = L.S("auto"), Checked = Registry2.AutoUpdate, Margin = new Padding(0, 6, 0, 0) };
+    private readonly CheckBox chkAuto = new() { AutoSize = true, Text = L.S("auto"), Checked = Registry2.AutoUpdate, Margin = new Padding(0, 0, 20, 0), Anchor = AnchorStyles.Left };
 
     private Catalog catalog = new();
     private string? currentCat;
@@ -61,6 +59,7 @@ public sealed partial class MainForm : Form
         startedByUpdate = afterSelfUpdate;
         if (startOnPulpit) currentCat = PulpitCategory;
         Text = L.S("title");
+        status = new StatusLine(Muted, Line, Color.FromArgb(249, 115, 22), this.tips);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96F, 96F);
         Font = new Font("Segoe UI", 10F);
@@ -179,19 +178,19 @@ public sealed partial class MainForm : Form
         btnRefresh.Margin = Padding.Empty;
         Style(btnFb, primary: false); btnFb.Text = L.S("feedback"); btnFb.Click += (_, _) => OpenFeedback();
         acts.Controls.Add(btnAll); acts.Controls.Add(btnFb); acts.Controls.Add(btnRefresh);
-        var field = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Surface, Padding = new Padding(38, 10, 12, 8),
-            Margin = new Padding(0, 0, 16, 0), MinimumSize = new Size(160, 40) };
+        var field = new Panel { Dock = DockStyle.Fill, Height = 24, BackColor = Surface, // wysokość wiersza dają przyciski obok
+            Margin = new Padding(0, 0, 16, 0), MinimumSize = new Size(160, 24) };
         field.Paint += (_, e) =>
         {
             Outline(field, e.Graphics, search.Focused ? Notice : Line);
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using var pen = new Pen(Muted, Px(2));
             int cy = field.Height / 2;
-            e.Graphics.DrawEllipse(pen, Px(12), cy - Px(8), Px(12), Px(12));
+            e.Graphics.DrawEllipse(pen, Px(12), cy - Px(8), Px(12), Px(12)); // lupka kończy się na Px(28), napis zaczyna na Px(38)
             e.Graphics.DrawLine(pen, Px(22), cy + Px(2), Px(28), cy + Px(8));
         };
         field.Click += (_, _) => search.Focus();
-        search.Dock = DockStyle.Top;
+        field.Layout += (_, _) => search.SetBounds(Px(38), (field.Height - search.Height) / 2, Math.Max(1, field.Width - Px(50)), search.Height); // według skali ekranu, żeby napis nie wchodził na lupkę
         search.GotFocus += (_, _) => field.Invalidate();
         search.LostFocus += (_, _) => field.Invalidate();
         search.KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { search.Clear(); e.SuppressKeyPress = true; } };
@@ -203,15 +202,14 @@ public sealed partial class MainForm : Form
         bar.Controls.Add(tabs, 0, 1); bar.SetColumnSpan(tabs, 2);
 
         // stopka
-        var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, Padding = new Padding(16, 6, 16, 10), BackColor = Bg };
-        foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        foot.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
+        // jeden niski wiersz: zgoda na aktualizacje, a obok bieżąca czynność z paskiem postępu
+        var foot = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 3, Padding = new Padding(16, 5, 16, 5), BackColor = Bg };
+        foot.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); foot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); foot.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         chkAuto.CheckedChanged += (_, _) => Registry2.AutoUpdate = chkAuto.Checked;
-        progress.Anchor = AnchorStyles.Left | AnchorStyles.Right; progress.Height = 18; progress.Margin = new Padding(0, 6, 0, 0);
         chkAuto.Visible = !StoreChannel.Active;
-        foot.Controls.Add(chkAuto, 0, 0); foot.SetColumnSpan(chkAuto, 2);
-        foot.Controls.Add(status, 0, 1); foot.Controls.Add(progress, 1, 1);
-        foot.Controls.Add(usageIndicator,0,2); foot.SetColumnSpan(usageIndicator,2); InitUsage();
+        status.Dock = DockStyle.Fill; status.Height = 26; status.Margin = Padding.Empty;
+        foot.Controls.Add(chkAuto, 0, 0); foot.Controls.Add(status, 1, 0);
+        foot.Controls.Add(usageIndicator, 2, 0); InitUsage();
 
         catalogBars = new[] { head, bar, foot };
         list.Resize += (_, _) => FitRows();
@@ -298,14 +296,21 @@ public sealed partial class MainForm : Form
         if (Dark) DarkWindow.Title(this); // od razu, bez mignięcia jasnej belki
     }
 
-    private void SetStatus(string s, double? p = null)
+    /// <summary>Instalator nie podaje postępu: pasek idzie do przodu coraz wolniej, a obok rośnie licznik sekund, tak samo jak na Androidzie.</summary>
+    private async Task InstallingAsync(string name, Func<Task> work)
     {
-        status.Text = s;
-        if (fullScreen) pulpit?.Toast(s); // pasek stanu jest wtedy schowany
-        progress.Visible = p != null;
-        if (p != null) progress.Value = (int)Math.Clamp(p.Value * 100, 0, 100);
-        // rysuj od razu: gdyby zaraz potem okno na chwilę zajęło się czymś innym, zostałby napis narysowany do połowy
-        if (status.Parent is { IsHandleCreated: true } foot) { foot.PerformLayout(); foot.Update(); foreach (Control c in foot.Controls) if (c.Visible) c.Update(); }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        void Step(bool first = false) { var s = clock.Elapsed.TotalSeconds; SetStatus(L.S("installing", name) + (s < 1 ? "" : $"  {(int)s} s"), .96 * (1 - Math.Exp(-s / 12)), toast: first); }
+        using var timer = new System.Windows.Forms.Timer { Interval = 250 };
+        timer.Tick += (_, _) => Step();
+        Step(true); timer.Start();
+        try { await work(); } finally { timer.Stop(); }
+    }
+
+    private void SetStatus(string s, double? p = null, bool toast = true)
+    {
+        status.Show(s, p);
+        if (fullScreen && toast) pulpit?.Toast(s); // pasek stanu jest wtedy schowany
     }
 
     // ───────── start: aktualizacja Menedżera, katalog, automatyczne aktualizacje ─────────
@@ -756,13 +761,12 @@ public sealed partial class MainForm : Form
                     var report = new Progress<double>(p => SetStatus(L.S("downloading", r.App.Name, (int)(p * 100)), p));
                     if (r.App.PinnedBeta) file = await Net.DownloadBetaAsync(report);
                     else file = await Net.DownloadAsync(r.App.Repo, r.Tag, ReleaseIntegrity.ResolveAsset(r.App.DownloadTemplate, r.Tag, r.App.DownloadExtension), report, extension: r.App.DownloadExtension);
-                    SetStatus(L.S("installing", r.App.Name));
-                    if (r.App.Portable)
+                    await InstallingAsync(r.App.Name, async () =>
                     {
+                        if (!r.App.Portable) { exit = await Setup.RunAsync(file, "/S"); return; }
                         await Task.Run(() => PortableZip.Install(file, Path.Combine(App.DataDir, "portable", "termo-s0-40"), r.Tag));
                         exit = 0;
-                    }
-                    else exit = await Setup.RunAsync(file, "/S");
+                    });
                     if (exit != 0) throw new IOException(L.Pick("Instalator zakończył się kodem: ", "Installer exited with code: ") + exit);
                 }
                 catch (Exception e) { errors.Add(L.S("failed", r.App.Name, Friendly(e))); }
