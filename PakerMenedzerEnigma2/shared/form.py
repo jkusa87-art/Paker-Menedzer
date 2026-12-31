@@ -10,8 +10,8 @@ from Screens.Screen import Screen
 from .board import BG, CARD, DARK, MUTED, ORANGE, WHITE, Page
 from .paker import lang, native
 
-# spacja, wyczysc, szukaj, gotowe, dalej, zamknij, zapisz, podpowiedz
-WORDS = {"pl": ["Spacja", "Wyczyść", "Szukaj", "Gotowe", "Dalej", "Zamknij", "Zapisz", "Cyfry możesz wpisywać z pilota. CH+ i CH- zmieniają pole."], "en": ["Space", "Clear", "Search", "Done", "Next", "Close", "Save", "You can type digits on the remote. CH+ and CH- change the field."], "de": ["Leerzeichen", "Leeren", "Suchen", "Fertig", "Weiter", "Schließen", "Speichern", "Ziffern gehen auch über die Fernbedienung. CH+ und CH- wechseln das Feld."], "fr": ["Espace", "Effacer", "Rechercher", "OK", "Suivant", "Fermer", "Enregistrer", "Les chiffres se tapent aussi sur la télécommande. CH+ et CH- changent de champ."], "es": ["Espacio", "Borrar", "Buscar", "Listo", "Siguiente", "Cerrar", "Guardar", "Los números se pueden teclear en el mando. CH+ y CH- cambian de campo."], "it": ["Spazio", "Cancella", "Cerca", "Fine", "Avanti", "Chiudi", "Salva", "Le cifre si digitano anche dal telecomando. CH+ e CH- cambiano campo."], "pt": ["Espaço", "Limpar", "Pesquisar", "Concluir", "Seguinte", "Fechar", "Guardar", "Os números podem ser escritos no comando. CH+ e CH- mudam de campo."], "nl": ["Spatie", "Wissen", "Zoeken", "Klaar", "Volgende", "Sluiten", "Opslaan", "Cijfers kun je ook op de afstandsbediening typen. CH+ en CH- wisselen van veld."], "cs": ["Mezera", "Vymazat", "Hledat", "Hotovo", "Další", "Zavřít", "Uložit", "Číslice lze psát i z ovladače. CH+ a CH- mění pole."], "sk": ["Medzera", "Vymazať", "Hľadať", "Hotovo", "Ďalej", "Zavrieť", "Uložiť", "Číslice môžete písať aj z ovládača. CH+ a CH- menia pole."], "uk": ["Пробіл", "Очистити", "Шукати", "Готово", "Далі", "Закрити", "Зберегти", "Цифри можна вводити з пульта. CH+ і CH- змінюють поле."], "ru": ["Пробел", "Очистить", "Найти", "Готово", "Далее", "Закрыть", "Сохранить", "Цифры можно вводить с пульта. CH+ и CH- меняют поле."], "tr": ["Boşluk", "Temizle", "Ara", "Bitti", "İleri", "Kapat", "Kaydet", "Rakamlar kumandadan yazılabilir. CH+ ve CH- alanı değiştirir."], "zh": ["空格", "清除", "搜索", "完成", "下一项", "关闭", "保存", "可用遥控器输入数字。CH+ 和 CH- 切换字段。"]}
+# spacja, wyczysc, szukaj, gotowe, dalej, zamknij, zapisz, podpowiedz, usun znak
+WORDS = {"pl": ["Spacja", "Wyczyść", "Szukaj", "Gotowe", "Dalej", "Zamknij", "Zapisz", "Strzałką w górę przejdziesz do pól: tam lewo i prawo przesuwa kursor, a OK wraca do klawiatury. Pole zmienisz też CH+ i CH-.", "Usuń znak"], "en": ["Space", "Clear", "Search", "Done", "Next", "Close", "Save", "Press up to reach the fields: left and right move the cursor there, OK returns to the keyboard. CH+ and CH- also change the field.", "Delete character"], "de": ["Leerzeichen", "Leeren", "Suchen", "Fertig", "Weiter", "Schließen", "Speichern", "Mit der Pfeiltaste nach oben zu den Feldern: links und rechts bewegen den Cursor, OK kehrt zur Tastatur zurück. CH+ und CH- wechseln das Feld.", "Zeichen löschen"], "fr": ["Espace", "Effacer", "Rechercher", "OK", "Suivant", "Fermer", "Enregistrer", "Flèche haut pour aller aux champs : gauche et droite déplacent le curseur, OK revient au clavier. CH+ et CH- changent aussi de champ.", "Effacer un caractère"], "es": ["Espacio", "Borrar", "Buscar", "Listo", "Siguiente", "Cerrar", "Guardar", "Flecha arriba para ir a los campos: izquierda y derecha mueven el cursor, OK vuelve al teclado. CH+ y CH- también cambian de campo.", "Borrar carácter"], "it": ["Spazio", "Cancella", "Cerca", "Fine", "Avanti", "Chiudi", "Salva", "Freccia su per andare ai campi: sinistra e destra spostano il cursore, OK torna alla tastiera. Anche CH+ e CH- cambiano campo.", "Cancella carattere"], "pt": ["Espaço", "Limpar", "Pesquisar", "Concluir", "Seguinte", "Fechar", "Guardar", "Seta para cima para ir aos campos: esquerda e direita movem o cursor, OK volta ao teclado. CH+ e CH- também mudam de campo.", "Apagar carácter"], "nl": ["Spatie", "Wissen", "Zoeken", "Klaar", "Volgende", "Sluiten", "Opslaan", "Pijl omhoog naar de velden: links en rechts verplaatsen de cursor, OK keert terug naar het toetsenbord. CH+ en CH- wisselen ook van veld.", "Teken wissen"], "cs": ["Mezera", "Vymazat", "Hledat", "Hotovo", "Další", "Zavřít", "Uložit", "Šipkou nahoru přejdete k polím: vlevo a vpravo posouvá kurzor, OK se vrátí na klávesnici. Pole mění i CH+ a CH-.", "Smazat znak"], "sk": ["Medzera", "Vymazať", "Hľadať", "Hotovo", "Ďalej", "Zavrieť", "Uložiť", "Šípkou nahor prejdete k poliam: vľavo a vpravo posúva kurzor, OK sa vráti na klávesnicu. Pole mení aj CH+ a CH-.", "Zmazať znak"], "uk": ["Пробіл", "Очистити", "Шукати", "Готово", "Далі", "Закрити", "Зберегти", "Стрілка вгору веде до полів: вліво і вправо рухають курсор, OK повертає до клавіатури. Поле змінюють також CH+ і CH-.", "Стерти символ"], "ru": ["Пробел", "Очистить", "Найти", "Готово", "Далее", "Закрыть", "Сохранить", "Стрелка вверх ведёт к полям: влево и вправо двигают курсор, OK возвращает к клавиатуре. Поле меняют также CH+ и CH-.", "Стереть символ"], "tr": ["Boşluk", "Temizle", "Ara", "Bitti", "İleri", "Kapat", "Kaydet", "Yukarı okla alanlara geçin: sol ve sağ imleci taşır, OK klavyeye döner. CH+ ve CH- de alanı değiştirir.", "Karakter sil"], "zh": ["空格", "清除", "搜索", "完成", "下一项", "关闭", "保存", "按上键进入字段：左右键移动光标，OK 返回键盘。CH+ 和 CH- 也可切换字段。", "删除字符"]}
 MORE = {"pl": "ąćęłńóśźż", "de": "äöüß", "fr": "àâæçéèêëîïôœùûüÿ", "es": "áéíñóúü¿¡", "it": "àèéìòù", "pt": "áâãàçéêíóôõú", "nl": "áéëïóöü", "cs": "áčďéěíňóřšťúůýž", "sk": "áäčďéíĺľňóôŕšťúýž", "tr": "çğıöşü"}   # znaki narodowe w pasku nad literami
 QWERTY = {"": "qwertyuiop|asdfghjkl|zxcvbnm", "de": "qwertzuiop|asdfghjkl|yxcvbnm", "cs": "qwertzuiop|asdfghjkl|yxcvbnm", "sk": "qwertzuiop|asdfghjkl|yxcvbnm", "fr": "azertyuiop|qsdfghjklm|wxcvbn"}
 CYRILLIC = {"ru": "йцукенгшщзхъ|фывапролджэё|ячсмитьбю", "uk": "йцукенгшщзхї|фівапролджєґ|ячсмитьбю"}
@@ -31,7 +31,7 @@ class PakerForm(Screen):
     def __init__(self, session, title, fields, check=None, search=False):
         p = self.page = Page(self, native(title), ORANGE)
         self.names, self.kinds = [text(f[0]) for f in fields], [f[2] for f in fields]
-        self.typed, self.at = [text(f[1]) for f in fields], 0
+        self.typed, self.at, self.caret = [text(f[1]) for f in fields], 0, 0   # caret: miejsce kursora w polu
         self.check, self.search = check, search
         self.code = lang() if lang() in WORDS else "en"
         self.words = WORDS[self.code]
@@ -75,7 +75,7 @@ class PakerForm(Screen):
         for i, name in enumerate(self.names):
             if len(self.names) > 1:
                 self["cap%d" % i].setText(native(name))
-        for name, word in (("red", self.words[5]), ("green", self.words[6]), ("yellow", "<<  -1"), ("blue", self.words[1]), ("note", self.words[7])):
+        for name, word in (("red", self.words[5]), ("green", self.words[6]), ("yellow", self.words[8]), ("blue", self.words[1]), ("note", self.words[7])):
             self[name].setText(native(word))
         self.pick_field(0)
 
@@ -100,7 +100,7 @@ class PakerForm(Screen):
         last = self.at == len(self.names) - 1
         go = self.words[2] if self.search else self.words[3] if last else self.words[4]
         rows.append(row([("set", self.next_name(), 2) if letters else ("abc", "абв" if self.code in CYRILLIC else "abc", 2), ("c@", "@", 2), ("c,", ",", 2),
-                         ("c ", "Paker", w - 12), ("c.", ".", 2), ("go", go, 4)], 0))
+                         ("c ", "Paker", w - 16), ("c.", ".", 2), ("left", "", 2), ("right", "", 2), ("go", go, 4)], 0))
         return rows
 
     def planes(self):
@@ -134,15 +134,21 @@ class PakerForm(Screen):
             return
         page = self.page
         self.rows = self.layout()
-        if not self.rows[self.row]:
-            self.row = 1
-        self.col = min(self.col, len(self.rows[self.row]) - 1)
+        if self.row >= 0:   # -1: pilot jest w polu, a nie na klawiaturze
+            if not self.rows[self.row]:
+                self.row = 1
+            self.col = min(self.col, len(self.rows[self.row]) - 1)
         many = len(self.names) > 1
         for i, value in enumerate(self.typed):
             on = i == self.at
             page.put("box%d" % i, ("one" if not many else "field") + ("-on" if on else ""))
-            shown = "*" * len(value) if self.kinds[i] == "pin" else value
-            self["val%d" % i].setText(native(shown[-(54 if many else 74):] + ("|" if on else "")))
+            shown, fits = "*" * len(value) if self.kinds[i] == "pin" else value, 50 if many else 70
+            if on:
+                shown = shown[:self.caret] + "|" + shown[self.caret:]
+                first = max(0, min(self.caret - fits + 8, len(shown) - fits))   # dlugi tekst przesuwa sie razem z kursorem
+            else:
+                first = max(0, len(shown) - fits)
+            self["val%d" % i].setText(native(shown[first:first + fits]))
         strip = self.rows[0]
         size = self.wide * self.unit / float(max(8, len(strip)))
         for i in range(STRIP):
@@ -164,7 +170,7 @@ class PakerForm(Screen):
             return
         name, label, width, start = key
         x, y, w = self.left + start * self.unit, TOP + r * HIGH, width * self.unit - 6
-        art = "%s%d" % (self.kit, width) + ("-" + name if name in ("up", "del", "go") else "") + ("-on" if on else "-lit" if name == "up" and self.big else "")
+        art = "%s%d" % (self.kit, width) + ("-" + name if name in ("up", "del", "go", "left", "right") else "") + ("-on" if on else "-lit" if name == "up" and self.big else "")
         page.place("kb" + n, x, y, w, HIGH - 6)
         page.put("kb" + n, art)
         for kind in ("kt", "ko"):
@@ -177,7 +183,14 @@ class PakerForm(Screen):
             page.write("kgo", label, not on)
 
     # pilot ---------------------------------------------------------------------------------------------------
+    def move(self, by):
+        self.caret = max(0, min(len(self.typed[self.at]), self.caret + by))
+        self.draw()
+
     def side(self, by):
+        if self.row < 0:
+            self.move(by)
+            return
         self.col = (self.col + by) % len(self.rows[self.row])
         self.draw()
 
@@ -188,12 +201,20 @@ class PakerForm(Screen):
         self.side(1)
 
     def climb(self, by):
+        if self.row < 0:   # w polach: gora i dol zmienia pole, a z ostatniego schodzi na klawiature
+            if by > 0 and self.at == len(self.names) - 1:
+                self.pick_field(self.at, self.caret)
+            elif 0 <= self.at + by:
+                self.pick_field(self.at + by)
+                self.row = -1
+                self.draw()
+            return
         at, row = self.middle(), self.row + by
         if row == 0 and not self.rows[0]:
             row = -1
-        if row < 0:   # nad klawiatura sa pola
-            if self.at:
-                self.pick_field(self.at - 1)
+        if row < 0:
+            self.row = -1
+            self.draw()
             return
         if row >= len(self.rows):
             return
@@ -210,8 +231,9 @@ class PakerForm(Screen):
     def down(self):
         self.climb(1)
 
-    def pick_field(self, i):
+    def pick_field(self, i, caret=None):
         self.at = max(0, min(len(self.names) - 1, i))
+        self.caret = len(self.typed[self.at]) if caret is None else caret
         self.big = 0
         self.plane = "num" if self.kinds[self.at] == "pin" else self.planes()[0] if self.kinds[self.at] != "url" else "abc"
         self.row, self.col = 1 if self.plane == "num" else 2, 0
@@ -224,27 +246,35 @@ class PakerForm(Screen):
         self.pick_field(self.at + 1)
 
     def insert(self, value):
-        self.typed[self.at] += value
-        self.draw()
+        now = self.typed[self.at]
+        self.typed[self.at] = now[:self.caret] + value + now[self.caret:]
+        self.move(len(value))
 
     def digit(self, number):
         self.insert("%d" % number)
 
     def erase(self):
-        self.typed[self.at] = self.typed[self.at][:-1]
-        self.draw()
+        now = self.typed[self.at]
+        if self.caret:
+            self.typed[self.at] = now[:self.caret - 1] + now[self.caret:]
+            self.move(-1)
 
     def wipe(self):
-        self.typed[self.at] = ""
+        self.typed[self.at], self.caret = "", 0
         self.draw()
 
     def press(self):
+        if self.row < 0:   # OK w polu: piszemy w tym miejscu
+            self.pick_field(self.at, self.caret)
+            return
         name = self.rows[self.row][self.col][0]
         if name == "up":   # raz: jedna wielka litera, dwa razy: wszystkie
             self.big = (self.big + 1) % 3
             self.draw()
         elif name == "del":
             self.erase()
+        elif name in ("left", "right"):
+            self.move(-1 if name == "left" else 1)
         elif name in ("set", "abc"):
             at = self.middle()
             self.plane, self.big = self.planes()[0] if name == "abc" else self.next_plane(), 0

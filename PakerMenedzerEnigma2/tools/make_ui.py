@@ -88,19 +88,19 @@ with sync_playwright() as pw:
                     for x in range(4): g.rounded_rectangle((x * 56 + 4, (18 - x * 5.5) * 8, x * 56 + 44, 24 * 8 - 1), 12, c if x < b else (58, 74, 106))
                     save(im.resize((n(28), n(24)), Image.LANCZOS), "bars-%d" % b)
     # okno z polami i klawiatura Paker (shared/form.py), jak paker-pilot.js na Android TV
-    SVG.update({"up": '<path d="M12 4l8 8h-4.5v7h-7v-7H4z"/>', "del": '<path d="M9 5h12v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/>'})
+    SVG.update({"left": '<path d="M15 5l-7 7 7 7"/>', "right": '<path d="M9 5l7 7-7 7"/>', "up": '<path d="M12 4l8 8h-4.5v7h-7v-7H4z"/>', "del": '<path d="M9 5h12v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/>'})
     d = OUT / "form"; d.mkdir(); KEY, LIT = (35, 49, 79), (255, 255, 255)
     for size, k in (("sd", .5625), ("hd", 1), ("fhd", 1.5)):
         n = lambda v: max(1, int(round(v * k))); save = lambda im, name: im.save(d / ("%s-%s.png" % (name, size)), optimize=True)
         for name, w in (("field", 680), ("one", 920)):
             save(soft(n(w), n(50), n(12), CARD, LINE, n(1)), name); save(soft(n(w), n(50), n(12), CARD, ORANGE, n(3)), name + "-on")
-        for kit, unit, space in (("kl", 46, 8), ("kc", 38, 12)):
+        for kit, unit, space in (("kl", 46, 4), ("kc", 38, 8)):
             for w in (2, 3, space): save(soft(n(w * unit - 6), n(52), n(9), KEY), "%s%d" % (kit, w)); save(soft(n(w * unit - 6), n(52), n(9), LIT), "%s%d-on" % (kit, w))
             save(soft(n(4 * unit - 6), n(52), n(9), ORANGE), kit + "4-go"); save(soft(n(4 * unit - 6), n(52), n(9), LIT), kit + "4-go-on")
-            for name in ("up", "del"):
+            for name in ("up", "del", "left", "right"):
                 for w in (2, 3):
                     for part, back, color in (("", KEY, WHITE), ("-on", LIT, DARK), ("-lit", ORANGE, DARK)):
-                        if part == "-lit" and name == "del": continue
+                        if part == "-lit" and name != "up" or w == 3 and name in ("left", "right"): continue
                         t = soft(n(w * unit - 6), n(52), n(9), back); g = icon(name, n(28), color, back); t.paste(g, ((t.width - g.width) // 2, (t.height - g.height) // 2)); save(t, "%s%d-%s%s" % (kit, w, name, part))
     for app, names in USED.items():
         d = OUT / app; d.mkdir(parents=True); acc = ACC[app]

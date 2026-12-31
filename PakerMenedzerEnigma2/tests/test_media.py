@@ -169,8 +169,19 @@ class Media(unittest.TestCase):
         f = self.keyboard(s); self.assertEqual(len(f.names), len(values)); f.save(); self.assertFalse(f.closed); self.assertIn("Nieprawidłowy adres", core.text(f["note"].text))
         for i, v in enumerate(values):
             self.assertEqual(f.at, i); self.assertTrue(f["box%d" % i].instance.pixmap.endswith("field-on-%s.png" % f.page.size)); f.wipe(); self.type(f, v); self.assertEqual(f.typed[i], v)
-            self.assertEqual(core.text(f["kgo"].text), "Gotowe" if i == len(values) - 1 else "Dalej"); self.goto(f, (4, 5)); f.press()
+            self.assertEqual(core.text(f["kgo"].text), "Gotowe" if i == len(values) - 1 else "Dalej"); self.goto(f, (4, len(f.rows[4]) - 1)); f.press()
         self.assertTrue(f.closed)
+    def test_cursor(self):
+        """Poprawka w srodku tekstu i powrot do wczesniejszego pola."""
+        m, s = self.make("iptv"); s.add_xtream(); f = self.keyboard(s); val = lambda i: core.text(f["val%d" % i].text); f.wipe(); self.type(f, "http://sexrwer"); f.field_down(); self.type(f, "jan"); f.field_down(); self.type(f, "abc")
+        while f.row >= 0: f.up()
+        self.assertEqual((f.at, val(2)), (2, "abc|")); f.left_key(); self.assertEqual(val(2), "ab|c"); f.up(); f.up(); f.up(); self.assertEqual((f.at, val(0), val(1), val(2)), (0, "http://sexrwer|", "jan", "abc"))
+        for _i in range(4): f.left_key()
+        f.press(); self.assertEqual((f.at, f.row > 0, val(0)), (0, True, "http://sex|rwer")); f.erase(); self.type(f, "r"); f.erase(); self.assertEqual(f.typed[0], "http://serwer")
+        self.goto(f, (4, [k[0] for k in f.rows[4]].index("left"))); f.press(); f.press(); self.assertEqual(val(0), "http://|serwer"); f.right_key(); f.press(); self.assertEqual(val(0), "http://s|erwer"); f.digit(7); self.assertEqual(f.typed[0], "http://s7erwer")
+        while f.row >= 0: f.up()
+        f.down(); f.down(); self.assertEqual((f.at, f.row), (2, -1)); f.down(); self.assertTrue(f.row > 0 and f.at == 2); [f.move(-1) for _i in range(9)]; f.erase(); self.assertEqual((f.caret, f.typed[2]), (0, "abc"))
+        f.typed[2] = "x" * 200; [f.move(1) for _i in range(300)]; self.assertTrue(val(2).endswith("x|") and len(val(2)) == 50); [f.move(-1) for _i in range(150)]; self.assertIn("|", val(2)); [f.move(-1) for _i in range(150)]; self.assertTrue(val(2).startswith("|x"))
     def test_keyboard(self):
         m, s = self.make("video"); s.search(); f = self.keyboard(s); self.assertEqual(core.text(f["kgo"].text), "Szukaj"); self.type(f, "Żółw 7"); f.digit(5); self.assertEqual(f.typed, ["Żółw 75"]); f.erase(); self.assertEqual(core.text(f["val0"].text), "Żółw 7|"); f.leave(); self.assertTrue(f.closed)
         for code in m.CODES:
