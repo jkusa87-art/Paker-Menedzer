@@ -14,23 +14,23 @@
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.37",
+    "tag_name": "v1.8.38",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.37.apk",
+        "name": "Paker-1.8.38.apk",
         "state": "uploaded",
-        "size": 25699185,
-        "digest": "sha256:0f13bfca641e6f6f980209106c8eef5682d9b1e529e04e8333f5cee2690f5c6f",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.37/Paker-1.8.37.apk"
+        "size": 25858929,
+        "digest": "sha256:390e1d09b7b02e771e2fb4a4f9ac3fab007256bec3765a891f93fed506feea0f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.38/Paker-1.8.38.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
-        "size": 25699185,
-        "digest": "sha256:0f13bfca641e6f6f980209106c8eef5682d9b1e529e04e8333f5cee2690f5c6f",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.37/Paker-Android.apk"
+        "size": 25858929,
+        "digest": "sha256:390e1d09b7b02e771e2fb4a4f9ac3fab007256bec3765a891f93fed506feea0f",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.38/Paker-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.60",
+    "tag_name": "v0.65.61",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5472372,
-        "digest": "sha256:136c8c1052316ac98c24f3b815279b8c1b36125ebdbb0cdcfca680836f20d0fa",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.60/Office-Android.apk"
+        "size": 5472580,
+        "digest": "sha256:f3465e85aaa5a8fb96cf442844224ef9dabd31efcc3a0170dc807950323e6954",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.61/Office-Android.apk"
       }
     ]
   },
@@ -147,30 +147,30 @@
     ]
   },
   "jkusa87-art/Web-Browser-by-Paker": {
-    "tag_name": "v0.22.0",
+    "tag_name": "v0.23.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Web-Browser-Android.apk",
         "state": "uploaded",
-        "size": 178200804,
-        "digest": "sha256:4eccab1edac0315bb06b0d09748e32e7158d70d6083bcfa374822ff84e98ebef",
-        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.22.0/Web-Browser-Android.apk"
+        "size": 178402159,
+        "digest": "sha256:78eb561a7eb954391b83671c87581b64c657245097d919c89447d7d6daef0479",
+        "browser_download_url": "https://github.com/jkusa87-art/Web-Browser-by-Paker/releases/download/v0.23.1/Web-Browser-Android.apk"
       }
     ]
   },
   "jkusa87-art/Mail-by-Paker": {
-    "tag_name": "v0.13.1",
+    "tag_name": "v0.14.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Mail-Android.apk",
         "state": "uploaded",
-        "size": 1915807,
-        "digest": "sha256:d68282c105c9e516041e9fcce739c311a14caf2e9b03c1660fb41a6ade70ebcd",
-        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.13.1/Mail-Android.apk"
+        "size": 1928095,
+        "digest": "sha256:d2fb071a8cc261577a9b4f9840e4644d922641e287881e907a8fb058b4a01146",
+        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.14.0/Mail-Android.apk"
       }
     ]
   },
@@ -231,16 +231,16 @@
     ]
   },
   "jkusa87-art/Launcher-by-Paker": {
-    "tag_name": "v0.3.0",
+    "tag_name": "v0.4.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Launcher-Android.apk",
         "state": "uploaded",
-        "size": 235626,
-        "digest": "sha256:9acc2d4d38059a23ad7511b3dbbf1f235ea226d4c5b83dee94d27bde935ba046",
-        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.3.0/Launcher-Android.apk"
+        "size": 264802,
+        "digest": "sha256:c4aca75f2b25cb24f862377afc90086495ada799902ebe07d5898d384b4cd9ed",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.0/Launcher-Android.apk"
       }
     ]
   },
@@ -273,16 +273,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.9.60",
+    "tag_name": "v1.10.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6153096,
-        "digest": "sha256:92b67f1c8fc25f192a2230eafcf43abdfbe515a89db8976e0f30f1e1e86e1240",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.9.60/Radio-Android.apk"
+        "size": 6173539,
+        "digest": "sha256:d9bd8305550844572e591146e27251a8114db60675fbae3c1edff8f7e14b9487",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.2/Radio-Android.apk"
       }
     ]
   },
