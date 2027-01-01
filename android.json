@@ -1,15 +1,15 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.84",
+    "tag_name": "v1.2.85",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31401731,
-        "digest": "sha256:65eb8a78ba81ea125776226965c23951349864649c719f81c8ec37968de3281d",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.84/Paker-Menedzer-Android.apk"
+        "size": 31405827,
+        "digest": "sha256:0e25f25eb41d75b8f731f80aeefc56f3dde32d7ebee1d3e4aacda9416f7f5841",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.85/Paker-Menedzer-Android.apk"
       }
     ]
   },
@@ -231,23 +231,23 @@
     ]
   },
   "jkusa87-art/Launcher-by-Paker": {
-    "tag_name": "v0.4.0",
+    "tag_name": "v0.4.1",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Car-Launcher-Android.apk",
         "state": "uploaded",
-        "size": 120266,
-        "digest": "sha256:0fba37e9c5c5f894dc228b160604a1f0c2c6c5953352c2358559aa80ec7b9e74",
-        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.0/Car-Launcher-Android.apk"
+        "size": 157802,
+        "digest": "sha256:2d413af6c6be73374d641394de40ffa2dde366d2abc4f906901fe71edd616739",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.1/Car-Launcher-Android.apk"
       },
       {
         "name": "Launcher-Android.apk",
         "state": "uploaded",
         "size": 264802,
-        "digest": "sha256:c4aca75f2b25cb24f862377afc90086495ada799902ebe07d5898d384b4cd9ed",
-        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.0/Launcher-Android.apk"
+        "digest": "sha256:41fabd5641be82a2d4810f66c5555e79e01e44cf154c5385c043e2c11e0278eb",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.1/Launcher-Android.apk"
       }
     ]
   },
@@ -280,16 +280,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.10.3",
+    "tag_name": "v1.10.4",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6174424,
-        "digest": "sha256:f467ab60d5418475e82ce39e7959fef3287d620a4e224478cc67ab22d3de3edc",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.3/Radio-Android.apk"
+        "size": 6174689,
+        "digest": "sha256:53189f1c7f9f4aadd06bfdeeab75df87e083b860fc138b4784d9c34f23da3a69",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.4/Radio-Android.apk"
       }
     ]
   },
