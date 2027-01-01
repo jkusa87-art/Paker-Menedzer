@@ -14,23 +14,23 @@
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.41",
+    "tag_name": "v1.8.42",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.41.apk",
+        "name": "Paker-1.8.42.apk",
         "state": "uploaded",
         "size": 25067848,
-        "digest": "sha256:c5c63d06738ab5e1902059566ea1bcbae031b97be06ce3b8854efbcee5434fef",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.41/Paker-1.8.41.apk"
+        "digest": "sha256:15259be298f354d48d8930fdf91148d25bd4fc3f3f7ffa6a098efd39d03c6af6",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.42/Paker-1.8.42.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
         "size": 25067848,
-        "digest": "sha256:c5c63d06738ab5e1902059566ea1bcbae031b97be06ce3b8854efbcee5434fef",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.41/Paker-Android.apk"
+        "digest": "sha256:15259be298f354d48d8930fdf91148d25bd4fc3f3f7ffa6a098efd39d03c6af6",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.42/Paker-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.78",
+    "tag_name": "v0.65.79",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5636301,
-        "digest": "sha256:9955185b5d1c9fc10ab4fc8c1e9b7d1cdf2e72b8ee6d86ce7b5f4d208f36db14",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.78/Office-Android.apk"
+        "size": 5638785,
+        "digest": "sha256:215a7aa13ceb7a5ee220f586ecfa2a38063297badf1c2efa3dbf229739068abf",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.79/Office-Android.apk"
       }
     ]
   },
@@ -266,30 +266,30 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.17.2",
+    "tag_name": "v2.18.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5851505,
-        "digest": "sha256:a1bdd14234f780c19e7e72b7c92ab96d4d55284646d0bb03ad26724ef55ec0ea",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.17.2/IPTV-Android.apk"
+        "size": 5866537,
+        "digest": "sha256:8a1b950820b8f3f59e639131281a73108e18e7521c9678f94a4d1f3e7349ed07",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.18.0/IPTV-Android.apk"
       }
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.10.7",
+    "tag_name": "v1.13.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6167329,
-        "digest": "sha256:1939bc1692d7676d6e435985c806e31c68afa4446aea2a50dd2271614fd556d8",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.7/Radio-Android.apk"
+        "size": 6186456,
+        "digest": "sha256:9f49dbfc80bbba11da5b7bdc80ff0d98fd24e5e2f816b5491e727c09f5c383ed",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.13.0/Radio-Android.apk"
       }
     ]
   },
@@ -364,16 +364,16 @@
     ]
   },
   "jkusa87-art/IMEI-by-Paker": {
-    "tag_name": "v1.5.2",
+    "tag_name": "v1.5.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IMEI-Android.apk",
         "state": "uploaded",
-        "size": 11887451,
-        "digest": "sha256:fe7adcaf59d554721c1c74ba806cf65a9c64afbf21e4266f5156ddaf4b327aff",
-        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.5.2/IMEI-Android.apk"
+        "size": 11817039,
+        "digest": "sha256:51b5cd99ce01b7c3e0cf4c37d8691f32a32c40dabd6544726bfdff3dcbde4cfd",
+        "browser_download_url": "https://github.com/jkusa87-art/IMEI-by-Paker/releases/download/v1.5.3/IMEI-Android.apk"
       }
     ]
   },
