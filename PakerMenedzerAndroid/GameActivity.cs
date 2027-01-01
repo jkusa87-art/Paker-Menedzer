@@ -36,12 +36,12 @@ public class GameActivity : Activity
         s.BuiltInZoomControls = false;
         s.MediaPlaybackRequiresUserGesture = false;
         s.TextZoom = 100;
-        _web.SetBackgroundColor(Android.Graphics.Color.ParseColor("#17171A"));
+        _web.SetBackgroundColor(Android.Graphics.Color.ParseColor("#0B101B"));
         _web.SetWebViewClient(new Client(this));
         _web.SetWebChromeClient(new WebChromeClient());
 
         var frame = new FrameLayout(this);
-        frame.SetBackgroundColor(Android.Graphics.Color.ParseColor("#17171A"));
+        frame.SetBackgroundColor(Android.Graphics.Color.ParseColor("#0B101B"));
         frame.AddView(_web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         frame.SetOnApplyWindowInsetsListener(new InsetsListener());
         SetContentView(frame);

@@ -22,7 +22,7 @@ internal sealed partial class Pulpit
         pinCard.Child = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = L.Pick("Pulpit jest zablokowany", "The desktop is locked"), FontSize = 19, FontWeight = FontWeight.Bold }, pin, pinNote, go, help } }; curtain.Children.Add(curtainWall); curtain.Children.Add(pinCard);
     }
 
-    private void StyleCurtain() { curtainWall.Name2 = set.Wallpaper; curtainWall.Own = wall.Own; curtainWall.InvalidateVisual(); pinCard.Background = Rys.Card; pinNote.Foreground = Rys.B(Rys.Dark ? "#fdba74" : "#b43a0c"); }
+    private void StyleCurtain() { curtainWall.Name2 = set.Wallpaper; curtainWall.Own = wall.Own; curtainWall.InvalidateVisual(); pinCard.Background = Rys.Card; pinNote.Foreground = Rys.B(Rys.Dark ? "#fdba74" : "#9a3412"); }
 
     private void TryPin()
     {

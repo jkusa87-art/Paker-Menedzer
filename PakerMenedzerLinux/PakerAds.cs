@@ -59,7 +59,7 @@ internal static class PakerAds
             row.Children.Add(new TextBlock { Text = item.TitleFor(lang), FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(new Border
             {
-                BorderBrush = new SolidColorBrush(Color.Parse("#f08a24")), BorderThickness = new Thickness(2),
+                BorderBrush = new SolidColorBrush(Color.Parse("#f97316")), BorderThickness = new Thickness(2),
                 CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 3), VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock { Text = SeeAt.TryGetValue(lang, out var at) ? at : SeeAt["en"], FontWeight = FontWeight.Bold },
             });

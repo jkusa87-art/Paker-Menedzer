@@ -93,7 +93,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSecurity'
           $entry = Get-ItemProperty $key
-          if ($entry.DisplayVersion -ne '0.25.1-beta.1') { throw "Unexpected version $($entry.DisplayVersion)" }
+          if ($entry.DisplayVersion -ne '0.25.2-beta.1') { throw "Unexpected version $($entry.DisplayVersion)" }
           $exe = $entry.DisplayIcon.Split(',')[0].Trim('"')
           if ((Split-Path $exe -Leaf) -ne 'AI-Security-by-Paker.exe' -or -not (Test-Path -LiteralPath $exe)) { throw "Missing program: $exe" }
           Start-Process -FilePath $entry.UninstallString.Trim('"') -ArgumentList '/S' -Wait

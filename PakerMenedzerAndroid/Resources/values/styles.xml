@@ -22,8 +22,8 @@
     <item name="android:colorAccent">#9A3412</item>
   </style>
   <style name="GameTheme" parent="@android:style/Theme.Material.NoActionBar">
-    <item name="android:windowBackground">#020617</item>
-    <item name="android:statusBarColor">#020617</item>
-    <item name="android:navigationBarColor">#020617</item>
+    <item name="android:windowBackground">#0B101B</item>
+    <item name="android:statusBarColor">#0B101B</item>
+    <item name="android:navigationBarColor">#0B101B</item>
   </style>
 </resources>

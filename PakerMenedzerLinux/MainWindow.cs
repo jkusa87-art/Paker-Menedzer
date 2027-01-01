@@ -16,7 +16,7 @@ namespace Paker.Menedzer.Linux;
 
 internal sealed class MainWindow : Window, IPulpitHost
 {
-    private static readonly IBrush Accent = Brush("#f97316"), OnAccent = Brush("#160c03");
+    private static readonly IBrush Accent = Brush("#f97316"), OnAccent = Brush("#101828");
     // bez samoczynnych przekierowań: ReleaseIntegrity sprawdza każdy adres
     private readonly HttpClient _http = new(new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.All, ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromMinutes(35) };
     private readonly StackPanel _groups = new() { Spacing = 10, Margin = new Thickness(20, 4, 20, 20) };
@@ -150,8 +150,8 @@ internal sealed class MainWindow : Window, IPulpitHost
         for (var i = 0; i < _marks.Count; i++)
         {
             var on = i == now; var t = _marks[i].Tab;
-            t.Background = on ? Brush(Dark ? "#33f97316" : "#fff0e2") : Brushes.Transparent;
-            t.Foreground = on ? Brush(Dark ? "#fdba74" : "#b43a0c") : Brush(Dark ? "#c3ccda" : "#45546c");
+            t.Background = on ? Brush(Dark ? "#33f97316" : "#fff1e6") : Brushes.Transparent;
+            t.Foreground = on ? Brush(Dark ? "#fdba74" : "#9a3412") : Brush(Dark ? "#b3bfd3" : "#4b5870");
             t.BorderBrush = on ? Accent : Brushes.Transparent;
             // Fluent pod myszą bierze własne kolory; wybrana kategoria ma zostać pomarańczowa
             foreach (var k in new[] { "PointerOver", "Pressed" })

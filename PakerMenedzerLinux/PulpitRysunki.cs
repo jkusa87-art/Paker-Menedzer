@@ -24,9 +24,9 @@ internal static class Rys
     public static IBrush Fore => Soft ? Ink : Brushes.White;
     public static IBrush Plate => Soft ? B(Dark ? "#cd141b2a" : "#cdffffff") : B("#a00f172a");
     public static IBrush Edge => Soft ? Line : B("#46ffffff");
-    public static IBrush Sunday => Soft && !Dark ? B("#b43a0c") : B("#fdba74");
+    public static IBrush Sunday => Soft && !Dark ? B("#9a3412") : B("#fdba74");
     public static IBrush Mark => Soft ? B(Dark ? "#44f97316" : "#33f97316") : B("#55ffffff");
-    public static readonly IBrush Accent = B("#f97316"), OnAccent = B("#160c03");
+    public static readonly IBrush Accent = B("#f97316"), OnAccent = B("#101828");
 
     private static readonly ConcurrentDictionary<string, Bitmap> Ready = new();
     private static Pen Pen(string hex, double w) => new(B(hex), w, null, PenLineCap.Round, PenLineJoin.Round);

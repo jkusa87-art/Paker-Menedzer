@@ -18,8 +18,8 @@ internal static class PakerSettings
         (string Title, (string Code, string Name)[] Items, string Chosen, Action<string> Run)? device = null)
     {
         var d = a.Resources!.DisplayMetrics!.Density; int Dp(float v) => (int)(v * d + 0.5f);
-        Color bg = Color.ParseColor(dark ? "#141414" : "#FFFFFF"), ink = Color.ParseColor(dark ? "#F1F1F1" : "#1A2233"), soft = Color.ParseColor(dark ? "#B8B8B8" : "#5D6B82"),
-              edge = Color.ParseColor(dark ? "#3A3A3A" : "#D5DAE3"), on = Color.ParseColor(dark ? "#1C2B3D" : "#E3F0FF"), blue = Color.ParseColor("#3B9EFF");
+        Color bg = Color.ParseColor(dark ? "#141B2A" : "#FFFFFF"), ink = Color.ParseColor(dark ? "#F3F6FB" : "#101828"), soft = Color.ParseColor(dark ? "#B3BFD3" : "#4B5870"),
+              edge = Color.ParseColor(dark ? "#263147" : "#E1E6EE"), on = Color.ParseColor(dark ? "#3A2A20" : "#FFF1E6"), acc = Color.ParseColor("#F97316");
         var dialog = new Dialog(a);
         GradientDrawable Box(Color fill, Color line, int r) { var g = new GradientDrawable(); g.SetCornerRadius(Dp(r)); g.SetColor(fill); g.SetStroke(Dp(1), line); return g; }
         TextView Label(string s, float size, Color c, bool bold = false) { var t = new TextView(a) { Text = s }; t.SetTextSize(Android.Util.ComplexUnitType.Sp, size); t.SetTextColor(c); if (bold) t.Typeface = Typeface.DefaultBold; return t; }
@@ -27,8 +27,8 @@ internal static class PakerSettings
         {
             var o = new LinearLayout(a) { Clickable = true, Focusable = true, Selected = chosen };
             o.SetGravity(center ? GravityFlags.Center : GravityFlags.CenterVertical);
-            o.Background = Box(chosen ? on : Color.Transparent, chosen ? blue : edge, 8);
-            o.FocusChange += (_, e) => o.Background = Box(chosen ? on : Color.Transparent, chosen || e.HasFocus ? blue : edge, 8);
+            o.Background = Box(chosen ? on : Color.Transparent, chosen ? acc : edge, 8);
+            o.FocusChange += (_, e) => o.Background = Box(chosen ? on : Color.Transparent, chosen || e.HasFocus ? acc : edge, 8);
             o.SetPadding(Dp(9), Dp(4), Dp(7), Dp(4));
             if (icon != null) { var i = new ImageView(a); i.SetImageBitmap(icon); o.AddView(i, new LinearLayout.LayoutParams(Dp(22), Dp(22))); }
             var t = Label(name, 14, ink, chosen); t.SetMaxLines(2); t.SetPadding(Dp(8), 0, 0, 0); o.AddView(t);
@@ -75,7 +75,7 @@ internal static class PakerSettings
         }
         foreach (var (name, run) in links)
         {
-            var t = Label(name, 15, blue); t.Gravity = GravityFlags.CenterVertical; t.SetMinimumHeight(Dp(40)); t.SetMinHeight(Dp(40)); t.Focusable = true;
+            var t = Label(name, 15, Color.ParseColor(dark ? "#FDBA74" : "#9A3412")); t.Gravity = GravityFlags.CenterVertical; t.SetMinimumHeight(Dp(40)); t.SetMinHeight(Dp(40)); t.Focusable = true;
             t.Click += (_, _) => { dialog.Dismiss(); run(); }; col.AddView(t);
         }
         dialog.RequestWindowFeature((int)WindowFeatures.NoTitle);

@@ -10,7 +10,7 @@ namespace PakerMenedzer;
 public sealed partial class MainForm : Form
 {
     internal static readonly Color Accent = Color.FromArgb(249, 115, 22);
-    internal static readonly Color OnAccent = Color.FromArgb(17, 11, 4);
+    internal static readonly Color OnAccent = Color.FromArgb(16, 24, 40);
     internal static readonly bool Dark = Registry2.Theme == "dark" || (Registry2.Theme != "light" && Registry2.SystemDark());
     private static readonly Color Bg = Dark ? Color.FromArgb(11, 16, 27) : Color.FromArgb(246, 247, 250);
     internal static readonly Color Surface = Dark ? Color.FromArgb(20, 27, 42) : Color.White;

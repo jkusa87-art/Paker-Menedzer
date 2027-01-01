@@ -12,7 +12,7 @@ namespace Paker.Menedzer.Linux;
 internal sealed class Okienko : Window
 {
     private readonly StackPanel body = new() { Spacing = 8, Width = 450 }, buttons = new() { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-    private readonly TextBlock error = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Foreground = Rys.B(Rys.Dark ? "#fdba74" : "#b43a0c"), FontWeight = FontWeight.SemiBold };
+    private readonly TextBlock error = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false, Foreground = Rys.B(Rys.Dark ? "#fdba74" : "#9a3412"), FontWeight = FontWeight.SemiBold };
     private readonly List<TextBox> fields = new(); private bool busy, done;
     /// <summary>Gdy zwraca tekst, okna nie da się jeszcze zamknąć i ten tekst mówi dlaczego.</summary>
     public Func<string?>? Hold;

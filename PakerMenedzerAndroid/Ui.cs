@@ -10,7 +10,7 @@ namespace PakerMenedzer.Droid;
 /// <summary>Kolory i drobne pomocniki do budowania interfejsu w kodzie (bez plików układu).</summary>
 internal static class Ui
 {
-    public static readonly Color OnAccent = Color.ParseColor("#110B04");
+    public static readonly Color OnAccent = Color.ParseColor("#101828");
     public static Color Notice = Color.ParseColor("#9A3412");
     public static Color Bg = Color.ParseColor("#F6F7FA");
     public static Color Card = Color.White;
