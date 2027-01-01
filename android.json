@@ -35,58 +35,58 @@
     ]
   },
   "jkusa87-art/PDF-Reader-by-Paker": {
-    "tag_name": "v0.11.31",
+    "tag_name": "v0.11.32",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFReader-0.11.31.apk",
+        "name": "PDFReader-0.11.32.apk",
         "state": "uploaded",
         "size": 20293587,
-        "digest": "sha256:b0a40712626a4b1467c10ffb507b63975f081684d973dc048bec84fca1af3413",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.31/PDFReader-0.11.31.apk"
+        "digest": "sha256:5dd28bc13a0855fca48ba6415c67e8909e65a77b21995cea66e207244cefee12",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.32/PDFReader-0.11.32.apk"
       },
       {
         "name": "PDFReader-Android.apk",
         "state": "uploaded",
         "size": 20293587,
-        "digest": "sha256:b0a40712626a4b1467c10ffb507b63975f081684d973dc048bec84fca1af3413",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.31/PDFReader-Android.apk"
+        "digest": "sha256:5dd28bc13a0855fca48ba6415c67e8909e65a77b21995cea66e207244cefee12",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Reader-by-Paker/releases/download/v0.11.32/PDFReader-Android.apk"
       }
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.63",
+    "tag_name": "v0.65.66",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5514484,
-        "digest": "sha256:5fd5957ec905ba7f2db4d9e23ad97fe583b5e6373c4b87fd8b65c2e932b7b682",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.63/Office-Android.apk"
+        "size": 5580145,
+        "digest": "sha256:68d3d4c2a178edaa51bbd3eebdd7e9d2cd803e1999ce2ae22ac977897610591d",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.66/Office-Android.apk"
       }
     ]
   },
   "jkusa87-art/PDF-Editor-by-Paker": {
-    "tag_name": "v0.22.1",
+    "tag_name": "v0.22.2",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "PDFEditor-0.22.1.apk",
+        "name": "PDFEditor-0.22.2.apk",
         "state": "uploaded",
         "size": 33704116,
-        "digest": "sha256:49a4693322a2ca1749020b7236a1ac2ca06a01692ed82a78ec2008335b1ecbe6",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.22.1/PDFEditor-0.22.1.apk"
+        "digest": "sha256:f56697c748a585e205e41c0f6ab5efe855204f124ea410d835b3e102a33a3f0e",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.22.2/PDFEditor-0.22.2.apk"
       },
       {
         "name": "PDFEditor-Android.apk",
         "state": "uploaded",
         "size": 33704116,
-        "digest": "sha256:49a4693322a2ca1749020b7236a1ac2ca06a01692ed82a78ec2008335b1ecbe6",
-        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.22.1/PDFEditor-Android.apk"
+        "digest": "sha256:f56697c748a585e205e41c0f6ab5efe855204f124ea410d835b3e102a33a3f0e",
+        "browser_download_url": "https://github.com/jkusa87-art/PDF-Editor-by-Paker/releases/download/v0.22.2/PDFEditor-Android.apk"
       }
     ]
   },
@@ -161,7 +161,7 @@
     ]
   },
   "jkusa87-art/Mail-by-Paker": {
-    "tag_name": "v0.14.1",
+    "tag_name": "v0.14.2",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -169,8 +169,8 @@
         "name": "Mail-Android.apk",
         "state": "uploaded",
         "size": 1928095,
-        "digest": "sha256:ffad0ec454ee28ae355d5bcd962a23d89e2f3b2fcb3d5f3e99d86a8df405b73a",
-        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.14.1/Mail-Android.apk"
+        "digest": "sha256:ef059be53e242eefba0d30598085df70180d6d5f9b88438cd909e1bc1f945d6f",
+        "browser_download_url": "https://github.com/jkusa87-art/Mail-by-Paker/releases/download/v0.14.2/Mail-Android.apk"
       }
     ]
   },
@@ -236,6 +236,13 @@
     "prerelease": false,
     "assets": [
       {
+        "name": "Car-Launcher-Android.apk",
+        "state": "uploaded",
+        "size": 120266,
+        "digest": "sha256:0fba37e9c5c5f894dc228b160604a1f0c2c6c5953352c2358559aa80ec7b9e74",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.4.0/Car-Launcher-Android.apk"
+      },
+      {
         "name": "Launcher-Android.apk",
         "state": "uploaded",
         "size": 264802,
@@ -273,16 +280,16 @@
     ]
   },
   "jkusa87-art/Radio-by-Paker": {
-    "tag_name": "v1.10.2",
+    "tag_name": "v1.10.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Radio-Android.apk",
         "state": "uploaded",
-        "size": 6173539,
-        "digest": "sha256:d9bd8305550844572e591146e27251a8114db60675fbae3c1edff8f7e14b9487",
-        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.2/Radio-Android.apk"
+        "size": 6174424,
+        "digest": "sha256:f467ab60d5418475e82ce39e7959fef3287d620a4e224478cc67ab22d3de3edc",
+        "browser_download_url": "https://github.com/jkusa87-art/Radio-by-Paker/releases/download/v1.10.3/Radio-Android.apk"
       }
     ]
   },
@@ -329,7 +336,7 @@
     ]
   },
   "jkusa87-art/Photo-by-Paker": {
-    "tag_name": "v2.0.21",
+    "tag_name": "v2.0.22",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -337,8 +344,8 @@
         "name": "Photo-Android.apk",
         "state": "uploaded",
         "size": 56094604,
-        "digest": "sha256:1b4bde0be4388d057c7232c82e942355a98b5ebfb27af833296fce074903cd73",
-        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.21/Photo-Android.apk"
+        "digest": "sha256:44b1d7073926c784a3fd5a4b08b6d8d6a823b6fd2e4c1125a30f07322a30a2b3",
+        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.22/Photo-Android.apk"
       }
     ]
   },
