@@ -660,6 +660,7 @@ public partial class MainActivity : Activity
         {
             if (l.v == null) return (L.S("installedOnly", inst.ToString(3)), Ui.Muted);
             if (l.v > inst && _building.Contains(a.Id)) return (L.S("building", l.v.ToString(3)), Ui.Muted);
+            if (l.v > inst && inst == new Version(0, 0, 0)) return (L.S("updateOld", l.v.ToString(3)), Ui.Notice);
             return l.v > inst ? (L.S("updateAvail", inst.ToString(3), l.v.ToString(3)), Ui.Notice) : (L.S("upToDate", inst.ToString(3)), Ui.Good);
         }
         if (!_checked) return (L.S("checking"), Ui.Muted);

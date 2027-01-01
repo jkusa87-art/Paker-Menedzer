@@ -377,6 +377,11 @@ Check(ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new U
 Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.Redirect, new Uri("https://github.com/login")), "login redirect is not an asset");
 Check(!ReleaseIntegrity.IsReadyResponse(requested, HttpStatusCode.NotFound, null), "missing asset is not ready");
 Check(ReleaseIntegrity.ParseVersion("v1.2.3.4")! > ReleaseIntegrity.ParseVersion("v1.2.3.3"), "fourth version component preserved");
+// Office do 0.65 na Androidzie miał numer „1.0” i kod 1, więc Menedżer uznawał go za nowszy niż 0.65.66.
+Check(ReleaseIntegrity.InstalledAppVersion("1.0", 1) < ReleaseIntegrity.ParseVersion("v0.65.66"), "default Android version 1.0 is older than any release");
+Check(ReleaseIntegrity.InstalledAppVersion("0.65.66", 6566) == ReleaseIntegrity.ParseVersion("v0.65.66"), "real installed version kept");
+Check(ReleaseIntegrity.InstalledAppVersion("1.0", 10000) == new Version(1, 0, 0) && ReleaseIntegrity.InstalledAppVersion("1.0.0", 1) == new Version(1, 0, 0), "real 1.0 release kept");
+Check(ReleaseIntegrity.InstalledAppVersion(null, 5) == new Version(0, 0, 0), "missing installed version is unknown");
 Check(ReleaseIntegrity.ParseVersion("1.2.3.0") == ReleaseIntegrity.ParseVersion("1.2.3"), "zero revision normalized");
 Check(ReleaseIntegrity.ResolveAsset("TermoS040-{version}.apk", "v0.5", ".apk") == "TermoS040-0.5.apk", "versioned Android asset");
 Check(ReleaseIntegrity.IsAndroidPackage("jkusa87-art/termo-s0-40", "pl.termo.s040"), "Termo package bound to its public repository");

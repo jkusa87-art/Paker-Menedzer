@@ -57,6 +57,14 @@ if KIND == "telewizor":
     check(len(after) > 3 and other != again and after == again, "pełna lista zaczyna się od góry")
     cmd("cmd uimode night yes"); start(lang="en-US"); shot("ciemny")
 else:
+    # Office do 0.65 miał w APK numer „1.0”, więc Menedżer pisał „1.0.0 · aktualna” i nie proponował nowszego
+    import urllib.request
+    office = "https://github.com/jkusa87-art/Office-by-Paker/releases/"
+    for name, path in ("stary", "download/v0.65.6"), ("nowy", "latest/download"): urllib.request.urlretrieve(f"{office}{path}/Office-Android.apk", f"office-{name}.apk")
+    check("Success" in sh("install", "-r", "office-stary.apk"), "stary Office zainstalowany"); start()
+    check(bool(find("Zainstalowano starą wersję · dostępna [\\d.]+", wait=20, scroll=3)), "stary Office ma aktualizację"); shot("stary-office"); check(not find(".*1\\.0\\.0 · aktualna", wait=1), "stary Office nie udaje aktualnego")
+    check("Success" in sh("install", "-r", "office-nowy.apk"), "nowy Office wchodzi na stary"); start()
+    check(bool(find("Zainstalowano 0\\.65\\.\\d+ · aktualna", wait=20, scroll=3)), "nowy Office jest aktualny"); shot("nowy-office"); cmd("pm uninstall io.github.jkusa87art.office")
     start(); shot("telefon"); check(not find("Co to za urządzenie\\?", wait=1), "telefon rozpoznany bez pytania"); check(bool(find("Edytor PDF by Paker", scroll=4)), "telefon widzi wszystko"); shot("telefon-nizej")
     tap("Ustawienia"); shot("ustawienia"); check(bool(find("Wykryj sam \\(Telefon lub tablet\\)")), "wykryty telefon"); tap("Telewizor"); check(bool(find("Launcher na telewizor by Paker")), "ręcznie telewizor: Launcher pierwszy"); shot("telefon-jako-telewizor")
     tap("Pokaż wszystkie programy", scroll=14); check(bool(find("Biurowe")), "pełna lista"); tap("Pokaż krótką listę", scroll=14); check(bool(find("Launcher na telewizor by Paker")), "z powrotem krótka")
