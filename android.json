@@ -1,36 +1,36 @@
 {
   "jkusa87-art/Paker-Menedzer": {
-    "tag_name": "v1.2.85",
+    "tag_name": "v1.2.86",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Paker-Menedzer-Android.apk",
         "state": "uploaded",
-        "size": 31405827,
-        "digest": "sha256:0e25f25eb41d75b8f731f80aeefc56f3dde32d7ebee1d3e4aacda9416f7f5841",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.85/Paker-Menedzer-Android.apk"
+        "size": 31409923,
+        "digest": "sha256:e9b2a04da52c2280d6ef878530a46747d74949c9c6ace89f189b803e398b00db",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker-Menedzer/releases/download/v1.2.86/Paker-Menedzer-Android.apk"
       }
     ]
   },
   "jkusa87-art/Paker": {
-    "tag_name": "v1.8.40",
+    "tag_name": "v1.8.41",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
-        "name": "Paker-1.8.40.apk",
+        "name": "Paker-1.8.41.apk",
         "state": "uploaded",
         "size": 25067848,
-        "digest": "sha256:99151b4740021f7f21f8832221a87dacf4e5e83c3fef88aff082fb609ad730e7",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.40/Paker-1.8.40.apk"
+        "digest": "sha256:c5c63d06738ab5e1902059566ea1bcbae031b97be06ce3b8854efbcee5434fef",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.41/Paker-1.8.41.apk"
       },
       {
         "name": "Paker-Android.apk",
         "state": "uploaded",
         "size": 25067848,
-        "digest": "sha256:99151b4740021f7f21f8832221a87dacf4e5e83c3fef88aff082fb609ad730e7",
-        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.40/Paker-Android.apk"
+        "digest": "sha256:c5c63d06738ab5e1902059566ea1bcbae031b97be06ce3b8854efbcee5434fef",
+        "browser_download_url": "https://github.com/jkusa87-art/Paker/releases/download/v1.8.41/Paker-Android.apk"
       }
     ]
   },
@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.74",
+    "tag_name": "v0.65.78",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5647381,
-        "digest": "sha256:4e8eb70566603a96970472d130fd62a94a0c31ea8e7af32962abd9735755bb9f",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.74/Office-Android.apk"
+        "size": 5636301,
+        "digest": "sha256:9955185b5d1c9fc10ab4fc8c1e9b7d1cdf2e72b8ee6d86ce7b5f4d208f36db14",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.78/Office-Android.apk"
       }
     ]
   },
@@ -252,16 +252,16 @@
     ]
   },
   "jkusa87-art/phone-backup": {
-    "tag_name": "v1.13.12",
+    "tag_name": "v1.13.13",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "PhoneBackup-Android.apk",
         "state": "uploaded",
-        "size": 668921,
-        "digest": "sha256:abd5bba885989b7e1fcf7fd4b9e109f41732993394d1142c064482d8483b0756",
-        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.12/PhoneBackup-Android.apk"
+        "size": 668997,
+        "digest": "sha256:5f8a1d0689171f9e01612c0df223139a897c3c536e1e20e8c9555b5f841ad7f6",
+        "browser_download_url": "https://github.com/jkusa87-art/phone-backup/releases/download/v1.13.13/PhoneBackup-Android.apk"
       }
     ]
   },
@@ -294,16 +294,16 @@
     ]
   },
   "jkusa87-art/Music-by-Paker": {
-    "tag_name": "v0.7.1",
+    "tag_name": "v0.7.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Music-Android.apk",
         "state": "uploaded",
-        "size": 5330170,
-        "digest": "sha256:52a0f132b80ee3063dc0dcfc6e9c3d7c46e85e66dcbcb3d5b8db363fe5ebf026",
-        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.7.1/Music-Android.apk"
+        "size": 5270834,
+        "digest": "sha256:da5411e9ba1abb6b7b0dca4bd35216ed967d99a5381c53ea6e3974c38634c062",
+        "browser_download_url": "https://github.com/jkusa87-art/Music-by-Paker/releases/download/v0.7.3/Music-Android.apk"
       }
     ]
   },
@@ -336,16 +336,16 @@
     ]
   },
   "jkusa87-art/Photo-by-Paker": {
-    "tag_name": "v2.0.24",
+    "tag_name": "v2.0.25",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Photo-Android.apk",
         "state": "uploaded",
-        "size": 56087412,
-        "digest": "sha256:9060f7c035cde5c96d82c756f461cead2ca790e1f9bed4b4edca7ba3dfc10800",
-        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.24/Photo-Android.apk"
+        "size": 56042445,
+        "digest": "sha256:bb65bb8bbcd5029100652097137746b5a257e5e4d3065ab002685260b564ef98",
+        "browser_download_url": "https://github.com/jkusa87-art/Photo-by-Paker/releases/download/v2.0.25/Photo-Android.apk"
       }
     ]
   },
@@ -420,7 +420,7 @@
     ]
   },
   "jkusa87-art/File-Manager-AI-by-Paker": {
-    "tag_name": "v0.17.4",
+    "tag_name": "v0.17.5",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -428,8 +428,8 @@
         "name": "FileManager-Android.apk",
         "state": "uploaded",
         "size": 1410602,
-        "digest": "sha256:e376491876d3cdc3b0063fd0e18587b5acf6cb5a7c123a0c08ab50690ca2dc3f",
-        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.17.4/FileManager-Android.apk"
+        "digest": "sha256:71a039abb649e19ce5fe77aacb22d6fbe3e25e7b2965cae9f0032d2b21e149ea",
+        "browser_download_url": "https://github.com/jkusa87-art/File-Manager-AI-by-Paker/releases/download/v0.17.5/FileManager-Android.apk"
       }
     ]
   },
