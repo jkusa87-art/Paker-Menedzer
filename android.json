@@ -56,16 +56,16 @@
     ]
   },
   "jkusa87-art/Office-by-Paker": {
-    "tag_name": "v0.65.66",
+    "tag_name": "v0.65.68",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Office-Android.apk",
         "state": "uploaded",
-        "size": 5580145,
-        "digest": "sha256:68d3d4c2a178edaa51bbd3eebdd7e9d2cd803e1999ce2ae22ac977897610591d",
-        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.66/Office-Android.apk"
+        "size": 5591209,
+        "digest": "sha256:6129e47b1933622d15e57b65a7b21f26228c9211eef8f169949c0479ab515127",
+        "browser_download_url": "https://github.com/jkusa87-art/Office-by-Paker/releases/download/v0.65.68/Office-Android.apk"
       }
     ]
   },
@@ -133,16 +133,16 @@
     ]
   },
   "jkusa87-art/Remote-by-Paker": {
-    "tag_name": "v1.9.12",
+    "tag_name": "v1.9.13",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Remote-Android.apk",
         "state": "uploaded",
-        "size": 22488071,
-        "digest": "sha256:f2ade834318d2f900d857d9f28f9fe3056b9d5bc7c27ad1f6421c12588a636ea",
-        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.12/Remote-Android.apk"
+        "size": 22488943,
+        "digest": "sha256:c27076e93afc52d8f269bfba45ccd055986942f6904e6321bc1c59f4ac98a48a",
+        "browser_download_url": "https://github.com/jkusa87-art/Remote-by-Paker/releases/download/v1.9.13/Remote-Android.apk"
       }
     ]
   },
@@ -266,16 +266,16 @@
     ]
   },
   "jkusa87-art/IPTV-by-Paker": {
-    "tag_name": "v2.15.4",
+    "tag_name": "v2.16.0",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "IPTV-Android.apk",
         "state": "uploaded",
-        "size": 5853357,
-        "digest": "sha256:462fd751f7bf07f839ab451d8dd3c6574f32870ba68948ebf30e58fdbac803b5",
-        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.15.4/IPTV-Android.apk"
+        "size": 5858101,
+        "digest": "sha256:fd61a845c1df85cf91762a7e1e8628c890a73de632c793e94aaedfeafc28ed5d",
+        "browser_download_url": "https://github.com/jkusa87-art/IPTV-by-Paker/releases/download/v2.16.0/IPTV-Android.apk"
       }
     ]
   },
