@@ -33,10 +33,11 @@ public static class Installer
     {
         try
         {
-#pragma warning disable CA1422
-            var name = c.PackageManager!.GetPackageInfo(package, 0)?.VersionName;
-#pragma warning restore CA1422
-            return Net.ParseVersion(name) ?? new Version(0, 0, 0);
+#pragma warning disable CA1422, CS0618
+            var info = c.PackageManager!.GetPackageInfo(package, 0);
+            if (info == null) return new Version(0, 0, 0);
+            return Net.InstalledAppVersion(info.VersionName, OperatingSystem.IsAndroidVersionAtLeast(28) ? info.LongVersionCode : info.VersionCode);
+#pragma warning restore CA1422, CS0618
         }
         catch { return null; }
     }

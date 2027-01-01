@@ -27,6 +27,7 @@ public static class Net
     }
 
     public static Version? ParseVersion(string? s) => ReleaseIntegrity.ParseVersion(s);
+    public static Version InstalledAppVersion(string? name, long code) => ReleaseIntegrity.InstalledAppVersion(name, code);
 
     /// <summary>Najnowsze wydanie z github.com/{repo}/releases/latest (przekierowanie na …/tag/vX.Y.Z) – bez API i bez limitów.</summary>
     public static async Task<(Version? version, string? tag)> LatestAsync(string repo, CancellationToken ct = default)

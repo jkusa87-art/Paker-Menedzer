@@ -75,6 +75,11 @@ public static class ReleaseIntegrity
         return v.Revision > 0 ? new Version(v.Major, v.Minor, Math.Max(0, v.Build), v.Revision) : new Version(v.Major, v.Minor, Math.Max(0, v.Build));
     }
 
+    /// <summary>Wersja programu zainstalowanego na Androidzie. Pierwsze wydania (np. Office do 0.65) miały domyślny numer „1.0” z kodem 1,
+    /// większy niż prawdziwy numer nowszych wydań. Taki numer znaczy „nieznana, stara wersja” (0.0.0), żeby pojawiła się aktualizacja.</summary>
+    public static Version InstalledAppVersion(string? name, long code) =>
+        code <= 1 && name?.Trim() == "1.0" ? new Version(0, 0, 0) : ParseVersion(name) ?? new Version(0, 0, 0);
+
     private static bool IsRedirect(HttpStatusCode code) => (int)code is 301 or 302 or 303 or 307 or 308;
     private static bool IsDownloadHost(Uri url) => IsHttps(url.AbsoluteUri) &&
         url.Host is ("github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com");
