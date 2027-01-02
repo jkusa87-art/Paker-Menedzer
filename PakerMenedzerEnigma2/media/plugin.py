@@ -3,6 +3,7 @@
 """Radio, IPTV i Cale Twoje Wideo by Paker na dekodery Enigma2 (Python 2.7 i 3). Jeden kod, trzy programy: rozni je settings.py."""
 from __future__ import absolute_import, unicode_literals
 import os
+import random
 import re
 import sys
 import threading
@@ -24,7 +25,7 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 from enigma import eServiceReference, getDesktop
 
-from . import core, iptv, radio, shelf, subscreen, youtube
+from . import core, iptv, music, radio, shelf, subscreen, youtube
 from .form import PakerForm
 from .paker import BG, KEYS, PANEL, ROW, descriptor, lang, make_timer, pick, plugin_icon
 from .settings import ACCENT, APP, NAMES, PACKAGE, VERSION
@@ -205,7 +206,7 @@ def player_class():
             self.retry_timer = make_timer(self, self.retry)
             self.digit_timer = make_timer(self, self.digits_done)
             self.guard_timer = make_timer(self, self.guard)
-            if host.live:
+            if host.live or host.audio:   # przy muzyce pasek zostaje na ekranie, bo nie ma obrazu
                 if host.guarded:
                     self.guard_timer.start(3000, False)
                     self.pounder_hold()
@@ -214,7 +215,7 @@ def player_class():
                 self["PakerInfo"] = ActionMap([core.native("EPGSelectActions")], {"info": self.bar_show}, -3)
                 self.bar = session.instantiateDialog(PakerBar)
                 self.onLayoutFinish.append(self.bar_show)
-            else:
+            if not host.live and not host.audio:
                 self.paker_subs = subscreen.Reader(self, _, host.screen.option, host.screen.keep_option)
                 self["PakerSubsKey"] = ActionMap([core.native("InfobarTeletextActions")], {"startTeletext": self.paker_text}, -3)   # nie kazdy pilot ma SUBTITLE
                 self.onLayoutFinish.append(lambda: self.paker_subs.start(self.host.row()["url"]))
@@ -381,7 +382,7 @@ def player_class():
 
         # przelaczanie
         def paker_zap(self, step):
-            row = self.host.neighbour(step) if self.host.live else None
+            row = self.host.neighbour(step) if self.host.live or self.host.audio else None
             if row:
                 self.tries = 0
                 self.host.resolve(row, self.paker_play)
@@ -418,7 +419,8 @@ def player_class():
             if self.bar is not None:
                 self.bar.fill(*self.host.bar())
                 self.bar.show()
-                self.bar_timer.start(5000, True)
+                if not self.host.audio:
+                    self.bar_timer.start(5000, True)
 
         def bar_hide(self):
             self.bar_timer.stop()
@@ -434,6 +436,7 @@ class Host(object):
     def __init__(self, screen, rows, index, resume_at=0):
         self.screen, self.rows, self.index, self.resume_at = screen, rows, index, resume_at
         self.live, self.closed = bool(rows[index].get("live")), False
+        self.audio = not self.live and music.is_audio(rows[index])
         self.guarded = self.live and screen.option("guard", True)
 
     # System Zapasowego Odtwarzacza
@@ -480,7 +483,7 @@ class Host(object):
 
     def after(self):
         """Nastepny odcinek albo plik z tego samego folderu."""
-        if self.index + 1 < len(self.rows) and self.screen.option("next_ep", True):
+        if self.index + 1 < len(self.rows) and (self.audio or self.screen.option("next_ep", True)):
             self.index += 1
             return self.row()
         return None
@@ -491,6 +494,9 @@ class Host(object):
 
     def bar(self):
         row = self.row()
+        if self.audio:
+            after = self.rows[self.index + 1] if self.index + 1 < len(self.rows) else None
+            return (row["name"], "  ·  ".join(x for x in (row.get("group"), row.get("info")) if x), "%s  %s" % (_("next"), after["name"]) if after else "")
         now, after = iptv.now_next(self.screen.programmes(row))
         return ("%s%s" % ("%d  " % row["no"] if row.get("no") else "", row["name"]),
                 "%s–%s  %s" % (clock(now[0]), clock(now[1]), now[2]) if now else row.get("group", ""),
@@ -717,7 +723,7 @@ class PakerMedia(Screen):
         else:
             saved = self.resume.get(row["url"])
             if not row.get("logo"):
-                out["icon"] = "film"
+                out["icon"] = "tag" if music.is_audio(row) else "film"
             if saved:
                 out["sub"] = _("resume", t=length(saved[0]))
                 if saved[1]:
@@ -936,7 +942,7 @@ class PakerMedia(Screen):
                     recordings, m(_("primary_iptv"), self.pick_playlist, nav="lists", icon="plus"), m(_("direct"), self.ask_direct, icon="ext"), m(_("settings"), self.open_settings, nav="settings", icon="gear")]
         if APP == "video":
             going = [r for r in self.recent if r["url"] in self.resume]
-            return [m(_("disks"), lambda: self.load(_("disks"), self.disks), nav="disks", icon="dir"), m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going), nav="going", icon="play"),
+            return [m(_("disks"), lambda: self.load(_("disks"), self.disks), nav="disks", icon="dir"), m(_("music"), self.open_music, _("music_hint"), nav="music", icon="tag"), m(_("continue"), lambda: self.open_rows(_("continue"), going, "recent"), count=len(going), nav="going", icon="play"),
                     favorites, recent, recordings, m("YouTube", self.open_youtube, _("yt_hint"), icon="youtube"), m(_("search"), self.search, icon="search"), m(_("direct"), self.ask_direct, icon="ext"), m(_("settings"), self.open_settings, nav="settings", icon="gear")]
         out = []
         p = self.playlist
@@ -1417,12 +1423,12 @@ class PakerMedia(Screen):
         if APP == "radio":
             self.play_radio(row)
             return
-        rows = [r for r in self.visible if not r.get("do") and not r.get("directory") and bool(r.get("live")) == bool(row.get("live"))]
+        rows = [r for r in self.visible if not r.get("do") and not r.get("directory") and bool(r.get("live")) == bool(row.get("live")) and music.is_audio(r) == music.is_audio(row)]
         index = next((i for i, r in enumerate(rows) if r is row), None)
         if index is None:
             rows, index = [row], 0
         saved = self.resume.get(row["url"])
-        if saved and not row.get("live"):
+        if saved and not row.get("live") and not music.is_audio(row):
             choices = [(_("resume", t=length(saved[0])), saved[0]), (_("start"), 0)]
             self.session.openWithCallback(lambda c: c and self.play_at(rows, index, c[1]), ChoiceBox, title=core.native(row["name"]), list=choice_rows(choices))
         else:
@@ -1456,7 +1462,7 @@ class PakerMedia(Screen):
         self.persist()
 
     def save_position(self, row, at, total):
-        if row.get("live"):
+        if row.get("live") or music.is_audio(row):
             return
         if at > 60 and (not total or at < total * 0.95):
             self.resume[row["url"]] = [int(at), int(total)]
@@ -1578,6 +1584,34 @@ class PakerMedia(Screen):
             rows = core.media_entries(path)
             return sorted(rows, key=lambda r: (not r.get("directory"), -r.get("time", 0))) if self.option("sort", "name") == "date" else rows
         self.load(name, read)
+
+    # --- muzyka w Wideo --------------------------------------------------------------------
+    def open_music(self):
+        m = self.menu
+        self.open_rows(_("music"), [
+            m(_("music_disks"), lambda: self.load_music(_("music_disks"), self.disk_songs), icon="dir"),
+            m(_("music_now"), lambda: self.load_music(_("music_now"), music.tracks), "Audius", icon="star"),
+            m(_("music_search"), lambda: self.ask(_("music_search"), self.find_music, search=True), "Audius", icon="search")])
+
+    def load_music(self, title, function):
+        self.load(title, lambda: self.with_shuffle(function()))
+
+    def with_shuffle(self, rows):
+        return [self.menu(_("shuffle"), self.shuffle, icon="play")] + rows if len(rows) > 1 else rows
+
+    def shuffle(self):
+        rows = [r for r in self.visible if music.is_audio(r)]
+        random.shuffle(rows)
+        if rows:
+            self.play_at(rows, 0, 0)
+
+    def disk_songs(self):
+        stamp = self.generation   # czytane juz w tle, po zwiekszeniu licznika
+        return music.songs([d["url"] for d in self.disks()], lambda: stamp != self.generation or self.closed)
+
+    def find_music(self, query):
+        if query.strip():
+            self.load_music("%s: %s" % (_("music_search"), query.strip()), lambda: music.tracks(query.strip()))
 
     # --- szukanie, ulubione, opcje --------------------------------------------------------
     def ask(self, title, callback, text="", kind="text", search=False):

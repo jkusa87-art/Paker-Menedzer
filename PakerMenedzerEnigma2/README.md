@@ -12,7 +12,7 @@ Tylko wybrane wtyczki (bez Menedżera): `… | sh -s radio iptv video`.
 
 - **IPTV**: listy M3U (także duże), Xtream Codes i portale Stalker (adres MAC), filmy i seriale z sezonami, przewodnik TV (od dostawcy, z listy albo darmowy dla kraju), archiwum, wznawianie filmów, numery kanałów z pilota, ukrywanie i blokowanie grup PIN-em, nagrywanie na dysk, dodawanie grupy do zwykłej listy kanałów dekodera.
 - **Radio**: kraj, regiony, gatunki, cały świat, szukanie, tytuł granego utworu, zapamiętane utwory (INFO), ulubione w folderach, nagrywanie, timer snu, granie po wyjściu z programu.
-- **Całe Twoje Wideo**: dyski i zasoby sieciowe, szukanie w podfolderach, wznawianie, następny plik sam. Serwisów takich jak YouTube i Netflix na dekoderze nie ma.
+- **Całe Twoje Wideo**: dyski i zasoby sieciowe, szukanie w podfolderach, wznawianie, następny plik sam. Od 0.6.0 także muzyka: utwory z dysków, popularne i szukanie w otwartym serwisie Audius (bez konta), odtwarzanie losowe i następny utwór sam; gdy gra, góra/dół i CH+/CH- zmieniają utwór. Serwisów takich jak YouTube i Netflix na dekoderze nie ma.
 - Odtwarzacz do wyboru w Ustawieniach (GStreamer, DVB, a gdy są zainstalowane także GstPlayer i ExtePlayer3).
 
 ## Nowa wersja

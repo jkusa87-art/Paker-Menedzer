@@ -469,6 +469,31 @@ class Media(unittest.TestCase):
             p.doEofInternal(True); self.assertEqual((s.session.nav.now.url, s.session.nav.now.kind), ("/media/usb/b.ts", 1)); self.assertNotIn("/media/usb/Żółty.mkv", s.resume); p.up(); self.assertFalse(p.asked); p.end(); s.close()
             st = m.core.load_state(m.STATE); self.assertEqual(sorted(st["resume"]), ["/media/usb/b.ts"])
         finally: os.path.isfile = isf
+    def test_video_music(self):
+        """Muzyka w Wideo: Audius, utwory z dyskow, losowo, nastepny sam i pasek, ktory nie znika."""
+        m, s = self.make("video"); M = m.music; asked, old, disks = [], m.core.read_url, s.disks
+        t = lambda n, **k: dict({"id": n, "title": "Utwór " + n, "duration": 185.4, "user": {"name": "Zespół"}, "artwork": {"150x150": "https://img.example.com/%s.jpg" % n}}, **k)
+        answer = {"data": [t("AAA1"), t("AAA1"), t("BBB2", user=None, artwork=None, duration="?"), t("CCC3"), t("D1x", is_stream_gated=True), t("D2x", is_delete=True), t("D3x", access={"stream": False}), t("D4x", is_streamable=False), t("../x"), t("D5x", title=""), None, 7]}
+        m.core.read_url = lambda url, **k: asked.append(url) or json.dumps(answer)
+        try:
+            self.go(s, "Muzyka"); self.assertEqual(self.names(s), ["Utwory z dysków", "Popularne teraz", "Szukaj muzyki"])
+            self.go(s, "Popularne teraz"); self.assertEqual(self.names(s), ["Odtwarzaj losowo", "Utwór AAA1", "Utwór BBB2", "Utwór CCC3"]); self.assertIn("/trending?limit=", asked[-1])
+            row = s.visible[1]; self.assertEqual((row["group"], row["info"], row["logo"]), ("Zespół", "3:05", "https://img.example.com/AAA1.jpg")); self.assertNotIn("logo", s.visible[2])
+            self.go(s, "Utwór AAA1"); p = self.player(s); self.assertEqual(core.text(s.session.nav.now.url), M.API + "AAA1/stream?" + M.APP); self.assertEqual(s.session.nav.now.kind, 4097)
+            self.assertIsNone(p.paker_subs); self.assertEqual(core.text(p.bar["name"].text), "Utwór AAA1"); self.assertIn("Zespół", core.text(p.bar["now"].text)); self.assertIn("Utwór BBB2", core.text(p.bar["next"].text))
+            s.settings["next_ep"] = False; p.doEofInternal(True); self.assertIn("BBB2", core.text(s.session.nav.now.url)); self.assertEqual(core.text(p.bar["name"].text), "Utwór BBB2")
+            p.up(); self.assertIn("CCC3", core.text(s.session.nav.now.url)); p.down(); self.assertIn("BBB2", core.text(s.session.nav.now.url)); p.up()
+            s.session.nav.at, s.session.nav.total = 100, 185; p.doEofInternal(True); self.assertTrue(p.left_player); p.end(); self.assertEqual(s.resume, {}); self.assertEqual(core.text(s.recent[0]["name"]), "Utwór CCC3")
+            s.shelf.moveToIndex(0); s.activate(); p = self.player(s); self.assertEqual(len(p.host.rows), 3); self.assertTrue(p.host.audio); p.end()
+            s.back(); self.go(s, "Szukaj muzyki"); self.answer(s, "żółty & kot"); self.wait(s); self.assertIn("search?query=%C5%BC%C3%B3%C5%82ty%20%26%20kot&limit=", asked[-1]); self.assertIn("Utwór AAA1", self.names(s))
+            base = os.path.join(TMP, "muzyka"); album = os.path.join(core.native(base), core.native("Płyta")); os.makedirs(album); os.makedirs(os.path.join(base, ".ukryte"))
+            for n in ("02 b.flac", "01 ą.MP3", "okładka.jpg", "film.mkv"): open(os.path.join(album, core.native(n)), "w").close()
+            open(os.path.join(base, ".ukryte", "x.mp3"), "w").close(); s.disks = lambda: [{"url": base}, {"url": base}]
+            s.back(); self.go(s, "Utwory z dysków"); rows = s.visible[1:]; self.assertEqual(sorted(core.text(r["name"]) for r in rows), ["01 ą.MP3", "02 b.flac"]); self.assertEqual(core.text(rows[0]["group"]), "Płyta")
+            self.assertEqual(M.songs([base], lambda: True)[:0], []); self.assertFalse(M.is_audio({"url": "/media/usb/film.mkv"})); self.assertFalse(M.is_audio({"url": "http://example.com/a.mp3"}))
+            m.core.read_url = lambda url, **k: "[]"; self.assertEqual(M.tracks(), [])
+            m.core.read_url = offline; s.back(); s.shelf.moveToIndex(1); s.activate(); self.wait(s); self.assertEqual(self.names(s)[0], "Utwory z dysków")
+        finally: m.core.read_url, s.disks = old, disks; s.close()
     def test_subtitle_files(self):
         S = P["video"].subscreen.subs; u = lambda s: s.encode("utf-8"); at = lambda s, x: s.at(x)
         srt = S.parse(S.decode(u("\ufeff1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Zażółć</i>\r\n{\\an8}gęślą\r\n\r\n2\r\n00:01:00,000 --> 00:01:01,000\r\n2024\r\n\r\n3\n00:01:02,000 --> 00:01:03,000\nA & B < C\n")))
