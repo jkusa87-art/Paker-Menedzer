@@ -60,10 +60,10 @@ public sealed partial class PulpitActivity
 
     private Flow Icons(IEnumerable<int> which)
     {
-        var flow = new Flow(this, D(92), 0);
+        var flow = new Flow(this, D(84), D(6));
         foreach (var i in which)
         {
-            var c = cells[i]; var v = CellView(i, null, null); v.Clickable = true; v.Focusable = true; v.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(PulpitRys.Clear(PulpitRys.Fore, 60)), null, Ui.Round(this, Color.White, 10));
+            var c = cells[i]; var v = CellView(i, null, null); v.Clickable = true; v.Focusable = true; v.Background = new RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(PulpitRys.Clear(PulpitRys.Fore, 60)), v.Background, Ui.Round(this, Color.White, 16));
             v.Click += (_, _) => Open(c); v.LongClick += (_, e) => { e.Handled = true; Hold(c, v); }; v.ContextClick += (_, e) => { e.Handled = true; CellMenu(c); }; flow.AddView(v); spots.Add((v, i));
         }
         return flow;

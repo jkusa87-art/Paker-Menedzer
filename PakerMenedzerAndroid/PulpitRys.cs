@@ -105,6 +105,9 @@ internal static class PulpitRys
     public static Color Sunday => Soft ? Ui.Notice : Color.ParseColor("#FDBA74");
     public static Color Edge => Soft ? Ui.Line : Color.Argb(70, 255, 255, 255);
     public static Color Plate(int dark) => Soft ? Clear(Ui.Card, 205) : Color.Argb(dark, 15, 23, 42);
+    /// <summary>Szkło jak w Launcherze by Paker: belka u góry, dok na dole i kafelek pod ikoną.</summary>
+    public static Color Glass => Clear(Ui.Card, 214);
+    public static Color Tile => Soft ? Clear(Ui.Card, Ui.Dark ? 120 : 140) : Color.Argb(96, 15, 23, 42);
     public static Color Clear(Color c, int alpha) => Color.Argb(alpha, c.R, c.G, c.B);
     /// <summary>Podpis na tapecie.</summary>
     public static void Caption(Context c, Android.Widget.TextView text)

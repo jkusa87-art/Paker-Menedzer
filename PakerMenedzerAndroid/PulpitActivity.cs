@@ -103,9 +103,10 @@ public sealed partial class PulpitActivity : Activity
     private void Build()
     {
         side = PakerAds.Sideways(this);
-        root = new LinearLayout(this) { Orientation = Orientation.Vertical }; lockView = null; sheet = null; root.SetBackgroundColor(Ui.Bg);
+        root = new LinearLayout(this) { Orientation = Orientation.Vertical }; lockView = null; sheet = null; // tapeta leży pod całym ekranem, także pod belkami
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) root.SetOnApplyWindowInsetsListener(new InsetsListener());
-        var top = PakerBar.Build(this, ShowSettings); top.Tag = "paker-top"; top.SetBackgroundColor(Ui.Card); top.SetGravity(GravityFlags.CenterVertical);
+        wall = new PulpitRys.Wall(this) { Name = link.Wallpaper }; PulpitRys.Soft = wall.Name == PulpitTapeta.Name;
+        var top = PakerBar.Build(this, ShowSettings); top.Tag = "paker-top"; top.Background = Ui.Round(this, PulpitRys.Glass, 20, PulpitRys.Edge); top.SetGravity(GravityFlags.CenterVertical);
         top.SetPadding(D(4), D(2), D(12), D(2)); top.SetMinimumHeight(D(side ? 44 : 52));
         var back = Ui.Label(this, "←", 24, Ui.Ink); upButton = back; back.Gravity = GravityFlags.Center; back.Focusable = true; back.ContentDescription = L.Pick("Wstecz", "Back"); back.Click += (_, _) => { if (!Up()) Finish(); };
         top.AddView(back, 0, new LinearLayout.LayoutParams(D(44), D(44)));
@@ -113,13 +114,12 @@ public sealed partial class PulpitActivity : Activity
         title = Ui.Label(this, "", 16, Ui.Ink, true); title.SetSingleLine(true); title.Ellipsize = Android.Text.TextUtils.TruncateAt.Start; names.AddView(title);
         names.AddView(Ui.Label(this, L.Pick("wersja testowa", "test version"), 12, Ui.Muted));
         top.AddView(names, 1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
-        root.AddView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        root.AddView(top, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 8, 4, 8, 4, this));
 
-        var place = new FrameLayout(this); wall = new PulpitRys.Wall(this) { Name = link.Wallpaper }; PulpitRys.Soft = wall.Name == PulpitTapeta.Name;
-        place.AddView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        var place = new FrameLayout(this);
         grid = new Items(() => cells.Count, CellView);
         view = new GridView(this) { StretchMode = StretchMode.StretchColumnWidth, VerticalScrollBarEnabled = false, Adapter = grid, ContentDescription = L.Pick("Pulpit Paker", "Paker Desktop") };
-        view.SetNumColumns(-1); view.SetColumnWidth(D(92)); view.SetVerticalSpacing(D(4)); view.SetPadding(D(6), D(8), D(6), D(8)); view.SetClipToPadding(false);
+        view.SetNumColumns(-1); view.SetColumnWidth(D(80)); view.SetVerticalSpacing(D(8)); view.SetHorizontalSpacing(D(8)); view.SetPadding(D(8), D(8), D(8), D(8)); view.SetClipToPadding(false);
         view.ItemClick += (_, e) => { if (e.Position < cells.Count) Open(cells[e.Position]); };
         view.ItemLongClick += (_, e) => { e.Handled = true; if (e.Position < cells.Count && e.View != null) Hold(cells[e.Position], e.View); };
         place.AddView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -131,20 +131,22 @@ public sealed partial class PulpitActivity : Activity
 
         note = Ui.Label(this, "", 12, Ui.Muted); note.SetPadding(D(14), D(6), D(14), 0); note.SetMaxLines(side ? 14 : 4);
         tasks = new LinearLayout(this) { Orientation = side ? Orientation.Vertical : Orientation.Horizontal }; tasks.SetPadding(D(8), D(6), D(8), D(6));
-        var bar = new LinearLayout(this) { Orientation = Orientation.Vertical }; bar.SetBackgroundColor(Ui.Card);
+        var bar = new LinearLayout(this) { Orientation = Orientation.Vertical }; var dock = Ui.Round(this, PulpitRys.Glass, 22, PulpitRys.Edge);
         if (side)
         {   // telewizor albo telefon bokiem: przyciski po lewej, ikony po prawej
-            bar.AddView(tasks); bar.AddView(note); var left = new ScrollView(this) { VerticalScrollBarEnabled = false }; left.SetBackgroundColor(Ui.Card); left.AddView(bar);
-            var body = new LinearLayout(this); body.AddView(left, new LinearLayout.LayoutParams(D(200), ViewGroup.LayoutParams.MatchParent)); body.AddView(place, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1f));
+            bar.AddView(tasks); bar.AddView(note); var left = new ScrollView(this) { VerticalScrollBarEnabled = false }; left.Background = dock; left.AddView(bar);
+            var body = new LinearLayout(this); body.AddView(left, Ui.Lp(D(200), ViewGroup.LayoutParams.MatchParent, 0, 8, 0, 0, 6, this)); body.AddView(place, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1f));
             root.AddView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
         }
         else
         {
-            root.AddView(place, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f)); bar.AddView(note); bar.AddView(tasks);
-            root.AddView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            root.AddView(place, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f)); bar.Background = dock; bar.AddView(note); bar.AddView(tasks);
+            root.AddView(bar, Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 8, 2, 8, 8, this));
         }
         root.AddView(PakerAds.Create(this, "menedzer"), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        SetContentView(root); PakerPilot.Attach(Window); root.RequestApplyInsets(); Fill();
+        var screen = new FrameLayout(this); screen.AddView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent)); screen.AddView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark || !PulpitRys.Soft && !link.Locked ? 0 : 24, 24);
+        SetContentView(screen); PakerPilot.Attach(Window); root.RequestApplyInsets(); Fill();
     }
 
     /// <summary>Przyciski pod Pulpitem.</summary>
@@ -155,6 +157,12 @@ public sealed partial class PulpitActivity : Activity
         {
             var b = Ui.Btn(this, text, primary, run);
             if (icon != null) { var d = new Android.Graphics.Drawables.BitmapDrawable(Resources, icon); d.SetBounds(0, 0, D(24), D(24)); b.SetCompoundDrawables(d, null, null, null); b.CompoundDrawablePadding = D(6); }
+            if (!side)
+            {   // jak w doku launchera: ikona, pod nią podpis
+                if (icon != null) { var t = b.GetCompoundDrawables()[0]; b.SetCompoundDrawables(null, t, null, null); b.CompoundDrawablePadding = D(2); }
+                if (!primary) b.Background = new Android.Graphics.Drawables.RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(Color.Argb(42, 127, 127, 127)), null, Ui.Round(this, Color.White, 16));
+                else b.Background = new Android.Graphics.Drawables.RippleDrawable(Android.Content.Res.ColorStateList.ValueOf(Color.Argb(42, 127, 127, 127)), Ui.Round(this, Ui.Accent, 16), null);
+            }
             tasks.AddView(b, side ? Ui.Lp(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent, 0, 0, 3, 0, 3, this) : Ui.Lp(0, ViewGroup.LayoutParams.MatchParent, 1f, 3, 0, 3, 0, this));
         }
         if (trash) { Add(L.Pick("Opróżnij kosz", "Empty trash"), false, EmptyTrash); Add(L.Pick("Pulpit Paker", "Paker Desktop"), true, () => Up()); return; }
@@ -214,7 +222,7 @@ public sealed partial class PulpitActivity : Activity
         var box = old as LinearLayout; ImageView icon; TextView text;
         if (box == null)
         {
-            box = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetGravity(GravityFlags.CenterHorizontal); box.SetPadding(D(3), D(8), D(3), D(4));
+            box = new LinearLayout(this) { Orientation = Orientation.Vertical }; box.SetGravity(GravityFlags.CenterHorizontal); box.SetPadding(D(3), D(8), D(3), D(4)); box.Background = Ui.Round(this, PulpitRys.Tile, 16, PulpitRys.Soft ? PulpitRys.Clear(Ui.Card, 150) : PulpitRys.Edge);
             icon = new ImageView(this); icon.SetScaleType(ImageView.ScaleType.FitCenter); box.AddView(icon, new LinearLayout.LayoutParams(D(54), D(54)));
             text = Ui.Label(this, "", 12, Color.White); text.Gravity = GravityFlags.CenterHorizontal; text.SetLines(2); text.Ellipsize = Android.Text.TextUtils.TruncateAt.End; PulpitRys.Caption(this, text); text.SetPadding(0, D(4), 0, 0);
             box.AddView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));

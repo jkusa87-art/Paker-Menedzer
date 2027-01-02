@@ -15,7 +15,7 @@ public sealed partial class PulpitActivity
     private void Shield()
     {
         if (root == null) return;
-        HideSheet(); bool on = link.Locked; if (lockView != null) { root.RemoveView(lockView); lockView = null; }
+        HideSheet(); bool on = link.Locked; root.SetBackgroundColor(on ? Ui.Bg : Color.Transparent); if (lockView != null) { root.RemoveView(lockView); lockView = null; }
         for (int i = 0; i < root.ChildCount - 1; i++) root.GetChildAt(i)!.Visibility = on ? ViewStates.Gone : ViewStates.Visible;
         Private(Window, link.Pin.On || V != null); if (!on) return;
         CloseWindows(); typed = ""; lockView = PinView(); root.AddView(lockView, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
