@@ -1,6 +1,6 @@
 {
  "package": "enigma2-plugin-extensions-pakervideo",
  "folder": "PakerVideo",
- "version": "0.6.0",
- "summary": "All Your Video by Paker - videos and music from disk, USB and network"
+ "version": "0.6.1",
+ "summary": "All Your Video and Music by Paker - videos and music from disk, USB and network"
 }
