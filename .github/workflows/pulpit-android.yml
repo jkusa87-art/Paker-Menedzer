@@ -5,7 +5,7 @@ on:
     branches: ['test-*']
     paths: ['PakerMenedzerAndroid/**', 'Shared/Pulpit*', 'tests/Pulpit/**', 'tests/PulpitAndroid/**', 'tests/pulpit-emulator.py', '.github/workflows/pulpit-android.yml']
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   emulator:
     runs-on: ubuntu-latest
@@ -37,3 +37,18 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pulpit-android-zdjecia, path: zdjecia }
+      - name: Zdjęcia do obejrzenia (gałąź podglad-pulpit)
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir p && cp zdjecia/*.png p/ && cd p && python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages
+          python3 -c "
+          import glob, os
+          from PIL import Image
+          for f in glob.glob('*.png'):
+              try: i = Image.open(f).convert('RGB'); i.thumbnail((1100, 1100)); i.save(f[:-4] + '.jpg', quality=80)
+              except Exception as e: print(f, e)
+              os.remove(f)
+          "
+          echo "$GITHUB_SHA" > commit.txt; git init -q . && git add -A && git -c user.name=PakerSoft.com -c user.email=PakerSoft@gmail.com commit -qm "Zdjęcia Pulpitu"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/podglad-pulpit

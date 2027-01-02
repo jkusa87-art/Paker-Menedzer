@@ -41,6 +41,8 @@ def log(): return sh("logcat", "-d", "-s", "PAKERPROBA:I")
 
 sh("root"); time.sleep(3); sh("wait-for-device"); cmd("settings put global hide_error_dialogs 1; am force-stop com.google.android.apps.nexuslauncher; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0")
 print(sh("install", "-r", APK)); print(sh("install", "-r", "czytnik.apk")); sh("logcat", "-c"); start()
+early = sh("logcat", "-d", "-b", "crash")
+if "FATAL" in early: shot("awaria-na-starcie"); check(False, "Pulpit pada przy starcie"); print(early[:4000]); sys.exit(1)
 for _ in range(90):
     if "done" in log(): break
     time.sleep(1)

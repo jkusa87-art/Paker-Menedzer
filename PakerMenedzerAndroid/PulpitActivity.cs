@@ -39,7 +39,6 @@ public sealed partial class PulpitActivity : Activity
         dir = state?.GetString("dir") is { } old && Directory.Exists(old) ? old : Store.Root; trash = state?.GetBoolean("kosz") ?? false; saving = state?.GetString("zapis"); node = V != null ? state?.GetString("wezel") ?? "" : ""; pickInto = state?.GetString("do-sejfu") ?? ""; if (V is { } still && state != null) dir = Path.GetDirectoryName(still.Dir)!; else Sejf.Close();
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) { Window!.SetDecorFitsSystemWindows(false); }
         Build(); link.Changed += OnLink; link.Said += Say; link.Photos.Changed += OnPhotos; link.Photos.Done += PhotosDone; Sejf.Closed += OnVaultClosed; Sejf.Changed += OnVaultChanged; link.LockChanged += Shield; Shield();
-        if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark ? 0 : 24, 24);
         _ = LoadApps(); if (state == null) Follow(Intent);
 #if PULPIT_TEST
         _ = PulpitProba.RunAsync(link);
@@ -145,8 +144,9 @@ public sealed partial class PulpitActivity : Activity
         }
         root.AddView(PakerAds.Create(this, "menedzer"), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         var screen = new FrameLayout(this); screen.AddView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent)); screen.AddView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        SetContentView(screen); // dopiero teraz okno ma widok; wcześniejsze pytanie o belki systemowe zamyka program
         if (OperatingSystem.IsAndroidVersionAtLeast(30)) Window!.InsetsController?.SetSystemBarsAppearance(dark || !PulpitRys.Soft && !link.Locked ? 0 : 24, 24);
-        SetContentView(screen); PakerPilot.Attach(Window); root.RequestApplyInsets(); Fill();
+        PakerPilot.Attach(Window); root.RequestApplyInsets(); Fill();
     }
 
     /// <summary>Przyciski pod Pulpitem.</summary>
