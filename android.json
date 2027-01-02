@@ -175,16 +175,16 @@
     ]
   },
   "jkusa87-art/Phone-Link-by-Paker": {
-    "tag_name": "v0.15.2",
+    "tag_name": "v0.15.3",
     "draft": false,
     "prerelease": false,
     "assets": [
       {
         "name": "Phone-Link-Android.apk",
         "state": "uploaded",
-        "size": 1794445,
-        "digest": "sha256:d568d1c1052a164e61a45b49fc751e5bbb5fadf732458e3b93f2be801f7cb62c",
-        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.15.2/Phone-Link-Android.apk"
+        "size": 1618660,
+        "digest": "sha256:98a93cd10e4a75864bd2d6e6044ca5fb037ba861b7ba25e5ce592ce0b966a674",
+        "browser_download_url": "https://github.com/jkusa87-art/Phone-Link-by-Paker/releases/download/v0.15.3/Phone-Link-Android.apk"
       }
     ]
   },
@@ -231,7 +231,7 @@
     ]
   },
   "jkusa87-art/Launcher-by-Paker": {
-    "tag_name": "v0.5.1",
+    "tag_name": "v0.6.0",
     "draft": false,
     "prerelease": false,
     "assets": [
@@ -239,15 +239,15 @@
         "name": "Car-Launcher-Android.apk",
         "state": "uploaded",
         "size": 161898,
-        "digest": "sha256:b467d7491d8517c0e6cc36bb262c521af7792bf3dec9ba6cd0fa59c742ebfb9a",
-        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.5.1/Car-Launcher-Android.apk"
+        "digest": "sha256:86bb4818db48cda792d82e87e437de8e1771052e39b9ed967c50d78039b147eb",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.6.0/Car-Launcher-Android.apk"
       },
       {
         "name": "Launcher-Android.apk",
         "state": "uploaded",
-        "size": 433411,
-        "digest": "sha256:1d53582ce8790a23b325f05e9ee9235da009b941077793a0e6aaf3e4bc17e15b",
-        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.5.1/Launcher-Android.apk"
+        "size": 453891,
+        "digest": "sha256:8fcc0fa724caef7d373fc0c9b04a878e976093931f61c94c96bd2b08b37f8376",
+        "browser_download_url": "https://github.com/jkusa87-art/Launcher-by-Paker/releases/download/v0.6.0/Launcher-Android.apk"
       }
     ]
   },
