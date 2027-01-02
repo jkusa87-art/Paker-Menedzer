@@ -87,12 +87,16 @@ public sealed partial class MainForm : Form
         var tips = new ToolTip();
         void AddAppearance(ContextMenuStrip gmenu)
         {
-            foreach (var (tcode, tname) in new[] { ("auto", L.Pick("Motyw: jak w systemie", "Theme: follow system")), ("light", L.Pick("Motyw: jasny", "Theme: light")), ("dark", L.Pick("Motyw: ciemny", "Theme: dark")) })
-            {
-                var titem = new ToolStripMenuItem(tname, PakerFlags.ThemeIcon(tcode, 44, Ink)) { BackColor = Surface, ForeColor = Ink, Checked = (Registry2.Theme is "light" or "dark" ? Registry2.Theme : "auto") == tcode };
-                titem.Click += (_, _) => SetTheme(tcode); gmenu.Items.Add(titem);
-            }
-            var fmenu = new ToolStripMenuItem(L.S("language") + ": " + L.Names[L.Lang], PakerFlags.Circle(L.Lang, 44, Muted, Ink)) { BackColor = Surface, ForeColor = Ink };
+            // jeden przycisk: każde kliknięcie to następny wygląd; menu zostaje otwarte, a zmiana działa po jego zamknięciu (Menedżer uruchamia się wtedy ponownie)
+            var looks = new[] { ("auto", L.Pick("Automatyczny", "Automatic")), ("light", L.Pick("Jasny", "Light")), ("dark", L.Pick("Ciemny", "Dark")) };
+            var first = Math.Max(0, Array.FindIndex(looks, x => x.Item1 == Registry2.Theme)); var look = first; var stay = false;
+            string LookText() => L.Pick("Wygląd", "Appearance") + ": " + looks[look].Item2;
+            var titem = new ToolStripMenuItem(LookText(), PakerFlags.ThemeIcon(looks[look].Item1, 44, Ink)) { BackColor = Surface, ForeColor = Ink };
+            titem.Click += (_, _) => { look = (look + 1) % 3; titem.Text = LookText(); titem.Image = PakerFlags.ThemeIcon(looks[look].Item1, 44, Ink); stay = true; };
+            gmenu.Closing += (_, e) => { if (stay && e.CloseReason == ToolStripDropDownCloseReason.ItemClicked) e.Cancel = true; stay = false; };
+            gmenu.Closed += (_, _) => { if (look != first) BeginInvoke(() => SetTheme(looks[look].Item1)); };
+            gmenu.Items.Add(titem);
+            var fmenu = new ToolStripMenuItem(L.S("language") + ": " + (L.Names.TryGetValue(L.Setting, out var chosenName) ? chosenName : L.S("langAuto")), PakerFlags.Circle(L.Setting == "auto" ? "auto" : L.Setting, 44, Muted, Ink)) { BackColor = Surface, ForeColor = Ink };
             fmenu.DropDown.Renderer = gmenu.Renderer; fmenu.DropDown.BackColor = Surface; fmenu.DropDown.ForeColor = Ink;
             if (fmenu.DropDown is ToolStripDropDownMenu languages) languages.ImageScalingSize = gmenu.ImageScalingSize;
             var fcodes = new List<string> { "auto" }; fcodes.AddRange(L.Codes);

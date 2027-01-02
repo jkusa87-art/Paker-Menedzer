@@ -644,7 +644,7 @@ public sealed partial class PulpitActivity : Activity
     private void ShowSettings()
     {
         var links = new List<(string, Action)> { (L.Pick("Tapeta", "Wallpaper"), WallMenu), (L.Pick("Ułóż ikony", "Arrange icons"), SortMenu), (L.Pick("Układ ikon", "Icon layout"), LayoutMenu), (L.Pick("PIN na wejście", "Entry PIN"), PinMenu), (L.Pick("Historia synchronizacji", "Sync history"), ShowHistory), (L.S("website"), () => Browse("https://pakersoft.com/")) };
-        PakerSettings.Show(this, dark, PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
+        PakerSettings.Show(this, dark, L.Lang, PakerBar.W(0), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme, L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; PulpitWidzet.Refresh(this); Recreate(); }, code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); });
     }
 

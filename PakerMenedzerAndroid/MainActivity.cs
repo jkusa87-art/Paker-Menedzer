@@ -274,7 +274,7 @@ public partial class MainActivity : Activity
             ("Smart Hardware / Repair", () => Idle(() => ShowSmartDiagnostics())), ("Paker Assistant", () => Idle(() => ShowCatalogAssistant())),
             (SText("Wczytaj zestaw Paker", "Import Paker pack"), () => PickPakerPack()), (L.S("about", Installer.OwnVersionString), () => { }),
         };
-        PakerSettings.Show(this, PakerBar.IsDark(this), PakerBar.W(0), L.S("cancel"), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme,
+        PakerSettings.Show(this, PakerBar.IsDark(this), L.Lang, PakerBar.W(0), new[] { PakerBar.W(1), PakerBar.W(2), PakerBar.W(3) }, PakerBar.Theme,
             L.S("language"), L.S("langAuto"), L.Codes.Select(c => (c, L.Names[c])), L.Setting, links,
             t => { PakerBar.Theme = t; Recreate(); },
             code => { var old = L.Lang; L.Setting = code; if (L.Lang != old) Recreate(); }, DeviceChoice());

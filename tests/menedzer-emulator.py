@@ -66,9 +66,9 @@ else:
     check("Success" in sh("install", "-r", "office-nowy.apk"), "nowy Office wchodzi na stary"); start()
     check(bool(find("Zainstalowano 0\\.65\\.\\d+ · aktualna", wait=20, scroll=3)), "nowy Office jest aktualny"); shot("nowy-office"); cmd("pm uninstall io.github.jkusa87art.office")
     start(); shot("telefon"); check(not find("Co to za urządzenie\\?", wait=1), "telefon rozpoznany bez pytania"); check(bool(find("Edytor PDF by Paker", scroll=4)), "telefon widzi wszystko"); shot("telefon-nizej")
-    tap("Ustawienia"); shot("ustawienia"); check(bool(find("Wykryj sam \\(Telefon lub tablet\\)")), "wykryty telefon"); tap("Telewizor"); check(bool(find("Launcher by Paker")), "ręcznie telewizor: Launcher pierwszy"); shot("telefon-jako-telewizor")
+    tap("Ustawienia"); shot("ustawienia"); tap("Typ urządzenia"); shot("typ"); check(bool(find("Wykryj sam \\(Telefon lub tablet\\)")), "wykryty telefon"); tap("Telewizor"); check(bool(find("Launcher by Paker")), "ręcznie telewizor: Launcher pierwszy"); shot("telefon-jako-telewizor")
     tap("Pokaż wszystkie programy", scroll=14); check(bool(find("Biurowe")), "pełna lista"); tap("Pokaż krótką listę", scroll=14); check(bool(find("Launcher by Paker")), "z powrotem krótka")
-    tap("Ustawienia"); tap("Telefon lub tablet"); tap("Szukaj.*"); cmd("input text launcher"); time.sleep(2); check(bool(find("Launcher by Paker")), "szukanie znajduje Launcher także na telefonie"); shot("szukanie")
+    tap("Ustawienia"); tap("Typ urządzenia"); tap("Telefon lub tablet"); tap("Szukaj.*"); cmd("input text launcher"); time.sleep(2); check(bool(find("Launcher by Paker")), "szukanie znajduje Launcher także na telefonie"); shot("szukanie")
     cmd("cmd uimode night yes"); start(); shot("telefon-ciemny"); cmd("cmd uimode night no")
     # radio samochodowe: poziomy ekran i brak baterii
     cmd("dumpsys battery set present 0; wm size 1280x720; wm density 160"); time.sleep(3); start(clear=True); shot("radio-pytanie"); check(bool(find("Co to za urządzenie\\?")), "radio: jedno pytanie")
