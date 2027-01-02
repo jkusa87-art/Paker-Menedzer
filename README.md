@@ -49,7 +49,6 @@ Coś nie działa albo czegoś brakuje? **[Napisz albo nagraj wiadomość głosow
   <a href="https://pakersoft.com/?app=print-to-pdf"><img src="https://pakersoft.com/banner/print-to-pdf.png" width="48" height="48" alt="Drukuj do PDF by Paker" title="Drukuj do PDF by Paker"></a>
   <a href="https://pakersoft.com/?app=photo"><img src="https://pakersoft.com/banner/photo.png" width="48" height="48" alt="Przeglądarka i Edytor Zdjęć by Paker" title="Przeglądarka i Edytor Zdjęć by Paker"></a>
   <a href="https://pakersoft.com/?app=video"><img src="https://pakersoft.com/banner/video.png" width="48" height="48" alt="Całe Twoje Wideo by Paker" title="Całe Twoje Wideo by Paker"></a>
-  <a href="https://pakersoft.com/?app=music"><img src="https://pakersoft.com/banner/music.png" width="48" height="48" alt="Cała Twoja Muzyka by Paker" title="Cała Twoja Muzyka by Paker"></a>
   <a href="https://pakersoft.com/?app=radio"><img src="https://pakersoft.com/banner/radio.png" width="48" height="48" alt="Radio by Paker" title="Radio by Paker"></a>
   <a href="https://pakersoft.com/?app=iptv"><img src="https://pakersoft.com/banner/iptv.png" width="48" height="48" alt="IPTV by Paker" title="IPTV by Paker"></a>
   <a href="https://pakersoft.com/?app=wifi-scanner"><img src="https://pakersoft.com/banner/wifi-scanner.png" width="48" height="48" alt="Skaner Wi-Fi by Paker" title="Skaner Wi-Fi by Paker"></a>

@@ -49,7 +49,6 @@ Something not working or missing? **[Write or record a voice message](https://pa
   <a href="https://pakersoft.com/?app=print-to-pdf"><img src="https://pakersoft.com/banner/print-to-pdf.png" width="48" height="48" alt="Print to PDF by Paker" title="Print to PDF by Paker"></a>
   <a href="https://pakersoft.com/?app=photo"><img src="https://pakersoft.com/banner/photo.png" width="48" height="48" alt="Photo Viewer &amp; Editor by Paker" title="Photo Viewer &amp; Editor by Paker"></a>
   <a href="https://pakersoft.com/?app=video"><img src="https://pakersoft.com/banner/video.png" width="48" height="48" alt="All Your Video by Paker" title="All Your Video by Paker"></a>
-  <a href="https://pakersoft.com/?app=music"><img src="https://pakersoft.com/banner/music.png" width="48" height="48" alt="All Your Music by Paker" title="All Your Music by Paker"></a>
   <a href="https://pakersoft.com/?app=radio"><img src="https://pakersoft.com/banner/radio.png" width="48" height="48" alt="Radio by Paker" title="Radio by Paker"></a>
   <a href="https://pakersoft.com/?app=iptv"><img src="https://pakersoft.com/banner/iptv.png" width="48" height="48" alt="IPTV by Paker" title="IPTV by Paker"></a>
   <a href="https://pakersoft.com/?app=wifi-scanner"><img src="https://pakersoft.com/banner/wifi-scanner.png" width="48" height="48" alt="WiFi Scanner by Paker" title="WiFi Scanner by Paker"></a>
